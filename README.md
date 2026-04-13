@@ -1,107 +1,127 @@
 # Genesys World: Proto-AGI Cognitive Sandbox
 
-`Genesys World` is a high-fidelity, multi-agent research simulation designed to explore the emergence of autonomous intelligence, culture, and economic hierarchies. Built from the ground up without LLMs, it uses pure algorithmic engineering to achieve complex "Proto-AGI" behaviors.
+![Version](https://img.shields.io/badge/version-8.0_Proto--AGI--Breakthrough-blueviolet)
+![Tests](https://img.shields.io/badge/tests-26_Passed-brightgreen)
+![Python](https://img.shields.io/badge/python-3.11+-blue)
 
-![Version](https://img.shields.io/badge/version-5.6_Sustainable--Ecosystem-blueviolet)
-![Engine](https://img.shields.io/badge/engine-Pipeline_Orchestrated-blue)
-![Stability](https://img.shields.io/badge/stability-10000+_Ticks_Verified-green)
-
----
-
-## 🧠 The 5 Levels of Intelligence
-
-This project follows a strict evolutionary roadmap, transforming simple reactive entities into strategic, ambitious individuals.
-
-### **Level 1: Reactive (The Organism)**
-*   **Utility Engine:** Agents respond to 7 core needs (Hunger, Fatigue, Social, etc.).
-*   **Grid Navigation:** Real-time movement on a 40x40 persistent world.
-
-### **Level 2: Learning (The Student)**
-*   **Rule Induction:** Agents observe the world and induce "If-Then" rules.
-*   **Belief Revision:** Bayesian-inspired system with verification feedback loops.
-
-### **Level 3: Strategic (The Planner)**
-*   **HTN Planning:** Hierarchical Task Networks for long-term goal execution.
-*   **Theory of Mind (ToM):** Mental modeling of others' reliability and intentions.
-
-### **Level 4: Meta-Cognitive (The Thinker)**
-*   **Strategy Pivot:** Agents switch life strategies based on performance metrics.
-*   **Reproduction & Lineage:** Balanced birth system with population caps (30) and name inheritance (`Jr.`).
-
-### **Level 5: Proto-AGI (The Individual)**
-*   **Self-Directed Evolution:** Genetic drift based on environmental success.
-*   **Compositional Language:** Agents combine tokens to form complex concepts (e.g., `tok-food-danger`).
-*   **Source Intelligence:** Rigorous auditing of rumors against world reality.
-*   **Sustainable Ecosystem:** Optimized metabolism and productivity coefficients allowing for 10,000+ ticks of continuous civilization.
+**Genesys World** is a multi-agent research simulation exploring autonomous intelligence emergence through pure algorithmic engineering - no LLMs, just cognitive architectures.
 
 ---
 
-## 💰 The Economic Ecosystem
+## 🧠 The 8 Levels of Intelligence
 
-The village has evolved from simple sharing to a complex, exploitative barter economy:
-*   **Subjective Value:** The price of a resource is calculated dynamically based on an agent's current hunger, genes, and role.
-*   **Exploitation:** Agents identify "desperate" targets (high hunger) and demand 2-for-1 or 3-for-1 trades.
-*   **Tribute System:** Power-seekers with high social influence can demand resources for free from "loyal" followers.
-*   **Specialization:** Farmers and Woodcutters have 2x production efficiency in their respective fields, forcing the emergence of trade.
+### Level 1-2: Reactive & Learning
+- **Utility Engine**: Agents respond to needs (hunger, fatigue, social, curiosity)
+- **Rule Induction**: Experience-based "If-Then" rule learning
+- **Belief Revision**: Bayesian source tracking and verification
 
----
+### Level 3-4: Strategic & Meta-Cognitive  
+- **HTN Planning**: Multi-step goal execution with 2-3 hop chains
+- **Theory of Mind**: Mental models of others' reliability
+- **Strategy Pivot**: Dynamic strategy switching based on performance
 
-## 🎨 Visualization
+### Level 5-6: Proto-AGI & Emotional
+- **Conscious Reproduction**: Agents *decide* to reproduce based on resources & bonds
+- **Limbic Engine**: Complex emotions (grief, joy, despair, anger)
+- **Ego Identity**: Self-image maintenance with cognitive dissonance
 
-### **Web UI (The Cyber-Dashboard)**
-A high-end **10/10 Dashboard** featuring modern aesthetics and deep telemetry.
-*   **Cyber-Glassmorphism:** Elegant blur effects, ambient glowing background, and neon accents.
-*   **Neural Inspector:** Real-time "Neural Scan" of agents with animated vital bars (Health, Energy).
-*   **Population Tracking:** Persistent name labels on the map and live population counters.
-*   **System Telemetry:** Enhanced Event Stream with priority-based color coding.
+### Level 7: Cultural Knowledge
+- **Manuscripts**: Agents write insights to artifacts
+- **Knowledge Transfer**: Reading enables learning without direct experience
 
-### **Godot UI (The Debug View)**
-A low-level spatial visualizer used for debugging pathfinding and grid interactions.
-
----
-
-## 🛠 Tech Stack
-
-- **Backend:** Python 3.11+ (Type-safe, Data-driven)
-- **Database:** SQLite (Persistent memory and state storage)
-- **Frontend:** Vanilla JS / CSS3 (Modern Glassmorphism, Fira Code font)
-- **Planning:** Custom HTN (Hierarchical Task Network) Implementation
-- **Cognition:** Bayesian Belief Revision & Pattern Matching
+### Level 8: Proto-AGI Breakthrough (Current)
+- **Compositional Tokens**: Semantic token generation (`tok-field-is-safe`)
+- **Meta-Learning**: Inverse learning - "what weight adjustment would help?"
+- **Curiosity-Driven Hypothesis Testing**: Active hypothesis formation and testing
+- **Multi-Hop Reasoning**: Explicit depth tracking in goal chains
 
 ---
 
-## 🚀 Getting Started
+## 🏗️ Architecture
 
-1.  **Install dependencies:**
-    ```bash
-    pip install -e .
-    ```
+```
+village_sim/
+├── agents/          # AgentState, factory, reputation
+├── cognition/      # HTN Planner, utility, belief revision, meta-learning, curiosity
+├── simulation/     # Engine, pipeline, action handlers
+├── world/          # World state, locations, grid
+└── memory/         # SQLite persistence
+```
 
-2.  **Run Sustainable Simulation (Long-Term):**
-    ```bash
-    python run_10000.py
-    ```
+### Key Components
 
-3.  **Start the Web UI:**
-    ```bash
-    python web_server.py
-    ```
-    Then open `http://localhost:8000` in your browser.
-
-4.  **Deep Intelligence Analysis:**
-    ```bash
-    python deep_analyze.py
-    ```
+| Component | Purpose |
+|-----------|---------|
+| `HTNPlanner` | Hierarchical task decomposition |
+| `UtilityDecisionEngine` | Multi-need utility scoring |
+| `BeliefRevisionEngine` | Bayesian belief updates with source tracking |
+| `MetaLearningEngine` | Inverse learning from outcomes |
+| `CuriosityEngine` | Hypothesis formation and testing |
 
 ---
 
-## 📜 Roadmap: The Future
+## 🚀 Quick Start
 
-- [x] **Sustainability Patch:** Population balance and resource optimization.
-- [ ] **The Mastermind Patch:** Implementation of work contracts and resource hoarding.
-- [ ] **Emergent Architecture:** Agents using wood to build new structures or expand homes.
-- [ ] **Neural Integration:** Connecting symbolic HTN with local LLMs for "Open-World" reasoning.
+```bash
+# Install
+pip install -e .
+
+# Run tests
+python -m pytest tests/ -v
+
+# Run simulation (1000 ticks)
+python -c "
+from village_sim.config import SimulationConfig
+from village_sim.simulation.engine import SimulationEngine
+
+config = SimulationConfig()
+engine = SimulationEngine(config, reset=True)
+for i in range(1000):
+    engine.step()
+print(f'Alive: {len([a for a in engine.agents if a.is_alive])}')
+engine.close()
+"
+
+# Web UI
+python web_server.py
+```
 
 ---
+
+## 📊 Simulation Characteristics
+
+- **Population**: Naturally stabilizes at ~10-25 agents
+- **Tick Duration**: ~40ms/tick at 15 agents, scales with population
+- **Lifespan**: 800-1500 ticks per agent (genetic variance)
+- **Reproduction**: Requires food, health, social bonds, population < 15
+
+---
+
+## 🧪 Testing
+
+```
+26 tests covering:
+├── HTN planning & interrupts
+├── Utility curves (hunger, fatigue, fear)
+├── Economic transactions
+├── Language token generation
+├── Meta-learning inverse adjustment
+└── Strategy pivots
+```
+
+---
+
+## 🔄 Current Known Issues
+
+1. **Population Oscillation** - Wild swings (7↔24) due to threshold-based reproduction
+2. **Death Spiral** - When population < 3, survivors are too old/unbonded to recover
+
+*See handoff.md for detailed technical debt*
+
+---
+
+## 📜 License
+
+MIT
 
 *Genesys World: Where code learns to live, lie, and lead.*

@@ -38,7 +38,9 @@ class BeliefRevisionResult:
 
 
 class BeliefRevisionEngine:
-    def __init__(self, memory_store: MemoryStore, config: SimulationConfig, rng: random.Random) -> None:
+    def __init__(
+        self, memory_store: MemoryStore, config: SimulationConfig, rng: random.Random
+    ) -> None:
         self.memory_store = memory_store
         self.config = config
         self.rng = rng
@@ -101,9 +103,11 @@ class BeliefRevisionEngine:
             agent.mental_models[source_agent_id] = {"perceived_reliability": 0.5}
         mm = agent.mental_models[source_agent_id]
 
-        existing = self.memory_store.list_beliefs(agent.agent_id, subject=subject, predicate=predicate)
+        existing = self.memory_store.list_beliefs(
+            agent.agent_id, subject=subject, predicate=predicate
+        )
         for b in existing:
-            if b.confidence > 0.4: 
+            if b.confidence > 0.4:
                 current_rel = mm.get("perceived_reliability", 0.5)
                 if b.object == object_value:
                     mm["perceived_reliability"] = _clamp(current_rel + 0.08, high=1.0)
@@ -122,8 +126,12 @@ class BeliefRevisionEngine:
             hearsay_hops=max(1, hearsay_hops),
         )
 
-    def decay_agent_beliefs(self, agent: AgentState, current_tick: int) -> list[BeliefRecord]:
-        role = get_role_profile(agent.role if self.config.enable_role_asymmetry else "balanced")
+    def decay_agent_beliefs(
+        self, agent: AgentState, current_tick: int
+    ) -> list[BeliefRecord]:
+        role = get_role_profile(
+            agent.role if self.config.enable_role_asymmetry else "balanced"
+        )
         updated: list[BeliefRecord] = []
         beliefs = self.memory_store.list_beliefs(agent.agent_id)
         for belief in beliefs:
@@ -149,7 +157,11 @@ class BeliefRevisionEngine:
             if abs(new_confidence - belief.confidence) < 0.005:
                 continue
             belief.confidence = new_confidence
-            if belief.confidence <= 0.04 and age >= 8 and belief.source_type == BELIEF_SOURCE_RUMOR:
+            if (
+                belief.confidence <= 0.04
+                and age >= 8
+                and belief.source_type == BELIEF_SOURCE_RUMOR
+            ):
                 assert belief.belief_id is not None
                 self.memory_store.delete_belief(belief.belief_id)
                 continue
@@ -172,24 +184,31 @@ class BeliefRevisionEngine:
         if source_type == BELIEF_SOURCE_OBSERVATION:
             self._verify_source_accuracy(agent, subject, predicate, object_value)
 
-        role = get_role_profile(agent.role if self.config.enable_role_asymmetry else "balanced")
+        role = get_role_profile(
+            agent.role if self.config.enable_role_asymmetry else "balanced"
+        )
         reliability = self._source_reliability(
             agent=agent,
             source_type=source_type,
             source_agent_id=source_agent_id,
             hearsay_hops=hearsay_hops,
-            subject=subject
+            subject=subject,
         )
         source_weight = self._source_weight(role, source_type)
         competing_beliefs = [
             belief
-            for belief in self.memory_store.list_beliefs(agent.agent_id, subject=subject, predicate=predicate)
+            for belief in self.memory_store.list_beliefs(
+                agent.agent_id, subject=subject, predicate=predicate
+            )
             if belief.object != object_value
         ]
-        contradiction_pressure = sum(self._belief_strength(agent, belief) for belief in competing_beliefs)
+        contradiction_pressure = sum(
+            self._belief_strength(agent, belief) for belief in competing_beliefs
+        )
         adjusted_confidence = _clamp(confidence * reliability * source_weight)
         adjusted_confidence = _clamp(
-            adjusted_confidence - (contradiction_pressure * 0.12 * role.contradiction_tolerance),
+            adjusted_confidence
+            - (contradiction_pressure * 0.12 * role.contradiction_tolerance),
             low=0.04,
             high=0.99,
         )
@@ -229,25 +248,31 @@ class BeliefRevisionEngine:
             discarded_belief_ids=discarded_belief_ids,
         )
 
-    def _verify_source_accuracy(self, agent: AgentState, subject: str, predicate: str, object_value: str) -> None:
+    def _verify_source_accuracy(
+        self, agent: AgentState, subject: str, predicate: str, object_value: str
+    ) -> None:
         """Verifies rumor accuracy against new observations and updates source reliability."""
         # Find all beliefs about this subject/predicate regardless of object
-        existing_beliefs = self.memory_store.list_beliefs(agent.agent_id, subject=subject, predicate=predicate)
-        
+        existing_beliefs = self.memory_store.list_beliefs(
+            agent.agent_id, subject=subject, predicate=predicate
+        )
+
         # Determine domain
         domain = "safety"
-        if "field" in subject or "tavern" in subject: domain = "food"
-        elif "forest" in subject: domain = "wood"
+        if "field" in subject or "tavern" in subject:
+            domain = "food"
+        elif "forest" in subject:
+            domain = "wood"
 
         for b in existing_beliefs:
             # We only care about rumors. Observations/Inferences are self-sourced.
             if b.source_type == BELIEF_SOURCE_RUMOR and b.source_agent_id:
                 source_id = b.source_agent_id
-                
+
                 # Ensure mental model and its nested structures exist
                 if source_id not in agent.mental_models:
                     agent.mental_models[source_id] = {}
-                
+
                 mm = agent.mental_models[source_id]
                 if "perceived_reliability" not in mm:
                     mm["perceived_reliability"] = 0.5
@@ -257,23 +282,20 @@ class BeliefRevisionEngine:
                     mm["expertise"] = "none"
                 rel_map = mm["reliability"]
                 current_rel = rel_map.get(domain, 0.5)
-                
+
                 # Check if observation confirms or contradicts rumor
                 if b.object == object_value:
                     # Confirmation! Source was right.
                     rel_map[domain] = _clamp(current_rel + 0.15, low=0.05, high=1.0)
-                    print(f"TRUTH: {agent.name} confirmed {source_id}'s rumor about {domain} (New Rel: {rel_map[domain]:.2f})")
                 elif CONTRADICTORY_OBJECTS.get(b.object) == object_value:
                     # Contradiction! Source lied or was wrong.
                     rel_map[domain] = _clamp(current_rel - 0.25, low=0.05, high=1.0)
-                    print(f"LIE: {agent.name} debunked {source_id}'s rumor about {domain} (New Rel: {rel_map[domain]:.2f})")
-                    
+
                 # Update Expertise if reliability is high
                 if rel_map[domain] > 0.80:
                     mm["expertise"] = domain
                 elif mm.get("expertise") == domain and rel_map[domain] < 0.6:
                     mm["expertise"] = "none"
-        
 
     def _weaken_competing_belief(
         self,
@@ -282,7 +304,9 @@ class BeliefRevisionEngine:
         competing_belief: BeliefRecord,
         current_tick: int,
     ) -> BeliefRecord | None:
-        role = get_role_profile(agent.role if self.config.enable_role_asymmetry else "balanced")
+        role = get_role_profile(
+            agent.role if self.config.enable_role_asymmetry else "balanced"
+        )
         incoming_strength = self._belief_strength(agent, incoming_belief)
         competing_strength = self._belief_strength(agent, competing_belief)
         contradiction_multiplier = 1.0
@@ -294,7 +318,9 @@ class BeliefRevisionEngine:
             * max(0.65, incoming_strength / max(0.2, competing_strength))
             * max(0.5, 1.15 - role.contradiction_tolerance)
         )
-        new_confidence = _clamp(competing_belief.confidence - penalty, low=0.0, high=1.0)
+        new_confidence = _clamp(
+            competing_belief.confidence - penalty, low=0.0, high=1.0
+        )
         if abs(new_confidence - competing_belief.confidence) < 0.01:
             return None
         competing_belief.confidence = new_confidence
@@ -302,14 +328,20 @@ class BeliefRevisionEngine:
         return competing_belief
 
     def _belief_strength(self, agent: AgentState, belief: BeliefRecord) -> float:
-        role = get_role_profile(agent.role if self.config.enable_role_asymmetry else "balanced")
+        role = get_role_profile(
+            agent.role if self.config.enable_role_asymmetry else "balanced"
+        )
         reliability = self._source_reliability(
             agent=agent,
             source_type=belief.source_type,
             source_agent_id=belief.source_agent_id,
             hearsay_hops=1 if belief.source_type == BELIEF_SOURCE_RUMOR else 0,
         )
-        return belief.confidence * self._source_weight(role, belief.source_type) * reliability
+        return (
+            belief.confidence
+            * self._source_weight(role, belief.source_type)
+            * reliability
+        )
 
     def _source_weight(self, role, source_type: str) -> float:
         if source_type == BELIEF_SOURCE_OBSERVATION:
@@ -326,7 +358,7 @@ class BeliefRevisionEngine:
         source_type: str,
         source_agent_id: str | None,
         hearsay_hops: int,
-        subject: str = ""
+        subject: str = "",
     ) -> float:
         if source_type == BELIEF_SOURCE_OBSERVATION:
             return 1.0
@@ -342,10 +374,13 @@ class BeliefRevisionEngine:
             if source_agent_id in agent.mental_models:
                 mm = agent.mental_models[source_agent_id]
                 reliability = mm.get("perceived_reliability", 0.5)
-            
-            # Combine trust and reliability
-            trust_factor = (0.20 + (agent.trust_of(source_agent_id) * 0.80)) * (0.5 + reliability * 0.5)
-            
-        hearsay_penalty = max(0.0, 1.0 - (self.config.hearsay_penalty_per_hop * max(0, hearsay_hops - 1)))
-        return _clamp(trust_factor * hearsay_penalty, low=0.12, high=1.0)
 
+            # Combine trust and reliability
+            trust_factor = (0.20 + (agent.trust_of(source_agent_id) * 0.80)) * (
+                0.5 + reliability * 0.5
+            )
+
+        hearsay_penalty = max(
+            0.0, 1.0 - (self.config.hearsay_penalty_per_hop * max(0, hearsay_hops - 1))
+        )
+        return _clamp(trust_factor * hearsay_penalty, low=0.12, high=1.0)

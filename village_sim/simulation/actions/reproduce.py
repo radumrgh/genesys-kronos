@@ -7,8 +7,12 @@ if TYPE_CHECKING:
     from village_sim.cognition import ActionProposal
     from village_sim.simulation.action_handler import ActionHandler
 
-def handle_reproduce(handler: ActionHandler, agent: AgentState, decision: ActionProposal) -> str:
+
+def handle_reproduce(
+    handler: ActionHandler, agent: AgentState, decision: ActionProposal
+) -> str:
     from village_sim.agents.factory import create_child_agent
+
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
     agent.goal = "reproduce"
     agent.last_action = "reproduce"
@@ -17,7 +21,11 @@ def handle_reproduce(handler: ActionHandler, agent: AgentState, decision: Action
     partner = None
     best_attachment = -1.0
     for other in nearby:
-        if other.agent_id != agent.agent_id and other.is_alive and other.can_reproduce(handler.world.tick):
+        if (
+            other.agent_id != agent.agent_id
+            and other.is_alive
+            and other.can_reproduce(handler.world.tick)
+        ):
             att = agent.attachment_of(other.agent_id)
             if att > best_attachment:
                 partner = other
@@ -28,9 +36,11 @@ def handle_reproduce(handler: ActionHandler, agent: AgentState, decision: Action
         handler._update_applied_rules(agent, decision, success=False)
         return f"{agent.name:<5} reproduce   -> failed (no partner found)"
 
-    child = create_child_agent(agent, partner, handler.world, handler.rng, handler.world.tick, handler.agents)
+    child = create_child_agent(
+        agent, partner, handler.world, handler.rng, handler.world.tick, handler.agents
+    )
     handler.agents.append(child)
-    
+
     # Self Sacrifice: Agent gives food from inventory to child
     if agent.inventory.get("food", 0) > 0:
         given = agent.inventory["food"] // 2
@@ -39,12 +49,12 @@ def handle_reproduce(handler: ActionHandler, agent: AgentState, decision: Action
 
     agent.last_reproduction_tick = handler.world.tick
     partner.last_reproduction_tick = handler.world.tick
-    
+
     agent.update_emotions(joy_delta=0.40, calm_delta=0.20)
-    agent.health = _clamp(agent.health - 0.10) # Energy toll
+    agent.health = _clamp(agent.health - 0.10)  # Energy toll
 
     summary = f"birth       -> {child.name:<8} | parents: {agent.name}, {partner.name} (Conscious Decision)"
-    
+
     handler._record_agent_event(
         agent=agent,
         event_type="agent_birth",
@@ -53,7 +63,10 @@ def handle_reproduce(handler: ActionHandler, agent: AgentState, decision: Action
         summary=summary,
         decision=decision,
         extra_agents=[partner.agent_id, child.agent_id],
-        metadata_extra={"parents": [agent.agent_id, partner.agent_id], "child": child.agent_id}
+        metadata_extra={
+            "parents": [agent.agent_id, partner.agent_id],
+            "child": child.agent_id,
+        },
     )
     handler._update_applied_rules(agent, decision, success=True)
     return summary

@@ -12,9 +12,9 @@ class SimulationConfig:
     day_length: int = 24
     reflection_interval: int = 6
     reflection_lookback: int = 6
-    forest_noise_chance: float = 0.16
-    shortage_chance: float = 0.08
-    conflict_chance: float = 0.10
+    forest_noise_chance: float = 0.08
+    shortage_chance: float = 0.03
+    conflict_chance: float = 0.05
     scenario_name: str = "baseline"
     enable_reflection: bool = True
     enable_rumor_propagation: bool = True
@@ -32,10 +32,10 @@ class SimulationConfig:
     database_path: Path = Path("data/village.db")
     seed: int = 7
 
-    # Biological Simulation
+    # Biological Simulation (modified for population growth)
     max_health: float = 1.0
-    starvation_health_penalty: float = 0.08
+    starvation_health_penalty: float = 0.03
     old_age_threshold: int = 600
-    max_lifespan: int = 1000
-    reproduction_cooldown: int = 48
-    min_trust_for_offspring: float = 0.65
+    max_lifespan: int = 1200
+    reproduction_cooldown: int = 24
+    min_trust_for_offspring: float = 0.30

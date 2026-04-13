@@ -28,6 +28,8 @@ class Goal:
     subgoals: list[Goal] = field(default_factory=list)
     metadata: dict[str, Any] = field(default_factory=dict)
     parent: Optional[Goal] = field(default=None, repr=False)
+    depth: int = field(default=0, repr=False)
+    chain_reasoning: list[str] = field(default_factory=list, repr=False)
 
     def add_subgoal(self, goal: Goal):
         goal.parent = self
@@ -39,7 +41,7 @@ class Goal:
             "priority": self.priority,
             "status": self.status.value,
             "subgoals": [g.to_dict() for g in self.subgoals],
-            "metadata": self.metadata
+            "metadata": self.metadata,
         }
 
     @classmethod
@@ -48,7 +50,7 @@ class Goal:
             name=data["name"],
             priority=data.get("priority", 1.0),
             status=GoalStatus(data.get("status", "pending")),
-            metadata=data.get("metadata", {})
+            metadata=data.get("metadata", {}),
         )
         goal.parent = parent
         for sg_data in data.get("subgoals", []):
@@ -57,6 +59,20 @@ class Goal:
 
     def is_finished(self) -> bool:
         return self.status in {GoalStatus.COMPLETED, GoalStatus.FAILED}
+
+    def add_reasoning_step(self, step: str) -> None:
+        self.chain_reasoning.append(step)
+
+    def get_full_chain(self) -> list[str]:
+        chain = [self.name]
+        current = self.parent
+        while current:
+            chain.insert(0, current.name)
+            current = current.parent
+        return chain
+
+    def chain_depth(self) -> int:
+        return self.depth
 
     def __repr__(self) -> str:
         return f"Goal(name={self.name}, status={self.status}, priority={self.priority}, children={len(self.subgoals)})"
@@ -90,7 +106,9 @@ class AgentState:
     max_age: int = 1000
     is_alive: bool = True
     last_reproduction_tick: int = -100
-    inventory: dict[str, int] = field(default_factory=lambda: {"food": 10, "wood": 5, "coins": 20})
+    inventory: dict[str, int] = field(
+        default_factory=lambda: {"food": 10, "wood": 5, "coins": 20}
+    )
     artifacts: list[dict[str, Any]] = field(default_factory=list)
     goal_stack: list[Goal] = field(default_factory=list)
     # Level 5: Source Intelligence
@@ -99,22 +117,28 @@ class AgentState:
     strategy: str = "balanced"
     plan_success_rate: float = 1.0
     efficiency_history: list[float] = field(default_factory=list)
-    genetic_weights: dict[str, float] = field(default_factory=lambda: {
-        "hunger": CO_AGENT.DEFAULT_HUNGER_WEIGHT, 
-        "fatigue": CO_AGENT.DEFAULT_FATIGUE_WEIGHT, 
-        "fear": CO_AGENT.DEFAULT_FEAR_WEIGHT, 
-        "curiosity": CO_AGENT.DEFAULT_CURIOSITY_WEIGHT, 
-        "social": CO_AGENT.DEFAULT_SOCIAL_WEIGHT, 
-        "altruism": CO_AGENT.DEFAULT_ALTRUISM_WEIGHT, 
-        "calm": CO_AGENT.DEFAULT_CALM_WEIGHT
-    })
-    lexicon: dict[str, dict[str, str]] = field(default_factory=lambda: {
-        "tok-home": {"s": "home", "p": "is", "o": "safe"}
-    })
+    genetic_weights: dict[str, float] = field(
+        default_factory=lambda: {
+            "hunger": CO_AGENT.DEFAULT_HUNGER_WEIGHT,
+            "fatigue": CO_AGENT.DEFAULT_FATIGUE_WEIGHT,
+            "fear": CO_AGENT.DEFAULT_FEAR_WEIGHT,
+            "curiosity": CO_AGENT.DEFAULT_CURIOSITY_WEIGHT,
+            "social": CO_AGENT.DEFAULT_SOCIAL_WEIGHT,
+            "altruism": CO_AGENT.DEFAULT_ALTRUISM_WEIGHT,
+            "calm": CO_AGENT.DEFAULT_CALM_WEIGHT,
+        }
+    )
+    lexicon: dict[str, dict[str, str]] = field(
+        default_factory=lambda: {"tok-home": {"s": "home", "p": "is", "o": "safe"}}
+    )
     goal: str = "stabilize"
     last_action: str = "spawned"
-    ambition: str = "survive"  # options: wealth, power, knowledge, survive, raise_family
+    ambition: str = (
+        "survive"  # options: wealth, power, knowledge, survive, raise_family
+    )
     ambition_progress: float = 0.0
+    planning_depth: int = field(default=0)
+    planning_chain: list[str] = field(default_factory=list)
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:
@@ -122,13 +146,24 @@ class AgentState:
 
         self.age += 1
         self.hunger = _clamp(self.hunger + CO_AGENT.HUNGER_GROWTH_RATE)
-        self.fatigue = _clamp(self.fatigue + (CO_AGENT.FATIGUE_GROWTH_NIGHT if is_night else CO_AGENT.FATIGUE_GROWTH_DAY))
-        self.energy = _clamp(self.energy - CO_AGENT.ENERGY_DECAY_BASE - (CO_AGENT.ENERGY_DECAY_HUNGER_PENALTY if self.hunger > 0.75 else 0.0))
-        
+        self.fatigue = _clamp(
+            self.fatigue
+            + (
+                CO_AGENT.FATIGUE_GROWTH_NIGHT
+                if is_night
+                else CO_AGENT.FATIGUE_GROWTH_DAY
+            )
+        )
+        self.energy = _clamp(
+            self.energy
+            - CO_AGENT.ENERGY_DECAY_BASE
+            - (CO_AGENT.ENERGY_DECAY_HUNGER_PENALTY if self.hunger > 0.75 else 0.0)
+        )
+
         # Health decay from extreme needs
         if self.hunger > 0.95 or self.fatigue > 0.95:
             self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_EXTREME_NEEDS)
-        
+
         # Aging impact
         if self.age > self.max_age:
             self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_OLD_AGE)
@@ -145,18 +180,33 @@ class AgentState:
             self.calm = _clamp(self.calm - 0.02)
 
     def can_reproduce(self, current_tick: int) -> bool:
-        # Level 4: Reproduction requirements
-        is_adult = self.age > 100
-        has_energy = self.energy > 0.25
-        not_too_soon = (current_tick - self.last_reproduction_tick) > CO_AGENT.REPRODUCTION_COOLDOWN
+        is_adult = self.age > 25
+        has_energy = self.energy > 0.15
+        not_too_soon = (
+            current_tick - self.last_reproduction_tick
+        ) > CO_AGENT.REPRODUCTION_COOLDOWN
         return is_adult and has_energy and not_too_soon
 
-    def update_needs(self, hunger_delta: float = 0.0, fatigue_delta: float = 0.0, energy_delta: float = 0.0) -> None:
+    def update_needs(
+        self,
+        hunger_delta: float = 0.0,
+        fatigue_delta: float = 0.0,
+        energy_delta: float = 0.0,
+    ) -> None:
         self.hunger = _clamp(self.hunger + hunger_delta)
         self.fatigue = _clamp(self.fatigue + fatigue_delta)
         self.energy = _clamp(self.energy + energy_delta)
 
-    def update_emotions(self, fear_delta: float = 0.0, curiosity_delta: float = 0.0, calm_delta: float = 0.0, grief_delta: float = 0.0, joy_delta: float = 0.0, despair_delta: float = 0.0, anger_delta: float = 0.0) -> None:
+    def update_emotions(
+        self,
+        fear_delta: float = 0.0,
+        curiosity_delta: float = 0.0,
+        calm_delta: float = 0.0,
+        grief_delta: float = 0.0,
+        joy_delta: float = 0.0,
+        despair_delta: float = 0.0,
+        anger_delta: float = 0.0,
+    ) -> None:
         self.fear = _clamp(self.fear + fear_delta)
         self.curiosity = _clamp(self.curiosity + curiosity_delta)
         self.calm = _clamp(self.calm + calm_delta)
@@ -209,48 +259,50 @@ class AgentState:
     def calculate_subjective_value(self, resource_type: str) -> float:
         """Level 5: Marginal Utility calculation for emergent pricing."""
         inventory_count = self.inventory.get(resource_type, 0)
-        
+
         if resource_type == "coins":
-            return 1.0 # Coins are the numeraire/unit of account
-            
+            return 1.0  # Coins are the numeraire/unit of account
+
         if resource_type == "food":
             # Value high when hungry and stocks are low
             weight = self.genetic_weights.get("hunger", 1.0)
             need = self.hunger
             # Base value 1.0, scales with need, inverse to inventory
             return (weight * (0.5 + need * 2.5)) / (inventory_count + 1)
-            
+
         if resource_type == "wood":
             # Wood is valued for shelter/fire (proxy: fatigue and energy levels)
             weight = self.genetic_weights.get("fatigue", 1.0)
             need = (self.fatigue * 0.5) + (1.0 - self.energy) * 0.5
             return (weight * (0.3 + need * 1.5)) / (inventory_count + 1)
-            
-        return 0.1 # Default tiny value for unknown items
 
-    def calculate_manuscript_value(self, manuscript: dict[str, Any], known_belief_keys: set[tuple[str, str, str]]) -> float:
+        return 0.1  # Default tiny value for unknown items
+
+    def calculate_manuscript_value(
+        self, manuscript: dict[str, Any], known_belief_keys: set[tuple[str, str, str]]
+    ) -> float:
         """Calculate the value of a unique piece of knowledge."""
-        base_value = 4.0 # Books are prestigious
+        base_value = 4.0  # Books are prestigious
         beliefs = manuscript.get("beliefs", [])
-        
+
         # Novelty value: how many beliefs in this book do we NOT know?
         novel_count = 0
         for b in beliefs:
             b_key = (b["s"], b["p"], b["o"])
             if b_key not in known_belief_keys:
                 novel_count += 1
-        
+
         # Adjust weight based on ambition
         knowledge_weight = 2.0 if self.ambition == "knowledge" else 1.0
         curiosity_bonus = 1.0 + self.curiosity
-        
+
         # Value scales with novelty and curiosity
         value = (base_value + (novel_count * 1.5)) * knowledge_weight * curiosity_bonus
-        
+
         # If we already know everything in it, value it as a collectible only
         if novel_count == 0:
             value *= 0.2
-            
+
         return value
 
     def to_dict(self) -> dict[str, object]:
@@ -294,6 +346,8 @@ class AgentState:
             "last_action": self.last_action,
             "ambition": self.ambition,
             "ambition_progress": self.ambition_progress,
+            "planning_depth": self.planning_depth,
+            "planning_chain": list(self.planning_chain),
         }
 
     @classmethod
@@ -314,12 +368,26 @@ class AgentState:
             joy=float(payload.get("joy", 0.0)),
             despair=float(payload.get("despair", 0.0)),
             anger=float(payload.get("anger", 0.0)),
-            ego_identity={str(k): str(v) for k, v in payload.get("ego_identity", {"core": "survivor"}).items()},  # type: ignore[union-attr]
+            ego_identity={
+                str(k): str(v)
+                for k, v in payload.get("ego_identity", {"core": "survivor"}).items()
+            },  # type: ignore[union-attr]
             cognitive_dissonance=float(payload.get("cognitive_dissonance", 0.0)),
-            trust={key: float(value) for key, value in payload.get("trust", {}).items()},  # type: ignore[union-attr]
-            familiarity={key: float(value) for key, value in payload.get("familiarity", {}).items()},  # type: ignore[union-attr]
-            resentment={key: float(value) for key, value in payload.get("resentment", {}).items()},  # type: ignore[union-attr]
-            attachment={key: float(value) for key, value in payload.get("attachment", {}).items()},  # type: ignore[union-attr]
+            trust={
+                key: float(value) for key, value in payload.get("trust", {}).items()
+            },  # type: ignore[union-attr]
+            familiarity={
+                key: float(value)
+                for key, value in payload.get("familiarity", {}).items()
+            },  # type: ignore[union-attr]
+            resentment={
+                key: float(value)
+                for key, value in payload.get("resentment", {}).items()
+            },  # type: ignore[union-attr]
+            attachment={
+                key: float(value)
+                for key, value in payload.get("attachment", {}).items()
+            },  # type: ignore[union-attr]
             health=float(payload.get("health", 1.0)),
             age=int(payload.get("age", 0)),
             max_age=int(payload.get("max_age", 1000)),
@@ -327,15 +395,21 @@ class AgentState:
             last_reproduction_tick=int(payload.get("last_reproduction_tick", -100)),
             inventory=payload.get("inventory", {"food": 10, "wood": 5, "coins": 20}),  # type: ignore[arg-type]
             artifacts=payload.get("artifacts", []),  # type: ignore[arg-type]
-            goal_stack=[Goal.from_dict(g) for g in payload.get("goal_stack", [])], # type: ignore[arg-type]
-            mental_models={str(k): dict(v) for k, v in payload.get("mental_models", {}).items()}, # type: ignore[union-attr]
+            goal_stack=[Goal.from_dict(g) for g in payload.get("goal_stack", [])],  # type: ignore[arg-type]
+            mental_models={
+                str(k): dict(v) for k, v in payload.get("mental_models", {}).items()
+            },  # type: ignore[union-attr]
             strategy=str(payload.get("strategy", "balanced")),
             plan_success_rate=float(payload.get("plan_success_rate", 1.0)),
-            efficiency_history=list(payload.get("efficiency_history", [])), # type: ignore[arg-type]
-            genetic_weights={str(k): float(v) for k, v in payload.get("genetic_weights", {}).items()}, # type: ignore[union-attr]
-            lexicon={str(k): dict(v) for k, v in payload.get("lexicon", {}).items()}, # type: ignore[union-attr]
+            efficiency_history=list(payload.get("efficiency_history", [])),  # type: ignore[arg-type]
+            genetic_weights={
+                str(k): float(v) for k, v in payload.get("genetic_weights", {}).items()
+            },  # type: ignore[union-attr]
+            lexicon={str(k): dict(v) for k, v in payload.get("lexicon", {}).items()},  # type: ignore[union-attr]
             goal=str(payload.get("goal", "stabilize")),
             last_action=str(payload.get("last_action", "spawned")),
             ambition=str(payload.get("ambition", "survive")),
             ambition_progress=float(payload.get("ambition_progress", 0.0)),
-            )
+            planning_depth=int(payload.get("planning_depth", 0)),
+            planning_chain=list(payload.get("planning_chain", [])),
+        )

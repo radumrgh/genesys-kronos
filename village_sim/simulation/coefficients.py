@@ -1,6 +1,7 @@
 from __future__ import annotations
 from dataclasses import dataclass, field
 
+
 @dataclass(frozen=True)
 class MovementCoefficients:
     BELIEF_DANGER_WEIGHT: float = 0.55
@@ -10,6 +11,7 @@ class MovementCoefficients:
     STIMULUS_DANGER_PENALTY: float = 0.20
     STIMULUS_FEAR_PENALTY: float = 0.20
 
+
 @dataclass(frozen=True)
 class EmotionalCoefficients:
     DESPAIR_GROWTH_RATE: float = 0.08
@@ -18,19 +20,21 @@ class EmotionalCoefficients:
     ANGER_ON_DISSONANCE: float = 0.20
     DISSONANCE_THRESHOLD: float = 0.30
 
+
 @dataclass(frozen=True)
 class SurvivalCoefficients:
     EAT_BASE_SCORE: float = 0.45
     EAT_DANGER_PENALTY: float = 0.35
     EAT_SHORTAGE_PENALTY: float = 0.12
     EAT_SOCIAL_BONUS: float = 0.06
-    
+
     REST_BASE_SCORE: float = 0.40
     REST_DANGER_PENALTY: float = 0.40
     REST_ENERGY_RECOVERY_WEIGHT: float = 0.75
     REST_CONFLICT_PENALTY: float = 0.15
     REST_FEAR_PENALTY: float = 0.12
     REST_SOCIAL_SAFETY_BONUS: float = 0.08
+
 
 @dataclass(frozen=True)
 class SocialCoefficients:
@@ -51,7 +55,7 @@ class SocialCoefficients:
     TALK_FEAR_WEIGHT: float = 0.12
     TALK_RESENTMENT_RISK_WEIGHT: float = 0.40
     TALK_CONFLICT_RISK_WEIGHT: float = 0.06
-    
+
     TRADE_GREED_WEALTH_AMBITION: float = 1.5
     TRADE_DESPERATION_THRESHOLD: float = 0.75
     TRADE_PRICE_MULTIPLIER_DESPERATE: float = 2.0
@@ -59,10 +63,11 @@ class SocialCoefficients:
     TRADE_TRIBUTE_TRUST_PENALTY: float = -0.02
     TRADE_SUCCESS_TRUST_BONUS: float = 0.08
     TRADE_REJECT_RESENTMENT_BONUS: float = 0.05
-    
+
     ARTIFACT_BASE_VALUE: float = 4.0
     COIN_INITIAL_SUPPLY: int = 20
     WRITE_COIN_COST: int = 2
+
 
 @dataclass(frozen=True)
 class CognitiveCoefficients:
@@ -72,7 +77,7 @@ class CognitiveCoefficients:
     INVESTIGATE_DANGER_PENALTY: float = 0.15
     INVESTIGATE_FEAR_PENALTY: float = 0.22
     INVESTIGATE_TENSION_PENALTY: float = 0.08
-    
+
     GATHER_NEED_BASE: float = 1.0
     GATHER_HUNGER_WEIGHT: float = 2.5
     GATHER_FATIGUE_WEIGHT: float = 1.5
@@ -80,6 +85,7 @@ class CognitiveCoefficients:
     GATHER_LOW_STOCK_BONUS_WOOD: float = 1.5
     GATHER_ROLE_BONUS: float = 0.3
     GATHER_SURPLUS_BASE_AMOUNT: float = 8.0
+
 
 @dataclass(frozen=True)
 class HTNCoefficients:
@@ -99,6 +105,7 @@ class HTNCoefficients:
     POWER_AMBITION_SOCIAL_MULTIPLIER: float = 2.0
     MISCHIEF_PRIORITY_MULTIPLIER: float = 0.6
 
+
 @dataclass(frozen=True)
 class AgentCoefficients:
     DEFAULT_HUNGER_WEIGHT: float = 2.5
@@ -108,17 +115,18 @@ class AgentCoefficients:
     DEFAULT_SOCIAL_WEIGHT: float = 0.35
     DEFAULT_ALTRUISM_WEIGHT: float = 0.1
     DEFAULT_CALM_WEIGHT: float = 1.0
-    
-    HEALTH_DECAY_EXTREME_NEEDS: float = 0.005
-    HEALTH_DECAY_OLD_AGE: float = 0.005
-    HEALTH_DECAY_SENIOR: float = 0.001
-    
+
+    HEALTH_DECAY_EXTREME_NEEDS: float = 0.015
+    HEALTH_DECAY_OLD_AGE: float = 0.015
+    HEALTH_DECAY_SENIOR: float = 0.005
+
     ENERGY_DECAY_BASE: float = 0.008
     ENERGY_DECAY_HUNGER_PENALTY: float = 0.005
     HUNGER_GROWTH_RATE: float = 0.008
     FATIGUE_GROWTH_NIGHT: float = 0.010
     FATIGUE_GROWTH_DAY: float = 0.018
-    REPRODUCTION_COOLDOWN: int = 100
+    REPRODUCTION_COOLDOWN: int = 24
+
 
 COEFFICIENTS = {
     "move": MovementCoefficients(),

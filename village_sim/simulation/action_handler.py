@@ -5,14 +5,29 @@ import random
 from typing import Any
 
 from village_sim.agents import AgentState, get_role_profile
-from village_sim.cognition import ActionProposal, BeliefRevisionEngine
+from village_sim.cognition import (
+    ActionProposal,
+    BeliefRevisionEngine,
+    CompositionalTokenGenerator,
+)
 from village_sim.config import SimulationConfig
 from village_sim.memory import MemoryEvent, MemoryStore
 from village_sim.world import WorldState, WorldStimulus
-from village_sim.simulation.constants import PerceptionResult, PERCEPTION_TYPES, BENIGN_STIMULUS_TYPES, CONTRADICTORY_OBJECTS, _clamp
+from village_sim.simulation.constants import (
+    PerceptionResult,
+    PERCEPTION_TYPES,
+    BENIGN_STIMULUS_TYPES,
+    CONTRADICTORY_OBJECTS,
+    _clamp,
+)
 from village_sim.simulation.actions import (
-    handle_move, handle_eat, handle_rest, handle_talk,
-    handle_investigate, handle_gather, handle_trade
+    handle_move,
+    handle_eat,
+    handle_rest,
+    handle_talk,
+    handle_investigate,
+    handle_gather,
+    handle_trade,
 )
 from village_sim.simulation.actions.reproduce import handle_reproduce
 from village_sim.simulation.actions.write import handle_write
@@ -40,12 +55,13 @@ class ActionHandler:
         self.rng = rng
         self.agents = agents
         self.agent_grid = agent_grid
+        self.token_generator = CompositionalTokenGenerator(rng)
 
     def execute(self, agent: AgentState, decision: ActionProposal) -> str:
         action_type = decision.action_type
         if action_type.startswith("op_"):
             action_type = action_type[3:]
-            
+
         if action_type == "move":
             return handle_move(self, agent, decision)
         if action_type == "eat":
@@ -129,12 +145,16 @@ class ActionHandler:
                 metadata=metadata,
             )
         )
-        
+
         # Level 4: Confidence Calibration
         if metadata_extra and "outcome_score" in metadata_extra:
-            self._calibrate_beliefs_from_outcome(agent, decision, metadata_extra["outcome_score"])
+            self._calibrate_beliefs_from_outcome(
+                agent, decision, metadata_extra["outcome_score"]
+            )
 
-    def _record_goal_change(self, agent: AgentState, previous_goal: str, decision: ActionProposal) -> None:
+    def _record_goal_change(
+        self, agent: AgentState, previous_goal: str, decision: ActionProposal
+    ) -> None:
         if previous_goal == agent.goal:
             return
         self.memory_store.record_event(
@@ -164,7 +184,10 @@ class ActionHandler:
             return
 
         current_location = self.world.location_key_at(agent.position) or agent.home_key
-        rules = {rule.rule_text: rule for rule in self.memory_store.list_rules(agent.agent_id, limit=20)}
+        rules = {
+            rule.rule_text: rule
+            for rule in self.memory_store.list_rules(agent.agent_id, limit=20)
+        }
         for rule_text in decision.applied_rules:
             rule = rules.get(rule_text)
             if rule is None:
@@ -174,12 +197,22 @@ class ActionHandler:
             rule_success = success
             avoid_location = effect.get("avoid_location")
             if avoid_location is not None:
-                rule_success = rule_success and current_location != avoid_location and decision.target_location != avoid_location
+                rule_success = (
+                    rule_success
+                    and current_location != avoid_location
+                    and decision.target_location != avoid_location
+                )
             preferred_target = effect.get("prefer_talk_with")
             if preferred_target is not None:
-                rule_success = rule_success and decision.action_type == "talk" and decision.target_agent_id == preferred_target
+                rule_success = (
+                    rule_success
+                    and decision.action_type == "talk"
+                    and decision.target_agent_id == preferred_target
+                )
 
-            confidence = _clamp(rule.confidence + (0.03 if rule_success else -0.04), low=0.05, high=0.98)
+            confidence = _clamp(
+                rule.confidence + (0.03 if rule_success else -0.04), low=0.05, high=0.98
+            )
             status = self._next_rule_status(rule, rule_success)
             self.memory_store.upsert_rule(
                 agent_id=agent.agent_id,
@@ -196,13 +229,19 @@ class ActionHandler:
                 status=status,
                 supporting_evidence_increment=1 if rule_success else 0,
                 contradicting_evidence_increment=0 if rule_success else 1,
-                append_failure_context=None if rule_success else (failure_context or {"location": current_location}),
+                append_failure_context=None
+                if rule_success
+                else (failure_context or {"location": current_location}),
                 priority=rule.priority,
                 specificity_score=rule.specificity_score,
                 origin_type=rule.origin_type,
                 parent_rule_id=rule.parent_rule_id,
-                last_success_at=self.world.tick if rule_success else rule.last_success_at,
-                last_failure_at=rule.last_failure_at if rule_success else self.world.tick,
+                last_success_at=self.world.tick
+                if rule_success
+                else rule.last_success_at,
+                last_failure_at=rule.last_failure_at
+                if rule_success
+                else self.world.tick,
             )
 
     @staticmethod
@@ -261,7 +300,7 @@ class ActionHandler:
                 "scenario_name": self.config.scenario_name,
             },
         }
-    
+
     def _calibrate_beliefs_from_outcome(
         self,
         agent: AgentState,
@@ -271,7 +310,7 @@ class ActionHandler:
         """Level 4: Calibrates belief confidence based on action outcome vs expectation."""
         # Sensitivity of calibration
         CALIBRATION_RATE = 0.08
-        
+
         # Calculate deviation
         # expectation is based on the utility score at the time of decision
         expectation = decision.expected_value
@@ -279,30 +318,34 @@ class ActionHandler:
         # We normalize expectation for comparison
         norm_expectation = (expectation - 1.0) * 0.1
         delta = outcome_score - norm_expectation
-        
+
         # If outcome was much worse or better than expectation, adjust beliefs
         if abs(delta) < 0.05:
             return
-            
+
         # We find beliefs that likely contributed to this decision
         # For simplicity, we look at the target of the action
         target = decision.target_location or decision.target_agent_id
         if not target:
             return
-            
+
         beliefs = self.memory_store.list_beliefs(agent.agent_id, subject=target)
         for belief in beliefs:
             is_positive = belief.object in {"safe", "abundance", "trustworthy"}
             is_negative = belief.object in {"dangerous", "scarcity", "untrustworthy"}
-            
+
             adjustment = 0.0
-            if delta < -0.1: # unexpectedly BAD
-                if is_positive: adjustment = -CALIBRATION_RATE
-                if is_negative: adjustment = CALIBRATION_RATE
-            elif delta > 0.1: # unexpectedly GOOD
-                if is_positive: adjustment = CALIBRATION_RATE
-                if is_negative: adjustment = -CALIBRATION_RATE
-                
+            if delta < -0.1:  # unexpectedly BAD
+                if is_positive:
+                    adjustment = -CALIBRATION_RATE
+                if is_negative:
+                    adjustment = CALIBRATION_RATE
+            elif delta > 0.1:  # unexpectedly GOOD
+                if is_positive:
+                    adjustment = CALIBRATION_RATE
+                if is_negative:
+                    adjustment = -CALIBRATION_RATE
+
             if adjustment != 0.0:
                 new_confidence = max(0.04, min(0.98, belief.confidence + adjustment))
                 belief.confidence = new_confidence
@@ -314,23 +357,42 @@ class ActionHandler:
         stimulus: WorldStimulus,
         distance: int = 0,
     ) -> PerceptionResult:
-        role = get_role_profile(agent.role if self.config.enable_role_asymmetry else "balanced")
-        miss_probability = min(0.90, self.config.observation_miss_probability * (1.0 + distance * 0.04))
+        role = get_role_profile(
+            agent.role if self.config.enable_role_asymmetry else "balanced"
+        )
+        miss_probability = min(
+            0.90, self.config.observation_miss_probability * (1.0 + distance * 0.04)
+        )
         misclassification_probability = min(
             0.90,
-            self.config.observation_misclassification_probability * role.misclassification_multiplier,
+            self.config.observation_misclassification_probability
+            * role.misclassification_multiplier,
         )
-        partial_probability = min(0.90, self.config.partial_observation_probability * (1.0 + distance * 0.02))
+        partial_probability = min(
+            0.90, self.config.partial_observation_probability * (1.0 + distance * 0.02)
+        )
 
         if self.rng.random() < miss_probability:
-            return PerceptionResult(perceived_type=None, confidence=0.0, partial=False, missed=True)
+            return PerceptionResult(
+                perceived_type=None, confidence=0.0, partial=False, missed=True
+            )
 
         perceived_type = stimulus.event_type
         if self.rng.random() < misclassification_probability:
-            perceived_type = self.rng.choice([candidate for candidate in PERCEPTION_TYPES if candidate != stimulus.event_type])
+            perceived_type = self.rng.choice(
+                [
+                    candidate
+                    for candidate in PERCEPTION_TYPES
+                    if candidate != stimulus.event_type
+                ]
+            )
 
         partial = self.rng.random() < partial_probability
-        confidence = stimulus.intensity * self.rng.uniform(0.72, 0.98) * (0.82 if partial else 1.0)
+        confidence = (
+            stimulus.intensity
+            * self.rng.uniform(0.72, 0.98)
+            * (0.82 if partial else 1.0)
+        )
         return PerceptionResult(
             perceived_type=perceived_type,
             confidence=_clamp(confidence),
@@ -345,9 +407,13 @@ class ActionHandler:
         confidence: float,
     ) -> list[tuple[str, str, str, float]]:
         if perceived_type in {"noise_in_forest", "agent_conflict"}:
-            return [(location_key, "is", "dangerous", min(0.95, 0.32 + confidence * 0.48))]
+            return [
+                (location_key, "is", "dangerous", min(0.95, 0.32 + confidence * 0.48))
+            ]
         if perceived_type == "resource_shortage":
-            return [(location_key, "has", "scarcity", min(0.92, 0.30 + confidence * 0.50))]
+            return [
+                (location_key, "has", "scarcity", min(0.92, 0.30 + confidence * 0.50))
+            ]
         if perceived_type in BENIGN_STIMULUS_TYPES:
             return [(location_key, "is", "safe", min(0.80, 0.20 + confidence * 0.42))]
         return []
@@ -367,16 +433,25 @@ class ActionHandler:
                     # Boost learning chance to 80% if there is some trust
                     if trust > 0.4 and self.rng.random() < 0.8:
                         listener.lexicon[token] = components
-                        shared.append(f"{summary} | {listener.name} learned token '{token}'")
+                        shared.append(
+                            f"{summary} | {listener.name} learned token '{token}'"
+                        )
                     else:
                         shared.append(summary)
                 else:
                     shared.append(summary)
         return shared
-    def _share_top_belief_as_rumor(self, speaker: AgentState, listener: AgentState) -> tuple[str, str | None, dict[str, str]] | None:
-        role = get_role_profile(speaker.role if self.config.enable_role_asymmetry else "balanced")
+
+    def _share_top_belief_as_rumor(
+        self, speaker: AgentState, listener: AgentState
+    ) -> tuple[str, str | None, dict[str, str]] | None:
+        role = get_role_profile(
+            speaker.role if self.config.enable_role_asymmetry else "balanced"
+        )
         # Boost spread chance for Level 5 demo
-        spread_threshold = self.config.rumor_base_spread_chance * role.rumor_spread_chance * 0.5
+        spread_threshold = (
+            self.config.rumor_base_spread_chance * role.rumor_spread_chance * 0.5
+        )
         if self.rng.random() > spread_threshold:
             return None
 
@@ -385,22 +460,29 @@ class ActionHandler:
             key=lambda belief: (belief.confidence, belief.updated_at),
             reverse=True,
         )
-        
+
         # Level 3: Strategic Deception
         intentional_deception = TheoryOfMind.should_deceive(speaker, listener.agent_id)
-        
+
         # Power seekers lie to hoard information or sabotage others
         if speaker.ambition == "power" and not intentional_deception:
-             if self.rng.random() < 0.3: intentional_deception = True
-             
-        false_rumor = intentional_deception or (self.rng.random() < self.config.false_rumor_chance)
-        
-        selected = next((belief for belief in beliefs if belief.confidence >= 0.34), None)
+            if self.rng.random() < 0.3:
+                intentional_deception = True
+
+        false_rumor = intentional_deception or (
+            self.rng.random() < self.config.false_rumor_chance
+        )
+
+        selected = next(
+            (belief for belief in beliefs if belief.confidence >= 0.34), None
+        )
         if selected is None and not false_rumor:
             return None
 
         if false_rumor or selected is None:
-            subject, predicate, object_value, rumor_confidence, hearsay_hops = self._fabricate_false_rumor(speaker, intentional_deception)
+            subject, predicate, object_value, rumor_confidence, hearsay_hops = (
+                self._fabricate_false_rumor(speaker, intentional_deception)
+            )
         else:
             subject = selected.subject
             predicate = selected.predicate
@@ -408,49 +490,25 @@ class ActionHandler:
             rumor_confidence = max(0.12, selected.confidence * 0.72)
             hearsay_hops = 2 if selected.source_type == "rumor" else 1
 
-        distortion_threshold = min(0.95, self.config.rumor_distortion_probability * role.rumor_distortion_multiplier)
+        distortion_threshold = min(
+            0.95,
+            self.config.rumor_distortion_probability * role.rumor_distortion_multiplier,
+        )
         if self.rng.random() < distortion_threshold:
             subject, object_value = self._distort_rumor(subject, object_value)
             rumor_confidence *= 0.84
             hearsay_hops += 1
 
-        # Level 5: Compositional Language
+        # Level 5: Compositional Language (Proto-AGI)
         token = None
-        concept_key = f"{subject}:{predicate}:{object_value}"
         components = {"s": subject, "p": predicate, "o": object_value}
-        
-        # 1. Check if we already have a full token for this exact concept
-        for t, comp in speaker.lexicon.items():
-            if comp == components:
-                token = t
-                break
-        
-        # 2. If not, try to COMPOSE it from atomic tokens (Level 5 upgrade)
-        if not token:
-            sub_token = next((t for t, c in speaker.lexicon.items() if c.get("s") == subject and c.get("p") is None), None)
-            obj_token = next((t for t, c in speaker.lexicon.items() if c.get("o") == object_value and c.get("p") is None), None)
-            
-            if sub_token and obj_token:
-                # Compound token: "tok-food" + "tok-danger" -> "tok-food-danger"
-                token = f"{sub_token}-{obj_token.replace('tok-', '')}"
-                speaker.lexicon[token] = components
-            
-        # 3. If still no token, maybe create an ATOMIC one for the parts?
-        if not token and speaker.curiosity > 0.4 and self.rng.random() < 0.20:
-            import hashlib
-            # Create atomic tokens for subject and object separately to allow future composition
-            if self.rng.random() < 0.5:
-                # Atomic Subject
-                t_sub = f"tok-{hashlib.md5(subject.encode()).hexdigest()[:3]}"
-                speaker.lexicon[t_sub] = {"s": subject}
-            else:
-                # Atomic Object
-                t_obj = f"tok-{hashlib.md5(object_value.encode()).hexdigest()[:3]}"
-                speaker.lexicon[t_obj] = {"o": object_value}
-            
-            # Also create the full concept token as fallback
-            token = f"tok-{hashlib.md5(concept_key.encode()).hexdigest()[:4]}"
-            speaker.lexicon[token] = components
+
+        # Use the new semantic token generator
+        generated = self.token_generator.generate_token(
+            speaker, subject, predicate, object_value
+        )
+        if generated:
+            token = generated.token
 
         # Level 5: Language Standardization
         # If both know the same token for different concepts, or same concept for different tokens,
@@ -461,24 +519,28 @@ class ActionHandler:
                 # Synchronization success!
                 confidence_bonus = 0.18
                 rumor_confidence = min(0.99, rumor_confidence + confidence_bonus)
-                
+
                 # Level 5: Source Intel Boost
                 if source_id := speaker.agent_id:
                     if source_id not in listener.mental_models:
                         listener.mental_models[source_id] = {
                             "reliability": {"food": 0.5, "wood": 0.5, "safety": 0.5},
-                            "expertise": "none"
+                            "expertise": "none",
                         }
-                    
+
                     mm = listener.mental_models[source_id]
-                    if "reliability" not in mm or not isinstance(mm["reliability"], dict):
+                    if "reliability" not in mm or not isinstance(
+                        mm["reliability"], dict
+                    ):
                         mm["reliability"] = {"food": 0.5, "wood": 0.5, "safety": 0.5}
-                        
-                    mm["reliability"]["safety"] = _clamp(mm["reliability"].get("safety", 0.5) + 0.02)
+
+                    mm["reliability"]["safety"] = _clamp(
+                        mm["reliability"].get("safety", 0.5) + 0.02
+                    )
             else:
-                # Collision! 
+                # Collision!
                 if self.rng.random() < (listener.trust_of(speaker.agent_id) * 0.4):
-                     listener.lexicon[token] = components
+                    listener.lexicon[token] = components
 
         self.belief_engine.accept_rumor(
             agent=listener,
@@ -490,29 +552,33 @@ class ActionHandler:
             source_agent_id=speaker.agent_id,
             hearsay_hops=hearsay_hops,
         )
-        
-        summary = f"{speaker.name}->{listener.name}: {subject} {predicate} {object_value}"
+
+        summary = (
+            f"{speaker.name}->{listener.name}: {subject} {predicate} {object_value}"
+        )
         if token:
             summary = f"{speaker.name} says '{token}' ({subject} {predicate} {object_value}) to {listener.name}"
-            
+
         return summary, token, components
 
-    def _fabricate_false_rumor(self, speaker: AgentState, intentional: bool = False) -> tuple[str, str, str, float, int]:
+    def _fabricate_false_rumor(
+        self, speaker: AgentState, intentional: bool = False
+    ) -> tuple[str, str, str, float, int]:
         rumor_pool = [
             ("forest", "is", "dangerous"),
             ("field", "has", "scarcity"),
             ("tavern", "has", "scarcity"),
             ("well", "is", "dangerous"),
         ]
-        
+
         if intentional:
-             # Deceive about safety specifically to lead them into danger
-             rumor_pool = [
+            # Deceive about safety specifically to lead them into danger
+            rumor_pool = [
                 ("forest", "is", "safe"),
                 ("field", "has", "abundance"),
                 ("well", "is", "safe"),
-             ]
-             
+            ]
+
         subject, predicate, object_value = self.rng.choice(rumor_pool)
         confidence = 0.26 + (speaker.curiosity * 0.18) if not intentional else 0.45
         return subject, predicate, object_value, confidence, 1

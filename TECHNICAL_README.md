@@ -1,86 +1,173 @@
 # Genesys World: Technical Architecture & Intelligence Specs
 
-This document provides a deep-dive into the engineering principles, cognitive models, and system architecture of the Genesys World simulation (v5.6).
+This document provides a deep-dive into the engineering principles, cognitive models, and system architecture of the Genesys World simulation (v8.0 - Proto-AGI Breakthrough).
 
 ---
 
 ## 🏗 System Architecture
 
-The simulation follows a **Modular Pipeline Orchestration** pattern. Instead of a monolithic update loop, the `SimulationEngine` dispatches control to specialized phases.
+The simulation follows a **Modular Pipeline Orchestration** pattern. The `SimulationEngine` dispatches control to specialized phases.
 
 ### 1. The Execution Pipeline (`pipeline.py`)
-Each "Tick" (unit of time) consists of the following sequential phases:
-- **WorldEventPhase:** Generates stochastic environmental stimuli (noise, shortages, social conflicts).
-- **AgentCognitionPhase:** The "Brain" of the simulation. Handles perception, planning (HTN), and action execution.
-- **SocialSystemsPhase:** Updates social norms and performs source intelligence audits (verifying rumors).
-- **BiologicalPhase:** Manages metabolism (hunger/fatigue drift) and controlled reproduction.
-- **ReflectionPhase:** Periodically triggers deep memory processing and rule induction.
 
-### 2. Persistence Layer (`memory/store.py`)
-The system uses **SQLite** as a unified memory store. Every belief, relationship, and event is persisted.
-- **`agent_state`:** JSON-serialized snapshots of agent vitals and genetic weights.
-- **`beliefs`:** Triplets (`subject`, `predicate`, `object`) with confidence scores and source tracking.
-- **`rules`:** Induced logic patterns used to modify utility calculations.
-- **`village_history`:** High-level narrative logs for epoch tracking.
+Each "Tick" consists of the following sequential phases:
+
+| Phase | Purpose |
+|-------|---------|
+| `WorldEventPhase` | Environmental stimuli (noises, shortages) |
+| `PoliticalPhase` | Elder election every 100 ticks |
+| `SocialSystemsPhase` | Norm updates, source audits, social interactions |
+| `AgentCognitionPhase` | Core cognitive loop (ToM, planning, action, evolution) |
+| `ReflectionPhase` | Memory processing, cognitive dissonance |
+| `BiologicalPhase` | Legacy - now handled in HTN planner |
+
+### 2. Level 8 Engines (v8.0)
+
+Integrated directly in `AgentCognitionPhase`:
+
+```python
+# Meta-Learning: Inverse learning from outcomes
+outcome = ContextOutcome(tick, action, success_score, primary_need_before, energy_before, location)
+weight_adj = engine.meta_learning_engine.compute_inverse_weight_adjustment(agent, outcome)
+engine.meta_learning_engine.apply_weight_gradients(agent, weight_adj)
+
+# Curiosity: Hypothesis testing
+hypothesis = engine.curiosity_engine.form_hypothesis(agent, observation, subject, predicate, value)
+test_action = engine.curiosity_engine.choose_test_action(agent, hypothesis, possible_actions)
+```
+
+### 3. Persistence Layer (`memory/store.py`)
+
+Unified **SQLite** store with specialized tables for:
+- `beliefs` - Source-tracked beliefs with confidence
+- `rules` - Induced rules from experience
+- `relationships` - Trust, familiarity, attachment
+- `events` - Village history stream
 
 ---
 
 ## 🧠 Cognitive Architecture
 
-### 1. Utility-Based Decision Making
-Agents evaluate potential actions using a weighted utility function:
-$$U(a) = \sum (need_{i} \times weight_{i}) + \text{belief\_modifier} + \text{rule\_bonus}$$
-Genetic weights (`genetic_weights`) are mutable, allowing agents to evolve their priorities (e.g., becoming more "altruistic" or "selfish") based on life success.
+### 1. Hierarchical Task Network (HTN)
 
-### 2. HTN Planning (`cognition/planner.py`)
-Hierarchical Task Networks allow agents to plan multiple steps ahead.
-- **Compound Tasks:** Abstract goals (e.g., `get_food`).
-- **Methods:** Different ways to achieve a goal (e.g., `gather` vs `trade`).
-- **Operators:** Primitive actions (`op_move`, `op_gather`) that directly interact with the `ActionHandler`.
+The planner (`planner.py`) uses a **multi-hop goal stack** with sibling-based decomposition:
 
-### 3. Theory of Mind (ToM) & Deception
-The `TheoryOfMind` module maintains mental models of other agents:
-- **Reliability Tracking:** Agents audit rumors against reality. If Agent A says "Forest is safe" and Agent B finds danger, Agent A's reliability score is penalized.
-- **Strategic Deception:** High-resentment or low-trust agents may intentionally share "Fabricated Rumors" to sabotage competitors.
+```
+survive (root)
+├── get_food [op_move, op_gather, op_eat]  # siblings, not nested
+├── rest [op_move, op_rest]
+├── socialize [op_move, op_talk]
+├── compound_form_family [op_move, op_reproduce]
+└── explore
+
+planning_depth: int = field(default=0)  # tracks hop count
+planning_chain: list[str] = field(default_factory=list)  # reasoning trace
+```
+
+**Key Features:**
+- **Emergency Interrupts**: Critical needs (Hunger > 0.65, Fatigue > 0.7) override long-term plans
+- **Natural Reproduction**: Population-aware with 3-tier system:
+  - `alive <= 3`: Desperate mode (priority 10.0, minimal conditions)
+  - `alive < 8`: Aggressive (priority 3.0, moderate conditions)
+  - `alive < 15`: Normal (priority 1.5, full conditions)
+
+### 2. The Limbic Engine (Emotions)
+
+4-channel emotional system:
+- **Grief**: Spreads through attachments when agent dies
+- **Despair**: Increases with plan failures, penalizes planning weights
+- **Joy/Calm**: Rewards social trust and successful trades
+- **Anger**: Generated by cognitive dissonance and rejection
+
+### 3. Meta-Learning Engine (v8.0)
+
+**Inverse Learning** - computes "what weight adjustment would have helped?"
+
+```python
+def compute_inverse_weight_adjustment(agent, outcome) -> dict[str, float]:
+    # If move failed with high fatigue -> increase fatigue weight
+    # If gather failed with high hunger -> increase hunger weight
+    # Fallback for unknown actions: increase curiosity, decrease calm
+```
+
+### 4. Curiosity Engine (v8.0)
+
+Hypothesis-driven exploration:
+
+```python
+def form_hypothesis(agent, observation, subject, predicate, object_value) -> Hypothesis:
+    confidence = agent.curiosity * 0.5
+    test_cost = estimated_cost(predicate, object_value)
+
+def choose_test_action(agent, hypothesis, possible_actions) -> CuriosityAction:
+    # Select action with highest information gain
+    # Information gain = uncertainty * curiosity
+```
+
+**Uncertainty Calculation** (fixed in recent fix):
+- Check `mental_models` for existing beliefs
+- Fallback to lexicon token if exists
+- Max uncertainty capped at 0.8 to prevent infinite curiosity
+
+### 5. Ego Identity & Dissonance
+
+Every agent has `ego_identity` (e.g., "provider", "knowledge seeker"). The `ReflectionPhase` calculates identity-reality gap:
+- **Dissonance > 0.3**: Triggers stress and anger
+- **Ego Crash**: Critical identity failure → mandatory reflection period + ambition shift
 
 ---
 
-## 📈 Sustainable Equilibrium (v5.6)
+## 💰 Economic Engine
 
-To achieve 10,000+ ticks without system collapse, the following constraints are implemented:
+v7.0+ Market Economy:
 
-| Mechanism | Technical Implementation |
-| :--- | :--- |
-| **Population Cap** | Strict `N=30` limit in `_check_reproduction` to prevent resource exhaustion. |
-| **Reproduction** | `max_births_per_tick = 1`. Proximity check (Radius 3) + `LocationType.HOUSE` requirement. |
-| **Metabolism** | Hunger growth reduced to `0.008/tick`. Energy recovery in `rest` boosted to `0.40`. |
-| **Genetic Inheritance** | Children inherit mean parent weights with a `±10%` mutation drift. |
+- **Subjective Utility**: $U(x) = \frac{need \times weight}{stock + 1}$
+- **Medium of Exchange**: `coins` as numeraire
+- **Artifact Valuation**: Manuscripts priced by novelty against known beliefs
 
 ---
 
-## 🌐 API & Web Interface
+## 🔧 Key Files (v8.0)
 
-### Live Synchronization
-- **Backend:** A RESTful wrapper around the engine using `http.server`.
-- **Frontend:** Vanilla JS with CSS transitions synchronized to the engine's tick rate.
-- **Animation:** 400ms CSS `cubic-bezier` movement interpolation to match the server-side update frequency.
+| File | Purpose |
+|------|---------|
+| `cognition/planner.py` | Multi-hop HTN, population-aware reproduction |
+| `cognition/meta_learning.py` | Inverse learning from outcomes |
+| `cognition/curiosity.py` | Hypothesis formation and testing |
+| `cognition/belief_revision.py` | Bayesian belief updates, source tracking |
+| `agents/models.py` | AgentState with serialization for planning_chain |
+| `simulation/pipeline.py` | Pipeline with Level 8 integration |
+| `simulation/engine.py` | Engine with MetaLearning & Curiosity engines |
 
-### Telemetry
-The `MetricsSummary` class calculates real-time values:
-- **Stability Score:** A composite index of village-wide health, energy, and calm.
-- **Conflict Rate:** Number of `agent_conflict` events normalized by total ticks.
-- **Rules Synthesized:** Count of promoted rules from `rule_candidates` to `active_rules`.
+---
+
+## 🧪 Verification
+
+### Stability Metrics
+
+| Metric | Value |
+|--------|-------|
+| Population | 10-25 stable (oscillates) |
+| Ticks/hour | ~3000 (15 agents) → ~600 (50 agents) |
+| Test coverage | 26 tests passing |
+
+### Known Issues
+
+1. **Population Oscillation**: Wild swings (7↔24) due to threshold-based reproduction
+2. **Death Spiral**: When population < 3, survivors are old/unbonded, can't recover
+3. **Performance**: Scales O(n²) with population due to agent-to-agent processing
 
 ---
 
 ## 🛠 Extension Guide
 
-### Adding a New Action
-1. Define the action logic in `village_sim/simulation/actions/`.
-2. Register the handler in `ActionHandler.execute`.
-3. Add the corresponding primitive operator to the `HTNPlanner`.
-4. Update `coefficients.py` with base scores for the new utility calculations.
+### Adding a New Cognitive Capability
+
+1. **Implement logic** in `village_sim/cognition/` or `simulation/actions/`
+2. **Add costs** in `coefficients.py`
+3. **Define HTN method** in `planner.py` (sibling-based for multi-hop)
+4. **Add test** in `tests/`
 
 ---
 
-*Technical Documentation maintained by Genesys World Core Team.*
+*Technical Documentation - Genesys World v8.0 Proto-AGI Breakthrough*

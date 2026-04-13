@@ -14,6 +14,8 @@ from village_sim.cognition import (
 )
 from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.norms import NormsEngine
+from village_sim.cognition.meta_learning import MetaLearningEngine
+from village_sim.cognition.curiosity import CuriosityEngine
 from village_sim.config import SimulationConfig
 from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
@@ -28,7 +30,7 @@ from village_sim.simulation.pipeline import (
     SocialSystemsPhase,
     AgentCognitionPhase,
     BiologicalPhase,
-    ReflectionPhase
+    ReflectionPhase,
 )
 
 
@@ -38,7 +40,7 @@ class SimulationEngine:
         self.logger = logging.getLogger("genesys_world")
         self.rng = random.Random(config.seed)
         self.memory_store = MemoryStore(config.database_path)
-        
+
         # Pipeline initialization
         self.pipeline = [
             WorldEventPhase(),
@@ -46,7 +48,7 @@ class SimulationEngine:
             AgentCognitionPhase(),
             SocialSystemsPhase(),
             BiologicalPhase(),
-            ReflectionPhase()
+            ReflectionPhase(),
         ]
 
         if reset:
@@ -61,20 +63,30 @@ class SimulationEngine:
             was_loaded = True
         else:
             from village_sim.world.generator import build_procedural_world
+
             self.world = build_procedural_world(config, self.rng)
-            self.agents = create_initial_agents(self.world, config.starting_agents, self.rng)
-            apply_scenario_setup(config.scenario_name, self.world, self.agents, self.rng)
+            self.agents = create_initial_agents(
+                self.world, config.starting_agents, self.rng
+            )
+            apply_scenario_setup(
+                config.scenario_name, self.world, self.agents, self.rng
+            )
             was_loaded = False
-        
+
         # Engines
         self.decision_engine = UtilityDecisionEngine()
         self.planner = HTNPlanner(self.world)
         self.norms_engine = NormsEngine(self.memory_store)
-        self.reflector = PatternReflector(lookback=config.reflection_lookback, day_length=config.day_length)
+        self.reflector = PatternReflector(
+            lookback=config.reflection_lookback, day_length=config.day_length
+        )
         self.belief_engine = BeliefRevisionEngine(self.memory_store, config, self.rng)
         self.rule_inducer = DirectExperienceRuleInducer(self.memory_store)
         self.event_orchestrator = WorldEventOrchestrator(config=config, rng=self.rng)
-        
+        # Level 8: Proto-AGI Engines
+        self.meta_learning_engine = MetaLearningEngine(self.rng)
+        self.curiosity_engine = CuriosityEngine(self.rng)
+
         self.agent_grid = SpatialGrid[AgentState]()
         self._update_agent_grid()
 
@@ -101,10 +113,10 @@ class SimulationEngine:
     def step(self) -> list[str]:
         self.world.advance_tick()
         self._update_agent_grid()
-        
+
         if self.world.tick > 0 and self.world.tick % 100 == 0:
             self._track_epoch()
-                
+
         lines = [
             f"=== Tick {self.world.tick:03d} | Hour {self.world.hour_of_day:02d} | {'night' if self.world.is_night else 'day'} ==="
         ]
@@ -114,15 +126,13 @@ class SimulationEngine:
                 phase_lines = phase.run(self)
                 if phase_lines:
                     lines.extend(phase_lines)
-            
+
             self._persist_state()
-            
+
         return lines
 
     def metrics_summary(self):
         return compute_metrics(self)
-
-
 
     def _track_epoch(self) -> None:
         metrics = self.metrics_summary()
@@ -131,17 +141,20 @@ class SimulationEngine:
             epoch_name = "Golden Age of Stability"
         elif metrics.conflict_rate > 0.3:
             epoch_name = "Era of Social Turmoil"
-        
+
         if epoch_name:
             self.memory_store.record_history_event(
-                self.world.tick, "epoch_start",
+                self.world.tick,
+                "epoch_start",
                 f"The village enters the {epoch_name}.",
-                0.8
+                0.8,
             )
 
     def _build_context(self, agent: AgentState) -> DecisionContext:
         current_location = self.world.location_key_at(agent.position)
-        recent_events = self.memory_store.recent_relevant_events(agent.agent_id, current_location, limit=6)
+        recent_events = self.memory_store.recent_relevant_events(
+            agent.agent_id, current_location, limit=6
+        )
         nearby_agents = [
             other
             for other in self.agent_grid.query_radius(agent.position, radius=3)
@@ -170,6 +183,7 @@ class SimulationEngine:
     def _apply_world_events(self, events: list[GeneratedEvent]) -> list[str]:
         lines = []
         from village_sim.memory.models import MemoryEvent
+
         for event in events:
             lines.append(f"world event  -> {event.event_type:<14} | {event.summary}")
             self.memory_store.record_event(
@@ -180,7 +194,7 @@ class SimulationEngine:
                     event_type=event.event_type,
                     emotional_intensity=event.intensity,
                     summary=event.summary,
-                    metadata=event.metadata
+                    metadata=event.metadata,
                 )
             )
         return lines
@@ -188,9 +202,11 @@ class SimulationEngine:
     def _run_reflections(self) -> list[str]:
         from village_sim.simulation.coefficients import COEFFICIENTS
         from village_sim.simulation.constants import _clamp
+
         lines: list[str] = []
         for agent in self.agents:
-            if not agent.is_alive: continue
+            if not agent.is_alive:
+                continue
             result = self.reflector.reflect(
                 agent_id=agent.agent_id,
                 memory_store=self.memory_store,
@@ -198,36 +214,62 @@ class SimulationEngine:
                 belief_engine=self.belief_engine,
                 agent_state=agent,
             )
-            if result.summary != "no recent events to reflect on" and result.summary != "too little experience to reflect":
+            if (
+                result.summary != "no recent events to reflect on"
+                and result.summary != "too little experience to reflect"
+            ):
                 lines.append(f"reflect     -> {agent.name:<8} | {result.summary}")
-            
+
             # Phase 3: Ego Identity Dissonance
             if agent.ego_identity.get("core") == "survivor" and agent.hunger > 0.8:
                 agent.cognitive_dissonance = _clamp(agent.cognitive_dissonance + 0.1)
-            elif agent.ego_identity.get("core") == "provider" and agent.inventory.get("food",0) < 5:
+            elif (
+                agent.ego_identity.get("core") == "provider"
+                and agent.inventory.get("food", 0) < 5
+            ):
                 agent.cognitive_dissonance = _clamp(agent.cognitive_dissonance + 0.1)
-            elif agent.ego_identity.get("core") == "wealthy" and sum(agent.inventory.values()) < 10:
+            elif (
+                agent.ego_identity.get("core") == "wealthy"
+                and sum(agent.inventory.values()) < 10
+            ):
                 agent.cognitive_dissonance = _clamp(agent.cognitive_dissonance + 0.1)
             else:
                 agent.cognitive_dissonance = _clamp(agent.cognitive_dissonance - 0.05)
-                
-            if agent.cognitive_dissonance > COEFFICIENTS["emotional"].DISSONANCE_THRESHOLD:
-                agent.update_emotions(anger_delta=COEFFICIENTS["emotional"].ANGER_ON_DISSONANCE, fear_delta=0.10)
-                lines.append(f"ego_crash   -> {agent.name:<8} | experiencing severe cognitive dissonance!")
+
+            if (
+                agent.cognitive_dissonance
+                > COEFFICIENTS["emotional"].DISSONANCE_THRESHOLD
+            ):
+                agent.update_emotions(
+                    anger_delta=COEFFICIENTS["emotional"].ANGER_ON_DISSONANCE,
+                    fear_delta=0.10,
+                )
+                lines.append(
+                    f"ego_crash   -> {agent.name:<8} | experiencing severe cognitive dissonance!"
+                )
                 from village_sim.memory import MemoryEvent
+
                 self.memory_store.record_event(
                     MemoryEvent(
                         tick=self.world.tick,
-                        location=self.world.location_key_at(agent.position) or agent.home_key,
+                        location=self.world.location_key_at(agent.position)
+                        or agent.home_key,
                         agents_involved=[agent.agent_id],
                         event_type="ego_crash",
                         emotional_intensity=0.8,
                         summary=f"{agent.name} is suffering from severe cognitive dissonance between their ego and reality.",
-                        metadata={"ego_core": agent.ego_identity.get("core"), "dissonance": agent.cognitive_dissonance}
+                        metadata={
+                            "ego_core": agent.ego_identity.get("core"),
+                            "dissonance": agent.cognitive_dissonance,
+                        },
                     )
                 )
-            
-            induction = self.rule_inducer.process_agent(agent, current_tick=self.world.tick, lookback=self.config.reflection_lookback)
+
+            induction = self.rule_inducer.process_agent(
+                agent,
+                current_tick=self.world.tick,
+                lookback=self.config.reflection_lookback,
+            )
             for rule in induction.promoted_rules[:2]:
                 lines.append(
                     f"induce      -> {agent.name:<8} | {rule.rule_text} | origin={rule.origin_type} | status={rule.status}"
@@ -239,27 +281,32 @@ class SimulationEngine:
         """Nuclear Audit: Directly checks all rumors against world reality."""
         from village_sim.memory.models import BELIEF_SOURCE_RUMOR
         from village_sim.simulation.constants import _clamp
-        
+
         agent_map = {a.agent_id: a for a in self.agents}
-        
+
         for agent in self.agents:
-            beliefs = self.memory_store.list_beliefs(agent.agent_id, source_type=BELIEF_SOURCE_RUMOR)
+            beliefs = self.memory_store.list_beliefs(
+                agent.agent_id, source_type=BELIEF_SOURCE_RUMOR
+            )
             for b in beliefs:
                 if b.source_agent_id:
                     source_id = b.source_agent_id
                     if source_id not in agent.mental_models:
                         agent.mental_models[source_id] = {"perceived_reliability": 0.5}
-                    
+
                     mm = agent.mental_models[source_id]
                     current_rel = mm.get("perceived_reliability", 0.5)
-                    
+
                     actual_object = None
                     if b.subject in self.world.resource_levels:
                         level = self.world.resource_levels[b.subject]
                         actual_object = "abundance" if level > 0.5 else "scarcity"
                     elif b.subject in agent_map:
                         target_a = agent_map[b.subject]
-                        loc_key = self.world.location_key_at(target_a.position) or target_a.home_key
+                        loc_key = (
+                            self.world.location_key_at(target_a.position)
+                            or target_a.home_key
+                        )
                         actual_object = loc_key
 
                     if actual_object:
@@ -272,18 +319,21 @@ class SimulationEngine:
     def _force_social_interactions(self) -> None:
         """Forces agents in the same location to exchange rumors every tick."""
         from collections import defaultdict
+
         loc_groups = defaultdict(list)
         for agent in self.agents:
-            if not agent.is_alive: continue
+            if not agent.is_alive:
+                continue
             loc = self.world.location_key_at(agent.position)
             if loc:
                 loc_groups[loc].append(agent)
-        
+
         for loc, agents in loc_groups.items():
-            if len(agents) < 2: continue
+            if len(agents) < 2:
+                continue
             self.rng.shuffle(agents)
             for i in range(0, len(agents) - 1, 2):
-                a1, a2 = agents[i], agents[i+1]
+                a1, a2 = agents[i], agents[i + 1]
                 self.action_handler._exchange_rumors(a1, a2)
 
     def _inject_genesis_lore(self) -> None:
@@ -293,7 +343,7 @@ class SimulationEngine:
             ("sharing", "is", "divine"),
             ("hoarding", "is", "sin"),
             ("nature", "is", "sacred"),
-            ("community", "brings", "stability")
+            ("community", "brings", "stability"),
         ]
         for agent in self.agents:
             for s, p, o in genesis_lore:
@@ -302,41 +352,44 @@ class SimulationEngine:
                     subject=s,
                     predicate=p,
                     object_value=o,
-                    confidence=1.0, # Divine certainty
-                    current_tick=0
+                    confidence=1.0,  # Divine certainty
+                    current_tick=0,
                 )
         self.logger.info("system      -> Genesis Lore injected into initial agents.")
 
     def _elect_leader(self) -> list[str]:
         """Elects the oldest living agent as the Elder (Level 8)."""
         alive_agents = [a for a in self.agents if a.is_alive]
-        if not alive_agents: return []
-        
+        if not alive_agents:
+            return []
+
         oldest = max(alive_agents, key=lambda a: a.age)
         lines = []
-        
+
         # If the leader changed
         current_leader = next((a for a in alive_agents if a.role == "elder"), None)
         if not current_leader or current_leader.agent_id != oldest.agent_id:
             if current_leader:
-                current_leader.role = "balanced" # Resigns
+                current_leader.role = "balanced"  # Resigns
             oldest.role = "elder"
-            lines.append(f"politics    -> {oldest.name:<8} has been recognized as the Village Elder.")
-            self.memory_store.record_history_event(
-                self.world.tick, "politics", 
-                f"{oldest.name} is now the Elder.", 
-                0.8
+            lines.append(
+                f"politics    -> {oldest.name:<8} has been recognized as the Village Elder."
             )
-        
+            self.memory_store.record_history_event(
+                self.world.tick, "politics", f"{oldest.name} is now the Elder.", 0.8
+            )
+
         # Guard recruitment: Power seekers become guards
         for agent in alive_agents:
             if agent.agent_id != oldest.agent_id:
                 if agent.ambition == "power" and agent.role != "guard":
                     agent.role = "guard"
-                    lines.append(f"politics    -> {agent.name:<8} has been appointed as a Village Guard.")
+                    lines.append(
+                        f"politics    -> {agent.name:<8} has been appointed as a Village Guard."
+                    )
                 elif agent.ambition != "power" and agent.role == "guard":
-                    agent.role = "balanced" # Resign if no longer ambitious for power
-                    
+                    agent.role = "balanced"  # Resign if no longer ambitious for power
+
         return lines
 
     def _persist_state(self) -> None:
