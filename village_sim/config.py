@@ -1,0 +1,41 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class SimulationConfig:
+    width: int = 40
+    height: int = 40
+    starting_agents: int = 8
+    day_length: int = 24
+    reflection_interval: int = 6
+    reflection_lookback: int = 6
+    forest_noise_chance: float = 0.16
+    shortage_chance: float = 0.08
+    conflict_chance: float = 0.10
+    scenario_name: str = "baseline"
+    enable_reflection: bool = True
+    enable_rumor_propagation: bool = True
+    enable_rule_usage: bool = True
+    enable_role_asymmetry: bool = True
+    observation_miss_probability: float = 0.05
+    observation_misclassification_probability: float = 0.08
+    partial_observation_probability: float = 0.18
+    rumor_distortion_probability: float = 0.15
+    hearsay_penalty_per_hop: float = 0.10
+    belief_decay_per_tick: float = 0.01
+    contradiction_penalty: float = 0.18
+    false_rumor_chance: float = 0.04
+    rumor_base_spread_chance: float = 0.58
+    database_path: Path = Path("data/village.db")
+    seed: int = 7
+
+    # Biological Simulation
+    max_health: float = 1.0
+    starvation_health_penalty: float = 0.08
+    old_age_threshold: int = 600
+    max_lifespan: int = 1000
+    reproduction_cooldown: int = 48
+    min_trust_for_offspring: float = 0.65

@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genesys World | AGI Live Feed</title>
+    <!-- Google Fonts: Inter for UI, Fira Code for data/numbers -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="ambient-background">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div id="app-container">
+        
+        <!-- TOP NAVIGATION -->
+        <header class="glass-panel main-header">
+            <div class="logo-section">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-dna"></i>
+                </div>
+                <div class="brand">
+                    <h1>GENESYS WORLD</h1>
+                    <span class="version-badge">PROTO-AGI v5.5</span>
+                </div>
+            </div>
+            
+            <div class="control-center">
+                <div class="scenario-wrapper">
+                    <i class="fa-solid fa-map-location-dot"></i>
+                    <select id="scenario" class="glass-select">
+                        <option value="baseline">Baseline Sandbox</option>
+                        <option value="A">Scenario A: Stable</option>
+                        <option value="B">Scenario B: Rumors</option>
+                        <option value="C">Scenario C: Scarcity</option>
+                        <option value="D">Scenario D: Danger</option>
+                    </select>
+                </div>
+                
+                <div class="action-buttons">
+                    <button id="btn-reset" class="btn btn-danger" title="Purge Simulation">
+                        <i class="fa-solid fa-power-off"></i> <span>Reset</span>
+                    </button>
+                    <button id="btn-step" class="btn btn-secondary" title="Advance 1 Tick">
+                        <i class="fa-solid fa-forward-step"></i> <span>Step</span>
+                    </button>
+                    <button id="btn-play" class="btn btn-primary" title="Toggle Auto-Run">
+                        <i class="fa-solid fa-play"></i> <span>Run Engine</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="environmental-status">
+                <div class="status-pill time-pill">
+                    <i class="fa-regular fa-clock"></i> <span id="time-display" class="mono-data">--:--</span>
+                </div>
+                <div class="status-pill cycle-pill">
+                    <i id="daynight-icon" class="fa-solid fa-sun"></i> <span id="daynight-text">Day</span>
+                </div>
+                <div class="status-pill population-pill">
+                    <i class="fa-solid fa-users"></i> <span id="pop-display" class="mono-data">0</span>
+                </div>
+                <div class="status-pill tick-pill">
+                    TICK <span id="tick-display" class="mono-data accent-text">0</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN LAYOUT -->
+        <main class="dashboard-grid">
+            
+            <!-- LEFT COLUMN: MAP -->
+            <section class="map-section glass-panel">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-satellite-dish"></i> Spatial Tracking Grid</h2>
+                    <div class="pulse-indicator">
+                        <div class="pulse-dot"></div> Live
+                    </div>
+                </div>
+                
+                <div class="map-viewport">
+                    <div id="village-board" class="holographic-grid"></div>
+                </div>
+                
+                <div class="map-legend">
+                    <div class="legend-item"><div class="legend-color color-house"></div> <span class="legend-label">Shelter</span></div>
+                    <div class="legend-item"><div class="legend-color color-field"></div> <span class="legend-label">Agri-Zone</span></div>
+                    <div class="legend-item"><div class="legend-color color-forest"></div> <span class="legend-label">Wilderness</span></div>
+                    <div class="legend-item"><div class="legend-color color-tavern"></div> <span class="legend-label">Social Hub</span></div>
+                    <div class="legend-item"><div class="legend-color color-well"></div> <span class="legend-label">Water Source</span></div>
+                    <div class="legend-item"><div class="legend-color color-agent"></div> <span class="legend-label">Entity</span></div>
+                </div>
+            </section>
+
+            <!-- RIGHT COLUMN: SIDEBAR -->
+            <aside class="analysis-sidebar">
+                
+                <!-- INSPECTOR -->
+                <div class="inspector-panel glass-panel">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-microchip"></i> Entity Inspector</h2>
+                    </div>
+                    <div id="inspector-content" class="inspector-body">
+                        <div class="empty-state">
+                            <div class="scan-animation"></div>
+                            <i class="fa-solid fa-crosshairs"></i>
+                            <p>Target an entity on the grid to initialize neural scan.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TELEMETRY / LOG -->
+                <div class="log-panel glass-panel">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-terminal"></i> System Telemetry</h2>
+                    </div>
+                    <div id="event-log" class="terminal-stream">
+                        <!-- Events populated by JS -->
+                    </div>
+                </div>
+            </aside>
+        </main>
+        
+        <!-- BOTTOM: GLOBAL METRICS -->
+        <footer class="global-metrics glass-panel">
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fa-solid fa-scale-unbalanced"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">System Stability</span>
+                    <span class="metric-value mono-data" id="met-stability">0.00</span>
+                </div>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">Survival Rate</span>
+                    <span class="metric-value mono-data" id="met-survival">0%</span>
+                </div>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">Conflict Index</span>
+                    <span class="metric-value mono-data" id="met-conflict">0.00</span>
+                </div>
+            </div>
+            <div class="metric-divider"></div>
+            <div class="metric-card">
+                <div class="metric-icon"><i class="fa-solid fa-network-wired"></i></div>
+                <div class="metric-data">
+                    <span class="metric-label">Rules Synthesized</span>
+                    <span class="metric-value mono-data" id="met-rules">0</span>
+                </div>
+            </div>
+        </footer>
+
+    </div>
+    
+    <script src="app.js"></script>
+</body>
+</html>

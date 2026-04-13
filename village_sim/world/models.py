@@ -1,0 +1,239 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from village_sim.world.grid import SpatialGrid
+
+from dataclasses import dataclass, field
+from enum import Enum
+
+
+@dataclass(frozen=True)
+class GridPosition:
+    x: int
+    y: int
+
+    def clamp(self, width: int, height: int) -> "GridPosition":
+        return GridPosition(
+            max(0, min(width - 1, self.x)),
+            max(0, min(height - 1, self.y)),
+        )
+
+    def distance_to(self, other: "GridPosition") -> int:
+        return abs(self.x - other.x) + abs(self.y - other.y)
+
+    def step_toward(self, target: "GridPosition", width: int, height: int) -> "GridPosition":
+        if self == target:
+            return self
+
+        dx = 0 if target.x == self.x else (1 if target.x > self.x else -1)
+        dy = 0 if target.y == self.y else (1 if target.y > self.y else -1)
+
+        if abs(target.x - self.x) >= abs(target.y - self.y) and dx != 0:
+            return GridPosition(self.x + dx, self.y).clamp(width, height)
+        if dy != 0:
+            return GridPosition(self.x, self.y + dy).clamp(width, height)
+        return GridPosition(self.x + dx, self.y).clamp(width, height)
+
+    def to_dict(self) -> dict[str, int]:
+        return {"x": self.x, "y": self.y}
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, int]) -> "GridPosition":
+        return cls(x=payload["x"], y=payload["y"])
+
+
+class LocationType(str, Enum):
+    HOUSE = "house"
+    WELL = "well"
+    TAVERN = "tavern"
+    FIELD = "field"
+    FOREST = "forest"
+
+
+@dataclass
+class LocationArea:
+    key: str
+    kind: LocationType
+    label: str
+    cells: list[GridPosition]
+
+    @property
+    def center(self) -> GridPosition:
+        x = round(sum(cell.x for cell in self.cells) / len(self.cells))
+        y = round(sum(cell.y for cell in self.cells) / len(self.cells))
+        return GridPosition(x=x, y=y)
+
+    def contains(self, position: GridPosition) -> bool:
+        return position in self.cells
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "key": self.key,
+            "kind": self.kind.value,
+            "label": self.label,
+            "cells": [cell.to_dict() for cell in self.cells],
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, object]) -> "LocationArea":
+        return cls(
+            key=str(payload["key"]),
+            kind=LocationType(str(payload["kind"])),
+            label=str(payload["label"]),
+            cells=[GridPosition.from_dict(cell) for cell in payload["cells"]],  # type: ignore[arg-type]
+        )
+
+
+@dataclass
+class WorldStimulus:
+    event_type: str
+    location_key: str
+    position: GridPosition
+    intensity: float
+    summary: str
+    expires_at: int
+    involved_agents: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "event_type": self.event_type,
+            "location_key": self.location_key,
+            "position": self.position.to_dict(),
+            "intensity": self.intensity,
+            "summary": self.summary,
+            "expires_at": self.expires_at,
+            "involved_agents": list(self.involved_agents),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, object]) -> "WorldStimulus":
+        return cls(
+            event_type=str(payload["event_type"]),
+            location_key=str(payload["location_key"]),
+            position=GridPosition.from_dict(payload["position"]),  # type: ignore[arg-type]
+            intensity=float(payload["intensity"]),
+            summary=str(payload["summary"]),
+            expires_at=int(payload["expires_at"]),
+            involved_agents=list(payload.get("involved_agents", [])),
+        )
+
+
+@dataclass
+class WorldState:
+    width: int
+    height: int
+    tick: int
+    day_length: int
+    locations: dict[str, LocationArea]
+    resource_levels: dict[str, float]
+    resource_shortages: dict[str, int] = field(default_factory=dict)
+    active_stimuli: list[WorldStimulus] = field(default_factory=list)
+    public_funds: dict[str, int] = field(default_factory=lambda: {"food": 0, "wood": 0})
+    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(default=None, init=False, repr=False)
+
+    @property
+    def stimuli_grid(self) -> SpatialGrid[WorldStimulus]:
+        if self._stimuli_grid is None:
+            from village_sim.world.grid import SpatialGrid
+            self._stimuli_grid = SpatialGrid()
+            for s in self.active_stimuli:
+                self._stimuli_grid.add(s.position, s)
+        return self._stimuli_grid
+
+    @property
+    def hour_of_day(self) -> int:
+        return self.tick % self.day_length
+
+    @property
+    def is_night(self) -> bool:
+        return self.hour_of_day < 6 or self.hour_of_day >= 18
+
+    def advance_tick(self) -> None:
+        self.tick += 1
+        self.active_stimuli = [stimulus for stimulus in self.active_stimuli if stimulus.expires_at > self.tick]
+        self._stimuli_grid = None  # Force rebuild
+        self.resource_shortages = {
+            location_key: expires_at
+            for location_key, expires_at in self.resource_shortages.items()
+            if expires_at > self.tick
+        }
+        
+        # Level 5: Continuous regeneration
+        # Field: +0.08/tick (~2.0 per day)
+        self.resource_levels["field"] = min(2.0, self.resource_levels.get("field", 0.0) + 0.08)
+        # Tavern: +0.04/tick (~1.0 per day)
+        self.resource_levels["tavern"] = min(1.5, self.resource_levels.get("tavern", 0.0) + 0.04)
+        # Forest: +0.06/tick (~1.5 per day)
+        self.resource_levels["forest"] = min(2.5, self.resource_levels.get("forest", 0.0) + 0.06)
+        self.resource_levels["well"] = 1.0
+
+    def location_key_at(self, position: GridPosition) -> str | None:
+        for key, area in self.locations.items():
+            if area.contains(position):
+                return key
+        return None
+
+    def locations_by_kind(self, kind: LocationType) -> list[LocationArea]:
+        return [area for area in self.locations.values() if area.kind == kind]
+
+    def nearest_location(self, kind: LocationType, origin: GridPosition) -> LocationArea:
+        candidates = self.locations_by_kind(kind)
+        return min(candidates, key=lambda area: origin.distance_to(area.center))
+
+    def target_cell(self, location_key: str, origin: GridPosition) -> GridPosition:
+        area = self.locations[location_key]
+        return min(area.cells, key=lambda cell: origin.distance_to(cell))
+
+    def resource_multiplier(self, location_key: str) -> float:
+        return 0.35 if location_key in self.resource_shortages else 1.0
+
+    def available_resource(self, location_key: str) -> float:
+        return self.resource_levels.get(location_key, 0.0) * self.resource_multiplier(location_key)
+
+    def consume_resource(self, location_key: str, amount: float) -> None:
+        self.resource_levels[location_key] = max(0.0, self.resource_levels.get(location_key, 0.0) - amount)
+
+    def add_stimulus(self, stimulus: WorldStimulus) -> None:
+        self.active_stimuli.append(stimulus)
+        if self._stimuli_grid:
+            self._stimuli_grid.add(stimulus.position, stimulus)
+
+    def nearby_stimuli(self, position: GridPosition, radius: int = 5) -> list[WorldStimulus]:
+        return self.stimuli_grid.query_radius(position, radius)
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "width": self.width,
+            "height": self.height,
+            "tick": self.tick,
+            "day_length": self.day_length,
+            "locations": {key: area.to_dict() for key, area in self.locations.items()},
+            "resource_levels": dict(self.resource_levels),
+            "resource_shortages": dict(self.resource_shortages),
+            "active_stimuli": [stimulus.to_dict() for stimulus in self.active_stimuli],
+            "public_funds": dict(self.public_funds),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, object]) -> "WorldState":
+        return cls(
+            width=int(payload["width"]),
+            height=int(payload["height"]),
+            tick=int(payload["tick"]),
+            day_length=int(payload["day_length"]),
+            locations={
+                key: LocationArea.from_dict(value)
+                for key, value in payload["locations"].items()  # type: ignore[union-attr]
+            },
+            resource_levels={key: float(value) for key, value in payload["resource_levels"].items()},  # type: ignore[union-attr]
+            resource_shortages={
+                key: int(value)
+                for key, value in payload.get("resource_shortages", {}).items()  # type: ignore[union-attr]
+            },
+            active_stimuli=[
+                WorldStimulus.from_dict(item)
+                for item in payload.get("active_stimuli", [])  # type: ignore[arg-type]
+            ],
+            public_funds=payload.get("public_funds", {"food": 0, "wood": 0}), # type: ignore[arg-type]
+        )

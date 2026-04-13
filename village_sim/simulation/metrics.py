@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import math
+from statistics import mean
+
+from village_sim.memory.models import MetricsSummary
+
+
+def compute_metrics(engine) -> MetricsSummary:
+    events = engine.memory_store.list_events()
+    investigations = [event for event in events if event.event_type == "action_investigate"]
+    world_signals = [
+        event
+        for event in events
+        if event.event_type in {"noise_in_forest", "resource_shortage", "agent_conflict"}
+    ]
+    action_events = [event for event in events if event.event_type.startswith("action_")]
+    goal_changes = sum(1 for event in events if event.event_type == "goal_change")
+    conflict_events = sum(1 for event in events if event.event_type == "agent_conflict")
+
+    confirmed = 0
+    false_alarms = 0
+    for investigation in investigations:
+        matched = any(
+            signal.location == investigation.location
+            and signal.tick <= investigation.tick
+            and signal.tick >= investigation.tick - 3
+            for signal in world_signals
+        )
+        if matched:
+            confirmed += 1
+        else:
+            false_alarms += 1
+
+    belief_influenced_actions = 0
+    rule_influenced_actions = 0
+    for event in action_events:
+        trace = event.metadata.get("decision_trace", {})
+        belief_modifier = abs(float(trace.get("belief_modifier", 0.0)))
+        rule_modifier = abs(float(trace.get("rule_modifier", 0.0)))
+        if belief_modifier >= 0.05:
+            belief_influenced_actions += 1
+        if rule_modifier >= 0.05:
+            rule_influenced_actions += 1
+
+    active_rules = 0
+    rule_specialization_count = 0
+    total_rules_created = 0
+    temporal_rules_created = 0
+    overgeneralized_rules_deprecated = 0
+    total_rules = 0
+    for agent in engine.agents:
+        rules = engine.memory_store.list_rules(agent.agent_id, limit=50)
+        active_rules += sum(1 for rule in rules if rule.status == "active")
+        rule_specialization_count += sum(1 for rule in rules if rule.parent_rule_id is not None)
+        total_rules_created += len(rules)
+        temporal_rules_created += sum(1 for rule in rules if "is_night" in rule.condition_json)
+        overgeneralized_rules_deprecated += sum(1 for rule in rules if rule.status == "deprecated" and rule.parent_rule_id is None)
+        total_rules += len(rules)
+
+    average_rule_specificity = (
+        sum(rule.specificity_score for agent in engine.agents for rule in engine.memory_store.list_rules(agent.agent_id, limit=50))
+        / max(1, total_rules)
+    )
+
+    trust_values = [trust for agent in engine.agents for trust in agent.trust.values()]
+    trust_distribution = {
+        "mean": round(mean(trust_values), 4) if trust_values else 0.0,
+        "min": round(min(trust_values), 4) if trust_values else 0.0,
+        "max": round(max(trust_values), 4) if trust_values else 0.0,
+        "stddev": round(_stddev(trust_values), 4) if trust_values else 0.0,
+    }
+
+    viable_agents = [
+        agent
+        for agent in engine.agents
+        if agent.is_alive and agent.energy > 0.05 and agent.hunger < 1.0 and agent.fatigue < 1.0
+    ]
+    survival_rate = len(viable_agents) / max(1, len([a for a in engine.agents if a.is_alive]))
+    stability_values = [
+        (
+            agent.energy
+            + (1.0 - agent.hunger)
+            + (1.0 - agent.fatigue)
+            + agent.calm
+        )
+        / 4.0
+        for agent in engine.agents
+    ]
+    stability_score = mean(stability_values) if stability_values else 0.0
+    context_sensitive_decisions = 0
+    for event in action_events:
+        trace = event.metadata.get("decision_trace", {})
+        if trace.get("applied_rules") and (
+            event.metadata.get("context_tags", {}).get("is_night") is not None
+            or event.metadata.get("context_tags", {}).get("scenario_name")
+        ):
+            context_sensitive_decisions += 1
+
+    return MetricsSummary(
+        investigations_confirmed=confirmed,
+        false_alarms=false_alarms,
+        goal_changes=goal_changes,
+        belief_influenced_actions=belief_influenced_actions,
+        rule_influenced_actions=rule_influenced_actions,
+        total_actions=len(action_events),
+        conflict_events=conflict_events,
+        conflict_rate=conflict_events / max(1, engine.world.tick),
+        survival_rate=survival_rate,
+        stability_score=stability_score,
+        active_rules=active_rules,
+        rule_specialization_count=rule_specialization_count,
+        direct_experience_rules_created=total_rules_created,
+        temporal_rules_created=temporal_rules_created,
+        average_rule_specificity=average_rule_specificity,
+        overgeneralized_rules_deprecated=overgeneralized_rules_deprecated,
+        context_sensitive_decision_rate=context_sensitive_decisions / max(1, len(action_events)),
+        trust_distribution=trust_distribution,
+    )
+
+
+def _stddev(values: list[float]) -> float:
+    if len(values) <= 1:
+        return 0.0
+    average = mean(values)
+    variance = sum((value - average) ** 2 for value in values) / len(values)
+    return math.sqrt(variance)

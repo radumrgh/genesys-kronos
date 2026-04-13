@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.godot/
+*.db
+*.db-journal
+*.log
+data/benchmarks/*.db
+data/benchmarks/*.json
+.pytest_cache/
+.mypy_cache/

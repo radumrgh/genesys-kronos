@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from village_sim.simulation.engine import SimulationEngine
+
+
+def build_snapshot(engine: "SimulationEngine", recent_event_limit: int = 20) -> dict[str, Any]:
+    world = engine.world
+    agents_payload: list[dict[str, Any]] = []
+    metrics = engine.metrics_summary()
+
+    for agent in engine.agents:
+        belief_records = list(engine.memory_store.load_beliefs(agent.agent_id).values())
+        belief_records.sort(key=lambda record: (-record.confidence, record.subject, record.predicate, record.object))
+        rule_records = engine.memory_store.list_rules(agent.agent_id, limit=5)
+        trust_pairs = sorted(agent.trust.items(), key=lambda item: item[1], reverse=True)
+
+        agent_payload = agent.to_dict()
+        agent_payload["current_location"] = world.location_key_at(agent.position)
+        agent_payload["beliefs"] = [
+            {
+                "subject": record.subject,
+                "predicate": record.predicate,
+                "object": record.object,
+                "confidence": record.confidence,
+                "source_type": record.source_type,
+                "source_agent_id": record.source_agent_id,
+                "created_at": record.created_at,
+                "updated_at": record.updated_at,
+                "evidence_count": record.evidence_count,
+            }
+            for record in belief_records
+        ]
+        agent_payload["rules"] = [
+            {
+                "rule_id": record.rule_id,
+                "rule_text": record.rule_text,
+                "condition_json": record.condition_json,
+                "effect_json": record.effect_json,
+                "confidence": record.confidence,
+                "usage_count": record.usage_count,
+                "last_validated_at": record.last_validated_at,
+                "tested_count": record.tested_count,
+                "success_count": record.success_count,
+                "failure_count": record.failure_count,
+                "last_used_at": record.last_used_at,
+                "status": record.status,
+                "supporting_evidence_count": record.supporting_evidence_count,
+                "contradicting_evidence_count": record.contradicting_evidence_count,
+                "failure_contexts_json": record.failure_contexts_json,
+                "priority": record.priority,
+                "specificity_score": record.specificity_score,
+                "origin_type": record.origin_type,
+                "parent_rule_id": record.parent_rule_id,
+                "last_success_at": record.last_success_at,
+                "last_failure_at": record.last_failure_at,
+            }
+            for record in rule_records
+        ]
+        agent_payload["rule_candidates"] = [
+            {
+                "candidate_id": record.candidate_id,
+                "candidate_key": record.candidate_key,
+                "rule_text": record.rule_text,
+                "confidence": record.confidence,
+                "origin_type": record.origin_type,
+                "support_count": record.support_count,
+                "status": record.status,
+                "created_at": record.created_at,
+                "updated_at": record.updated_at,
+            }
+            for record in engine.memory_store.list_rule_candidates(agent.agent_id, limit=5)
+        ]
+        agent_payload["top_trust"] = [
+            {
+                "target_id": target_id,
+                "trust": trust,
+                "familiarity": agent.familiarity_of(target_id),
+                "resentment": agent.resentment_of(target_id),
+                "attachment": agent.attachment_of(target_id),
+            }
+            for target_id, trust in trust_pairs[:5]
+        ]
+        agents_payload.append(agent_payload)
+
+    recent_events = engine.memory_store.list_recent_events(limit=recent_event_limit)
+    return {
+        "tick": world.tick,
+        "hour_of_day": world.hour_of_day,
+        "is_night": world.is_night,
+        "scenario_name": engine.config.scenario_name,
+        "world": world.to_dict(),
+        "agents": agents_payload,
+        "metrics": {
+            "investigations_confirmed": metrics.investigations_confirmed,
+            "false_alarms": metrics.false_alarms,
+            "goal_changes": metrics.goal_changes,
+            "belief_influenced_actions": metrics.belief_influenced_actions,
+            "rule_influenced_actions": metrics.rule_influenced_actions,
+            "total_actions": metrics.total_actions,
+            "conflict_events": metrics.conflict_events,
+            "conflict_rate": metrics.conflict_rate,
+            "survival_rate": metrics.survival_rate,
+            "stability_score": metrics.stability_score,
+            "active_rules": metrics.active_rules,
+            "rule_specialization_count": metrics.rule_specialization_count,
+            "direct_experience_rules_created": metrics.direct_experience_rules_created,
+            "temporal_rules_created": metrics.temporal_rules_created,
+            "average_rule_specificity": metrics.average_rule_specificity,
+            "overgeneralized_rules_deprecated": metrics.overgeneralized_rules_deprecated,
+            "context_sensitive_decision_rate": metrics.context_sensitive_decision_rate,
+            "trust_distribution": metrics.trust_distribution,
+        },
+        "recent_events": [
+            {
+                "tick": event.tick,
+                "location": event.location,
+                "agents_involved": event.agents_involved,
+                "event_type": event.event_type,
+                "emotional_intensity": event.emotional_intensity,
+                "summary": event.summary,
+                "metadata": event.metadata,
+            }
+            for event in recent_events
+        ],
+    }
+
+
+def write_snapshot(engine: "SimulationEngine", output_path: Path, recent_event_limit: int = 20) -> Path:
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    output_path.write_text(
+        json.dumps(build_snapshot(engine, recent_event_limit=recent_event_limit), indent=2),
+        encoding="utf-8",
+    )
+    return output_path

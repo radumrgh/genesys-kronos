@@ -1,0 +1,383 @@
+// app.js
+
+const API_BASE = '/api';
+
+// DOM Elements
+const board = document.getElementById('village-board');
+const timeDisplay = document.getElementById('time-display');
+const tickDisplay = document.getElementById('tick-display');
+const btnPlay = document.getElementById('btn-play');
+const btnStep = document.getElementById('btn-step');
+const btnReset = document.getElementById('btn-reset');
+const elScenario = document.getElementById('scenario');
+const eventLog = document.getElementById('event-log');
+const daynightIcon = document.getElementById('daynight-icon');
+const daynightText = document.getElementById('daynight-text');
+const popDisplay = document.getElementById('pop-display');
+
+const metStability = document.getElementById('met-stability');
+const metSurvival = document.getElementById('met-survival');
+const metConflict = document.getElementById('met-conflict');
+const metRules = document.getElementById('met-rules');
+
+const inspectorContent = document.getElementById('inspector-content');
+
+// State Context
+let isPlaying = false;
+let playInterval = null;
+let currentState = null;
+let selectedAgentId = null;
+let lastRenderedTick = -1;
+
+const GRID_SIZE = 40;
+const CELL_SIZE = 16; 
+let locationsDrawn = false;
+
+const agentTokens = {}; 
+
+function initBoard() {
+    board.style.width = `${GRID_SIZE * CELL_SIZE}px`;
+    board.style.height = `${GRID_SIZE * CELL_SIZE}px`;
+}
+
+// Fetch Logic
+async function fetchState() {
+    try {
+        const res = await fetch(`${API_BASE}/state`);
+        const state = await res.json();
+        handleStateUpdate(state);
+    } catch (e) {
+        console.error("Failed to fetch state:", e);
+    }
+}
+
+async function requestTick() {
+    try {
+        const res = await fetch(`${API_BASE}/tick`, { method: 'POST' });
+        const state = await res.json();
+        handleStateUpdate(state);
+    } catch (e) {
+        console.error("Failed to step tick:", e);
+        pause();
+    }
+}
+
+async function requestReset() {
+    try {
+        const scenario = elScenario.value;
+        const res = await fetch(`${API_BASE}/reset?scenario=${scenario}`, { method: 'POST' });
+        const state = await res.json();
+        
+        eventLog.innerHTML = ""; 
+        lastRenderedTick = -1;
+        
+        Object.values(agentTokens).forEach(el => el.remove());
+        Object.keys(agentTokens).forEach(k => delete agentTokens[k]);
+        
+        locationsDrawn = false;
+        Array.from(board.querySelectorAll('.world-cell')).forEach(el => el.remove());
+
+        handleStateUpdate(state);
+    } catch (e) {
+        console.error("Failed to reset:", e);
+    }
+}
+
+// Render Pipeline
+function handleStateUpdate(state) {
+    if (!state || Object.keys(state).length === 0) return;
+    currentState = state;
+
+    // Header
+    tickDisplay.innerText = state.tick;
+    timeDisplay.innerText = `${String(state.hour_of_day).padStart(2, '0')}:00`;
+    
+    // Update Population Counter
+    const aliveCount = state.agents.filter(a => a.is_alive).length;
+    popDisplay.innerText = aliveCount;
+    
+    if (state.is_night) {
+        daynightIcon.className = 'fa-solid fa-moon';
+        daynightText.innerText = 'Night Cycle';
+        daynightIcon.style.color = 'var(--accent-purple)';
+    } else {
+        daynightIcon.className = 'fa-solid fa-sun';
+        daynightText.innerText = 'Day Cycle';
+        daynightIcon.style.color = 'var(--warning)';
+    }
+
+    // Map
+    if (!locationsDrawn) {
+        drawLocations(state.world.locations);
+        locationsDrawn = true;
+    }
+    updateAgents(state.agents);
+
+    // Sidebar & Footer
+    renderMetrics(state.metrics);
+    renderLog(state.recent_events, state.tick);
+
+    if (selectedAgentId) {
+        selectAgent(selectedAgentId);
+    }
+}
+
+function drawLocations(locs) {
+    for (const [key, loc] of Object.entries(locs)) {
+        loc.cells.forEach(c => {
+            const dx = c.x, dy = c.y;
+            if (dx >= 0 && dx < GRID_SIZE && dy >= 0 && dy < GRID_SIZE) {
+                let classKey = key;
+                if (key.startsWith('house_')) classKey = 'house';
+
+                const cell = document.createElement('div');
+                cell.className = `world-cell ${classKey}`;
+                cell.style.left = `${dx * CELL_SIZE}px`;
+                cell.style.top = `${dy * CELL_SIZE}px`;
+                board.appendChild(cell);
+            }
+        });
+    }
+}
+
+function updateAgents(agents) {
+    const activeIds = new Set();
+    
+    agents.forEach(agent => {
+        const id = agent.agent_id;
+        activeIds.add(id);
+        
+        let ax = agent.position[0] ?? agent.position.x;
+        let ay = agent.position[1] ?? agent.position.y;
+        
+        if (!agentTokens[id]) {
+            const token = document.createElement('div');
+            token.className = 'agent-token';
+            if (selectedAgentId === id) token.classList.add('selected');
+
+            // 1. Tooltip (on hover)
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.innerText = agent.name;
+            token.appendChild(tooltip);
+
+            // 2. Persistent Label (always visible)
+            const label = document.createElement('div');
+            label.className = 'agent-label';
+            label.innerText = agent.name;
+            token.appendChild(label);
+
+            token.onclick = (e) => {
+                e.stopPropagation();
+                selectAgent(id);
+            };
+            
+            token.style.transition = 'none';
+            token.style.left = `${ax * CELL_SIZE}px`;
+            token.style.top = `${ay * CELL_SIZE}px`;
+            
+            setTimeout(() => { token.style.transition = ''; }, 50);
+
+            board.appendChild(token);
+            agentTokens[id] = token;
+        } else {
+            const token = agentTokens[id];
+            token.style.left = `${ax * CELL_SIZE}px`;
+            token.style.top = `${ay * CELL_SIZE}px`;
+            
+            if (selectedAgentId === id) token.classList.add('selected');
+            else token.classList.remove('selected');
+
+            if (!agent.is_alive) token.classList.add('dead');
+            else token.classList.remove('dead');
+        }
+    });
+
+    Object.keys(agentTokens).forEach(id => {
+        if (!activeIds.has(id)) {
+            agentTokens[id].remove();
+            delete agentTokens[id];
+        }
+    });
+}
+
+function renderMetrics(metrics) {
+    if (!metrics) return;
+    metStability.innerText = metrics.stability_score ? metrics.stability_score.toFixed(2) : '0.00';
+    metSurvival.innerText = metrics.survival_rate ? `${(metrics.survival_rate * 100).toFixed(0)}%` : '0%';
+    metConflict.innerText = metrics.conflict_rate ? metrics.conflict_rate.toFixed(2) : '0.00';
+    metRules.innerText = metrics.direct_experience_rules_created || 0;
+}
+
+function renderLog(events, currentTick) {
+    if (!events) return;
+    
+    events.forEach(ev => {
+        if (ev.tick > lastRenderedTick) {
+            const el = document.createElement('div');
+            el.className = 'log-entry';
+            if (ev.emotional_intensity > 0.6) el.classList.add('high-priority');
+            el.innerHTML = `<span class="time">[T${String(ev.tick).padStart(3, '0')}]</span> ${ev.summary}`;
+            eventLog.prepend(el);
+            lastRenderedTick = Math.max(lastRenderedTick, ev.tick);
+        }
+    });
+}
+
+function getProgressColor(val, inverse = false) {
+    if (inverse) {
+        if (val > 0.7) return 'danger';
+        if (val > 0.4) return 'warning';
+        return 'success';
+    } else {
+        if (val < 0.3) return 'danger';
+        if (val < 0.6) return 'warning';
+        return 'success';
+    }
+}
+
+function selectAgent(id) {
+    selectedAgentId = id;
+    
+    Object.keys(agentTokens).forEach(tid => {
+        if (tid === id) agentTokens[tid].classList.add('selected');
+        else agentTokens[tid].classList.remove('selected');
+    });
+
+    if (!currentState) return;
+    const agent = currentState.agents.find(a => a.agent_id === id);
+    if (!agent) {
+        selectedAgentId = null;
+        inspectorContent.innerHTML = `
+            <div class="empty-state">
+                <div class="scan-animation"></div>
+                <i class="fa-solid fa-crosshairs"></i>
+                <p>Target lost. Select new entity.</p>
+            </div>`;
+        return;
+    }
+
+    let html = `
+        <div class="agent-header">
+            <div class="agent-avatar">${agent.name.charAt(0)}</div>
+            <div class="agent-info">
+                <h3>${agent.name}</h3>
+                <span class="role">${agent.role || 'Balanced'}</span>
+            </div>
+        </div>
+        
+        <div class="data-section">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)">Current Objective:</span>
+                <span class="accent-text">${agent.goal}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)">Lifespan:</span>
+                <span class="mono-data">${agent.age} / ${agent.max_age}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)">Status:</span>
+                <strong style="color: ${agent.is_alive ? 'var(--success)' : 'var(--danger)'}">${agent.is_alive ? 'ONLINE' : 'TERMINATED'}</strong>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h4><i class="fa-solid fa-heart-pulse"></i> Vitals</h4>
+            
+            <div style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.75rem;"><span>Health</span><span class="mono-data">${(agent.health*100).toFixed(0)}%</span></div>
+                <div class="progress-track"><div class="progress-fill ${getProgressColor(agent.health)}" style="width: ${(agent.health*100).toFixed(0)}%"></div></div>
+            </div>
+            <div style="margin-bottom:12px;">
+                <div style="display:flex; justify-content:space-between; font-size:0.75rem;"><span>Energy</span><span class="mono-data">${(agent.energy*100).toFixed(0)}%</span></div>
+                <div class="progress-track"><div class="progress-fill ${getProgressColor(agent.energy)}" style="width: ${(agent.energy*100).toFixed(0)}%"></div></div>
+            </div>
+        </div>
+        
+        <div class="status-grid">
+            <div class="status-box">
+                <span class="label">Hunger</span>
+                <span class="value mono-data" style="color: ${agent.hunger > 0.7 ? 'var(--danger)' : '#fff'}">${agent.hunger.toFixed(2)}</span>
+            </div>
+            <div class="status-box">
+                <span class="label">Fatigue</span>
+                <span class="value mono-data" style="color: ${agent.fatigue > 0.7 ? 'var(--warning)' : '#fff'}">${agent.fatigue.toFixed(2)}</span>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h4><i class="fa-solid fa-cube"></i> Resources</h4>
+            <div class="inventory-pills">
+                <div class="inv-pill"><i class="fa-solid fa-wheat-awn"></i> ${agent.inventory?.food || 0}</div>
+                <div class="inv-pill"><i class="fa-solid fa-tree"></i> ${agent.inventory?.wood || 0}</div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h4><i class="fa-solid fa-network-wired"></i> Neural Core</h4>
+            <div class="belief-list">
+    `;
+
+    const topBeliefs = agent.beliefs.slice(0, 3);
+    if (topBeliefs.length === 0) {
+        html += `<p style="color: var(--text-muted); font-style: italic; font-size:0.8rem;">No active patterns detected.</p>`;
+    } else {
+        topBeliefs.forEach(b => {
+            html += `
+            <div class="belief-card">
+                <span class="conf">${(b.confidence * 100).toFixed(0)}%</span>
+                <span style="color:var(--accent-blue)">${b.subject}</span> ${b.predicate} <span style="color:var(--accent-purple)">${b.object}</span>
+            </div>`;
+        });
+    }
+
+    html += `</div></div>`;
+    inspectorContent.innerHTML = html;
+}
+
+// Controls
+function play() {
+    isPlaying = true;
+    btnPlay.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pause</span>';
+    btnPlay.classList.remove('btn-primary');
+    btnPlay.classList.add('btn-secondary');
+    btnPlay.style.color = 'var(--warning)';
+    btnPlay.style.border = '1px solid var(--warning)';
+    
+    playInterval = setInterval(requestTick, 450); // Slightly slower than transition for ultra smoothness
+}
+
+function pause() {
+    isPlaying = false;
+    btnPlay.innerHTML = '<i class="fa-solid fa-play"></i> <span>Run Engine</span>';
+    btnPlay.classList.add('btn-primary');
+    btnPlay.classList.remove('btn-secondary');
+    btnPlay.style.color = '';
+    btnPlay.style.border = '';
+
+    if(playInterval) clearInterval(playInterval);
+}
+
+btnPlay.addEventListener('click', () => {
+    if (isPlaying) pause();
+    else play();
+});
+
+btnStep.addEventListener('click', () => {
+    if (isPlaying) pause();
+    requestTick();
+});
+
+btnReset.addEventListener('click', () => {
+    if (isPlaying) pause();
+    requestReset();
+});
+
+elScenario.addEventListener('change', () => {
+    if (isPlaying) pause();
+    requestReset();
+});
+
+// Init
+initBoard();
+fetchState();

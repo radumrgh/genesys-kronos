@@ -1,0 +1,96 @@
+from __future__ import annotations
+
+import random
+
+from village_sim.agents.models import AgentState
+from village_sim.agents.roles import DEFAULT_ROLE_CYCLE
+from village_sim.world.models import LocationType, WorldState
+
+
+DEFAULT_NAMES = [
+    "Ada", "Bram", "Cora", "Dain", "Esme", "Finn", "Gala", "Hale", "Iris", "Jory",
+    "Kael", "Lana", "Milo", "Nora", "Odin", "Pia", "Quinn", "Rhea", "Silas", "Tara",
+    "Uriel", "Veda", "Wren", "Xara", "Yuri", "Zion", "Arlo", "Baya", "Ciro", "Daya"
+]
+
+
+def create_initial_agents(world: WorldState, count: int, rng: random.Random) -> list[AgentState]:
+    houses = [area for area in world.locations.values() if area.kind == LocationType.HOUSE]
+    agents: list[AgentState] = []
+
+    for index in range(count):
+        home = houses[index % len(houses)]
+        spawn_position = rng.choice(home.cells)
+        name_base = DEFAULT_NAMES[index % len(DEFAULT_NAMES)]
+        name_suffix = "" if index < len(DEFAULT_NAMES) else f" {index // len(DEFAULT_NAMES) + 1}"
+        agent = AgentState(
+            agent_id=f"agent_{index}",
+            name=f"{name_base}{name_suffix}",
+            home_key=home.key,
+            role=DEFAULT_ROLE_CYCLE[index % len(DEFAULT_ROLE_CYCLE)],
+            position=spawn_position,
+            energy=rng.uniform(0.55, 0.85),
+            hunger=rng.uniform(0.15, 0.40),
+            fatigue=rng.uniform(0.10, 0.35),
+            fear=rng.uniform(0.05, 0.25),
+            curiosity=rng.uniform(0.35, 0.75),
+            calm=rng.uniform(0.45, 0.80),
+            age=rng.randint(20, 150),
+            max_age=rng.randint(800, 1500),
+            last_reproduction_tick=-rng.randint(0, 100),
+            ambition=rng.choice(["wealth", "power", "knowledge", "survive", "raise_family"]),
+        )
+        agents.append(agent)
+
+    for agent in agents:
+        for other in agents:
+            if agent.agent_id == other.agent_id:
+                continue
+            agent.trust[other.agent_id] = rng.uniform(0.40, 0.60)
+            agent.familiarity[other.agent_id] = rng.uniform(0.10, 0.35)
+            agent.resentment[other.agent_id] = rng.uniform(0.00, 0.06)
+            agent.attachment[other.agent_id] = rng.uniform(0.08, 0.22)
+
+    return agents
+
+
+def create_child_agent(parent1: AgentState, parent2: AgentState, world: WorldState, rng: random.Random, current_tick: int, agents: list[AgentState]) -> AgentState:
+    from village_sim.agents.roles import DEFAULT_ROLE_CYCLE
+    
+    # Simple inheritance
+    new_id = f"child_{current_tick}_{rng.randint(0, 1000)}"
+    
+    # Generate unique name
+    base_name = parent1.name.split(" ")[0]
+    related_count = sum(1 for a in agents if a.name.startswith(base_name))
+    
+    suffixes = ["", "Jr.", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+    suffix = suffixes[related_count] if related_count < len(suffixes) else str(related_count + 1)
+    new_name = f"{base_name} {suffix}".strip()
+    
+    # Inherit role from one parent or random
+    role = rng.choice([parent1.role, parent2.role])
+    
+    # Child starts at home of parent 1
+    agent = AgentState(
+        agent_id=new_id,
+        name=new_name,
+        home_key=parent1.home_key,
+        role=role,
+        position=parent1.position,
+        energy=0.8,
+        hunger=0.2,
+        fatigue=0.1,
+        fear=0.1,
+        curiosity=(parent1.curiosity + parent2.curiosity) / 2,
+        calm=(parent1.calm + parent2.calm) / 2,
+        max_age=rng.randint(600, 1200),
+        ambition=rng.choice([parent1.ambition, parent2.ambition, "survive"]),
+    )
+    
+    # Genetic weights inheritance with small mutation
+    for trait in agent.genetic_weights:
+        p_val = (parent1.genetic_weights.get(trait, 1.0) + parent2.genetic_weights.get(trait, 1.0)) / 2
+        agent.genetic_weights[trait] = p_val * rng.uniform(0.9, 1.1)
+        
+    return agent
