@@ -86,7 +86,15 @@ def create_child_agent(parent1: AgentState, parent2: AgentState, world: WorldSta
         calm=(parent1.calm + parent2.calm) / 2,
         max_age=rng.randint(600, 1200),
         ambition=rng.choice([parent1.ambition, parent2.ambition, "survive"]),
+        inventory={"food": 2, "wood": 0, "coins": 0}
     )
+    
+    # Inheritance: parents gift coins if they have them
+    for parent in [parent1, parent2]:
+        gift_amount = min(5, parent.inventory.get("coins", 0))
+        if gift_amount > 0:
+            parent.inventory["coins"] -= gift_amount
+            agent.inventory["coins"] += gift_amount
     
     # Genetic weights inheritance with small mutation
     for trait in agent.genetic_weights:

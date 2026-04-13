@@ -90,7 +90,7 @@ class AgentState:
     max_age: int = 1000
     is_alive: bool = True
     last_reproduction_tick: int = -100
-    inventory: dict[str, int] = field(default_factory=lambda: {"food": 10, "wood": 5})
+    inventory: dict[str, int] = field(default_factory=lambda: {"food": 10, "wood": 5, "coins": 20})
     artifacts: list[dict[str, Any]] = field(default_factory=list)
     goal_stack: list[Goal] = field(default_factory=list)
     # Level 5: Source Intelligence
@@ -210,6 +210,9 @@ class AgentState:
         """Level 5: Marginal Utility calculation for emergent pricing."""
         inventory_count = self.inventory.get(resource_type, 0)
         
+        if resource_type == "coins":
+            return 1.0 # Coins are the numeraire/unit of account
+            
         if resource_type == "food":
             # Value high when hungry and stocks are low
             weight = self.genetic_weights.get("hunger", 1.0)
@@ -224,6 +227,31 @@ class AgentState:
             return (weight * (0.3 + need * 1.5)) / (inventory_count + 1)
             
         return 0.1 # Default tiny value for unknown items
+
+    def calculate_manuscript_value(self, manuscript: dict[str, Any], known_belief_keys: set[tuple[str, str, str]]) -> float:
+        """Calculate the value of a unique piece of knowledge."""
+        base_value = 4.0 # Books are prestigious
+        beliefs = manuscript.get("beliefs", [])
+        
+        # Novelty value: how many beliefs in this book do we NOT know?
+        novel_count = 0
+        for b in beliefs:
+            b_key = (b["s"], b["p"], b["o"])
+            if b_key not in known_belief_keys:
+                novel_count += 1
+        
+        # Adjust weight based on ambition
+        knowledge_weight = 2.0 if self.ambition == "knowledge" else 1.0
+        curiosity_bonus = 1.0 + self.curiosity
+        
+        # Value scales with novelty and curiosity
+        value = (base_value + (novel_count * 1.5)) * knowledge_weight * curiosity_bonus
+        
+        # If we already know everything in it, value it as a collectible only
+        if novel_count == 0:
+            value *= 0.2
+            
+        return value
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -297,7 +325,7 @@ class AgentState:
             max_age=int(payload.get("max_age", 1000)),
             is_alive=bool(payload.get("is_alive", True)),
             last_reproduction_tick=int(payload.get("last_reproduction_tick", -100)),
-            inventory=payload.get("inventory", {"food": 3, "wood": 1}),  # type: ignore[arg-type]
+            inventory=payload.get("inventory", {"food": 10, "wood": 5, "coins": 20}),  # type: ignore[arg-type]
             artifacts=payload.get("artifacts", []),  # type: ignore[arg-type]
             goal_stack=[Goal.from_dict(g) for g in payload.get("goal_stack", [])], # type: ignore[arg-type]
             mental_models={str(k): dict(v) for k, v in payload.get("mental_models", {}).items()}, # type: ignore[union-attr]

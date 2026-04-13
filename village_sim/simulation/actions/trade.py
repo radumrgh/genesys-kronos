@@ -19,68 +19,95 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
     if not target or not target.is_alive:
         return f"{agent.name:<5} trade       -> failure        | target invalid"
 
-    # Level 5 Barter Logic
+    # Preparations for valuation
+    agent_beliefs = handler.memory_store.list_beliefs(agent.agent_id)
+    agent_known_keys = {(b.subject, b.predicate, b.object) for b in agent_beliefs}
+    target_beliefs = handler.memory_store.list_beliefs(target_id)
+    target_known_keys = {(b.subject, b.predicate, b.object) for b in target_beliefs}
+
+    # Proposer identifies need
     food_val = agent.calculate_subjective_value("food")
     wood_val = agent.calculate_subjective_value("wood")
     
-    give_resource = "food" if wood_val > food_val else "wood"
-    want_resource = "wood" if give_resource == "food" else "food"
-    
-    if agent.inventory.get(give_resource, 0) < 1:
-        give_resource = want_resource
-        want_resource = "wood" if give_resource == "food" else "food"
-        if agent.inventory.get(give_resource, 0) < 1:
-             return f"{agent.name:<5} trade       -> failure        | inventory empty"
-
-    t_give_val = target.calculate_subjective_value(want_resource) 
-    t_want_val = target.calculate_subjective_value(give_resource) 
-    
     success = False
     trade_summary = ""
-    
-    target_desperation = max(target.hunger, target.fatigue)
-    proposer_greed = CO_SOCIAL.TRADE_GREED_WEALTH_AMBITION if agent.ambition == "wealth" else 1.0
-    
-    price_multiplier = 1.0
-    if target_desperation > CO_SOCIAL.TRADE_DESPERATION_THRESHOLD:
-        price_multiplier = CO_SOCIAL.TRADE_PRICE_MULTIPLIER_DESPERATE 
-        
     is_tribute = False
-    if agent.ambition == "power" and target.trust_of(agent.agent_id) > CO_SOCIAL.TRADE_TRIBUTE_TRUST_THRESHOLD:
-        if target.inventory.get(want_resource, 0) > 1:
-            is_tribute = True
-            price_multiplier = 0.0
+    
+    # 1. Check if target has a book the proposer wants
+    wanted_book = None
+    if agent.ambition == "knowledge" or agent.curiosity > 0.6:
+        for book in target.artifacts:
+            if book.get("type") == "manuscript":
+                val = agent.calculate_manuscript_value(book, agent_known_keys)
+                if val > 6.0: # Significant value threshold
+                    wanted_book = book
+                    break
+    
+    # 2. Decide the primary 'Want'
+    want_item = None
+    if wanted_book:
+        want_item = ("artifact", wanted_book)
+    else:
+        want_res = "food" if food_val > wood_val else "wood"
+        if target.inventory.get(want_res, 0) > 0:
+            want_item = ("resource", want_res)
 
-    trust_factor = 0.8 + (target.trust_of(agent.agent_id) * 0.4)
-    if is_tribute or ((t_want_val * trust_factor) > (t_give_val * proposer_greed * price_multiplier)):
-        if is_tribute:
-            target.inventory[want_resource] -= 1
-            agent.inventory[want_resource] = agent.inventory.get(want_resource, 0) + 1
-            trade_summary = f"{agent.name} demanded tribute (1 {want_resource}) from {target.name}."
-            target.update_trust(agent.agent_id, CO_SOCIAL.TRADE_TRIBUTE_TRUST_PENALTY)
-        else:
-            give_amt = 1
-            want_amt = round(1 * price_multiplier)
-            if want_amt < 1: want_amt = 1
-            
-            if agent.inventory[give_resource] >= give_amt and target.inventory[want_resource] >= want_amt:
-                agent.inventory[give_resource] -= give_amt
-                agent.inventory[want_resource] = agent.inventory.get(want_resource, 0) + want_amt
-                target.inventory[want_resource] -= want_amt
-                target.inventory[give_resource] = target.inventory.get(give_resource, 0) + give_amt
-                trade_summary = f"{agent.name} exploited {target.name}: traded {give_amt} {give_resource} for {want_amt} {want_resource}."
-                success = True
-            else:
-                success = False
-                trade_summary = f"{agent.name} tried to exploit {target.name}, but inventory was insufficient."
+    if not want_item:
+        return f"{agent.name:<5} trade       -> failure        | target has nothing wanted"
+
+    # 3. Calculate Target's asking price
+    t_greed = CO_SOCIAL.TRADE_GREED_WEALTH_AMBITION if target.ambition == "wealth" else 1.0
+    t_desperation = max(target.hunger, target.fatigue)
+    t_price_mult = CO_SOCIAL.TRADE_PRICE_MULTIPLIER_DESPERATE if t_desperation > CO_SOCIAL.TRADE_DESPERATION_THRESHOLD else 1.0
+    
+    if want_item[0] == "resource":
+        t_val = target.calculate_subjective_value(want_item[1]) * t_greed * t_price_mult
+        asking_price_coins = round(t_val * 5) # Scale to coin values
+    else:
+        t_val = target.calculate_manuscript_value(want_item[1], target_known_keys) * t_greed
+        asking_price_coins = round(t_val)
+
+    # 4. Negotiate Payment
+    # Try Coins first
+    if agent.inventory.get("coins", 0) >= asking_price_coins and asking_price_coins > 0:
+        agent.inventory["coins"] -= asking_price_coins
+        target.inventory["coins"] = target.inventory.get("coins", 0) + asking_price_coins
         
-        if success or is_tribute:
-            agent.update_trust(target_id, CO_SOCIAL.TRADE_SUCCESS_TRUST_BONUS)
-            agent.update_emotions(calm_delta=0.05)
-            target.update_emotions(calm_delta=0.04)
+        if want_item[0] == "resource":
+            target.inventory[want_item[1]] -= 1
+            agent.inventory[want_item[1]] = agent.inventory.get(want_item[1], 0) + 1
+            trade_summary = f"{agent.name} bought 1 {want_item[1]} from {target.name} for {asking_price_coins} coins."
+        else:
+            target.artifacts.remove(want_item[1])
+            agent.artifacts.append(want_item[1])
+            trade_summary = f"{agent.name} purchased '{want_item[1]['title']}' from {target.name} for {asking_price_coins} coins."
+        success = True
+    else:
+        # Fallback to Barter (only for resources)
+        if want_item[0] == "resource":
+            give_res = "wood" if want_item[1] == "food" else "food"
+            if agent.inventory.get(give_res, 0) >= 2: # Barter is expensive (2-for-1)
+                t_give_val = target.calculate_subjective_value(give_res)
+                if (t_give_val * 2) > (t_val * 0.9): # Target accepts barter
+                    agent.inventory[give_res] -= 2
+                    target.inventory[give_res] = target.inventory.get(give_res, 0) + 2
+                    target.inventory[want_item[1]] -= 1
+                    agent.inventory[want_item[1]] = agent.inventory.get(want_item[1], 0) + 1
+                    trade_summary = f"{agent.name} bartered: 2 {give_res} for 1 {want_item[1]} from {target.name}."
+                    success = True
+                else:
+                    trade_summary = f"{agent.name} tried to barter with {target.name}, but the value was too low."
+            else:
+                trade_summary = f"{agent.name} couldn't afford {want_item[1]} from {target.name} (needs {asking_price_coins} coins)."
+        else:
+            trade_summary = f"{agent.name} couldn't afford '{want_item[1]['title']}' (needs {asking_price_coins} coins)."
+
+    # Social Feedback
+    if success:
+        agent.update_trust(target_id, CO_SOCIAL.TRADE_SUCCESS_TRUST_BONUS)
+        agent.update_emotions(calm_delta=0.05, joy_delta=0.05)
     else:
         agent.update_resentment(target_id, CO_SOCIAL.TRADE_REJECT_RESENTMENT_BONUS)
-        trade_summary = f"{agent.name} proposed an unfair deal to {target.name}, who refused."
 
     agent.goal = "trade"
     agent.last_action = "trade"
@@ -88,18 +115,18 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
         agent=agent,
         event_type="action_trade",
         location=handler.world.location_key_at(agent.position) or agent.home_key,
-        emotional_intensity=0.5 if not is_tribute else 0.8,
+        emotional_intensity=0.5,
         summary=trade_summary,
         decision=decision,
         extra_agents=[target_id],
         metadata_extra={
             "success": success,
-            "is_tribute": is_tribute,
-            "price_multiplier": price_multiplier,
+            "want_type": want_item[0],
+            "price_coins": asking_price_coins if success else 0,
             **handler._action_outcome_metadata(agent, state_before, decision),
         },
     )
     return (
-        f"{agent.name:<5} trade       -> {('success' if (success or is_tribute) else 'failed'):<14} | "
-        f"score={decision.score:.2f} | tribute={is_tribute}"
+        f"economy     -> {agent.name:<8} | "
+        f"{trade_summary}"
     )

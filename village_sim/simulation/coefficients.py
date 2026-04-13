@@ -59,6 +59,10 @@ class SocialCoefficients:
     TRADE_TRIBUTE_TRUST_PENALTY: float = -0.02
     TRADE_SUCCESS_TRUST_BONUS: float = 0.08
     TRADE_REJECT_RESENTMENT_BONUS: float = 0.05
+    
+    ARTIFACT_BASE_VALUE: float = 4.0
+    COIN_INITIAL_SUPPLY: int = 20
+    WRITE_COIN_COST: int = 2
 
 @dataclass(frozen=True)
 class CognitiveCoefficients:

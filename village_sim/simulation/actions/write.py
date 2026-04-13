@@ -2,6 +2,7 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 from village_sim.simulation.constants import _clamp
+from village_sim.simulation.coefficients import COEFFICIENTS
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -15,8 +16,11 @@ def handle_write(handler: ActionHandler, agent: AgentState, decision: ActionProp
     
     # Costs
     wood_cost = 3
+    coin_cost = COEFFICIENTS["social"].WRITE_COIN_COST
     if agent.inventory.get("wood", 0) < wood_cost:
         return f"{agent.name:<5} write       -> failure        | not enough wood"
+    if agent.inventory.get("coins", 0) < coin_cost:
+        return f"{agent.name:<5} write       -> failure        | not enough coins (needs {coin_cost})"
     
     # Extract top 3 beliefs with high confidence
     beliefs = handler.memory_store.list_beliefs(agent.agent_id)
@@ -44,6 +48,7 @@ def handle_write(handler: ActionHandler, agent: AgentState, decision: ActionProp
     
     # Execution
     agent.inventory["wood"] -= wood_cost
+    agent.inventory["coins"] -= coin_cost
     agent.artifacts.append(manuscript)
     agent.update_needs(fatigue_delta=0.15, energy_delta=-0.10)
     agent.update_emotions(joy_delta=0.20, calm_delta=0.10) # Author's pride

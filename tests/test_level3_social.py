@@ -45,7 +45,7 @@ class TestLevel3Social(unittest.TestCase):
             print(f"DEBUG Rumor: {summary}")
             self.assertIsNotNone(summary)
             # Strategic rumors in our implementation are: forest/field/well is safe/abundance
-            self.assertTrue("safe" in summary or "abundance" in summary, "Strategic deception should give false positive info")
+            self.assertTrue("safe" in summary[0] or "abundance" in summary[0], "Strategic deception should give false positive info")
         finally:
             engine.close()
 
