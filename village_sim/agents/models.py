@@ -146,6 +146,9 @@ class AgentState:
     planning_depth: int = field(default=0)
     planning_chain: list[str] = field(default_factory=list)
     experiences: list[dict] = field(default_factory=list)
+    working_memory: list[dict] = field(default_factory=list)
+    attention_focus: list[str] = field(default_factory=list)
+    inner_monologue: list[str] = field(default_factory=list)
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:

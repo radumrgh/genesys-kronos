@@ -222,6 +222,44 @@ class AgentCognitionPhase(SimulationPhase):
                                 f"curiosity   -> {agent.name:<8} | testing: {hypothesis.statement}"
                             )
 
+            # 9. Level 11: Advanced Cognition (Causal, Counterfactual, etc.)
+            if hasattr(engine, "attention_engine"):
+                salience = engine.attention_engine.compute_salience(agent, engine.world)
+                engine.attention_engine.update_attention_focus(agent, salience)
+
+            if hasattr(engine, "working_memory_engine"):
+                engine.working_memory_engine.clear_expired_tasks(
+                    agent, engine.world.tick
+                )
+
+            if hasattr(engine, "causal_engine"):
+                if agent.last_action and agent.last_action != "spawned":
+                    effect = f"result_{agent.last_action}"
+                    engine.causal_engine.observe(agent.last_action, effect)
+                    causal_explanation = engine.causal_engine.explain_event(effect)
+                    if causal_explanation and engine.world.tick % 50 == 0:
+                        agent.inner_monologue.append(causal_explanation)
+
+            if hasattr(engine, "counterfactual_engine"):
+                if agent.last_action and agent.last_action != "spawned":
+                    outcome = "success" if agent.energy > 0.3 else "failure"
+                    engine.counterfactual_engine.record_outcome(
+                        agent.last_action, outcome
+                    )
+
+            if hasattr(engine, "self_monitoring_engine"):
+                if agent.last_action and agent.last_action != "spawned":
+                    success = agent.energy > 0.2
+                    expected = len(agent.goal_stack) > 0
+                    engine.self_monitoring_engine.record_action_result(
+                        agent, agent.last_action, success, expected
+                    )
+                    commentary = engine.self_monitoring_engine.generate_self_commentary(
+                        agent
+                    )
+                    if commentary:
+                        agent.inner_monologue.append(commentary)
+
         return lines
 
 

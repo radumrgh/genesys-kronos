@@ -16,6 +16,13 @@ from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.norms import NormsEngine
 from village_sim.cognition.meta_learning import MetaLearningEngine
 from village_sim.cognition.curiosity import CuriosityEngine
+from village_sim.cognition.experiment import ExperimentEngine
+from village_sim.cognition.attention import AttentionEngine
+from village_sim.cognition.working_memory import WorkingMemoryEngine
+from village_sim.cognition.causal import CausalEngine
+from village_sim.cognition.counterfactual import CounterfactualEngine
+from village_sim.cognition.self_monitoring import SelfMonitoringEngine
+from village_sim.cognition.analogical import AnalogyEngine
 from village_sim.config import SimulationConfig
 from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
@@ -75,7 +82,6 @@ class SimulationEngine:
 
         # Engines
         self.decision_engine = UtilityDecisionEngine()
-        self.planner = HTNPlanner(self.world)
         self.norms_engine = NormsEngine(self.memory_store)
         self.reflector = PatternReflector(
             lookback=config.reflection_lookback, day_length=config.day_length
@@ -86,6 +92,18 @@ class SimulationEngine:
         # Level 8: Proto-AGI Engines
         self.meta_learning_engine = MetaLearningEngine(self.rng)
         self.curiosity_engine = CuriosityEngine(self.rng)
+        # Level 9: Scientific Method
+        self.experiment_engine = ExperimentEngine(
+            self.rng, discover_chance=config.discover_chance
+        )
+        # Level 11: Advanced Cognition
+        self.attention_engine = AttentionEngine()
+        self.working_memory_engine = WorkingMemoryEngine()
+        self.causal_engine = CausalEngine()
+        self.counterfactual_engine = CounterfactualEngine()
+        self.self_monitoring_engine = SelfMonitoringEngine()
+        self.analogy_engine = AnalogyEngine()
+        self.planner = HTNPlanner(self.world, self.experiment_engine)
 
         self.agent_grid = SpatialGrid[AgentState]()
         self._update_agent_grid()
@@ -98,6 +116,7 @@ class SimulationEngine:
             rng=self.rng,
             agents=self.agents,
             agent_grid=self.agent_grid,
+            experiment_engine=self.experiment_engine,
         )
 
         if not was_loaded:
