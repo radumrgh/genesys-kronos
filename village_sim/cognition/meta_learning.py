@@ -4,9 +4,32 @@ import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Optional
 
+import numpy as np
+from sklearn.linear_model import SGDClassifier
+from sklearn.preprocessing import LabelEncoder
+
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
     from village_sim.simulation.action_handler import ActionHandler
+
+
+ACTION_ENCODER = LabelEncoder().fit(
+    [
+        "move",
+        "gather",
+        "talk",
+        "eat",
+        "rest",
+        "trade",
+        "write",
+        "read",
+        "reproduce",
+        "investigate",
+    ]
+)
+TRAIT_NAMES = ["hunger", "fatigue", "fear", "curiosity", "social", "altruism", "calm"]
+
+FEATURE_DIM = 10
 
 
 @dataclass
@@ -34,64 +57,135 @@ class StrategyEffectiveness:
 class MetaLearningEngine:
     """Level 5.5: Meta-Learning engine for Proto-AGI.
 
-    Implements inverse learning: "what would have helped?"
-    Tracks strategy effectiveness by context.
+    Uses real ML (SGDClassifier) for inverse learning.
+    Predicts which traits should adjust based on context.
     """
 
     def __init__(self, rng: random.Random) -> None:
         self.rng = rng
+        self._clf = SGDClassifier(
+            loss="log_loss",
+            penalty="l2",
+            alpha=0.01,
+            learning_rate="constant",
+            eta0=0.1,
+            random_state=None,
+            warm_start=True,
+        )
+        self._trained = False
+        self._fit_buffer_x: list[np.ndarray] = []
+        self._fit_buffer_y: list[int] = []
+
+    def _context_to_features(
+        self, agent: "AgentState", outcome: "ContextOutcome"
+    ) -> np.ndarray:
+        """Convert context to feature vector for ML."""
+        action_enc = (
+            ACTION_ENCODER.transform([outcome.action_type])[0]
+            if outcome.action_type in ACTION_ENCODER.classes_
+            else 0
+        )
+
+        weights = [agent.genetic_weights.get(t, 1.0) for t in TRAIT_NAMES]
+        while len(weights) < len(TRAIT_NAMES):
+            weights.append(1.0)
+
+        features = np.array(
+            [
+                action_enc / 10.0,
+                outcome.primary_need_before,
+                outcome.energy_before,
+                agent.hunger,
+                agent.fatigue,
+                agent.energy,
+                agent.curiosity,
+                agent.calm,
+                weights[0],
+                weights[1],
+            ],
+            dtype=np.float32,
+        )
+
+        return features
+
+    def record_experience(self, agent: "AgentState", outcome: "ContextOutcome") -> None:
+        """Record context for later batch training."""
+        features = self._context_to_features(agent, outcome)
+        self._fit_buffer_x.append(features)
+        self._fit_buffer_y.append(1 if outcome.success_score > 0.5 else 0)
+
+        if len(self._fit_buffer_x) >= 32 and not self._trained:
+            self._retrain()
+
+    def _retrain(self) -> None:
+        """Retrain classifier on buffered experiences."""
+        if len(self._fit_buffer_x) < 8:
+            return
+
+        X = np.array(self._fit_buffer_x[-200:])
+        y = np.array(self._fit_buffer_y[-200:])
+
+        if len(np.unique(y)) < 2:
+            return
+
+        try:
+            self._clf.partial_fit(X, y, classes=[0, 1])
+            self._trained = True
+        except Exception:
+            pass
+
+        self._fit_buffer_x = self._fit_buffer_x[-100:]
+        self._fit_buffer_y = self._fit_buffer_y[-100:]
 
     def compute_inverse_weight_adjustment(
         self, agent: "AgentState", outcome: "ContextOutcome"
     ) -> dict[str, float]:
-        """Compute what weight adjustment would have improved the outcome.
+        """ML-driven inverse learning: predict which traits need adjustment."""
+        if not self._trained:
+            return self._heuristic_fallback(outcome)
 
-        This is the key Proto-AGI capability: learning from failures
-        in a targeted way, not random mutation.
-        """
+        features = self._context_to_features(agent, outcome).reshape(1, -1)
+
+        try:
+            pred = self._clf.predict(features)[0]
+            probabilities = self._clf.predict_proba(features)[0]
+            confidence = max(probabilities) if len(probabilities) > 1 else 0.5
+        except Exception:
+            return self._heuristic_fallback(outcome)
+
+        adjustments = {}
+
+        if pred == 0 and confidence > 0.6:
+            if outcome.action_type == "move":
+                adjustments["fatigue"] = 0.12 * confidence
+                adjustments["fear"] = 0.08 * confidence
+            elif outcome.action_type == "gather":
+                adjustments["hunger"] = 0.15 * confidence
+            elif outcome.action_type == "talk":
+                adjustments["social"] = -0.08 * confidence
+                adjustments["curiosity"] = 0.05 * confidence
+
+        return adjustments
+
+    def _heuristic_fallback(self, outcome: "ContextOutcome") -> dict[str, float]:
+        """Fallback when ML not available."""
         adjustments = {}
 
         if outcome.success_score < 0.3:
             if outcome.action_type == "move":
-                if "fatigue" in agent.genetic_weights:
-                    adjustments["fatigue"] = 0.15
-                if "fear" in agent.genetic_weights:
-                    adjustments["fear"] = 0.10
-
+                adjustments["fatigue"] = 0.15
+                adjustments["fear"] = 0.10
             elif outcome.action_type == "gather":
-                if outcome.primary_need_before > 0.6:
-                    adjustments["hunger"] = 0.20
-
+                adjustments["hunger"] = 0.20
             elif outcome.action_type == "talk":
-                if outcome.success_score < 0.1:
-                    adjustments["social"] = -0.10
-                    adjustments["curiosity"] = 0.05
+                adjustments["social"] = -0.10
+                adjustments["curiosity"] = 0.05
 
         elif outcome.success_score > 0.7:
             if outcome.action_type == "eat":
-                if outcome.primary_need_before < 0.4:
-                    adjustments["hunger"] = -0.08
-
+                adjustments["hunger"] = -0.08
             elif outcome.action_type == "rest":
-                if outcome.energy_before > 0.7:
-                    adjustments["fatigue"] = -0.08
-
-        else:
-            known_actions = {
-                "move",
-                "gather",
-                "talk",
-                "eat",
-                "rest",
-                "trade",
-                "write",
-                "read",
-                "reproduce",
-            }
-            if outcome.action_type not in known_actions:
-                if outcome.success_score < 0.5:
-                    adjustments["curiosity"] = 0.05
-                    adjustments["calm"] = -0.02
+                adjustments["fatigue"] = -0.08
 
         return adjustments
 

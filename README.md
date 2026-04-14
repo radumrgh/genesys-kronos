@@ -1,7 +1,7 @@
 # Genesys World: Proto-AGI Cognitive Sandbox
 
-![Version](https://img.shields.io/badge/version-8.0_Proto--AGI--Breakthrough-blueviolet)
-![Tests](https://img.shields.io/badge/tests-26_Passed-brightgreen)
+![Version](https://img.shields.io/badge/version-8.1_ML--Enabled-blueviolet)
+![Tests](https://img.shields.io/badge/tests-47_Passed-brightgreen)
 ![Python](https://img.shields.io/badge/python-3.11+-blue)
 
 **Genesys World** is a multi-agent research simulation exploring autonomous intelligence emergence through pure algorithmic engineering - no LLMs, just cognitive architectures.
@@ -31,7 +31,7 @@
 
 ### Level 8: Proto-AGI Breakthrough (Current)
 - **Compositional Tokens**: Semantic token generation (`tok-field-is-safe`)
-- **Meta-Learning**: Inverse learning - "what weight adjustment would help?"
+- **Meta-Learning**: **ML-powered inverse learning** (SGDClassifier from sklearn)
 - **Curiosity-Driven Hypothesis Testing**: Active hypothesis formation and testing
 - **Multi-Hop Reasoning**: Explicit depth tracking in goal chains
 
@@ -100,14 +100,23 @@ python web_server.py
 ## 🧪 Testing
 
 ```
-26 tests covering:
+48 tests covering:
 ├── HTN planning & interrupts
 ├── Utility curves (hunger, fatigue, fear)
 ├── Economic transactions
 ├── Language token generation
-├── Meta-learning inverse adjustment
+├── Meta-learning (ML-powered inverse adjustment)
 └── Strategy pivots
 ```
+
+## 🤖 Machine Learning (v8.1)
+
+Real ML in `meta_learning.py` using **scikit-learn SGDClassifier**:
+- Online learning via `partial_fit()`
+- Feature extraction: action_type + needs + weights → 10-dim vector
+- ML-driven weight adjustment prediction
+- Fallback heuristics when not yet trained
+- Zero external API calls
 
 ---
 
