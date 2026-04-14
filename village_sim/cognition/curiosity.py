@@ -94,7 +94,10 @@ class CuriosityEngine:
         best_gain = 0.0
 
         for action in possible_actions:
+            if not action.get("viable", True):
+                continue
             gain = self._expected_information_from_action(action, hypothesis, agent)
+            gain += float(action.get("information_bonus", 0.0))
             if gain > best_gain:
                 best_gain = gain
                 best_action = action

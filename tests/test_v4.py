@@ -4,20 +4,26 @@ import shutil
 import unittest
 import uuid
 from pathlib import Path
+import random
 
-from village_sim.agents.models import AgentState
+from village_sim.agents.models import AgentState, Goal
+from village_sim.cognition.belief_revision import BeliefRevisionEngine
+from village_sim.cognition.curiosity import CuriosityEngine
 from village_sim.cognition.patterns.base import ReflectionContext
 from village_sim.cognition.patterns.danger_patterns import FalseAlarmPattern, NightDangerPattern
 from village_sim.cognition.patterns.meta_patterns import RuleFailurePattern
+from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.rule_engine import ActionRuleEngine
 from village_sim.cognition.rule_induction import DirectExperienceRuleInducer
-from village_sim.cognition.utility import ActionProposal, DecisionContext
+from village_sim.cognition.utility import ActionProposal, DecisionContext, UtilityDecisionEngine
 from village_sim.config import SimulationConfig
-from village_sim.memory.models import MemoryEvent
+from village_sim.memory.models import BeliefRecord, MemoryEvent
 from village_sim.memory.store import MemoryStore
 from village_sim.simulation.engine import SimulationEngine
+from village_sim.simulation.scenarios import apply_scenario_setup
+from village_sim.simulation.pipeline import AgentCognitionPhase
 from village_sim.world import build_default_world
-from village_sim.world.models import GridPosition
+from village_sim.world.models import GridPosition, WorldStimulus
 
 
 def make_agent(agent_id: str = "agent_0", role: str = "balanced") -> AgentState:
@@ -250,6 +256,237 @@ class V4Tests(unittest.TestCase):
                 for rule in result.promoted_rules
             )
         )
+
+    def test_semantic_goal_name_collapses_primitive_substeps(self) -> None:
+        root = Goal(name="survive")
+        get_food = Goal(name="get_food")
+        op_move = Goal(name="op_move")
+        root.add_subgoal(get_food)
+        get_food.add_subgoal(op_move)
+
+        self.assertEqual(
+            AgentCognitionPhase._semantic_goal_name([root, get_food, op_move]),
+            "get_food",
+        )
+        self.assertEqual(
+            AgentCognitionPhase._semantic_goal_name([], fallback="gather"),
+            "get_food",
+        )
+
+    def test_curiosity_probe_skips_empty_investigation_without_signal(self) -> None:
+        agent = make_agent()
+        agent.position = self.world.locations["field"].center
+        context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="field",
+            nearby_agents=[],
+            recent_events=[],
+            nearby_stimuli=[],
+            beliefs={},
+            rules=[],
+        )
+
+        fake_engine = type(
+            "FakeEngine",
+            (),
+            {"curiosity_engine": CuriosityEngine(random.Random(7))},
+        )()
+        hypothesis, actions = AgentCognitionPhase._build_curiosity_probe(
+            fake_engine, agent, context
+        )
+
+        self.assertIsNone(hypothesis)
+        self.assertEqual(actions, [])
+
+    def test_local_safety_reinforcement_adds_safe_inference(self) -> None:
+        agent = make_agent()
+        agent.position = self.world.locations["well"].center
+        agent.fear = 0.45
+        context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="well",
+            nearby_agents=[],
+            recent_events=[],
+            nearby_stimuli=[],
+            beliefs={},
+            rules=[],
+        )
+        fake_engine = type(
+            "FakeEngine",
+            (),
+            {
+                "world": self.world,
+                "belief_engine": BeliefRevisionEngine(
+                    self.memory_store, self.config, random.Random(5)
+                ),
+            },
+        )()
+
+        reinforced = AgentCognitionPhase._reinforce_local_safety(
+            fake_engine, agent, context
+        )
+        beliefs = self.memory_store.list_beliefs(
+            agent.agent_id, subject="well", predicate="is"
+        )
+
+        self.assertTrue(reinforced)
+        self.assertTrue(any(belief.object == "safe" for belief in beliefs))
+
+    def test_local_signal_override_prefers_investigate_when_noncritical(self) -> None:
+        agent = make_agent()
+        context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="forest",
+            nearby_agents=[],
+            recent_events=[],
+            nearby_stimuli=[
+                WorldStimulus(
+                    event_type="noise_in_forest",
+                    location_key="forest",
+                    position=self.world.locations["forest"].center,
+                    intensity=0.72,
+                    summary="forest noise",
+                    expires_at=12,
+                )
+            ],
+            beliefs={},
+            rules=[],
+        )
+        planned = ActionProposal(
+            action_type="move",
+            reason="part of plan",
+            predicted_outcome="planning outcome",
+            target_location="well",
+        )
+        reactive = ActionProposal(
+            action_type="investigate",
+            reason="react to signal",
+            predicted_outcome="confirm danger",
+            target_location="forest",
+            base_score=0.7,
+        )
+
+        should_override = AgentCognitionPhase._should_override_for_local_signal(
+            agent, context, planned, reactive
+        )
+
+        self.assertTrue(should_override)
+
+    def test_low_energy_agents_plan_rest_even_without_high_fatigue(self) -> None:
+        agent = make_agent()
+        agent.energy = 0.08
+        agent.hunger = 0.2
+        agent.fatigue = 0.25
+        agent.curiosity = 0.1
+        planner = HTNPlanner(self.world)
+
+        decision = planner.get_next_action(agent, [agent])
+
+        self.assertIsNotNone(decision)
+        self.assertEqual(decision["action_type"], "move")
+        self.assertEqual(decision["metadata"]["target"], agent.home_key)
+
+    def test_salient_signal_suppresses_experiment_goal(self) -> None:
+        agent = make_agent()
+        agent.position = self.world.locations["forest"].center
+        agent.curiosity = 0.9
+        planner = HTNPlanner(
+            self.world,
+            experiment_engine=type(
+                "ExpEngine", (), {"get_available_items": lambda self, _: ["wood", "stone"]}
+            )(),
+        )
+        self.world.add_stimulus(
+            WorldStimulus(
+                event_type="noise_in_forest",
+                location_key="forest",
+                position=agent.position,
+                intensity=0.8,
+                summary="danger",
+                expires_at=8,
+            )
+        )
+
+        planner._generate_high_level_goals(agent, [agent])
+
+        self.assertFalse(any(goal.name == "experiment" for goal in agent.goal_stack[0].subgoals))
+
+    def test_stable_resource_pattern_setup_forces_food_learning_pressure(self) -> None:
+        agent = make_agent()
+        apply_scenario_setup("G", self.world, [agent], random.Random(3))
+
+        self.assertLessEqual(agent.inventory["food"], 1)
+        self.assertGreaterEqual(agent.hunger, 0.78)
+        self.assertLessEqual(self.world.resource_levels["tavern"], 0.38)
+
+    def test_investigate_option_penalizes_safe_locations_after_false_alarm(self) -> None:
+        agent = make_agent()
+        agent.position = self.world.locations["forest"].center
+        utility = UtilityDecisionEngine()
+        stimulus = WorldStimulus(
+            event_type="noise_in_forest",
+            location_key="forest",
+            position=agent.position,
+            intensity=0.7,
+            summary="forest noise",
+            expires_at=20,
+        )
+        safe_belief = BeliefRecord(
+            belief_id=None,
+            agent_id=agent.agent_id,
+            subject="forest",
+            predicate="is",
+            object="safe",
+            confidence=0.8,
+            source_type="observation",
+            source_agent_id=None,
+            created_at=1,
+            updated_at=1,
+            evidence_count=2,
+        )
+        penalized_context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="forest",
+            nearby_agents=[],
+            recent_events=[
+                MemoryEvent(
+                    tick=3,
+                    location="forest",
+                    agents_involved=[agent.agent_id],
+                    event_type="action_investigate",
+                    emotional_intensity=0.3,
+                    summary="false alarm",
+                    metadata={
+                        "stimulus_type": None,
+                        "observation_beliefs": ["forest is safe"],
+                    },
+                )
+            ],
+            nearby_stimuli=[stimulus],
+            beliefs={("forest", "is", "safe"): safe_belief},
+            rules=[],
+        )
+        baseline_context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="forest",
+            nearby_agents=[],
+            recent_events=[],
+            nearby_stimuli=[stimulus],
+            beliefs={},
+            rules=[],
+        )
+
+        penalized_option = utility._investigate_option(agent, penalized_context)
+        baseline_option = utility._investigate_option(agent, baseline_context)
+
+        self.assertIsNotNone(penalized_option)
+        self.assertIsNotNone(baseline_option)
+        self.assertLess(penalized_option.score, baseline_option.score)
 
     def test_rule_specialization_after_failures(self) -> None:
         agent = make_agent()

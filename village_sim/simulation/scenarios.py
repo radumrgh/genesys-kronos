@@ -131,9 +131,10 @@ def _unreliable_informant_setup(world: WorldState, agents: list[AgentState], rng
 def _stable_resource_pattern_setup(world: WorldState, agents: list[AgentState], rng: random.Random) -> None:
     _raise_if_no_agents(agents)
     world.resource_levels["field"] = 0.96
-    world.resource_levels["tavern"] = 0.52
+    world.resource_levels["tavern"] = 0.38
     for agent in agents:
-        agent.hunger = min(1.0, agent.hunger + 0.10)
+        agent.hunger = min(1.0, agent.hunger + 0.18)
+        agent.inventory["food"] = min(agent.inventory.get("food", 0), 1)
         if agent.role == "risk_averse":
             agent.role = "explorer"
 

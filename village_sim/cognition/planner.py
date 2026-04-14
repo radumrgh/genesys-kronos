@@ -40,6 +40,13 @@ class HTNPlanner:
     FAMILY_HEALTH_TARGET = 0.8
     FAMILY_AGGRESSIVE_CEILING = 20
     SOCIAL_TARGET_DEFAULT_REPUTATION = 0.5
+    LOW_ENERGY_TRIGGER_THRESHOLD = 0.25
+    LOW_ENERGY_REST_MULTIPLIER = 1.35
+    SIGNAL_SUPPRESSION_RADIUS = 4
+    SIGNAL_SUPPRESSION_INTENSITY = 0.55
+    THREAT_EXPERIMENT_FEAR_MAX = 0.45
+    THREAT_PRAYER_FEAR_MAX = 0.40
+    THREAT_REPRODUCTION_FEAR_MAX = 0.35
 
     def __init__(self, world: WorldState, experiment_engine=None):
         self.world = world
@@ -93,16 +100,25 @@ class HTNPlanner:
         agent.goal_stack = [root]
 
     def _build_goal_weights(self, agent: AgentState) -> dict[str, float]:
+        energy_depletion = 1.0 - agent.energy
         weights = {
             "get_food": self._survival_weight(
                 agent.hunger,
                 agent.genetic_weights["hunger"],
                 CO_HTN.HUNGER_TRIGGER_THRESHOLD,
             ),
-            "rest": self._survival_weight(
-                agent.fatigue,
-                agent.genetic_weights["fatigue"],
-                CO_HTN.FATIGUE_TRIGGER_THRESHOLD,
+            "rest": max(
+                self._survival_weight(
+                    agent.fatigue,
+                    agent.genetic_weights["fatigue"],
+                    CO_HTN.FATIGUE_TRIGGER_THRESHOLD,
+                ),
+                self._survival_weight(
+                    energy_depletion,
+                    max(agent.genetic_weights["fatigue"], 0.8)
+                    * self.LOW_ENERGY_REST_MULTIPLIER,
+                    1.0 - self.LOW_ENERGY_TRIGGER_THRESHOLD,
+                ),
             ),
             "socialize": CO_HTN.SOCIALIZE_BASE_WEIGHT * agent.genetic_weights["social"],
             "explore": CO_HTN.EXPLORE_BASE_OFFSET
@@ -208,7 +224,21 @@ class HTNPlanner:
             return False
         return len(exp_engine.get_available_items(agent)) >= 2
 
+    def _has_salient_signal_nearby(self, agent: AgentState) -> bool:
+        stimuli = self.world.nearby_stimuli(
+            agent.position, radius=self.SIGNAL_SUPPRESSION_RADIUS
+        )
+        return any(
+            stimulus.intensity >= self.SIGNAL_SUPPRESSION_INTENSITY
+            for stimulus in stimuli
+        )
+
     def _add_experiment_goal(self, root: Goal, agent: AgentState) -> None:
+        if (
+            self._has_salient_signal_nearby(agent)
+            or agent.fear > self.THREAT_EXPERIMENT_FEAR_MAX
+        ):
+            return
         if (
             agent.curiosity > self.EXPERIMENT_MIN_CURIOSITY
             and agent.health > self.EXPERIMENT_MIN_HEALTH
@@ -222,6 +252,11 @@ class HTNPlanner:
 
     def _add_prayer_goal(self, root: Goal, agent: AgentState) -> None:
         if (
+            self._has_salient_signal_nearby(agent)
+            or agent.fear > self.THREAT_PRAYER_FEAR_MAX
+        ):
+            return
+        if (
             agent.curiosity > self.PRAYER_MIN_CURIOSITY
             and agent.age > self.PRAYER_MIN_AGE
             and agent.health > self.PRAYER_MIN_HEALTH
@@ -233,6 +268,11 @@ class HTNPlanner:
     def _add_reproduction_goal(
         self, root: Goal, agent: AgentState, agents: list[AgentState]
     ) -> None:
+        if (
+            self._has_salient_signal_nearby(agent)
+            or agent.fear > self.THREAT_REPRODUCTION_FEAR_MAX
+        ):
+            return
         alive_agents = [a for a in agents if a.is_alive]
         alive_now = len(alive_agents)
         priority = self._population_pressure_priority(alive_now)
