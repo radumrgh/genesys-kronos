@@ -8,7 +8,11 @@ from statistics import mean
 from typing import Any
 
 from village_sim.config import SimulationConfig
-from village_sim.simulation.evaluation import summarize_benchmark_payload
+from village_sim.simulation.evaluation import (
+    PROTO_AGI_TARGETS,
+    build_proto_agi_scorecard,
+    summarize_benchmark_payload,
+)
 from village_sim.simulation.engine import SimulationEngine
 from village_sim.simulation.scenarios import apply_scenario_config, list_benchmark_scenarios, resolve_scenario
 
@@ -31,6 +35,7 @@ def run_benchmarks(
     payload: dict[str, Any] = {
         "ticks_per_run": ticks,
         "seeds": seeds,
+        "proto_agi_targets": PROTO_AGI_TARGETS,
         "scenarios": {},
     }
 
@@ -63,6 +68,12 @@ def run_benchmarks(
         }
 
     payload["evaluation_summary"] = summarize_benchmark_payload(payload)
+    payload["proto_agi_scorecards"] = {
+        scenario_key: build_proto_agi_scorecard(
+            scenario_payload.get("aggregate", {}).get("mean", {})
+        )
+        for scenario_key, scenario_payload in payload["scenarios"].items()
+    }
 
     if output_path is not None:
         Path(output_path).write_text(json.dumps(payload, indent=2), encoding="utf-8")

@@ -39,3 +39,8 @@ class SimulationConfig:
     max_lifespan: int = 1200
     reproduction_cooldown: int = 24
     min_trust_for_offspring: float = 0.30
+
+    # Level 9: Crafting & Experiment
+    enable_crafting: bool = True
+    experiment_tick_interval: int = 12
+    discover_chance: float = 0.25

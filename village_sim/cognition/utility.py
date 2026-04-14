@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass, field
+from typing import Any
 
 from village_sim.agents import AgentState, get_role_profile
 from village_sim.config import SimulationConfig
@@ -40,6 +41,7 @@ class ActionProposal:
     predicted_outcome: str
     target_location: str | None = None
     target_agent_id: str | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
     base_score: float = 0.0
     memory_modifier: float = 0.0
     belief_modifier: float = 0.0
@@ -99,6 +101,16 @@ class UtilityDecisionEngine:
     def __init__(self) -> None:
         self.rule_engine = ActionRuleEngine()
 
+    def score_proposal(
+        self,
+        agent: AgentState,
+        context: DecisionContext,
+        proposal: ActionProposal,
+    ) -> ActionProposal:
+        self._apply_contextual_biases(agent, context, proposal)
+        proposal.expected_value = proposal.score
+        return proposal
+
     def choose_action(self, agent: AgentState, context: DecisionContext) -> ActionProposal:
         options: list[ActionProposal] = []
         options.extend(self._movement_options(agent, context))
@@ -115,8 +127,7 @@ class UtilityDecisionEngine:
                 options.append(option)
 
         for option in options:
-            self._apply_contextual_biases(agent, context, option)
-            option.expected_value = option.score # Snapshot expectation
+            self.score_proposal(agent, context, option)
         return max(options, key=lambda option: option.score)
 
     def _movement_options(self, agent: AgentState, context: DecisionContext) -> list[ActionProposal]:
@@ -305,10 +316,12 @@ class UtilityDecisionEngine:
             action_type="gather",
             reason=f"needs to replenish {resource_type} stocks",
             predicted_outcome=f"will gain {resource_type} for future use",
+            target_location=current_location,
             base_score=(0.65 * need_multiplier) + role_bonus - (agent.fatigue * 0.4),
             memory_modifier=0.0,
             belief_modifier=-(self._belief_signal(agent, context, context.beliefs, current_location, "is", "dangerous") * 0.4),
             predicted_risk_modifier=-(agent.fear * agent.genetic_weights["fear"] * 0.1),
+            metadata={"resource_type": resource_type},
         )
 
     def _trade_option(self, agent: AgentState, context: DecisionContext) -> ActionProposal | None:

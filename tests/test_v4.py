@@ -15,6 +15,7 @@ from village_sim.cognition.utility import ActionProposal, DecisionContext
 from village_sim.config import SimulationConfig
 from village_sim.memory.models import MemoryEvent
 from village_sim.memory.store import MemoryStore
+from village_sim.simulation.engine import SimulationEngine
 from village_sim.world import build_default_world
 from village_sim.world.models import GridPosition
 
@@ -73,6 +74,182 @@ class V4Tests(unittest.TestCase):
         self.assertIn("prefer eat at field when hungry", promoted_texts)
         candidates = self.memory_store.list_rule_candidates(agent.agent_id)
         self.assertTrue(any(candidate.candidate_key == "eat_success:field" for candidate in candidates))
+
+    def test_gather_success_induces_active_location_rule(self) -> None:
+        agent = make_agent()
+        inducer = DirectExperienceRuleInducer(self.memory_store, support_threshold=3)
+        for tick in range(1, 4):
+            self.memory_store.record_event(
+                MemoryEvent(
+                    tick=tick,
+                    location="field",
+                    agents_involved=[agent.agent_id],
+                    event_type="action_gather",
+                    emotional_intensity=0.4,
+                    summary="test gather success",
+                    metadata={
+                        "resource_type": "food",
+                        "amount": 3,
+                        "state_before": {
+                            "hunger": 0.84,
+                            "fatigue": 0.2,
+                            "energy": 0.6,
+                            "fear": 0.1,
+                            "calm": 0.5,
+                        },
+                        "state_after": {
+                            "hunger": 0.84,
+                            "fatigue": 0.32,
+                            "energy": 0.52,
+                            "fear": 0.1,
+                            "calm": 0.5,
+                        },
+                        "outcome_score": -0.2,
+                    },
+                )
+            )
+
+        result = inducer.process_agent(agent, current_tick=5, lookback=6)
+        induced_rule = next(
+            (
+                rule
+                for rule in result.promoted_rules
+                if rule.rule_text == "prefer gather at field for food"
+            ),
+            None,
+        )
+        self.assertIsNotNone(induced_rule)
+        self.assertEqual(induced_rule.status, "active")
+
+        agent.hunger = 0.86
+        proposal = ActionProposal(
+            action_type="move",
+            reason="test",
+            predicted_outcome="test",
+            target_location="field",
+        )
+        context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="well",
+            nearby_agents=[],
+            recent_events=[],
+            nearby_stimuli=[],
+            beliefs={},
+            rules=[induced_rule],
+        )
+        evaluation = ActionRuleEngine().evaluate(agent, context, proposal)
+        self.assertGreater(evaluation.total_modifier, 0.0)
+        self.assertIn(induced_rule.rule_text, evaluation.applied_rules)
+
+    def test_false_alarm_rule_induction_creates_active_avoid_investigate_rule(self) -> None:
+        agent = make_agent()
+        inducer = DirectExperienceRuleInducer(self.memory_store, support_threshold=3)
+        for tick in range(1, 4):
+            self.memory_store.record_event(
+                MemoryEvent(
+                    tick=tick,
+                    location="forest",
+                    agents_involved=[agent.agent_id],
+                    event_type="action_investigate",
+                    emotional_intensity=0.5,
+                    summary="false alarm in forest",
+                    metadata={
+                        "stimulus_type": None,
+                        "missed": False,
+                        "observation_beliefs": ["forest is safe"],
+                        "state_before": {
+                            "hunger": 0.4,
+                            "fatigue": 0.25,
+                            "energy": 0.7,
+                            "fear": 0.2,
+                            "calm": 0.5,
+                        },
+                        "state_after": {
+                            "hunger": 0.4,
+                            "fatigue": 0.25,
+                            "energy": 0.7,
+                            "fear": 0.2,
+                            "calm": 0.5,
+                        },
+                        "context_tags": {"is_night": True},
+                        "outcome_score": -0.05,
+                    },
+                )
+            )
+
+        result = inducer.process_agent(agent, current_tick=5, lookback=6)
+        induced_rule = next(
+            (
+                rule
+                for rule in result.promoted_rules
+                if rule.rule_text == "avoid investigate at forest at night"
+            ),
+            None,
+        )
+        self.assertIsNotNone(induced_rule)
+        self.assertEqual(induced_rule.status, "active")
+
+        self.world.tick = 20
+        proposal = ActionProposal(
+            action_type="investigate",
+            reason="test",
+            predicted_outcome="test",
+        )
+        context = DecisionContext(
+            config=self.config,
+            world=self.world,
+            current_location="forest",
+            nearby_agents=[],
+            recent_events=[],
+            nearby_stimuli=[],
+            beliefs={},
+            rules=[induced_rule],
+        )
+        evaluation = ActionRuleEngine().evaluate(agent, context, proposal)
+        self.assertLess(evaluation.total_modifier, 0.0)
+        self.assertIn(induced_rule.rule_text, evaluation.applied_rules)
+
+    def test_high_yield_gather_event_can_fast_track_location_rule(self) -> None:
+        agent = make_agent()
+        inducer = DirectExperienceRuleInducer(self.memory_store, support_threshold=3)
+        self.memory_store.record_event(
+            MemoryEvent(
+                tick=1,
+                location="field",
+                agents_involved=[agent.agent_id],
+                event_type="action_gather",
+                emotional_intensity=0.4,
+                summary="high yield gather",
+                metadata={
+                    "resource_type": "food",
+                    "amount": 6,
+                    "state_before": {
+                        "hunger": 0.22,
+                        "fatigue": 0.2,
+                        "energy": 0.6,
+                        "fear": 0.1,
+                        "calm": 0.5,
+                    },
+                    "state_after": {
+                        "hunger": 0.22,
+                        "fatigue": 0.32,
+                        "energy": 0.52,
+                        "fear": 0.1,
+                        "calm": 0.5,
+                    },
+                    "outcome_score": -0.2,
+                },
+            )
+        )
+
+        result = inducer.process_agent(agent, current_tick=2, lookback=6)
+        self.assertTrue(
+            any(
+                rule.rule_text == "prefer gather at field for food"
+                for rule in result.promoted_rules
+            )
+        )
 
     def test_rule_specialization_after_failures(self) -> None:
         agent = make_agent()
@@ -214,6 +391,50 @@ class V4Tests(unittest.TestCase):
         findings = FalseAlarmPattern().match(context)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0].belief_payload["object_value"], "safe")
+
+    def test_active_rule_can_veto_planned_action(self) -> None:
+        engine = SimulationEngine(self.config, reset=True)
+        try:
+            agent = engine.agents[0]
+            for other in engine.agents[1:]:
+                other.is_alive = False
+
+            agent.position = engine.world.locations["forest"].center
+            agent.fear = 0.9
+            agent.fatigue = 0.8
+            agent.energy = 0.35
+            agent.hunger = 0.2
+            engine.world.tick = 20
+
+            engine.memory_store.upsert_rule(
+                agent_id=agent.agent_id,
+                rule_text="avoid investigate at forest at night",
+                condition_json={"location": "forest", "is_night": True},
+                effect_json={
+                    "avoid_action": "investigate",
+                    "information_gain_bias": -0.12,
+                    "predicted_risk_bias": -0.08,
+                },
+                confidence=0.9,
+                last_validated_at=20,
+                status="active",
+                priority=4,
+                specificity_score=0.7,
+            )
+            engine.planner.get_next_action = lambda *_args, **_kwargs: {
+                "action_type": "investigate",
+                "metadata": {"reason": "forced investigate"},
+            }
+
+            engine.step()
+
+            self.assertNotEqual(agent.last_action, "investigate")
+            self.assertEqual(
+                engine.memory_store.list_events({"action_investigate"}),
+                [],
+            )
+        finally:
+            engine.close()
 
 
 if __name__ == "__main__":

@@ -22,56 +22,78 @@ class DirectExperienceRuleInducer:
     def process_agent(self, agent: AgentState, current_tick: int, lookback: int = 24) -> InductionResult:
         # Step 1: Prune old or failing rules
         self.prune_rules(agent, current_tick, lookback)
-        
-        recent_events = self.memory_store.recent_events_for_agent(agent.agent_id, limit=lookback)
+
+        event_window = max(lookback * 4, self.support_threshold * 4, 24)
+        recent_events = self.memory_store.recent_events_for_agent(
+            agent.agent_id, limit=event_window
+        )
         existing_rules = {rule.rule_text: rule for rule in self.memory_store.list_rules(agent.agent_id, limit=30)}
 
         candidates: list[RuleCandidateRecord] = []
         promoted_rules: list[RuleRecord] = []
+        seen_candidate_keys: set[str] = set()
 
         for builder in (
             self._eat_success_candidate,
             self._rest_success_candidate,
+            self._gather_success_candidates,
+            self._talk_success_candidates,
+            self._danger_signal_candidates,
+            self._false_alarm_location_candidates,
             self._investigate_failure_candidate,
         ):
-            payload = builder(agent, recent_events)
-            if payload is None:
-                continue
-            candidate = self.memory_store.upsert_rule_candidate(
-                agent_id=agent.agent_id,
-                candidate_key=payload["candidate_key"],
-                rule_text=payload["rule_text"],
-                condition_json=payload["condition_json"],
-                effect_json=payload["effect_json"],
-                confidence=payload["confidence"],
-                origin_type="direct_experience",
-                updated_at=current_tick,
-                support_increment=payload["support_increment"],
-                status="candidate",
-            )
-            candidates.append(candidate)
-            if candidate.support_count < self.support_threshold:
-                continue
+            for payload in self._iter_payloads(builder(agent, recent_events)):
+                candidate_key = payload["candidate_key"]
+                if candidate_key in seen_candidate_keys:
+                    continue
+                seen_candidate_keys.add(candidate_key)
 
-            existing = existing_rules.get(candidate.rule_text)
-            specificity = self._specificity_score(candidate.condition_json)
-            promoted_rules.append(
-                self.memory_store.upsert_rule(
+                candidate = self.memory_store.upsert_rule_candidate(
+                    agent_id=agent.agent_id,
+                    candidate_key=candidate_key,
+                    rule_text=payload["rule_text"],
+                    condition_json=payload["condition_json"],
+                    effect_json=payload["effect_json"],
+                    confidence=payload["confidence"],
+                    origin_type="direct_experience",
+                    updated_at=current_tick,
+                    support_increment=payload["support_increment"],
+                    status="candidate",
+                )
+                candidates.append(candidate)
+                if candidate.support_count < self.support_threshold:
+                    continue
+
+                existing = existing_rules.get(candidate.rule_text)
+                specificity = self._specificity_score(candidate.condition_json)
+                promoted_rule = self.memory_store.upsert_rule(
                     agent_id=agent.agent_id,
                     rule_text=candidate.rule_text,
                     condition_json=candidate.condition_json,
                     effect_json=candidate.effect_json,
-                    confidence=max(candidate.confidence, existing.confidence if existing is not None else 0.0),
+                    confidence=max(
+                        candidate.confidence,
+                        existing.confidence if existing is not None else 0.0,
+                    ),
                     last_validated_at=current_tick,
-                    status="active" if candidate.support_count >= self.support_threshold + 1 else "candidate",
+                    status="active",
                     origin_type="direct_experience",
-                    priority=3,
+                    priority=4,
                     specificity_score=specificity,
                     supporting_evidence_increment=1,
                 )
-            )
+                promoted_rules.append(promoted_rule)
+                existing_rules[promoted_rule.rule_text] = promoted_rule
 
         return InductionResult(candidates=candidates, promoted_rules=promoted_rules)
+
+    @staticmethod
+    def _iter_payloads(payloads: dict | list[dict] | None) -> list[dict]:
+        if payloads is None:
+            return []
+        if isinstance(payloads, list):
+            return payloads
+        return [payloads]
 
     @staticmethod
     def _eat_success_candidate(agent: AgentState, events) -> dict | None:
@@ -124,6 +146,197 @@ class DirectExperienceRuleInducer:
                 "support_increment": len(grouped_events),
             }
         return None
+
+    @staticmethod
+    def _gather_success_candidates(agent: AgentState, events) -> list[dict]:
+        gather_events = [
+            event
+            for event in events
+            if event.event_type == "action_gather"
+            and int(event.metadata.get("amount", 0)) > 0
+        ]
+        grouped: dict[tuple[str, str], list] = {}
+        for event in gather_events:
+            resource_type = str(event.metadata.get("resource_type", "unknown"))
+            grouped.setdefault((event.location, resource_type), []).append(event)
+
+        payloads: list[dict] = []
+        for (location, resource_type), grouped_events in grouped.items():
+            avg_amount = mean(
+                int(event.metadata.get("amount", 0)) for event in grouped_events
+            )
+            support_increment = len(grouped_events)
+            if avg_amount >= 5.0:
+                support_increment = max(
+                    support_increment,
+                    min(4, int(round(avg_amount / 2.0))),
+                )
+            elif avg_amount >= 3.0:
+                support_increment = max(support_increment, 2)
+
+            if support_increment < 2:
+                continue
+
+            condition_json = {"location": location}
+            if resource_type == "food":
+                hunger_before = mean(
+                    float(event.metadata.get("state_before", {}).get("hunger", 0.0))
+                    for event in grouped_events
+                )
+                if hunger_before > 0.55:
+                    condition_json["hunger_above"] = round(
+                        max(0.4, hunger_before - 0.10), 2
+                    )
+
+            payloads.append(
+                {
+                    "candidate_key": f"gather_success:{location}:{resource_type}",
+                    "rule_text": f"prefer gather at {location} for {resource_type}",
+                    "condition_json": condition_json,
+                    "effect_json": {
+                        "prefer_action": "gather",
+                        "prefer_location": location,
+                        "predicted_risk_bias": 0.04,
+                    },
+                    "confidence": min(0.90, 0.26 + (0.08 * len(grouped_events)) + (0.04 * avg_amount)),
+                    "support_increment": support_increment,
+                }
+            )
+        return payloads
+
+    @staticmethod
+    def _talk_success_candidates(agent: AgentState, events) -> list[dict]:
+        grouped: dict[str, list] = {}
+        for event in events:
+            if event.event_type != "action_talk":
+                continue
+            trust_delta = float(
+                event.metadata.get("social_delta", {}).get("trust_delta", 0.0)
+            )
+            if trust_delta <= 0.0:
+                continue
+            target_ids = [
+                agent_id
+                for agent_id in event.agents_involved
+                if agent_id != agent.agent_id
+            ]
+            if not target_ids:
+                continue
+            grouped.setdefault(target_ids[0], []).append(event)
+
+        payloads: list[dict] = []
+        for target_agent_id, grouped_events in grouped.items():
+            if len(grouped_events) < 2:
+                continue
+            avg_trust_gain = mean(
+                float(event.metadata.get("social_delta", {}).get("trust_delta", 0.0))
+                for event in grouped_events
+            )
+            payloads.append(
+                {
+                    "candidate_key": f"talk_success:{target_agent_id}",
+                    "rule_text": f"prefer talk with {target_agent_id}",
+                    "condition_json": {"target_agent_id": target_agent_id},
+                    "effect_json": {
+                        "prefer_talk_with": target_agent_id,
+                        "social_bias": 0.10,
+                    },
+                    "confidence": min(
+                        0.92, 0.26 + (0.10 * len(grouped_events)) + avg_trust_gain
+                    ),
+                    "support_increment": len(grouped_events),
+                }
+            )
+        return payloads
+
+    @staticmethod
+    def _danger_signal_candidates(agent: AgentState, events) -> list[dict]:
+        grouped: dict[tuple[str, bool], list] = {}
+        for event in events:
+            if event.event_type != "action_investigate":
+                continue
+            if bool(event.metadata.get("missed")):
+                continue
+            stimulus_type = event.metadata.get("stimulus_type")
+            observations = [
+                str(item) for item in event.metadata.get("observation_beliefs", [])
+            ]
+            observed_danger = (
+                stimulus_type in {"noise_in_forest", "agent_conflict"}
+                or any("dangerous" in item for item in observations)
+            )
+            if not observed_danger:
+                continue
+            is_night = bool(
+                event.metadata.get("context_tags", {}).get("is_night", False)
+            )
+            grouped.setdefault((event.location, is_night), []).append(event)
+
+        payloads: list[dict] = []
+        for (location, is_night), grouped_events in grouped.items():
+            if len(grouped_events) < 2:
+                continue
+            condition_json = {"location": location}
+            if is_night:
+                condition_json["is_night"] = True
+            suffix = " at night" if is_night else ""
+            payloads.append(
+                {
+                    "candidate_key": f"danger_signal:{location}:night={is_night}",
+                    "rule_text": f"avoid {location}{suffix}",
+                    "condition_json": condition_json,
+                    "effect_json": {
+                        "avoid_location": location,
+                        "predicted_risk_bias": -0.18,
+                    },
+                    "confidence": min(0.94, 0.34 + (0.10 * len(grouped_events))),
+                    "support_increment": len(grouped_events),
+                }
+            )
+        return payloads
+
+    @staticmethod
+    def _false_alarm_location_candidates(agent: AgentState, events) -> list[dict]:
+        grouped: dict[tuple[str, bool], list] = {}
+        for event in events:
+            if event.event_type != "action_investigate":
+                continue
+            observations = [
+                str(item) for item in event.metadata.get("observation_beliefs", [])
+            ]
+            false_alarm = event.metadata.get("stimulus_type") is None or any(
+                " is safe" in item for item in observations
+            )
+            if not false_alarm:
+                continue
+            is_night = bool(
+                event.metadata.get("context_tags", {}).get("is_night", False)
+            )
+            grouped.setdefault((event.location, is_night), []).append(event)
+
+        payloads: list[dict] = []
+        for (location, is_night), grouped_events in grouped.items():
+            if len(grouped_events) < 2:
+                continue
+            condition_json = {"location": location}
+            if is_night:
+                condition_json["is_night"] = True
+            suffix = " at night" if is_night else ""
+            payloads.append(
+                {
+                    "candidate_key": f"false_alarm:{location}:night={is_night}",
+                    "rule_text": f"avoid investigate at {location}{suffix}",
+                    "condition_json": condition_json,
+                    "effect_json": {
+                        "avoid_action": "investigate",
+                        "information_gain_bias": -0.12,
+                        "predicted_risk_bias": -0.08,
+                    },
+                    "confidence": min(0.88, 0.28 + (0.10 * len(grouped_events))),
+                    "support_increment": len(grouped_events),
+                }
+            )
+        return payloads
 
     @staticmethod
     def _investigate_failure_candidate(agent: AgentState, events) -> dict | None:

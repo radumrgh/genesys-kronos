@@ -1,6 +1,8 @@
 from __future__ import annotations
+import math
 from typing import TYPE_CHECKING, Optional
 from village_sim.agents.models import Goal, GoalStatus
+from village_sim.agents.roles import get_role_profile
 from village_sim.world.models import LocationType
 from village_sim.cognition.tom import TheoryOfMind
 from village_sim.cognition.strategy import StrategyManager
@@ -21,9 +23,27 @@ class HTNPlanner:
     """
 
     MAX_PLANNING_DEPTH = 3
+    DESPAIR_OVERRIDE_THRESHOLD = 0.9
+    EXPERIMENT_MIN_CURIOSITY = 0.3
+    EXPERIMENT_MIN_HEALTH = 0.4
+    EXPERIMENT_PRIORITY_MULTIPLIER = 1.2
+    EXPERIMENT_MAX_PRIORITY = 2.0
+    PRAYER_MIN_CURIOSITY = 0.6
+    PRAYER_MIN_AGE = 200
+    PRAYER_MIN_HEALTH = 0.6
+    PRAYER_MAX_HUNGER = 0.5
+    PRAYER_MAX_FATIGUE = 0.5
+    POPULATION_PRIORITY_MAX = 10.0
+    POPULATION_PRIORITY_STEEPNESS = 0.5
+    POPULATION_PRIORITY_MIDPOINT = 15
+    FAMILY_FOOD_TARGET = 8
+    FAMILY_HEALTH_TARGET = 0.8
+    FAMILY_AGGRESSIVE_CEILING = 20
+    SOCIAL_TARGET_DEFAULT_REPUTATION = 0.5
 
-    def __init__(self, world: WorldState):
+    def __init__(self, world: WorldState, experiment_engine=None):
         self.world = world
+        self._experiment_engine = experiment_engine
 
     def get_next_action(
         self, agent: AgentState, agents: list[AgentState]
@@ -58,18 +78,32 @@ class HTNPlanner:
 
     def _generate_high_level_goals(self, agent: AgentState, agents: list[AgentState]):
         """Creates the initial Goal Hierarchy based on agent needs."""
-        # Top level: Survival
         root = Goal(name="survive", priority=1.0, status=GoalStatus.ACTIVE)
+        weights = StrategyManager.apply_strategy_modifiers(
+            agent, self._build_goal_weights(agent)
+        )
 
-        # Decide subgoals based on needs
-        # Level 5: Use Genetic Weights & Ambition
+        self._add_role_goals(root, agent)
+        self._add_weighted_survival_goals(root, weights)
+        self._add_experiment_goal(root, agent)
+        self._add_prayer_goal(root, agent)
+        self._add_reproduction_goal(root, agent, agents)
+        self._add_social_and_explore_goals(root, agent, weights)
+
+        agent.goal_stack = [root]
+
+    def _build_goal_weights(self, agent: AgentState) -> dict[str, float]:
         weights = {
-            "get_food": agent.hunger * agent.genetic_weights["hunger"]
-            if agent.hunger > CO_HTN.HUNGER_TRIGGER_THRESHOLD
-            else 0.0,
-            "rest": agent.fatigue * agent.genetic_weights["fatigue"]
-            if agent.fatigue > CO_HTN.FATIGUE_TRIGGER_THRESHOLD
-            else 0.0,
+            "get_food": self._survival_weight(
+                agent.hunger,
+                agent.genetic_weights["hunger"],
+                CO_HTN.HUNGER_TRIGGER_THRESHOLD,
+            ),
+            "rest": self._survival_weight(
+                agent.fatigue,
+                agent.genetic_weights["fatigue"],
+                CO_HTN.FATIGUE_TRIGGER_THRESHOLD,
+            ),
             "socialize": CO_HTN.SOCIALIZE_BASE_WEIGHT * agent.genetic_weights["social"],
             "explore": CO_HTN.EXPLORE_BASE_OFFSET
             + (
@@ -81,12 +115,22 @@ class HTNPlanner:
             "seek_knowledge": 0.0,
             "raise_family": 0.0,
         }
+        self._apply_ambition_weights(agent, weights)
+        self._apply_despair_override(agent, weights)
+        return weights
 
-        # Ambition drives weights
+    @staticmethod
+    def _survival_weight(value: float, weight: float, threshold: float) -> float:
+        return value * weight if value > threshold else 0.0
+
+    def _apply_ambition_weights(
+        self, agent: AgentState, weights: dict[str, float]
+    ) -> None:
+        inventory_total = sum(agent.inventory.values())
         if agent.ambition == "wealth":
             weights["accumulate_wealth"] = (
                 CO_HTN.WEALTH_AMBITION_WEIGHT_LOW
-                if sum(agent.inventory.values()) < CO_HTN.WEALTH_AMBITION_THRESHOLD
+                if inventory_total < CO_HTN.WEALTH_AMBITION_THRESHOLD
                 else CO_HTN.WEALTH_AMBITION_WEIGHT_HIGH
             )
         elif agent.ambition == "knowledge":
@@ -96,108 +140,177 @@ class HTNPlanner:
                 else CO_HTN.KNOWLEDGE_AMBITION_WEIGHT_HIGH
             )
         elif agent.ambition == "power":
-            weights["socialize"] *= (
-                CO_HTN.POWER_AMBITION_SOCIAL_MULTIPLIER
-            )  # Power seekers are social climbers
-        elif agent.ambition == "raise_family":
-            if agent.inventory.get("food", 0) >= 8 and agent.health > 0.8:
-                weights["raise_family"] = 2.0
+            weights["socialize"] *= CO_HTN.POWER_AMBITION_SOCIAL_MULTIPLIER
+        elif (
+            agent.ambition == "raise_family"
+            and agent.inventory.get("food", 0) >= self.FAMILY_FOOD_TARGET
+            and agent.health > self.FAMILY_HEALTH_TARGET
+        ):
+            weights["raise_family"] = 2.0
 
-        # Phase 2: Despair Override
-        if agent.despair > 0.9:
-            weights["accumulate_wealth"] = 0.0
-            weights["seek_knowledge"] = 0.0
-            weights["socialize"] *= 0.1
-            weights["explore"] *= 0.1
-            weights["raise_family"] = 0.0
-            # If extremely despondent, even survival weights are dampened unless critical
-            if agent.hunger < CO_HTN.CRITICAL_HUNGER_THRESHOLD:
-                weights["get_food"] *= 0.2
-            if agent.fatigue < CO_HTN.CRITICAL_FATIGUE_THRESHOLD:
-                weights["rest"] *= 0.2
+    def _apply_despair_override(
+        self, agent: AgentState, weights: dict[str, float]
+    ) -> None:
+        if agent.despair <= self.DESPAIR_OVERRIDE_THRESHOLD:
+            return
 
-        weights = StrategyManager.apply_strategy_modifiers(agent, weights)
+        weights["accumulate_wealth"] = 0.0
+        weights["seek_knowledge"] = 0.0
+        weights["socialize"] *= 0.1
+        weights["explore"] *= 0.1
+        weights["raise_family"] = 0.0
 
-        # Level 8: Political Ambitions
-        if (
-            agent.role == "elder" and self.world.hour_of_day == 10
-        ):  # Morning tax collection
+        if agent.hunger < CO_HTN.CRITICAL_HUNGER_THRESHOLD:
+            weights["get_food"] *= 0.2
+        if agent.fatigue < CO_HTN.CRITICAL_FATIGUE_THRESHOLD:
+            weights["rest"] *= 0.2
+
+    def _add_role_goals(self, root: Goal, agent: AgentState) -> None:
+        if agent.role == "elder" and self.world.hour_of_day == 10:
             root.add_subgoal(Goal(name="op_tax", priority=3.0))
-
-        # Check for angry citizens nearby if Guard
         if agent.role == "guard":
-            # Accessing grid from world (assuming it's passed or available through simulation engine)
-            # Since planner only has world, we check world's active stimuli or wait for decomposition
-            # Better: Move the specific logic to decomposition or pass context to planner
-            root.add_subgoal(Goal(name="op_enforce", priority=1.5))  # Regular patrol
+            root.add_subgoal(Goal(name="op_enforce", priority=1.5))
 
-        # Add subgoals based on weighted needs
-        if weights["get_food"] > 0:
-            root.add_subgoal(Goal(name="get_food", priority=weights["get_food"]))
-        if weights["rest"] > 0:
-            root.add_subgoal(Goal(name="rest", priority=weights["rest"]))
-        # Ambition Goals
-        if weights["accumulate_wealth"] > 0.2:
+    @staticmethod
+    def _add_weighted_goal(
+        root: Goal,
+        goal_name: str,
+        priority: float,
+        threshold: float = 0.0,
+        metadata: Optional[dict] = None,
+    ) -> None:
+        if priority > threshold:
             root.add_subgoal(
-                Goal(name="accumulate_wealth", priority=weights["accumulate_wealth"])
-            )
-        if weights["seek_knowledge"] > 0.2:
-            root.add_subgoal(
-                Goal(name="seek_knowledge", priority=weights["seek_knowledge"] * 1.5)
+                Goal(name=goal_name, priority=priority, metadata=metadata or {})
             )
 
-        # Family: Population survival mode
-        # When population is critically low, ANY two adults can reproduce
+    def _add_weighted_survival_goals(
+        self, root: Goal, weights: dict[str, float]
+    ) -> None:
+        self._add_weighted_goal(root, "get_food", weights["get_food"])
+        self._add_weighted_goal(root, "rest", weights["rest"])
+        self._add_weighted_goal(
+            root,
+            "accumulate_wealth",
+            weights["accumulate_wealth"],
+            threshold=0.2,
+        )
+        self._add_weighted_goal(
+            root,
+            "seek_knowledge",
+            weights["seek_knowledge"] * 1.5,
+            threshold=0.2,
+        )
 
-        alive_now = len([a for a in agents if a.is_alive])
+    def _can_experiment(self, agent: AgentState) -> bool:
+        exp_engine = getattr(self, "_experiment_engine", None)
+        if exp_engine is None or not hasattr(exp_engine, "get_available_items"):
+            return False
+        return len(exp_engine.get_available_items(agent)) >= 2
+
+    def _add_experiment_goal(self, root: Goal, agent: AgentState) -> None:
+        if (
+            agent.curiosity > self.EXPERIMENT_MIN_CURIOSITY
+            and agent.health > self.EXPERIMENT_MIN_HEALTH
+            and self._can_experiment(agent)
+        ):
+            priority = min(
+                self.EXPERIMENT_MAX_PRIORITY,
+                agent.curiosity * self.EXPERIMENT_PRIORITY_MULTIPLIER,
+            )
+            root.add_subgoal(Goal(name="experiment", priority=priority))
+
+    def _add_prayer_goal(self, root: Goal, agent: AgentState) -> None:
+        if (
+            agent.curiosity > self.PRAYER_MIN_CURIOSITY
+            and agent.age > self.PRAYER_MIN_AGE
+            and agent.health > self.PRAYER_MIN_HEALTH
+            and agent.hunger < self.PRAYER_MAX_HUNGER
+            and agent.fatigue < self.PRAYER_MAX_FATIGUE
+        ):
+            root.add_subgoal(Goal(name="pray", priority=0.5))
+
+    def _add_reproduction_goal(
+        self, root: Goal, agent: AgentState, agents: list[AgentState]
+    ) -> None:
+        alive_agents = [a for a in agents if a.is_alive]
+        alive_now = len(alive_agents)
+        priority = self._population_pressure_priority(alive_now)
 
         if alive_now <= 3:
-            # CRITICAL: desperate population survival - priority MAX
-            # No conditions - just reproduce
             if agent.health > 0.1 and agent.age > 30:
                 root.add_subgoal(Goal(name="compound_form_family", priority=10.0))
-        elif alive_now < 8:
-            # LOW: aggressive reproduction
-            if (
-                agent.health > 0.3
-                and 20 < agent.age < 500
-                and agent.inventory.get("food", 0) >= 1
-            ):
-                root.add_subgoal(Goal(name="compound_form_family", priority=3.0))
-        elif alive_now < 15:
-            # NORMAL: moderate reproduction
-            if (
-                agent.health > 0.4
-                and 30 < agent.age < 400
-                and agent.inventory.get("food", 0) >= 2
-            ):
-                root.add_subgoal(Goal(name="compound_form_family", priority=1.5))
+            return
 
-        # Social/Strategic goals
+        if alive_now < 6:
+            senior_survivors = sum(1 for a in alive_agents if a.age > 400)
+            if (
+                senior_survivors >= max(1, alive_now // 2)
+                and agent.health > 0.2
+                and agent.age > 25
+            ):
+                root.add_subgoal(Goal(name="compound_form_family", priority=8.0))
+            return
+
+        if alive_now >= self.FAMILY_AGGRESSIVE_CEILING:
+            return
+
+        relaxed_conditions = alive_now >= 10
+        health_thresh = 0.4 if relaxed_conditions else 0.3
+        age_min = 30 if relaxed_conditions else 20
+        age_max = 400 if relaxed_conditions else 500
+        food_needed = 2 if relaxed_conditions else 1
+
+        if (
+            agent.health > health_thresh
+            and age_min < agent.age < age_max
+            and agent.inventory.get("food", 0) >= food_needed
+        ):
+            root.add_subgoal(
+                Goal(name="compound_form_family", priority=priority + 1.0)
+            )
+
+    def _population_pressure_priority(self, alive_count: int) -> float:
+        priority = self.POPULATION_PRIORITY_MAX / (
+            1.0
+            + math.exp(
+                self.POPULATION_PRIORITY_STEEPNESS
+                * (alive_count - self.POPULATION_PRIORITY_MIDPOINT)
+            )
+        )
+        return max(0.0, min(self.POPULATION_PRIORITY_MAX, priority))
+
+    def _best_social_target(self, agent: AgentState) -> str | None:
+        best_social_target = None
+        max_rep = -1.0
+        for target_id, mental_model in agent.mental_models.items():
+            reputation = mental_model.get(
+                "public_reputation", self.SOCIAL_TARGET_DEFAULT_REPUTATION
+            )
+            if reputation > max_rep:
+                max_rep = reputation
+                best_social_target = target_id
+        return best_social_target
+
+    def _add_social_and_explore_goals(
+        self, root: Goal, agent: AgentState, weights: dict[str, float]
+    ) -> None:
         if weights["socialize"] > 0.1:
-            best_social_target = None
-            max_rep = -1.0
-            for target_id, mm in agent.mental_models.items():
-                rep = mm.get("public_reputation", 0.5)
-                if rep > max_rep:
-                    max_rep = rep
-                    best_social_target = target_id
+            target_agent_id = self._best_social_target(agent)
+            metadata = (
+                {"target_agent_id": target_agent_id}
+                if target_agent_id is not None
+                else None
+            )
+            self._add_weighted_goal(
+                root,
+                "socialize",
+                weights["socialize"],
+                threshold=0.1,
+                metadata=metadata,
+            )
 
-            if best_social_target:
-                root.add_subgoal(
-                    Goal(
-                        name="socialize",
-                        metadata={"target_agent_id": best_social_target},
-                        priority=weights["socialize"],
-                    )
-                )
-            else:
-                root.add_subgoal(Goal(name="socialize", priority=weights["socialize"]))
-
-        if weights["explore"] > 0.1:
-            root.add_subgoal(Goal(name="explore", priority=weights["explore"]))
-
-        agent.goal_stack = [root]
+        self._add_weighted_goal(root, "explore", weights["explore"], threshold=0.1)
 
     def _process_stack(
         self, agent: AgentState, agents: list[AgentState]
@@ -310,194 +423,306 @@ class HTNPlanner:
 
     def _decompose_goal(self, agent: AgentState, goal: Goal) -> Optional[dict]:
         """HTN Methods: Logic for decomposing goals into tasks or primitive actions."""
+        decomposers = {
+            "get_food": self._decompose_get_food,
+            "socialize": self._decompose_socialize,
+            "rest": self._decompose_rest,
+            "mischief": self._decompose_mischief,
+            "accumulate_wealth": self._decompose_accumulate_wealth,
+            "seek_knowledge": self._decompose_seek_knowledge,
+            "compound_form_family": self._decompose_form_family,
+            "experiment": self._decompose_experiment,
+            "pray": self._decompose_pray,
+        }
+        decomposer = decomposers.get(goal.name)
+        if decomposer is not None:
+            return decomposer(agent, goal)
 
-        if goal.name == "get_food":
-            if agent.inventory.get("food", 0) > 0:
-                sub = Goal(
-                    name="op_eat",
-                    metadata={"reason": "inventory exists"},
-                    depth=goal.depth + 1,
-                )
-                sub.add_reasoning_step(
-                    f"Have food -> eat directly (depth {goal.depth})"
-                )
-                goal.add_subgoal(sub)
-                return None
+        if goal.name == "op_experiment":
+            item1 = goal.metadata.get("item1", "wood")
+            item2 = goal.metadata.get("item2", "stone")
+            goal.add_reasoning_step(f"Executing: {item1} + {item2}")
+            return {
+                "action_type": "experiment",
+                "metadata": {"item1": item1, "item2": item2},
+            }
 
-            is_starving = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
-            if (
-                agent.role != "farmer"
-                and agent.inventory.get("wood", 0) > 0
-                and not is_starving
-            ):
-                m1 = Goal(
-                    name="op_move",
-                    metadata={"target": "tavern", "reason": "seeking trade partner"},
-                    depth=goal.depth + 1,
-                )
-                m1.add_reasoning_step("Hop 1: Move to tavern")
-                m2 = Goal(
-                    name="op_trade",
-                    metadata={"reason": "barter for food"},
-                    depth=goal.depth + 1,
-                )
-                m2.add_reasoning_step("Hop 2: Trade wood -> food")
-                m3 = Goal(
-                    name="op_eat",
-                    metadata={"reason": "traded for food"},
-                    depth=goal.depth + 1,
-                )
-                m3.add_reasoning_step("Hop 3: Eat food")
-                goal.add_subgoal(m1)
-                goal.add_subgoal(m2)  # siblings
-                goal.add_subgoal(m3)  # siblings
-                return None
-
-            field_loc = self.world.nearest_location(LocationType.FIELD, agent.position)
-            g1 = Goal(
-                name="op_move", metadata={"target": field_loc.key}, depth=goal.depth + 1
-            )
-            g1.add_reasoning_step(f"Hop 1: Move to {field_loc.key}")
-            g2 = Goal(name="op_gather", metadata={"type": "food"}, depth=goal.depth + 1)
-            g2.add_reasoning_step("Hop 2: Gather food")
-            g3 = Goal(
-                name="op_eat",
-                metadata={"reason": "gathered food"},
-                depth=goal.depth + 1,
-            )
-            g3.add_reasoning_step("Hop 3: Eat food")
-            goal.add_subgoal(g1)
-            goal.add_subgoal(g2)  # siblings
-            goal.add_subgoal(g3)  # siblings
-            return None
-            g2.add_subgoal(g3)
-            return None
-
-        if goal.name == "socialize":
-            s1 = Goal(name="op_move", metadata={"target": "well"}, depth=goal.depth + 1)
-            s1.add_reasoning_step("Hop 1: Move to well")
-            s2 = Goal(
-                name="op_talk", metadata={"reason": "socializing"}, depth=goal.depth + 1
-            )
-            s2.add_reasoning_step("Hop 2: Talk with others")
-            goal.add_subgoal(s1)
-            goal.add_subgoal(s2)  # sibling, not child
-            return None
-
-        if goal.name == "rest":
-            r1 = Goal(
-                name="op_move",
-                metadata={"target": agent.home_key},
-                depth=goal.depth + 1,
-            )
-            r1.add_reasoning_step("Hop 1: Move home")
-            r2 = Goal(name="op_rest", depth=goal.depth + 1)
-            r2.add_reasoning_step("Hop 2: Rest")
-            goal.add_subgoal(r1)
-            goal.add_subgoal(r2)  # sibling of r1, not child
-            return None
-
-        if goal.name == "mischief":
-            target_id = goal.metadata.get("target_agent_id")
-            m1 = Goal(
-                name="op_move",
-                metadata={"target_agent_id": target_id, "reason": "spreading rumors"},
-                depth=goal.depth + 1,
-            )
-            m1.add_reasoning_step("Hop 1: Approach target")
-            m2 = Goal(
-                name="op_talk",
-                metadata={
-                    "target_agent_id": target_id,
-                    "reason": "casual conversation",
-                },
-                depth=goal.depth + 2,
-            )
-            m2.add_reasoning_step("Hop 2: Deceive")
-            goal.add_subgoal(m1)
-            m1.add_subgoal(m2)
-            return None
-
-        if goal.name == "accumulate_wealth":
-            from village_sim.agents.roles import get_role_profile
-
-            role = get_role_profile(agent.role)
-            pref_res = (
-                "food"
-                if role.productivity_multipliers.get("food", 1.0)
-                > role.productivity_multipliers.get("wood", 1.0)
-                else "wood"
-            )
-            target_kind = (
-                LocationType.FIELD if pref_res == "food" else LocationType.FOREST
-            )
-            loc = self.world.nearest_location(target_kind, agent.position)
-            w1 = Goal(
-                name="op_move", metadata={"target": loc.key}, depth=goal.depth + 1
-            )
-            w1.add_reasoning_step("Hop 1: Move to resource")
-            w2 = Goal(
-                name="op_gather", metadata={"type": pref_res}, depth=goal.depth + 2
-            )
-            w2.add_reasoning_step("Hop 2: Gather")
-            goal.add_subgoal(w1)
-            w1.add_subgoal(w2)
-            return None
-
-        if goal.name == "seek_knowledge":
-            if agent.artifacts:
-                sub = Goal(
-                    name="op_read",
-                    metadata={"reason": "expanding knowledge through study"},
-                    depth=goal.depth + 1,
-                )
-                sub.add_reasoning_step("Read manuscripts")
-                goal.add_subgoal(sub)
-                return None
-
-            if agent.inventory.get("wood", 0) >= 5 and agent.calm > 0.6:
-                sub = Goal(
-                    name="op_write",
-                    metadata={"reason": "documenting personal wisdom"},
-                    depth=goal.depth + 1,
-                )
-                sub.add_reasoning_step("Write manuscript")
-                goal.add_subgoal(sub)
-                return None
-
-            k1 = Goal(
-                name="op_move", metadata={"target": "tavern"}, depth=goal.depth + 1
-            )
-            k1.add_reasoning_step("Hop 1: Go to tavern")
-            k2 = Goal(
-                name="op_talk",
-                metadata={"reason": "seeking information"},
-                depth=goal.depth + 2,
-            )
-            k2.add_reasoning_step("Hop 2: Ask around")
-            goal.add_subgoal(k1)
-            k1.add_subgoal(k2)
-            return None
-
-        if goal.name == "compound_form_family":
-            f1 = Goal(
-                name="op_move",
-                metadata={"target": agent.home_key},
-                depth=goal.depth + 1,
-            )
-            f1.add_reasoning_step("Hop 1: Go home")
-            f2 = Goal(
-                name="op_reproduce",
-                metadata={"reason": "conscious decision to start family"},
-                depth=goal.depth + 1,
-            )
-            f2.add_reasoning_step("Hop 2: Reproduce")
-            goal.add_subgoal(f1)
-            goal.add_subgoal(f2)  # sibling, not child
-            return None
+        if goal.name == "op_pray":
+            goal.add_reasoning_step("Praying to unknown power")
+            return {
+                "action_type": "pray",
+                "metadata": goal.metadata,
+            }
 
         if goal.name.startswith("op_"):
             goal.add_reasoning_step(f"Executing primitive: {goal.name}")
             return {"action_type": goal.name[3:], "metadata": goal.metadata}
 
+        return None
+
+    @staticmethod
+    def _goal_step(
+        name: str,
+        depth: int,
+        reasoning: str,
+        metadata: Optional[dict] = None,
+    ) -> Goal:
+        goal = Goal(name=name, metadata=metadata or {}, depth=depth)
+        goal.add_reasoning_step(reasoning)
+        return goal
+
+    @staticmethod
+    def _add_sibling_goals(parent: Goal, *children: Goal) -> None:
+        for child in children:
+            parent.add_subgoal(child)
+
+    def _decompose_get_food(self, agent: AgentState, goal: Goal) -> Optional[dict]:
+        if agent.inventory.get("food", 0) > 0:
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_eat",
+                    goal.depth + 1,
+                    f"Have food -> eat directly (depth {goal.depth})",
+                    metadata={"reason": "inventory exists"},
+                )
+            )
+            return None
+
+        is_starving = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
+        if (
+            agent.role != "farmer"
+            and agent.inventory.get("wood", 0) > 0
+            and not is_starving
+        ):
+            self._add_sibling_goals(
+                goal,
+                self._goal_step(
+                    "op_move",
+                    goal.depth + 1,
+                    "Hop 1: Move to tavern",
+                    metadata={"target": "tavern", "reason": "seeking trade partner"},
+                ),
+                self._goal_step(
+                    "op_trade",
+                    goal.depth + 1,
+                    "Hop 2: Trade wood -> food",
+                    metadata={"reason": "barter for food"},
+                ),
+                self._goal_step(
+                    "op_eat",
+                    goal.depth + 1,
+                    "Hop 3: Eat food",
+                    metadata={"reason": "traded for food"},
+                ),
+            )
+            return None
+
+        field_loc = self.world.nearest_location(LocationType.FIELD, agent.position)
+        self._add_sibling_goals(
+            goal,
+            self._goal_step(
+                "op_move",
+                goal.depth + 1,
+                f"Hop 1: Move to {field_loc.key}",
+                metadata={"target": field_loc.key},
+            ),
+            self._goal_step(
+                "op_gather",
+                goal.depth + 1,
+                "Hop 2: Gather food",
+                metadata={"type": "food"},
+            ),
+            self._goal_step(
+                "op_eat",
+                goal.depth + 1,
+                "Hop 3: Eat food",
+                metadata={"reason": "gathered food"},
+            ),
+        )
+        return None
+
+    def _decompose_socialize(self, _agent: AgentState, goal: Goal) -> Optional[dict]:
+        self._add_sibling_goals(
+            goal,
+            self._goal_step(
+                "op_move",
+                goal.depth + 1,
+                "Hop 1: Move to well",
+                metadata={"target": "well"},
+            ),
+            self._goal_step(
+                "op_talk",
+                goal.depth + 1,
+                "Hop 2: Talk with others",
+                metadata={"reason": "socializing"},
+            ),
+        )
+        return None
+
+    def _decompose_rest(self, agent: AgentState, goal: Goal) -> Optional[dict]:
+        self._add_sibling_goals(
+            goal,
+            self._goal_step(
+                "op_move",
+                goal.depth + 1,
+                "Hop 1: Move home",
+                metadata={"target": agent.home_key},
+            ),
+            self._goal_step("op_rest", goal.depth + 1, "Hop 2: Rest"),
+        )
+        return None
+
+    def _decompose_mischief(self, _agent: AgentState, goal: Goal) -> Optional[dict]:
+        target_id = goal.metadata.get("target_agent_id")
+        move = self._goal_step(
+            "op_move",
+            goal.depth + 1,
+            "Hop 1: Approach target",
+            metadata={"target_agent_id": target_id, "reason": "spreading rumors"},
+        )
+        talk = self._goal_step(
+            "op_talk",
+            goal.depth + 2,
+            "Hop 2: Deceive",
+            metadata={"target_agent_id": target_id, "reason": "casual conversation"},
+        )
+        goal.add_subgoal(move)
+        move.add_subgoal(talk)
+        return None
+
+    def _decompose_accumulate_wealth(
+        self, agent: AgentState, goal: Goal
+    ) -> Optional[dict]:
+        role = get_role_profile(agent.role)
+        pref_res = (
+            "food"
+            if role.productivity_multipliers.get("food", 1.0)
+            > role.productivity_multipliers.get("wood", 1.0)
+            else "wood"
+        )
+        target_kind = LocationType.FIELD if pref_res == "food" else LocationType.FOREST
+        loc = self.world.nearest_location(target_kind, agent.position)
+        move = self._goal_step(
+            "op_move",
+            goal.depth + 1,
+            "Hop 1: Move to resource",
+            metadata={"target": loc.key},
+        )
+        gather = self._goal_step(
+            "op_gather",
+            goal.depth + 2,
+            "Hop 2: Gather",
+            metadata={"type": pref_res},
+        )
+        goal.add_subgoal(move)
+        move.add_subgoal(gather)
+        return None
+
+    def _decompose_seek_knowledge(
+        self, agent: AgentState, goal: Goal
+    ) -> Optional[dict]:
+        if agent.artifacts:
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_read",
+                    goal.depth + 1,
+                    "Read manuscripts",
+                    metadata={"reason": "expanding knowledge through study"},
+                )
+            )
+            return None
+
+        if agent.inventory.get("wood", 0) >= 5 and agent.calm > 0.6:
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_write",
+                    goal.depth + 1,
+                    "Write manuscript",
+                    metadata={"reason": "documenting personal wisdom"},
+                )
+            )
+            return None
+
+        move = self._goal_step(
+            "op_move",
+            goal.depth + 1,
+            "Hop 1: Go to tavern",
+            metadata={"target": "tavern"},
+        )
+        talk = self._goal_step(
+            "op_talk",
+            goal.depth + 2,
+            "Hop 2: Ask around",
+            metadata={"reason": "seeking information"},
+        )
+        goal.add_subgoal(move)
+        move.add_subgoal(talk)
+        return None
+
+    def _decompose_form_family(
+        self, agent: AgentState, goal: Goal
+    ) -> Optional[dict]:
+        self._add_sibling_goals(
+            goal,
+            self._goal_step(
+                "op_move",
+                goal.depth + 1,
+                "Hop 1: Go home",
+                metadata={"target": agent.home_key},
+            ),
+            self._goal_step(
+                "op_reproduce",
+                goal.depth + 1,
+                "Hop 2: Reproduce",
+                metadata={"reason": "conscious decision to start family"},
+            ),
+        )
+        return None
+
+    def _decompose_experiment(
+        self, agent: AgentState, goal: Goal
+    ) -> Optional[dict]:
+        exp_engine = getattr(self, "_experiment_engine", None)
+        suggestion = (
+            exp_engine.suggest_combination(agent)
+            if exp_engine is not None and hasattr(exp_engine, "suggest_combination")
+            else None
+        )
+        if suggestion:
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_experiment",
+                    goal.depth + 1,
+                    f"Hop 1: Experiment with {suggestion[0]}+{suggestion[1]}",
+                    metadata={
+                        "item1": suggestion[0],
+                        "item2": suggestion[1],
+                        "reason": "testing hypothesis",
+                    },
+                )
+            )
+            return None
+
+        goal.add_subgoal(
+            self._goal_step(
+                "op_gather",
+                goal.depth + 1,
+                "Hop 1: Gather materials first",
+                metadata={
+                    "type": "materials",
+                    "reason": "collecting experiment materials",
+                },
+            )
+        )
+        return None
+
+    def _decompose_pray(self, _agent: AgentState, goal: Goal) -> Optional[dict]:
+        goal.add_subgoal(
+            self._goal_step(
+                "op_pray",
+                goal.depth + 1,
+                "Praying to the unknown force",
+                metadata={"reason": "communicating with Creator"},
+            )
+        )
         return None

@@ -92,9 +92,13 @@ class RuleCandidateRecord:
 class MetricsSummary:
     investigations_confirmed: int
     false_alarms: int
+    curiosity_precision: float
     goal_changes: int
+    goal_churn_rate: float
     belief_influenced_actions: int
+    belief_influence_rate: float
     rule_influenced_actions: int
+    rule_influence_rate: float
     total_actions: int
     conflict_events: int
     conflict_rate: float
@@ -104,7 +108,9 @@ class MetricsSummary:
     rule_specialization_count: int
     direct_experience_rules_created: int
     temporal_rules_created: int
+    rule_reuse_rate: float
     average_rule_specificity: float
+    average_plan_success_rate: float
     overgeneralized_rules_deprecated: int
     context_sensitive_decision_rate: float
     trust_distribution: dict[str, float]

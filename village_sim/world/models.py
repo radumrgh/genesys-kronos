@@ -49,6 +49,8 @@ class LocationType(str, Enum):
     TAVERN = "tavern"
     FIELD = "field"
     FOREST = "forest"
+    QUARRY = "quarry"
+    MEADOW = "meadow"
 
 
 @dataclass
@@ -166,6 +168,10 @@ class WorldState:
         self.resource_levels["tavern"] = min(1.5, self.resource_levels.get("tavern", 0.0) + 0.04)
         # Forest: +0.06/tick (~1.5 per day)
         self.resource_levels["forest"] = min(2.5, self.resource_levels.get("forest", 0.0) + 0.06)
+        # Quarry: slow replenishment
+        self.resource_levels["quarry"] = min(1.4, self.resource_levels.get("quarry", 0.0) + 0.03)
+        # Meadow: faster herb regrowth
+        self.resource_levels["meadow"] = min(1.6, self.resource_levels.get("meadow", 0.0) + 0.05)
         self.resource_levels["well"] = 1.0
 
     def location_key_at(self, position: GridPosition) -> str | None:

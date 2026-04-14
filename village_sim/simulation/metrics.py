@@ -31,6 +31,7 @@ def compute_metrics(engine) -> MetricsSummary:
             confirmed += 1
         else:
             false_alarms += 1
+    curiosity_precision = confirmed / max(1, confirmed + false_alarms)
 
     belief_influenced_actions = 0
     rule_influenced_actions = 0
@@ -42,24 +43,39 @@ def compute_metrics(engine) -> MetricsSummary:
             belief_influenced_actions += 1
         if rule_modifier >= 0.05:
             rule_influenced_actions += 1
+    total_actions = len(action_events)
+    belief_influence_rate = belief_influenced_actions / max(1, total_actions)
+    rule_influence_rate = rule_influenced_actions / max(1, total_actions)
+    goal_churn_rate = goal_changes / max(1, total_actions)
 
+    rules_by_agent = {
+        agent.agent_id: engine.memory_store.list_rules(agent.agent_id, limit=50)
+        for agent in engine.agents
+    }
     active_rules = 0
     rule_specialization_count = 0
     total_rules_created = 0
     temporal_rules_created = 0
     overgeneralized_rules_deprecated = 0
     total_rules = 0
+    reused_rules = 0
     for agent in engine.agents:
-        rules = engine.memory_store.list_rules(agent.agent_id, limit=50)
+        rules = rules_by_agent[agent.agent_id]
         active_rules += sum(1 for rule in rules if rule.status == "active")
         rule_specialization_count += sum(1 for rule in rules if rule.parent_rule_id is not None)
         total_rules_created += len(rules)
         temporal_rules_created += sum(1 for rule in rules if "is_night" in rule.condition_json)
         overgeneralized_rules_deprecated += sum(1 for rule in rules if rule.status == "deprecated" and rule.parent_rule_id is None)
+        reused_rules += sum(1 for rule in rules if rule.usage_count > 1)
         total_rules += len(rules)
+    rule_reuse_rate = reused_rules / max(1, total_rules)
 
     average_rule_specificity = (
-        sum(rule.specificity_score for agent in engine.agents for rule in engine.memory_store.list_rules(agent.agent_id, limit=50))
+        sum(
+            rule.specificity_score
+            for rules in rules_by_agent.values()
+            for rule in rules
+        )
         / max(1, total_rules)
     )
 
@@ -88,6 +104,9 @@ def compute_metrics(engine) -> MetricsSummary:
         for agent in engine.agents
     ]
     stability_score = mean(stability_values) if stability_values else 0.0
+    average_plan_success_rate = mean(
+        agent.plan_success_rate for agent in engine.agents
+    ) if engine.agents else 0.0
     context_sensitive_decisions = 0
     for event in action_events:
         trace = event.metadata.get("decision_trace", {})
@@ -100,10 +119,14 @@ def compute_metrics(engine) -> MetricsSummary:
     return MetricsSummary(
         investigations_confirmed=confirmed,
         false_alarms=false_alarms,
+        curiosity_precision=curiosity_precision,
         goal_changes=goal_changes,
+        goal_churn_rate=goal_churn_rate,
         belief_influenced_actions=belief_influenced_actions,
+        belief_influence_rate=belief_influence_rate,
         rule_influenced_actions=rule_influenced_actions,
-        total_actions=len(action_events),
+        rule_influence_rate=rule_influence_rate,
+        total_actions=total_actions,
         conflict_events=conflict_events,
         conflict_rate=conflict_events / max(1, engine.world.tick),
         survival_rate=survival_rate,
@@ -112,9 +135,11 @@ def compute_metrics(engine) -> MetricsSummary:
         rule_specialization_count=rule_specialization_count,
         direct_experience_rules_created=total_rules_created,
         temporal_rules_created=temporal_rules_created,
+        rule_reuse_rate=rule_reuse_rate,
         average_rule_specificity=average_rule_specificity,
+        average_plan_success_rate=average_plan_success_rate,
         overgeneralized_rules_deprecated=overgeneralized_rules_deprecated,
-        context_sensitive_decision_rate=context_sensitive_decisions / max(1, len(action_events)),
+        context_sensitive_decision_rate=context_sensitive_decisions / max(1, total_actions),
         trust_distribution=trust_distribution,
     )
 

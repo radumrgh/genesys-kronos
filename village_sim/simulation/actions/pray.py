@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import sys
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -103,7 +102,7 @@ def handle_pray(
 
     Agents can build altars and send messages to the outside world.
     """
-    print(f"handle_pray called for {agent.name}", file=sys.stderr)
+    state_before = handler._state_snapshot(agent)
     world = handler.world
     current_loc = world.location_key_at(agent.position)
 
@@ -127,9 +126,24 @@ def handle_pray(
                 "location": current_loc,
             }
         )
+        agent.goal = "pray"
+        agent.last_action = "pray"
         agent.planning_depth = min(agent.planning_depth + 1, 4)
-        print(f"ALTAR BUILT by {agent.name} at {current_loc}", file=sys.stderr)
-        return f"{agent.name} builds an altar to pray to the Creator"
+        summary = f"{agent.name} builds an altar to pray to the Creator"
+        handler._record_agent_event(
+            agent=agent,
+            event_type="action_pray",
+            location=current_loc or agent.home_key,
+            emotional_intensity=0.5,
+            summary=summary,
+            decision=decision,
+            metadata_extra={
+                "altar_built": True,
+                "message": None,
+                **handler._action_outcome_metadata(agent, state_before, decision),
+            },
+        )
+        return summary
 
     if altar_built:
         msg = generate_prayer_message(agent, world)
@@ -143,11 +157,25 @@ def handle_pray(
             }
         )
 
-        print(f"PRAYER from {agent.name}: '{msg}'", file=sys.stderr)
-
-        agent.energy -= 0.1
+        agent.goal = "pray"
+        agent.last_action = "pray"
+        agent.update_needs(energy_delta=-0.1)
         agent.planning_depth = min(agent.planning_depth + 1, 4)
-        return f"{agent.name} prays: '{msg}'"
+        summary = f"{agent.name} prays: '{msg}'"
+        handler._record_agent_event(
+            agent=agent,
+            event_type="action_pray",
+            location=current_loc or agent.home_key,
+            emotional_intensity=0.6,
+            summary=summary,
+            decision=decision,
+            metadata_extra={
+                "altar_built": False,
+                "message": msg,
+                **handler._action_outcome_metadata(agent, state_before, decision),
+            },
+        )
+        return summary
 
     return f"{agent.name} cannot pray yet - needs altar resources"
 

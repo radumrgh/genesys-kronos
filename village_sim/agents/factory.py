@@ -8,21 +8,54 @@ from village_sim.world.models import LocationType, WorldState
 
 
 DEFAULT_NAMES = [
-    "Ada", "Bram", "Cora", "Dain", "Esme", "Finn", "Gala", "Hale", "Iris", "Jory",
-    "Kael", "Lana", "Milo", "Nora", "Odin", "Pia", "Quinn", "Rhea", "Silas", "Tara",
-    "Uriel", "Veda", "Wren", "Xara", "Yuri", "Zion", "Arlo", "Baya", "Ciro", "Daya"
+    "Ada",
+    "Bram",
+    "Cora",
+    "Dain",
+    "Esme",
+    "Finn",
+    "Gala",
+    "Hale",
+    "Iris",
+    "Jory",
+    "Kael",
+    "Lana",
+    "Milo",
+    "Nora",
+    "Odin",
+    "Pia",
+    "Quinn",
+    "Rhea",
+    "Silas",
+    "Tara",
+    "Uriel",
+    "Veda",
+    "Wren",
+    "Xara",
+    "Yuri",
+    "Zion",
+    "Arlo",
+    "Baya",
+    "Ciro",
+    "Daya",
 ]
 
 
-def create_initial_agents(world: WorldState, count: int, rng: random.Random) -> list[AgentState]:
-    houses = [area for area in world.locations.values() if area.kind == LocationType.HOUSE]
+def create_initial_agents(
+    world: WorldState, count: int, rng: random.Random
+) -> list[AgentState]:
+    houses = [
+        area for area in world.locations.values() if area.kind == LocationType.HOUSE
+    ]
     agents: list[AgentState] = []
 
     for index in range(count):
         home = houses[index % len(houses)]
         spawn_position = rng.choice(home.cells)
         name_base = DEFAULT_NAMES[index % len(DEFAULT_NAMES)]
-        name_suffix = "" if index < len(DEFAULT_NAMES) else f" {index // len(DEFAULT_NAMES) + 1}"
+        name_suffix = (
+            "" if index < len(DEFAULT_NAMES) else f" {index // len(DEFAULT_NAMES) + 1}"
+        )
         agent = AgentState(
             agent_id=f"agent_{index}",
             name=f"{name_base}{name_suffix}",
@@ -38,7 +71,9 @@ def create_initial_agents(world: WorldState, count: int, rng: random.Random) -> 
             age=rng.randint(20, 150),
             max_age=rng.randint(800, 1500),
             last_reproduction_tick=-rng.randint(0, 100),
-            ambition=rng.choice(["wealth", "power", "knowledge", "survive", "raise_family"]),
+            ambition=rng.choice(
+                ["wealth", "power", "knowledge", "survive", "raise_family"]
+            ),
         )
         agents.append(agent)
 
@@ -54,23 +89,34 @@ def create_initial_agents(world: WorldState, count: int, rng: random.Random) -> 
     return agents
 
 
-def create_child_agent(parent1: AgentState, parent2: AgentState, world: WorldState, rng: random.Random, current_tick: int, agents: list[AgentState]) -> AgentState:
+def create_child_agent(
+    parent1: AgentState,
+    parent2: AgentState,
+    world: WorldState,
+    rng: random.Random,
+    current_tick: int,
+    agents: list[AgentState],
+) -> AgentState:
     from village_sim.agents.roles import DEFAULT_ROLE_CYCLE
-    
+
     # Simple inheritance
     new_id = f"child_{current_tick}_{rng.randint(0, 1000)}"
-    
+
     # Generate unique name
     base_name = parent1.name.split(" ")[0]
     related_count = sum(1 for a in agents if a.name.startswith(base_name))
-    
+
     suffixes = ["", "Jr.", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
-    suffix = suffixes[related_count] if related_count < len(suffixes) else str(related_count + 1)
+    suffix = (
+        suffixes[related_count]
+        if related_count < len(suffixes)
+        else str(related_count + 1)
+    )
     new_name = f"{base_name} {suffix}".strip()
-    
+
     # Inherit role from one parent or random
     role = rng.choice([parent1.role, parent2.role])
-    
+
     # Child starts at home of parent 1
     agent = AgentState(
         agent_id=new_id,
@@ -86,19 +132,30 @@ def create_child_agent(parent1: AgentState, parent2: AgentState, world: WorldSta
         calm=(parent1.calm + parent2.calm) / 2,
         max_age=rng.randint(600, 1200),
         ambition=rng.choice([parent1.ambition, parent2.ambition, "survive"]),
-        inventory={"food": 2, "wood": 0, "coins": 0}
+        inventory={"food": 2, "wood": 0, "coins": 0},
     )
-    
+
     # Inheritance: parents gift coins if they have them
     for parent in [parent1, parent2]:
         gift_amount = min(5, parent.inventory.get("coins", 0))
         if gift_amount > 0:
             parent.inventory["coins"] -= gift_amount
             agent.inventory["coins"] += gift_amount
-    
+
     # Genetic weights inheritance with small mutation
     for trait in agent.genetic_weights:
-        p_val = (parent1.genetic_weights.get(trait, 1.0) + parent2.genetic_weights.get(trait, 1.0)) / 2
+        p_val = (
+            parent1.genetic_weights.get(trait, 1.0)
+            + parent2.genetic_weights.get(trait, 1.0)
+        ) / 2
         agent.genetic_weights[trait] = p_val * rng.uniform(0.9, 1.1)
-        
+
+    # Attachment propagation: children inherit some attachment to parents' friends
+    all_attachments = {**parent1.attachment, **parent2.attachment}
+    for other_id, attach_level in all_attachments.items():
+        if other_id not in [parent1.agent_id, parent2.agent_id]:
+            inherited = attach_level * 0.3
+            if inherited > 0.05:
+                agent.attachment[other_id] = inherited
+
     return agent

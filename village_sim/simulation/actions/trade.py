@@ -126,6 +126,16 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
             **handler._action_outcome_metadata(agent, state_before, decision),
         },
     )
+    handler._update_applied_rules(
+        agent=agent,
+        decision=decision,
+        success=success,
+        failure_context={
+            "target_agent_id": target_id,
+            "want_type": want_item[0],
+            "is_night": handler.world.is_night,
+        },
+    )
     return (
         f"economy     -> {agent.name:<8} | "
         f"{trade_summary}"

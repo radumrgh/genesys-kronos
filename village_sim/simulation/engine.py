@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import defaultdict
 import logging
 import random
 from typing import Any
@@ -29,6 +30,7 @@ from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
 from village_sim.simulation.metrics import compute_metrics
 from village_sim.simulation.scenarios import apply_scenario_setup
 from village_sim.world.models import WorldState
+from village_sim.world.generator import build_procedural_world
 from village_sim.simulation.action_handler import ActionHandler
 from village_sim.world.grid import SpatialGrid
 from village_sim.simulation.pipeline import (
@@ -69,8 +71,6 @@ class SimulationEngine:
             self._hydrate_social_state()
             was_loaded = True
         else:
-            from village_sim.world.generator import build_procedural_world
-
             self.world = build_procedural_world(config, self.rng)
             self.agents = create_initial_agents(
                 self.world, config.starting_agents, self.rng
@@ -337,8 +337,6 @@ class SimulationEngine:
 
     def _force_social_interactions(self) -> None:
         """Forces agents in the same location to exchange rumors every tick."""
-        from collections import defaultdict
-
         loc_groups = defaultdict(list)
         for agent in self.agents:
             if not agent.is_alive:
@@ -354,6 +352,8 @@ class SimulationEngine:
             for i in range(0, len(agents) - 1, 2):
                 a1, a2 = agents[i], agents[i + 1]
                 self.action_handler._exchange_rumors(a1, a2)
+            if len(agents) % 2 == 1 and len(agents) > 2:
+                self.action_handler._exchange_rumors(agents[-1], agents[0])
 
     def _inject_genesis_lore(self) -> None:
         """Seeds the initial agents with 'The Book of Genesis' beliefs (Level 7)."""

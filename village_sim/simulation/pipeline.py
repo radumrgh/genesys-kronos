@@ -55,6 +55,10 @@ class SocialSystemsPhase(SimulationPhase):
 
 
 class AgentCognitionPhase(SimulationPhase):
+    PLAN_RULE_VETO_THRESHOLD = -0.12
+    REACTIVE_RULE_OVERRIDE_THRESHOLD = 0.10
+    REACTIVE_RULE_OVERRIDE_SCORE = 0.85
+
     def run(self, engine: SimulationEngine) -> List[str]:
         lines = []
         for agent in engine.agents:
@@ -141,7 +145,7 @@ class AgentCognitionPhase(SimulationPhase):
             previous_goal = agent.goal
             if planned_action_data:
                 metadata = planned_action_data.get("metadata", {})
-                decision = ActionProposal(
+                planned_decision = ActionProposal(
                     action_type=planned_action_data["action_type"],
                     reason=metadata.get(
                         "reason",
@@ -150,9 +154,43 @@ class AgentCognitionPhase(SimulationPhase):
                     predicted_outcome="planning outcome",
                     target_location=metadata.get("target"),
                     target_agent_id=metadata.get("target_agent_id"),
+                    metadata={
+                        **dict(metadata),
+                        "decision_source": "planner",
+                    },
                 )
+                engine.decision_engine.score_proposal(agent, context, planned_decision)
+                decision = planned_decision
+
+                reactive_decision = engine.decision_engine.choose_action(agent, context)
+                reactive_decision.metadata.setdefault(
+                    "decision_source", "reactive_override"
+                )
+                reactive_decision.metadata["overrode_planner_action"] = (
+                    planned_decision.action_type
+                )
+
+                if planned_decision.rule_modifier <= self.PLAN_RULE_VETO_THRESHOLD:
+                    reactive_decision.metadata["override_reason"] = (
+                        "rule veto on planned action"
+                    )
+                    decision = reactive_decision
+                elif (
+                    reactive_decision.rule_modifier
+                    >= self.REACTIVE_RULE_OVERRIDE_THRESHOLD
+                    and reactive_decision.score >= self.REACTIVE_RULE_OVERRIDE_SCORE
+                    and reactive_decision.action_type != planned_decision.action_type
+                ):
+                    reactive_decision.metadata["override_reason"] = (
+                        "reactive rule-backed option outscored the plan"
+                    )
+                    reactive_decision.metadata.setdefault(
+                        "planner_reason", planned_decision.reason
+                    )
+                    decision = reactive_decision
             else:
                 decision = engine.decision_engine.choose_action(agent, context)
+                decision.metadata.setdefault("decision_source", "reactive")
 
             action_line = engine.action_handler.execute(agent, decision)
             lines.append(action_line)

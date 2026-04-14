@@ -46,7 +46,8 @@ class ActionHandler:
         config: SimulationConfig,
         rng: random.Random,
         agents: list[AgentState],
-        agent_grid: Any = None,
+        agent_grid: SpatialGrid[AgentState],
+        experiment_engine: Optional[Any] = None,
     ) -> None:
         self.world = world
         self.memory_store = memory_store
@@ -55,6 +56,7 @@ class ActionHandler:
         self.rng = rng
         self.agents = agents
         self.agent_grid = agent_grid
+        self.experiment_engine = experiment_engine
         self.token_generator = CompositionalTokenGenerator(rng)
 
     def execute(self, agent: AgentState, decision: ActionProposal) -> str:
@@ -86,6 +88,18 @@ class ActionHandler:
             return handle_tax(self, agent, decision)
         if action_type == "enforce":
             return handle_enforce(self, agent, decision)
+        if action_type == "experiment":
+            from village_sim.simulation.actions.experiment import handle_experiment
+
+            return handle_experiment(self, agent, decision)
+        if action_type == "craft":
+            from village_sim.simulation.actions.experiment import handle_craft
+
+            return handle_craft(self, agent, decision)
+        if action_type == "pray":
+            from village_sim.simulation.actions.pray import handle_pray
+
+            return handle_pray(self, agent, decision)
         raise ValueError(f"Unsupported action: {action_type}")
 
     # These methods are now delegated to modular handlers but kept here for backward compatibility

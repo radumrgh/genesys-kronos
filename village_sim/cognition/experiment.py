@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import random
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Optional
 
@@ -143,12 +144,38 @@ class ExperimentEngine:
         """Return all discovered crafting recipes."""
         return self.discovered_recipes
 
+    def has_required_inputs(
+        self, inputs: tuple[str, ...] | list[str], agent: "AgentState"
+    ) -> bool:
+        """Check whether the agent can pay every input, including duplicates."""
+        counts = Counter(inputs)
+        for item, required in counts.items():
+            if agent.inventory.get(item, 0) < required:
+                return False
+        return True
+
+    def consume_inputs(
+        self, agent: "AgentState", inputs: tuple[str, ...] | list[str]
+    ) -> None:
+        """Consume every required input, preserving duplicate counts."""
+        for item, required in Counter(inputs).items():
+            remaining = agent.inventory.get(item, 0) - required
+            if remaining > 0:
+                agent.inventory[item] = remaining
+            else:
+                agent.inventory.pop(item, None)
+
     def apply_experiment_results(
         self, agent: "AgentState", experiment: Experiment
     ) -> dict[str, int]:
         """Apply experiment results to agent inventory."""
         if not experiment.result:
             return {}
+
+        if not self.has_required_inputs(experiment.inputs, agent):
+            return {}
+
+        self.consume_inputs(agent, experiment.inputs)
 
         if experiment.success:
             for output_item, count in experiment.result.items():
@@ -157,20 +184,8 @@ class ExperimentEngine:
                         agent.inventory.get(output_item, 0) + count
                     )
 
-        for input_item in experiment.inputs:
-            if input_item in agent.inventory and agent.inventory[input_item] > 0:
-                agent.inventory[input_item] -= 1
-                if agent.inventory[input_item] <= 0:
-                    del agent.inventory[input_item]
-
         return experiment.result
 
     def can_craft(self, recipe: Recipe, agent: "AgentState") -> bool:
         """Check if agent has required items to craft."""
-        for input_item in recipe.inputs:
-            if input_item not in agent.inventory:
-                return False
-            count_needed = 1
-            if agent.inventory.get(input_item, 0) < count_needed:
-                return False
-        return True
+        return self.has_required_inputs(recipe.inputs, agent)
