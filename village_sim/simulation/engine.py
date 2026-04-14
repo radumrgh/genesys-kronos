@@ -350,6 +350,8 @@ class SimulationEngine:
                 continue
             self.rng.shuffle(agents)
             for i in range(0, len(agents) - 1, 2):
+                if i + 1 >= len(agents):
+                    break
                 a1, a2 = agents[i], agents[i + 1]
                 self.action_handler._exchange_rumors(a1, a2)
             if len(agents) % 2 == 1 and len(agents) > 2:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
+
 if TYPE_CHECKING:
     from village_sim.world.grid import SpatialGrid
 
@@ -22,7 +23,9 @@ class GridPosition:
     def distance_to(self, other: "GridPosition") -> int:
         return abs(self.x - other.x) + abs(self.y - other.y)
 
-    def step_toward(self, target: "GridPosition", width: int, height: int) -> "GridPosition":
+    def step_toward(
+        self, target: "GridPosition", width: int, height: int
+    ) -> "GridPosition":
         if self == target:
             return self
 
@@ -132,12 +135,15 @@ class WorldState:
     resource_shortages: dict[str, int] = field(default_factory=dict)
     active_stimuli: list[WorldStimulus] = field(default_factory=list)
     public_funds: dict[str, int] = field(default_factory=lambda: {"food": 0, "wood": 0})
-    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(default=None, init=False, repr=False)
+    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(
+        default=None, init=False, repr=False
+    )
 
     @property
     def stimuli_grid(self) -> SpatialGrid[WorldStimulus]:
         if self._stimuli_grid is None:
             from village_sim.world.grid import SpatialGrid
+
             self._stimuli_grid = SpatialGrid()
             for s in self.active_stimuli:
                 self._stimuli_grid.add(s.position, s)
@@ -153,25 +159,39 @@ class WorldState:
 
     def advance_tick(self) -> None:
         self.tick += 1
-        self.active_stimuli = [stimulus for stimulus in self.active_stimuli if stimulus.expires_at > self.tick]
+        self.active_stimuli = [
+            stimulus
+            for stimulus in self.active_stimuli
+            if stimulus.expires_at > self.tick
+        ]
         self._stimuli_grid = None  # Force rebuild
         self.resource_shortages = {
             location_key: expires_at
             for location_key, expires_at in self.resource_shortages.items()
             if expires_at > self.tick
         }
-        
+
         # Level 5: Continuous regeneration
         # Field: +0.08/tick (~2.0 per day)
-        self.resource_levels["field"] = min(2.0, self.resource_levels.get("field", 0.0) + 0.08)
+        self.resource_levels["field"] = min(
+            2.0, self.resource_levels.get("field", 0.0) + 0.08
+        )
         # Tavern: +0.04/tick (~1.0 per day)
-        self.resource_levels["tavern"] = min(1.5, self.resource_levels.get("tavern", 0.0) + 0.04)
+        self.resource_levels["tavern"] = min(
+            1.5, self.resource_levels.get("tavern", 0.0) + 0.04
+        )
         # Forest: +0.06/tick (~1.5 per day)
-        self.resource_levels["forest"] = min(2.5, self.resource_levels.get("forest", 0.0) + 0.06)
+        self.resource_levels["forest"] = min(
+            2.5, self.resource_levels.get("forest", 0.0) + 0.06
+        )
         # Quarry: slow replenishment
-        self.resource_levels["quarry"] = min(1.4, self.resource_levels.get("quarry", 0.0) + 0.03)
+        self.resource_levels["quarry"] = min(
+            1.4, self.resource_levels.get("quarry", 0.0) + 0.03
+        )
         # Meadow: faster herb regrowth
-        self.resource_levels["meadow"] = min(1.6, self.resource_levels.get("meadow", 0.0) + 0.05)
+        self.resource_levels["meadow"] = min(
+            1.6, self.resource_levels.get("meadow", 0.0) + 0.05
+        )
         self.resource_levels["well"] = 1.0
 
     def location_key_at(self, position: GridPosition) -> str | None:
@@ -183,8 +203,12 @@ class WorldState:
     def locations_by_kind(self, kind: LocationType) -> list[LocationArea]:
         return [area for area in self.locations.values() if area.kind == kind]
 
-    def nearest_location(self, kind: LocationType, origin: GridPosition) -> LocationArea:
+    def nearest_location(
+        self, kind: LocationType, origin: GridPosition
+    ) -> LocationArea | None:
         candidates = self.locations_by_kind(kind)
+        if not candidates:
+            return None
         return min(candidates, key=lambda area: origin.distance_to(area.center))
 
     def target_cell(self, location_key: str, origin: GridPosition) -> GridPosition:
@@ -195,17 +219,23 @@ class WorldState:
         return 0.35 if location_key in self.resource_shortages else 1.0
 
     def available_resource(self, location_key: str) -> float:
-        return self.resource_levels.get(location_key, 0.0) * self.resource_multiplier(location_key)
+        return self.resource_levels.get(location_key, 0.0) * self.resource_multiplier(
+            location_key
+        )
 
     def consume_resource(self, location_key: str, amount: float) -> None:
-        self.resource_levels[location_key] = max(0.0, self.resource_levels.get(location_key, 0.0) - amount)
+        self.resource_levels[location_key] = max(
+            0.0, self.resource_levels.get(location_key, 0.0) - amount
+        )
 
     def add_stimulus(self, stimulus: WorldStimulus) -> None:
         self.active_stimuli.append(stimulus)
         if self._stimuli_grid:
             self._stimuli_grid.add(stimulus.position, stimulus)
 
-    def nearby_stimuli(self, position: GridPosition, radius: int = 5) -> list[WorldStimulus]:
+    def nearby_stimuli(
+        self, position: GridPosition, radius: int = 5
+    ) -> list[WorldStimulus]:
         return self.stimuli_grid.query_radius(position, radius)
 
     def to_dict(self) -> dict[str, object]:
@@ -232,7 +262,9 @@ class WorldState:
                 key: LocationArea.from_dict(value)
                 for key, value in payload["locations"].items()  # type: ignore[union-attr]
             },
-            resource_levels={key: float(value) for key, value in payload["resource_levels"].items()},  # type: ignore[union-attr]
+            resource_levels={
+                key: float(value) for key, value in payload["resource_levels"].items()
+            },  # type: ignore[union-attr]
             resource_shortages={
                 key: int(value)
                 for key, value in payload.get("resource_shortages", {}).items()  # type: ignore[union-attr]
@@ -241,5 +273,5 @@ class WorldState:
                 WorldStimulus.from_dict(item)
                 for item in payload.get("active_stimuli", [])  # type: ignore[arg-type]
             ],
-            public_funds=payload.get("public_funds", {"food": 0, "wood": 0}), # type: ignore[arg-type]
+            public_funds=payload.get("public_funds", {"food": 0, "wood": 0}),  # type: ignore[arg-type]
         )

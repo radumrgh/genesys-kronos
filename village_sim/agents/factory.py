@@ -47,6 +47,10 @@ def create_initial_agents(
     houses = [
         area for area in world.locations.values() if area.kind == LocationType.HOUSE
     ]
+
+    if not houses:
+        raise ValueError("No houses defined in world - cannot spawn agents")
+
     agents: list[AgentState] = []
 
     for index in range(count):
