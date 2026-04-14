@@ -107,7 +107,13 @@ class AgentState:
     is_alive: bool = True
     last_reproduction_tick: int = -100
     inventory: dict[str, int] = field(
-        default_factory=lambda: {"food": 10, "wood": 5, "coins": 20}
+        default_factory=lambda: {
+            "food": 10,
+            "wood": 15,
+            "coins": 20,
+            "stone": 10,
+            "herb": 2,
+        }
     )
     artifacts: list[dict[str, Any]] = field(default_factory=list)
     goal_stack: list[Goal] = field(default_factory=list)
@@ -139,6 +145,7 @@ class AgentState:
     ambition_progress: float = 0.0
     planning_depth: int = field(default=0)
     planning_chain: list[str] = field(default_factory=list)
+    experiences: list[dict] = field(default_factory=list)
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:
@@ -173,6 +180,13 @@ class AgentState:
         if self.health <= 0:
             self.is_alive = False
             self.goal = "dead"
+            if self.hunger > 0.95:
+                self.experiences.append(
+                    {
+                        "type": "starvation",
+                        "tick": 0,
+                    }
+                )
 
         if self.hunger > 0.70 or self.fatigue > 0.75:
             self.calm = _clamp(self.calm - 0.04)

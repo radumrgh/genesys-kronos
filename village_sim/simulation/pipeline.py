@@ -2,6 +2,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List
 import random
 
+from village_sim.cognition import ActionProposal
+
 if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
     from village_sim.agents.models import AgentState
@@ -89,6 +91,14 @@ class AgentCognitionPhase(SimulationPhase):
                                 grief_delta=COEFFICIENTS["emotional"].GRIEF_ON_DEATH,
                                 despair_delta=0.4,
                             )
+                            other.experiences.append(
+                                {
+                                    "type": "death",
+                                    "name": agent.name,
+                                    "tick": engine.world.tick,
+                                    "cause": "biological_failure",
+                                }
+                            )
                 continue
 
             # 2. Belief Decay
@@ -130,8 +140,6 @@ class AgentCognitionPhase(SimulationPhase):
 
             previous_goal = agent.goal
             if planned_action_data:
-                from village_sim.cognition import ActionProposal
-
                 metadata = planned_action_data.get("metadata", {})
                 decision = ActionProposal(
                     action_type=planned_action_data["action_type"],
