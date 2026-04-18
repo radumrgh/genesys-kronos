@@ -82,6 +82,9 @@ print(f'Alive: {len([a for a in engine.agents if a.is_alive])}')
 engine.close()
 "
 
+# CLI Dashboard (recommended)
+python cli.py
+
 # Web UI
 python web_server.py
 ```
@@ -117,6 +120,18 @@ Real ML in `meta_learning.py` using **scikit-learn SGDClassifier**:
 - ML-driven weight adjustment prediction
 - Fallback heuristics when not yet trained
 - Zero external API calls
+
+## 📟 CLI Dashboard
+
+Run live simulation dashboard:
+```bash
+python cli.py
+```
+- Displays population, resources, agents in real-time
+- Updates every 5 ticks
+- Press **Ctrl+C** to stop
+
+## 🚦 Controls
 
 ---
 

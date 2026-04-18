@@ -65,6 +65,29 @@ def build_procedural_world(config: SimulationConfig, rng: random.Random) -> Worl
         for c in cells:
             busy_cells.add((c.x, c.y))
 
+    def find_clear_area(w: int, h: int, random_tries: int = 50) -> list[GridPosition] | None:
+        max_x = width - w - 2
+        max_y = height - h - 2
+        if max_x < 2 or max_y < 2:
+            return None
+
+        for _ in range(random_tries):
+            px = rng.randint(2, max_x)
+            py = rng.randint(2, max_y)
+            cells = _rectangle(px, py, px + w - 1, py + h - 1)
+            if is_area_clear(cells):
+                return cells
+
+        # Fall back to a deterministic scan so core locations still exist on
+        # smaller maps where random packing can strand larger regions.
+        for py in range(2, max_y + 1):
+            for px in range(2, max_x + 1):
+                cells = _rectangle(px, py, px + w - 1, py + h - 1)
+                if is_area_clear(cells):
+                    return cells
+
+        return None
+
     locations: dict[str, LocationArea] = {}
 
     # 1. Place Well (The heart of the village, roughly central)
@@ -75,7 +98,26 @@ def build_procedural_world(config: SimulationConfig, rng: random.Random) -> Worl
     )
     mark_busy(well_cells)
 
-    # 2. Place Houses around the well
+    # 2. Place Large Interest Points before houses so core resource areas are
+    # not squeezed out on compact maps.
+    poi_configs = [
+        ("forest", LocationType.FOREST, "Dark Woods", 8, 8),
+        ("field", LocationType.FIELD, "Open Field", 6, 6),
+        ("quarry", LocationType.QUARRY, "Stone Quarry", 4, 4),
+        ("meadow", LocationType.MEADOW, "Herbs Meadow", 4, 4),
+        ("tavern", LocationType.TAVERN, "Village Tavern", 3, 3),
+    ]
+
+    for key, kind, label, w, h in poi_configs:
+        p_cells = find_clear_area(w, h)
+        if p_cells is None:
+            raise ValueError(
+                f"Unable to place required location '{key}' on a {width}x{height} map."
+            )
+        locations[key] = LocationArea(key, kind, label, p_cells)
+        mark_busy(p_cells)
+
+    # 3. Place Houses around the well
     house_count = config.starting_agents
     tries = 0
     placed_houses = 0
@@ -102,26 +144,33 @@ def build_procedural_world(config: SimulationConfig, rng: random.Random) -> Worl
             mark_busy(h_cells)
             placed_houses += 1
 
-    # 3. Place Large Interest Points (Tavern, Field, Forest)
-    poi_configs = [
-        ("tavern", LocationType.TAVERN, "Village Tavern", 3, 3),
-        ("field", LocationType.FIELD, "Open Field", 6, 6),
-        ("forest", LocationType.FOREST, "Dark Woods", 8, 8),
-        ("quarry", LocationType.QUARRY, "Stone Quarry", 4, 4),
-        ("meadow", LocationType.MEADOW, "Herbs Meadow", 4, 4),
-    ]
+    if placed_houses < house_count:
+        house_candidates: list[tuple[float, int, int]] = []
+        for hy in range(2, height - 3):
+            for hx in range(2, width - 3):
+                h_cells = _rectangle(hx, hy, hx + 1, hy + 1)
+                if not is_area_clear(h_cells):
+                    continue
+                distance_to_well = abs(hx - well_x) + abs(hy - well_y)
+                house_candidates.append((distance_to_well, hx, hy))
 
-    for key, kind, label, w, h in poi_configs:
-        tries = 0
-        while tries < 50:
-            tries += 1
-            px = rng.randint(2, width - w - 2)
-            py = rng.randint(2, height - h - 2)
-            p_cells = _rectangle(px, py, px + w - 1, py + h - 1)
-            if is_area_clear(p_cells):
-                locations[key] = LocationArea(key, kind, label, p_cells)
-                mark_busy(p_cells)
+        for _, hx, hy in sorted(house_candidates):
+            if placed_houses >= house_count:
                 break
+            h_cells = _rectangle(hx, hy, hx + 1, hy + 1)
+            if not is_area_clear(h_cells):
+                continue
+            key = f"house_{placed_houses}"
+            locations[key] = LocationArea(
+                key, LocationType.HOUSE, f"House {placed_houses}", h_cells
+            )
+            mark_busy(h_cells)
+            placed_houses += 1
+
+    if placed_houses < house_count:
+        raise ValueError(
+            f"Unable to place {house_count} houses on a {width}x{height} map."
+        )
 
     return _finalize_world(config, locations)
 

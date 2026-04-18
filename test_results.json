@@ -1,0 +1,285 @@
+{
+  "tick": 100,
+  "summary": {
+    "alive": 21,
+    "dead": 0,
+    "total_reproduced": 13
+  },
+  "resources": {
+    "food": 40,
+    "wood": 77,
+    "coins": 131,
+    "stone": 59
+  },
+  "agents": [
+    {
+      "name": "Ada",
+      "age": 245,
+      "health": 1.0,
+      "role": "explorer",
+      "inventory": {
+        "food": 0,
+        "wood": 4,
+        "coins": 5,
+        "stone": 3,
+        "herb": 2,
+        "tool": 1,
+        "medicine": 1
+      }
+    },
+    {
+      "name": "Bram",
+      "age": 189,
+      "health": 1.0,
+      "role": "farmer",
+      "inventory": {
+        "wood": 12,
+        "coins": 5,
+        "stone": 7,
+        "nothing": 0,
+        "tool": 1,
+        "medicine": 1,
+        "food": 5
+      }
+    },
+    {
+      "name": "Cora",
+      "age": 208,
+      "health": 1.0,
+      "role": "skeptic",
+      "inventory": {
+        "food": 4,
+        "wood": 16,
+        "coins": 13,
+        "stone": 10,
+        "herb": 1,
+        "medicine": 1
+      }
+    },
+    {
+      "name": "Dain",
+      "age": 247,
+      "health": 1.0,
+      "role": "elder",
+      "inventory": {
+        "food": 0,
+        "wood": 4,
+        "coins": 10,
+        "stone": 3,
+        "herb": 1,
+        "tool": 1,
+        "ash": 1,
+        "medicine": 1
+      }
+    },
+    {
+      "name": "Esme",
+      "age": 211,
+      "health": 1.0,
+      "role": "guard",
+      "inventory": {
+        "food": 0,
+        "wood": 12,
+        "coins": 4,
+        "stone": 11,
+        "tool": 1
+      }
+    },
+    {
+      "name": "Finn",
+      "age": 192,
+      "health": 1.0,
+      "role": "risk_averse",
+      "inventory": {
+        "food": 0,
+        "wood": 6,
+        "coins": 0,
+        "stone": 6,
+        "nothing": 0,
+        "ash": 2,
+        "tool": 1
+      }
+    },
+    {
+      "name": "Gala",
+      "age": 133,
+      "health": 1.0,
+      "role": "social_glue",
+      "inventory": {
+        "food": 3,
+        "wood": 11,
+        "coins": 4,
+        "stone": 9,
+        "nothing": 0,
+        "tool": 1
+      }
+    },
+    {
+      "name": "Hale",
+      "age": 232,
+      "health": 1.0,
+      "role": "conformist",
+      "inventory": {
+        "food": 6,
+        "wood": 12,
+        "coins": 13,
+        "stone": 10,
+        "herb": 2
+      }
+    },
+    {
+      "name": "Bram Jr.",
+      "age": 99,
+      "health": 1.0,
+      "role": "farmer",
+      "inventory": {
+        "wood": 0,
+        "coins": 7,
+        "ash": 1,
+        "nothing": 0,
+        "food": 5
+      }
+    },
+    {
+      "name": "Esme Jr.",
+      "age": 99,
+      "health": 1.0,
+      "role": "gossip_prone",
+      "inventory": {
+        "wood": 0,
+        "coins": 8,
+        "nothing": 0,
+        "food": 2
+      }
+    },
+    {
+      "name": "Bram III",
+      "age": 93,
+      "health": 0.9049999999999999,
+      "role": "woodcutter",
+      "inventory": {
+        "wood": 0,
+        "coins": 9,
+        "nothing": 0,
+        "food": 1
+      }
+    },
+    {
+      "name": "Gala Jr.",
+      "age": 93,
+      "health": 1.0,
+      "role": "risk_averse",
+      "inventory": {
+        "food": 1,
+        "wood": 0,
+        "coins": 0,
+        "medicine": 1
+      }
+    },
+    {
+      "name": "Bram IV",
+      "age": 86,
+      "health": 1.0,
+      "role": "farmer",
+      "inventory": {
+        "food": 5,
+        "wood": 0,
+        "coins": 5
+      }
+    },
+    {
+      "name": "Ada Jr.",
+      "age": 85,
+      "health": 1.0,
+      "role": "conformist",
+      "inventory": {
+        "food": 2,
+        "wood": 0,
+        "coins": 3,
+        "nothing": 0
+      }
+    },
+    {
+      "name": "Finn Jr.",
+      "age": 67,
+      "health": 0.9500000000000001,
+      "role": "social_glue",
+      "inventory": {
+        "wood": 0,
+        "coins": 1,
+        "nothing": 0,
+        "ash": 1
+      }
+    },
+    {
+      "name": "Finn III",
+      "age": 62,
+      "health": 1.0,
+      "role": "risk_averse",
+      "inventory": {
+        "wood": 0,
+        "coins": 8,
+        "nothing": 0,
+        "food": 2
+      }
+    },
+    {
+      "name": "Dain Jr.",
+      "age": 60,
+      "health": 1.0,
+      "role": "woodcutter",
+      "inventory": {
+        "food": 1,
+        "wood": 0,
+        "coins": 4,
+        "nothing": 0
+      }
+    },
+    {
+      "name": "Ada III",
+      "age": 57,
+      "health": 1.0,
+      "role": "conformist",
+      "inventory": {
+        "food": 2,
+        "wood": 0,
+        "coins": 10
+      }
+    },
+    {
+      "name": "Finn IV",
+      "age": 56,
+      "health": 1.0,
+      "role": "risk_averse",
+      "inventory": {
+        "wood": 0,
+        "coins": 8,
+        "ash": 2
+      }
+    },
+    {
+      "name": "Finn V",
+      "age": 31,
+      "health": 1.0,
+      "role": "social_glue",
+      "inventory": {
+        "wood": 0,
+        "coins": 4,
+        "nothing": 0,
+        "food": 1,
+        "ash": 1
+      }
+    },
+    {
+      "name": "Esme III",
+      "age": 30,
+      "health": 1.0,
+      "role": "woodcutter",
+      "inventory": {
+        "food": 0,
+        "wood": 0,
+        "coins": 10
+      }
+    }
+  ]
+}

@@ -146,8 +146,54 @@ class SimulationEngine:
                 if phase_lines:
                     lines.extend(phase_lines)
 
+            # Emergency Population Recovery
+            if self.world.tick > 0 and self.world.tick % 20 == 0:
+                recovery_lines = self._handle_population_collapse()
+                if recovery_lines:
+                    lines.extend(recovery_lines)
+
             self._persist_state()
 
+        return lines
+
+    def _handle_population_collapse(self) -> list[str]:
+        """Prevents 'Death Spiral' by introducing migrants if population is too low."""
+        alive_count = len([a for a in self.agents if a.is_alive])
+        if alive_count >= 3:
+            return []
+
+        self.logger.warning(
+            f"system      -> Population collapse detected ({alive_count} agents). Attracting migrants..."
+        )
+        
+        # Spawn 2-3 new agents
+        migrant_count = self.rng.randint(2, 3)
+        new_agents = create_initial_agents(
+            self.world, migrant_count, self.rng
+        )
+        
+        lines = []
+        for agent in new_agents:
+            # Adjust ID to avoid collisions and mark as migrant
+            agent.agent_id = f"migrant_{self.world.tick}_{agent.agent_id}"
+            agent.name = f"{agent.name} (Migrant)"
+            agent.last_action = "migrated"
+            
+            # Migrants arrive with some basic supplies
+            agent.inventory["food"] = 15
+            agent.inventory["coins"] = 10
+            
+            self.agents.append(agent)
+            lines.append(f"immigration -> {agent.name:<8} has arrived in the village.")
+            
+            # Record in history
+            self.memory_store.record_history_event(
+                self.world.tick,
+                "immigration",
+                f"{agent.name} arrived to save the dying village.",
+                0.9,
+            )
+            
         return lines
 
     def metrics_summary(self):

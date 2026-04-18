@@ -274,24 +274,40 @@ class AgentState:
         return max(scores, key=scores.get)
 
     def calculate_subjective_value(self, resource_type: str) -> float:
-        """Level 5: Marginal Utility calculation for emergent pricing."""
+        """Level 5: Marginal Utility calculation for emergent pricing.
+
+        Now includes role-based preferences for better resource allocation.
+        """
         inventory_count = self.inventory.get(resource_type, 0)
 
         if resource_type == "coins":
-            return 1.0  # Coins are the numeraire/unit of account
+            return 1.0
+
+        # Role-based preference multipliers
+        role_bonus = 1.0
+        if self.role == "farmer" and resource_type == "food":
+            role_bonus = 2.0
+        elif self.role == "woodcutter" and resource_type == "wood":
+            role_bonus = 2.0
+        elif self.role == "explorer" and resource_type in ("food", "wood"):
+            role_bonus = 1.5
+        elif self.role == "guard" and resource_type == "food":
+            role_bonus = 1.3
 
         if resource_type == "food":
-            # Value high when hungry and stocks are low
             weight = self.genetic_weights.get("hunger", 1.0)
             need = self.hunger
-            # Base value 1.0, scales with need, inverse to inventory
-            return (weight * (0.5 + need * 2.5)) / (inventory_count + 1)
+            return role_bonus * (weight * (0.5 + need * 2.5)) / (inventory_count + 1)
 
         if resource_type == "wood":
-            # Wood is valued for shelter/fire (proxy: fatigue and energy levels)
             weight = self.genetic_weights.get("fatigue", 1.0)
             need = (self.fatigue * 0.5) + (1.0 - self.energy) * 0.5
-            return (weight * (0.3 + need * 1.5)) / (inventory_count + 1)
+            return role_bonus * (weight * (0.3 + need * 1.5)) / (inventory_count + 1)
+
+        if resource_type == "stone":
+            weight = self.genetic_weights.get("calm", 1.0)
+            need = (1.0 - self.energy) * 0.5
+            return role_bonus * (weight * (0.2 + need)) / (inventory_count + 1)
 
         return 0.1  # Default tiny value for unknown items
 

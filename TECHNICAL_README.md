@@ -1,6 +1,10 @@
 # Genesys World: Technical Architecture & Intelligence Specs
 
-This document provides a deep-dive into the engineering principles, cognitive models, and system architecture of the Genesys World simulation (v8.1 - ML Enabled).
+This document provides a deep-dive into the engineering principles, cognitive models, and system architecture of the Genesys World simulation (v8.1 - **ML Enabled**).
+
+## Version History
+- **v8.1**: Added real ML (sklearn SGDClassifier) to MetaLearningEngine
+- **v8.0**: Proto-AGI Breakthrough with compositional tokens, curiosity, meta-learning
 
 ---
 
@@ -178,6 +182,33 @@ class MetaLearningEngine:
 
 ---
 
+## 🚀 Running the Simulation
+
+### CLI Dashboard (Recommended)
+```bash
+python cli.py
+```
+- Live dashboard with population, resources, agents
+- Updates every 5 ticks
+- Press **Ctrl+C** to stop
+
+### Python API
+```python
+from village_sim.config import SimulationConfig
+from village_sim.simulation.engine import SimulationEngine
+
+config = SimulationConfig()
+engine = SimulationEngine(config, reset=True)
+
+for i in range(10000):
+    engine.step()
+
+print(f"Alive: {len([a for a in engine.agents if a.is_alive])}")
+engine.close()
+```
+
+---
+
 ## 🧪 Verification
 
 ### Stability Metrics
@@ -218,4 +249,4 @@ class MetaLearningEngine:
 
 ---
 
-*Technical Documentation - Genesys World v8.0 Proto-AGI Breakthrough*
+*Technical Documentation - Genesys World v8.1 ML Enabled*

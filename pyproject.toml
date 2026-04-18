@@ -8,6 +8,16 @@ version = "0.1.0"
 description = "Persistent multi-agent village simulation research sandbox"
 readme = "README.md"
 requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "scikit-learn",
+    "textual",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+]
 
 [tool.setuptools.packages.find]
 include = ["village_sim*"]

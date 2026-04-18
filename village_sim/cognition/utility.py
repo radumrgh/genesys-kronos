@@ -817,5 +817,13 @@ class UtilityDecisionEngine:
         # Linear part for low needs
         if value < 0.6:
             return value * weight
-        # Exponential/Power spike for emergency
-        return (0.6 * weight) + ((value - 0.6) ** 2.5) * 12.0 * weight
+        
+        # Exponential growth for serious needs
+        utility = (0.6 * weight) + ((value - 0.6) ** 2.0) * 8.0 * weight
+        
+        # Hyper-aggressive spike for critical/emergency needs (above 0.85)
+        if value > 0.85:
+            emergency_spike = ((value - 0.85) ** 1.5) * 50.0 * weight
+            utility += emergency_spike
+            
+        return utility

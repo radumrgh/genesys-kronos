@@ -39,6 +39,7 @@ class HTNPlanner:
     FAMILY_FOOD_TARGET = 8
     FAMILY_HEALTH_TARGET = 0.8
     FAMILY_AGGRESSIVE_CEILING = 20
+    FAMILY_SURVIVAL_PRIORITY_EXPONENT = 3.0
     SOCIAL_TARGET_DEFAULT_REPUTATION = 0.5
     LOW_ENERGY_TRIGGER_THRESHOLD = 0.25
     LOW_ENERGY_REST_MULTIPLIER = 1.35
@@ -271,43 +272,48 @@ class HTNPlanner:
         if (
             self._has_salient_signal_nearby(agent)
             or agent.fear > self.THREAT_REPRODUCTION_FEAR_MAX
+            or agent.hunger >= CO_HTN.CRITICAL_HUNGER_THRESHOLD
+            or agent.fatigue >= CO_HTN.CRITICAL_FATIGUE_THRESHOLD
+            or agent.energy <= self.LOW_ENERGY_TRIGGER_THRESHOLD
         ):
             return
+
         alive_agents = [a for a in agents if a.is_alive]
         alive_now = len(alive_agents)
-        priority = self._population_pressure_priority(alive_now)
 
-        if alive_now <= 3:
-            if agent.health > 0.1 and agent.age > 30:
-                root.add_subgoal(Goal(name="compound_form_family", priority=10.0))
-            return
+        # Baseline priority from population pressure (sigmoidal)
+        base_priority = self._population_pressure_priority(alive_now)
 
-        if alive_now < 6:
-            senior_survivors = sum(1 for a in alive_agents if a.age > 400)
-            if (
-                senior_survivors >= max(1, alive_now // 2)
-                and agent.health > 0.2
-                and agent.age > 25
-            ):
-                root.add_subgoal(Goal(name="compound_form_family", priority=8.0))
-            return
-
+        # Early exit if population is at or above ceiling
         if alive_now >= self.FAMILY_AGGRESSIVE_CEILING:
             return
 
-        relaxed_conditions = alive_now >= 10
-        health_thresh = 0.4 if relaxed_conditions else 0.3
-        age_min = 30 if relaxed_conditions else 20
-        age_max = 400 if relaxed_conditions else 500
-        food_needed = 2 if relaxed_conditions else 1
+        # Continuous condition scaling
+        # The smaller the population, the more "desperate" and less choosy agents become.
+        condition_scale = max(0.0, min(1.0, (alive_now - 3) / 12.0)) # 0.0 at pop 3, 1.0 at pop 15
+
+        health_needed = 0.1 + (condition_scale * 0.35) # 0.1 to 0.45
+        age_min = 20 + (condition_scale * 15)           # 20 to 35
+        food_needed = 0 + int(condition_scale * 3)      # 0 to 3
 
         if (
-            agent.health > health_thresh
-            and age_min < agent.age < age_max
+            agent.health > health_needed
+            and age_min < agent.age < 550
             and agent.inventory.get("food", 0) >= food_needed
         ):
+            # Scale priority based on urgency
+            final_priority = base_priority
+            if alive_now <= 5:
+                # Extra boost for small populations to jumpstart recovery
+                final_priority = max(final_priority, 7.5 + (5 - alive_now) * 0.5)
+
+            # Reproduction can be urgent, but it should still lose steam when
+            # day-to-day survival needs start climbing.
+            survival_pressure = max(agent.hunger, agent.fatigue, 1.0 - agent.energy)
+            final_priority *= (1.0 - survival_pressure) ** self.FAMILY_SURVIVAL_PRIORITY_EXPONENT
+
             root.add_subgoal(
-                Goal(name="compound_form_family", priority=priority + 1.0)
+                Goal(name="compound_form_family", priority=final_priority)
             )
 
     def _population_pressure_priority(self, alive_count: int) -> float:
