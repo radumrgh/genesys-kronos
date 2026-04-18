@@ -53,24 +53,26 @@ class KnowledgeRepository(BaseRepository):
         resentment: float,
         attachment: float,
         updated_tick: int,
+        commit: bool = True,
     ) -> RelationshipRecord:
-        with self.connection:
-            self.connection.execute(
-                """
-                INSERT INTO relationships (
-                    agent_id, target_id, trust, familiarity, resentment, attachment, updated_tick
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(agent_id, target_id)
-                DO UPDATE SET
-                    trust = excluded.trust,
-                    familiarity = excluded.familiarity,
-                    resentment = excluded.resentment,
-                    attachment = excluded.attachment,
-                    updated_tick = excluded.updated_tick
-                """,
-                (agent_id, target_id, trust, familiarity, resentment, attachment, updated_tick),
+        self.connection.execute(
+            """
+            INSERT INTO relationships (
+                agent_id, target_id, trust, familiarity, resentment, attachment, updated_tick
             )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(agent_id, target_id)
+            DO UPDATE SET
+                trust = excluded.trust,
+                familiarity = excluded.familiarity,
+                resentment = excluded.resentment,
+                attachment = excluded.attachment,
+                updated_tick = excluded.updated_tick
+            """,
+            (agent_id, target_id, trust, familiarity, resentment, attachment, updated_tick),
+        )
+        if commit:
+            self.connection.commit()
         return RelationshipRecord(
             agent_id=agent_id,
             target_id=target_id,
@@ -132,31 +134,33 @@ class KnowledgeRepository(BaseRepository):
         updated_at: int,
         source_agent_id: str | None = None,
         evidence_increment: int = 1,
+        commit: bool = True,
     ) -> BeliefRecord:
         existing = self.find_belief(agent_id, subject, predicate, object_value)
         if existing is None:
-            with self.connection:
-                cursor = self.connection.execute(
-                    """
-                    INSERT INTO beliefs (
-                        agent_id, subject, predicate, "object", confidence,
-                        source_type, source_agent_id, created_at, updated_at, evidence_count
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        agent_id,
-                        subject,
-                        predicate,
-                        object_value,
-                        confidence,
-                        source_type,
-                        source_agent_id,
-                        updated_at,
-                        updated_at,
-                        max(1, evidence_increment),
-                    ),
+            cursor = self.connection.execute(
+                """
+                INSERT INTO beliefs (
+                    agent_id, subject, predicate, "object", confidence,
+                    source_type, source_agent_id, created_at, updated_at, evidence_count
                 )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    agent_id,
+                    subject,
+                    predicate,
+                    object_value,
+                    confidence,
+                    source_type,
+                    source_agent_id,
+                    updated_at,
+                    updated_at,
+                    max(1, evidence_increment),
+                ),
+            )
+            if commit:
+                self.connection.commit()
             return BeliefRecord(
                 belief_id=int(cursor.lastrowid),
                 agent_id=agent_id,
@@ -173,22 +177,23 @@ class KnowledgeRepository(BaseRepository):
 
         new_confidence = max(existing.confidence, confidence) if source_type == existing.source_type else (existing.confidence + confidence) / 2
         new_evidence_count = existing.evidence_count + max(1, evidence_increment)
-        with self.connection:
-            self.connection.execute(
-                """
-                UPDATE beliefs
-                SET confidence = ?, source_type = ?, source_agent_id = ?, updated_at = ?, evidence_count = ?
-                WHERE belief_id = ?
-                """,
-                (
-                    new_confidence,
-                    source_type,
-                    source_agent_id,
-                    updated_at,
-                    new_evidence_count,
-                    existing.belief_id,
-                ),
-            )
+        self.connection.execute(
+            """
+            UPDATE beliefs
+            SET confidence = ?, source_type = ?, source_agent_id = ?, updated_at = ?, evidence_count = ?
+            WHERE belief_id = ?
+            """,
+            (
+                new_confidence,
+                source_type,
+                source_agent_id,
+                updated_at,
+                new_evidence_count,
+                existing.belief_id,
+            ),
+        )
+        if commit:
+            self.connection.commit()
         return BeliefRecord(
             belief_id=existing.belief_id,
             agent_id=agent_id,
@@ -247,32 +252,34 @@ class KnowledgeRepository(BaseRepository):
         ).fetchall()
         return [self._row_to_belief(row) for row in rows]
 
-    def save_belief(self, record: BeliefRecord) -> BeliefRecord:
+    def save_belief(self, record: BeliefRecord, commit: bool = True) -> BeliefRecord:
         if record.belief_id is None:
             raise ValueError("save_belief requires a persistent belief_id")
-        with self.connection:
-            self.connection.execute(
-                """
-                UPDATE beliefs
-                SET confidence = ?, source_type = ?, source_agent_id = ?,
-                    created_at = ?, updated_at = ?, evidence_count = ?
-                WHERE belief_id = ?
-                """,
-                (
-                    record.confidence,
-                    record.source_type,
-                    record.source_agent_id,
-                    record.created_at,
-                    record.updated_at,
-                    record.evidence_count,
-                    record.belief_id,
-                ),
-            )
+        self.connection.execute(
+            """
+            UPDATE beliefs
+            SET confidence = ?, source_type = ?, source_agent_id = ?,
+                created_at = ?, updated_at = ?, evidence_count = ?
+            WHERE belief_id = ?
+            """,
+            (
+                record.confidence,
+                record.source_type,
+                record.source_agent_id,
+                record.created_at,
+                record.updated_at,
+                record.evidence_count,
+                record.belief_id,
+            ),
+        )
+        if commit:
+            self.connection.commit()
         return record
 
-    def delete_belief(self, belief_id: int) -> None:
-        with self.connection:
-            self.connection.execute("DELETE FROM beliefs WHERE belief_id = ?", (belief_id,))
+    def delete_belief(self, belief_id: int, commit: bool = True) -> None:
+        self.connection.execute("DELETE FROM beliefs WHERE belief_id = ?", (belief_id,))
+        if commit:
+            self.connection.commit()
 
     # --- Rules ---
     def upsert_rule(
@@ -298,6 +305,7 @@ class KnowledgeRepository(BaseRepository):
         parent_rule_id: int | None = None,
         last_success_at: int | None = None,
         last_failure_at: int | None = None,
+        commit: bool = True,
     ) -> RuleRecord:
         row = self.connection.execute(
             """
@@ -309,44 +317,45 @@ class KnowledgeRepository(BaseRepository):
 
         if row is None:
             failure_contexts = [append_failure_context] if append_failure_context is not None else []
-            with self.connection:
-                cursor = self.connection.execute(
-                    """
-                    INSERT INTO rules (
-                        agent_id, rule_text, condition_json, effect_json,
-                        confidence, usage_count, last_validated_at,
-                        tested_count, success_count, failure_count,
-                        last_used_at, status, supporting_evidence_count,
-                        contradicting_evidence_count, failure_contexts_json,
-                        priority, specificity_score, origin_type, parent_rule_id,
-                        last_success_at, last_failure_at
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        agent_id,
-                        rule_text,
-                        json.dumps(condition_json),
-                        json.dumps(effect_json),
-                        confidence,
-                        max(0, usage_increment),
-                        last_validated_at,
-                        max(0, tested_increment),
-                        max(0, success_increment),
-                        max(0, failure_increment),
-                        last_used_at,
-                        status,
-                        max(0, supporting_evidence_increment),
-                        max(0, contradicting_evidence_increment),
-                        json.dumps(failure_contexts),
-                        priority,
-                        specificity_score,
-                        origin_type,
-                        parent_rule_id,
-                        last_success_at,
-                        last_failure_at,
-                    ),
+            cursor = self.connection.execute(
+                """
+                INSERT INTO rules (
+                    agent_id, rule_text, condition_json, effect_json,
+                    confidence, usage_count, last_validated_at,
+                    tested_count, success_count, failure_count,
+                    last_used_at, status, supporting_evidence_count,
+                    contradicting_evidence_count, failure_contexts_json,
+                    priority, specificity_score, origin_type, parent_rule_id,
+                    last_success_at, last_failure_at
                 )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    agent_id,
+                    rule_text,
+                    json.dumps(condition_json),
+                    json.dumps(effect_json),
+                    confidence,
+                    max(0, usage_increment),
+                    last_validated_at,
+                    max(0, tested_increment),
+                    max(0, success_increment),
+                    max(0, failure_increment),
+                    last_used_at,
+                    status,
+                    max(0, supporting_evidence_increment),
+                    max(0, contradicting_evidence_increment),
+                    json.dumps(failure_contexts),
+                    priority,
+                    specificity_score,
+                    origin_type,
+                    parent_rule_id,
+                    last_success_at,
+                    last_failure_at,
+                ),
+            )
+            if commit:
+                self.connection.commit()
             record = RuleRecord(
                 rule_id=int(cursor.lastrowid),
                 agent_id=agent_id,
@@ -384,41 +393,42 @@ class KnowledgeRepository(BaseRepository):
         if append_failure_context is not None:
             failure_contexts.append(append_failure_context)
             failure_contexts = failure_contexts[-8:]
-        with self.connection:
-            self.connection.execute(
-                """
-                UPDATE rules
-                SET condition_json = ?, effect_json = ?, confidence = ?, usage_count = ?, last_validated_at = ?,
-                    tested_count = ?, success_count = ?, failure_count = ?, last_used_at = ?, status = ?,
-                    supporting_evidence_count = ?, contradicting_evidence_count = ?, failure_contexts_json = ?,
-                    priority = ?, specificity_score = ?, origin_type = ?, parent_rule_id = ?,
-                    last_success_at = ?, last_failure_at = ?
-                WHERE agent_id = ? AND rule_text = ?
-                """,
-                (
-                    json.dumps(condition_json),
-                    json.dumps(effect_json),
-                    confidence,
-                    usage_count,
-                    last_validated_at,
-                    tested_count,
-                    success_count,
-                    failure_count,
-                    last_used_at if last_used_at is not None else row["last_used_at"],
-                    status,
-                    supporting_evidence_count,
-                    contradicting_evidence_count,
-                    json.dumps(failure_contexts),
-                    priority if priority != 0 else int(row["priority"]),
-                    specificity_score if specificity_score != 0.0 else float(row["specificity_score"]),
-                    origin_type if origin_type != "reflection" else str(row["origin_type"]),
-                    parent_rule_id if parent_rule_id is not None else row["parent_rule_id"],
-                    last_success_at if last_success_at is not None else row["last_success_at"],
-                    last_failure_at if last_failure_at is not None else row["last_failure_at"],
-                    agent_id,
-                    rule_text,
-                ),
-            )
+        self.connection.execute(
+            """
+            UPDATE rules
+            SET condition_json = ?, effect_json = ?, confidence = ?, usage_count = ?, last_validated_at = ?,
+                tested_count = ?, success_count = ?, failure_count = ?, last_used_at = ?, status = ?,
+                supporting_evidence_count = ?, contradicting_evidence_count = ?, failure_contexts_json = ?,
+                priority = ?, specificity_score = ?, origin_type = ?, parent_rule_id = ?,
+                last_success_at = ?, last_failure_at = ?
+            WHERE agent_id = ? AND rule_text = ?
+            """,
+            (
+                json.dumps(condition_json),
+                json.dumps(effect_json),
+                confidence,
+                usage_count,
+                last_validated_at,
+                tested_count,
+                success_count,
+                failure_count,
+                last_used_at if last_used_at is not None else row["last_used_at"],
+                status,
+                supporting_evidence_count,
+                contradicting_evidence_count,
+                json.dumps(failure_contexts),
+                priority if priority != 0 else int(row["priority"]),
+                specificity_score if specificity_score != 0.0 else float(row["specificity_score"]),
+                origin_type if origin_type != "reflection" else str(row["origin_type"]),
+                parent_rule_id if parent_rule_id is not None else row["parent_rule_id"],
+                last_success_at if last_success_at is not None else row["last_success_at"],
+                last_failure_at if last_failure_at is not None else row["last_failure_at"],
+                agent_id,
+                rule_text,
+            ),
+        )
+        if commit:
+            self.connection.commit()
         record = RuleRecord(
             rule_id=int(row["rule_id"]),
             agent_id=agent_id,
@@ -446,30 +456,32 @@ class KnowledgeRepository(BaseRepository):
         self._upsert_cached_rule(record)
         return record
 
-    def save_rule(self, rule: RuleRecord) -> None:
-        with self.connection:
-            self.connection.execute(
-                """
-                UPDATE rules
-                SET confidence = ?, status = ?, priority = ?, usage_count = ?, success_count = ?, failure_count = ?, last_validated_at = ?
-                WHERE rule_id = ?
-                """,
-                (
-                    rule.confidence,
-                    rule.status,
-                    rule.priority,
-                    rule.usage_count,
-                    rule.success_count,
-                    rule.failure_count,
-                    rule.last_validated_at,
-                    rule.rule_id,
-                ),
-            )
+    def save_rule(self, rule: RuleRecord, commit: bool = True) -> None:
+        self.connection.execute(
+            """
+            UPDATE rules
+            SET confidence = ?, status = ?, priority = ?, usage_count = ?, success_count = ?, failure_count = ?, last_validated_at = ?
+            WHERE rule_id = ?
+            """,
+            (
+                rule.confidence,
+                rule.status,
+                rule.priority,
+                rule.usage_count,
+                rule.success_count,
+                rule.failure_count,
+                rule.last_validated_at,
+                rule.rule_id,
+            ),
+        )
+        if commit:
+            self.connection.commit()
         self._upsert_cached_rule(rule)
 
-    def delete_rule(self, rule_id: int) -> None:
-        with self.connection:
-            self.connection.execute("DELETE FROM rules WHERE rule_id = ?", (rule_id,))
+    def delete_rule(self, rule_id: int, commit: bool = True) -> None:
+        self.connection.execute("DELETE FROM rules WHERE rule_id = ?", (rule_id,))
+        if commit:
+            self.connection.commit()
         for agent_id, cached_rules in list(self._rules_cache.items()):
             filtered = [rule for rule in cached_rules if rule.rule_id != rule_id]
             if len(filtered) != len(cached_rules):
@@ -504,6 +516,7 @@ class KnowledgeRepository(BaseRepository):
         updated_at: int,
         support_increment: int = 1,
         status: str = "candidate",
+        commit: bool = True,
     ) -> RuleCandidateRecord:
         row = self.connection.execute(
             """
@@ -514,29 +527,30 @@ class KnowledgeRepository(BaseRepository):
         ).fetchone()
 
         if row is None:
-            with self.connection:
-                cursor = self.connection.execute(
-                    """
-                    INSERT INTO rule_candidates (
-                        agent_id, candidate_key, rule_text, condition_json, effect_json,
-                        confidence, origin_type, support_count, status, created_at, updated_at
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (
-                        agent_id,
-                        candidate_key,
-                        rule_text,
-                        json.dumps(condition_json),
-                        json.dumps(effect_json),
-                        confidence,
-                        origin_type,
-                        max(1, support_increment),
-                        status,
-                        updated_at,
-                        updated_at,
-                    ),
+            cursor = self.connection.execute(
+                """
+                INSERT INTO rule_candidates (
+                    agent_id, candidate_key, rule_text, condition_json, effect_json,
+                    confidence, origin_type, support_count, status, created_at, updated_at
                 )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    agent_id,
+                    candidate_key,
+                    rule_text,
+                    json.dumps(condition_json),
+                    json.dumps(effect_json),
+                    confidence,
+                    origin_type,
+                    max(1, support_increment),
+                    status,
+                    updated_at,
+                    updated_at,
+                ),
+            )
+            if commit:
+                self.connection.commit()
             return RuleCandidateRecord(
                 candidate_id=int(cursor.lastrowid),
                 agent_id=agent_id,
@@ -554,26 +568,27 @@ class KnowledgeRepository(BaseRepository):
 
         support_count = int(row["support_count"]) + max(1, support_increment)
         merged_confidence = max(float(row["confidence"]), confidence)
-        with self.connection:
-            self.connection.execute(
-                """
-                UPDATE rule_candidates
-                SET rule_text = ?, condition_json = ?, effect_json = ?, confidence = ?, origin_type = ?,
-                    support_count = ?, status = ?, updated_at = ?
-                WHERE candidate_id = ?
-                """,
-                (
-                    rule_text,
-                    json.dumps(condition_json),
-                    json.dumps(effect_json),
-                    merged_confidence,
-                    origin_type,
-                    support_count,
-                    status,
-                    updated_at,
-                    row["candidate_id"],
-                ),
-            )
+        self.connection.execute(
+            """
+            UPDATE rule_candidates
+            SET rule_text = ?, condition_json = ?, effect_json = ?, confidence = ?, origin_type = ?,
+                support_count = ?, status = ?, updated_at = ?
+            WHERE candidate_id = ?
+            """,
+            (
+                rule_text,
+                json.dumps(condition_json),
+                json.dumps(effect_json),
+                merged_confidence,
+                origin_type,
+                support_count,
+                status,
+                updated_at,
+                row["candidate_id"],
+            ),
+        )
+        if commit:
+            self.connection.commit()
         return RuleCandidateRecord(
             candidate_id=int(row["candidate_id"]),
             agent_id=agent_id,

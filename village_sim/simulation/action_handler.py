@@ -34,6 +34,8 @@ from village_sim.simulation.actions.write import handle_write
 from village_sim.simulation.actions.read import handle_read
 from village_sim.simulation.actions.tax import handle_tax
 from village_sim.simulation.actions.enforce import handle_enforce
+from village_sim.simulation.actions.experiment import handle_craft, handle_experiment
+from village_sim.simulation.actions.pray import handle_pray
 from village_sim.cognition.tom import TheoryOfMind
 
 
@@ -89,16 +91,10 @@ class ActionHandler:
         if action_type == "enforce":
             return handle_enforce(self, agent, decision)
         if action_type == "experiment":
-            from village_sim.simulation.actions.experiment import handle_experiment
-
             return handle_experiment(self, agent, decision)
         if action_type == "craft":
-            from village_sim.simulation.actions.experiment import handle_craft
-
             return handle_craft(self, agent, decision)
         if action_type == "pray":
-            from village_sim.simulation.actions.pray import handle_pray
-
             return handle_pray(self, agent, decision)
         raise ValueError(f"Unsupported action: {action_type}")
 

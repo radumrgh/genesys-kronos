@@ -250,20 +250,36 @@ class MemoryStore:
     def list_events(self, event_types: set[str] | None = None) -> list[MemoryEvent]: return self.events.list_events(event_types)
 
     # Knowledge
-    def upsert_relationship(self, *args, **kwargs): return self.knowledge.upsert_relationship(*args, **kwargs)
+    def upsert_relationship(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.upsert_relationship(*args, **kwargs)
     def load_relationships(self, *args, **kwargs): return self.knowledge.load_relationships(*args, **kwargs)
     def find_belief(self, *args, **kwargs): return self.knowledge.find_belief(*args, **kwargs)
-    def upsert_belief(self, *args, **kwargs): return self.knowledge.upsert_belief(*args, **kwargs)
+    def upsert_belief(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.upsert_belief(*args, **kwargs)
     def load_beliefs(self, *args, **kwargs): return self.knowledge.load_beliefs(*args, **kwargs)
     def list_beliefs(self, *args, **kwargs): return self.knowledge.list_beliefs(*args, **kwargs)
-    def save_belief(self, *args, **kwargs): return self.knowledge.save_belief(*args, **kwargs)
-    def delete_belief(self, *args, **kwargs): return self.knowledge.delete_belief(*args, **kwargs)
-    def upsert_rule(self, *args, **kwargs): return self.knowledge.upsert_rule(*args, **kwargs)
-    def upsert_rule_candidate(self, *args, **kwargs): return self.knowledge.upsert_rule_candidate(*args, **kwargs)
+    def save_belief(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.save_belief(*args, **kwargs)
+    def delete_belief(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.delete_belief(*args, **kwargs)
+    def upsert_rule(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.upsert_rule(*args, **kwargs)
+    def upsert_rule_candidate(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.upsert_rule_candidate(*args, **kwargs)
     def list_rule_candidates(self, *args, **kwargs): return self.knowledge.list_rule_candidates(*args, **kwargs)
     def list_rules(self, agent_id: str, limit: int = 10): return self.knowledge.list_rules(agent_id, limit)
-    def save_rule(self, *args, **kwargs): return self.knowledge.save_rule(*args, **kwargs)
-    def delete_rule(self, *args, **kwargs): return self.knowledge.delete_rule(*args, **kwargs)
+    def save_rule(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.save_rule(*args, **kwargs)
+    def delete_rule(self, *args, **kwargs):
+        kwargs.setdefault("commit", self._batch_depth == 0)
+        return self.knowledge.delete_rule(*args, **kwargs)
 
     # State
     def save_world_state(self, world: WorldState): self.state.save_world_state(world, commit=self._batch_depth == 0)

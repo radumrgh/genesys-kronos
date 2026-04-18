@@ -151,6 +151,9 @@ class WorldState:
     _locations_by_kind_index: dict[LocationType, tuple[LocationArea, ...]] = field(
         default_factory=dict, init=False, repr=False
     )
+    _target_cell_cache: dict[tuple[str, GridPosition], GridPosition] = field(
+        default_factory=dict, init=False, repr=False
+    )
 
     def __post_init__(self) -> None:
         self._rebuild_location_indexes()
@@ -241,8 +244,15 @@ class WorldState:
         return min(candidates, key=lambda area: origin.distance_to(area.center))
 
     def target_cell(self, location_key: str, origin: GridPosition) -> GridPosition:
+        cache_key = (location_key, origin)
+        cached = self._target_cell_cache.get(cache_key)
+        if cached is not None:
+            return cached
+
         area = self.locations[location_key]
-        return min(area.cells, key=lambda cell: origin.distance_to(cell))
+        target = min(area.cells, key=lambda cell: origin.distance_to(cell))
+        self._target_cell_cache[cache_key] = target
+        return target
 
     def resource_multiplier(self, location_key: str) -> float:
         return 0.35 if location_key in self.resource_shortages else 1.0

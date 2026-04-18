@@ -1,8 +1,11 @@
 from __future__ import annotations
 
-from village_sim.agents import AgentState
-from village_sim.cognition import ActionProposal
-from village_sim.simulation.action_handler import ActionHandler
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from village_sim.agents import AgentState
+    from village_sim.cognition import ActionProposal
+    from village_sim.simulation.action_handler import ActionHandler
 
 
 def handle_experiment(

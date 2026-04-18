@@ -2,7 +2,14 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List
 import random
 
+from village_sim.agents.reputation import ReputationManager
+from village_sim.cognition.evolution import EvolutionEngine
+from village_sim.cognition.meta_learning import ContextOutcome
+from village_sim.cognition.strategy import StrategyManager
+from village_sim.cognition.tom import TheoryOfMind
 from village_sim.cognition import ActionProposal
+from village_sim.memory import MemoryEvent
+from village_sim.simulation.coefficients import COEFFICIENTS
 
 if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
@@ -220,8 +227,6 @@ class AgentCognitionPhase(SimulationPhase):
                 lines.append(
                     f"death       -> {agent.name:<8} | passed away due to age or health"
                 )
-                from village_sim.memory import MemoryEvent
-
                 engine.memory_store.record_event(
                     MemoryEvent(
                         tick=engine.world.tick,
@@ -234,8 +239,6 @@ class AgentCognitionPhase(SimulationPhase):
                         metadata={"age": agent.age, "cause": "biological_failure"},
                     )
                 )
-                from village_sim.simulation.coefficients import COEFFICIENTS
-
                 for other in engine.agents:
                     if other.is_alive and other.agent_id != agent.agent_id:
                         if other.attachment_of(agent.agent_id) > 0.7:
@@ -264,24 +267,18 @@ class AgentCognitionPhase(SimulationPhase):
                 recent_social_events = engine.memory_store.recent_events_for_agent(
                     other.agent_id, limit=3
                 )
-                from village_sim.cognition.tom import TheoryOfMind
-
                 TheoryOfMind.update_mental_model(
                     agent, other.agent_id, recent_social_events
                 )
 
             # 4. Meta-Cognition & Strategy
             if engine.world.tick % 5 == 0:
-                from village_sim.cognition.strategy import StrategyManager
-
                 pivot_log = StrategyManager.evaluate_strategy(agent, engine.rng)
                 if pivot_log:
                     lines.append(f"strategy    -> {agent.name:<8} | pivot: {pivot_log}")
 
             # 5. Reputation
             if engine.world.tick % 10 == 0:
-                from village_sim.agents.reputation import ReputationManager
-
                 ReputationManager.update_agent_reputation_view(
                     agent, engine.memory_store
                 )
@@ -359,8 +356,6 @@ class AgentCognitionPhase(SimulationPhase):
             engine.action_handler._record_goal_change(agent, previous_goal, decision)
 
             # 7. Evolution
-            from village_sim.cognition.evolution import EvolutionEngine
-
             evolution_log = EvolutionEngine.reflect_and_evolve(
                 agent, engine.action_handler, engine.rng
             )
@@ -371,8 +366,6 @@ class AgentCognitionPhase(SimulationPhase):
             if hasattr(engine, "meta_learning_engine") and hasattr(
                 engine, "curiosity_engine"
             ):
-                from village_sim.cognition.meta_learning import ContextOutcome
-
                 # Track outcome for meta-learning
                 outcome = ContextOutcome(
                     tick=engine.world.tick,

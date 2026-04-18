@@ -341,7 +341,6 @@ class SimulationEngine:
                 lines.append(
                     f"induce      -> {agent.name:<8} | {rule.rule_text} | origin={rule.origin_type} | status={rule.status}"
                 )
-        self.memory_store.save_agents(self.agents)
         return lines
 
     def _audit_all_sources(self) -> None:
