@@ -15,10 +15,52 @@ from village_sim.memory.repositories.base import BaseRepository
 class KnowledgeRepository(BaseRepository):
     def __init__(self, connection: sqlite3.Connection) -> None:
         super().__init__(connection)
+        self._beliefs_cache: dict[str, dict[tuple[str, str, str], BeliefRecord]] = {}
         self._rules_cache: dict[str, list[RuleRecord]] = {}
 
     def clear_caches(self) -> None:
+        self._beliefs_cache.clear()
         self._rules_cache.clear()
+
+    @staticmethod
+    def _belief_sort_key(belief: BeliefRecord) -> tuple[float, int, int]:
+        belief_id = belief.belief_id if belief.belief_id is not None else -1
+        return (belief.confidence, belief.updated_at, belief_id)
+
+    def _store_belief_cache(
+        self,
+        agent_id: str,
+        beliefs: dict[tuple[str, str, str], BeliefRecord],
+    ) -> dict[tuple[str, str, str], BeliefRecord]:
+        self._beliefs_cache[agent_id] = beliefs
+        return beliefs
+
+    def _upsert_cached_belief(self, belief: BeliefRecord) -> None:
+        cached = self._beliefs_cache.get(belief.agent_id)
+        if cached is None:
+            return
+        cached[(belief.subject, belief.predicate, belief.object)] = belief
+
+    def _delete_cached_belief(
+        self,
+        belief_id: int,
+        agent_id: str | None = None,
+        belief_key: tuple[str, str, str] | None = None,
+    ) -> None:
+        candidate_agents = (
+            [agent_id] if agent_id is not None else list(self._beliefs_cache.keys())
+        )
+        for cached_agent_id in candidate_agents:
+            cached = self._beliefs_cache.get(cached_agent_id)
+            if cached is None:
+                continue
+            if belief_key is not None and belief_key in cached:
+                cached.pop(belief_key, None)
+                continue
+            for key, belief in list(cached.items()):
+                if belief.belief_id == belief_id:
+                    cached.pop(key, None)
+                    break
 
     @staticmethod
     def _rule_sort_key(rule: RuleRecord) -> tuple[int, int, float, float, int, int]:
@@ -112,6 +154,9 @@ class KnowledgeRepository(BaseRepository):
         predicate: str,
         object_value: str,
     ) -> BeliefRecord | None:
+        cached = self._beliefs_cache.get(agent_id)
+        if cached is not None:
+            return cached.get((subject, predicate, object_value))
         row = self.connection.execute(
             """
             SELECT * FROM beliefs
@@ -161,7 +206,7 @@ class KnowledgeRepository(BaseRepository):
             )
             if commit:
                 self.connection.commit()
-            return BeliefRecord(
+            record = BeliefRecord(
                 belief_id=int(cursor.lastrowid),
                 agent_id=agent_id,
                 subject=subject,
@@ -174,6 +219,8 @@ class KnowledgeRepository(BaseRepository):
                 updated_at=updated_at,
                 evidence_count=max(1, evidence_increment),
             )
+            self._upsert_cached_belief(record)
+            return record
 
         new_confidence = max(existing.confidence, confidence) if source_type == existing.source_type else (existing.confidence + confidence) / 2
         new_evidence_count = existing.evidence_count + max(1, evidence_increment)
@@ -194,7 +241,7 @@ class KnowledgeRepository(BaseRepository):
         )
         if commit:
             self.connection.commit()
-        return BeliefRecord(
+        record = BeliefRecord(
             belief_id=existing.belief_id,
             agent_id=agent_id,
             subject=subject,
@@ -207,8 +254,13 @@ class KnowledgeRepository(BaseRepository):
             updated_at=updated_at,
             evidence_count=new_evidence_count,
         )
+        self._upsert_cached_belief(record)
+        return record
 
     def load_beliefs(self, agent_id: str) -> dict[tuple[str, str, str], BeliefRecord]:
+        cached = self._beliefs_cache.get(agent_id)
+        if cached is not None:
+            return cached
         rows = self.connection.execute(
             """
             SELECT * FROM beliefs
@@ -221,7 +273,7 @@ class KnowledgeRepository(BaseRepository):
         for row in rows:
             record = self._row_to_belief(row)
             beliefs[(record.subject, record.predicate, record.object)] = record
-        return beliefs
+        return self._store_belief_cache(agent_id, beliefs)
 
     def list_beliefs(
         self,
@@ -230,27 +282,15 @@ class KnowledgeRepository(BaseRepository):
         predicate: str | None = None,
         source_type: str | None = None,
     ) -> list[BeliefRecord]:
-        clauses = ["agent_id = ?"]
-        params: list[Any] = [agent_id]
-        if subject is not None:
-            clauses.append("subject = ?")
-            params.append(subject)
-        if predicate is not None:
-            clauses.append("predicate = ?")
-            params.append(predicate)
-        if source_type is not None:
-            clauses.append("source_type = ?")
-            params.append(source_type)
-
-        rows = self.connection.execute(
-            f"""
-            SELECT * FROM beliefs
-            WHERE {" AND ".join(clauses)}
-            ORDER BY confidence DESC, updated_at DESC, belief_id DESC
-            """,
-            tuple(params),
-        ).fetchall()
-        return [self._row_to_belief(row) for row in rows]
+        beliefs = self.load_beliefs(agent_id).values()
+        filtered = [
+            belief
+            for belief in beliefs
+            if (subject is None or belief.subject == subject)
+            and (predicate is None or belief.predicate == predicate)
+            and (source_type is None or belief.source_type == source_type)
+        ]
+        return sorted(filtered, key=self._belief_sort_key, reverse=True)
 
     def save_belief(self, record: BeliefRecord, commit: bool = True) -> BeliefRecord:
         if record.belief_id is None:
@@ -274,12 +314,14 @@ class KnowledgeRepository(BaseRepository):
         )
         if commit:
             self.connection.commit()
+        self._upsert_cached_belief(record)
         return record
 
     def delete_belief(self, belief_id: int, commit: bool = True) -> None:
         self.connection.execute("DELETE FROM beliefs WHERE belief_id = ?", (belief_id,))
         if commit:
             self.connection.commit()
+        self._delete_cached_belief(belief_id)
 
     # --- Rules ---
     def upsert_rule(

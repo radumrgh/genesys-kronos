@@ -30,6 +30,7 @@ class MemoryStore:
         self.connection.execute("PRAGMA journal_mode=WAL;")
         self.connection.execute("PRAGMA synchronous=NORMAL;")
         self._batch_depth = 0
+        self._pending_history_events: list[tuple[int, str, str, float, str]] = []
         
         # Repositories
         self.events = EventRepository(self.connection)
@@ -222,6 +223,7 @@ class MemoryStore:
                 self.connection.execute(f"DELETE FROM {table}")
         self.events.clear_recent_cache()
         self.knowledge.clear_caches()
+        self._pending_history_events.clear()
 
     def close(self) -> None:
         self.connection.close()
@@ -233,11 +235,31 @@ class MemoryStore:
             self._batch_depth += 1
             with self.connection:
                 yield
+                if self._batch_depth == 1:
+                    self.events.flush_pending_events(commit=False)
+                    self._flush_pending_history(commit=False)
         except Exception as e:
             # sqlite3 automatically rolls back on 'with self.connection:' if exception occurs
+            if self._batch_depth == 1:
+                self.events.rollback_pending_events()
+                self._pending_history_events.clear()
             raise e
         finally:
             self._batch_depth = max(0, self._batch_depth - 1)
+
+    def _flush_pending_history(self, commit: bool = True) -> None:
+        if not self._pending_history_events:
+            return
+        self.connection.executemany(
+            """
+            INSERT INTO village_history (tick, event_type, summary, importance, metadata_json)
+            VALUES (?, ?, ?, ?, ?)
+            """,
+            self._pending_history_events,
+        )
+        self._pending_history_events.clear()
+        if commit:
+            self.connection.commit()
 
     # --- Delegated API (Backwards Compatibility) ---
     # Events
@@ -289,12 +311,15 @@ class MemoryStore:
 
     # History (Level 4)
     def record_history_event(self, tick: int, event_type: str, summary: str, importance: float, metadata: dict = None):
-        self.connection.execute(
-            "INSERT INTO village_history (tick, event_type, summary, importance, metadata_json) VALUES (?, ?, ?, ?, ?)",
-            (tick, event_type, summary, importance, json.dumps(metadata or {}))
-        )
+        payload = (tick, event_type, summary, importance, json.dumps(metadata or {}, separators=(",", ":"), check_circular=False))
         if self._batch_depth == 0:
+            self.connection.execute(
+                "INSERT INTO village_history (tick, event_type, summary, importance, metadata_json) VALUES (?, ?, ?, ?, ?)",
+                payload,
+            )
             self.connection.commit()
+            return
+        self._pending_history_events.append(payload)
 
     def list_history(self, limit: int = 10):
         rows = self.connection.execute("SELECT * FROM village_history ORDER BY tick DESC LIMIT ?", (limit,)).fetchall()

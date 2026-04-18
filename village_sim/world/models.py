@@ -87,6 +87,14 @@ class LocationArea:
             "cells": [cell.to_dict() for cell in self.cells],
         }
 
+    def to_persisted_dict(self) -> dict[str, object]:
+        return {
+            "key": self.key,
+            "kind": self.kind.value,
+            "label": self.label,
+            "cells": [cell.to_dict() for cell in self.cells],
+        }
+
     @classmethod
     def from_dict(cls, payload: dict[str, object]) -> "LocationArea":
         return cls(
@@ -116,6 +124,17 @@ class WorldStimulus:
             "summary": self.summary,
             "expires_at": self.expires_at,
             "involved_agents": list(self.involved_agents),
+        }
+
+    def to_persisted_dict(self) -> dict[str, object]:
+        return {
+            "event_type": self.event_type,
+            "location_key": self.location_key,
+            "position": self.position.to_dict(),
+            "intensity": self.intensity,
+            "summary": self.summary,
+            "expires_at": self.expires_at,
+            "involved_agents": self.involved_agents,
         }
 
     @classmethod
@@ -288,6 +307,23 @@ class WorldState:
             "resource_shortages": dict(self.resource_shortages),
             "active_stimuli": [stimulus.to_dict() for stimulus in self.active_stimuli],
             "public_funds": dict(self.public_funds),
+        }
+
+    def to_persisted_dict(self) -> dict[str, object]:
+        return {
+            "width": self.width,
+            "height": self.height,
+            "tick": self.tick,
+            "day_length": self.day_length,
+            "locations": {
+                key: area.to_persisted_dict() for key, area in self.locations.items()
+            },
+            "resource_levels": self.resource_levels,
+            "resource_shortages": self.resource_shortages,
+            "active_stimuli": [
+                stimulus.to_persisted_dict() for stimulus in self.active_stimuli
+            ],
+            "public_funds": self.public_funds,
         }
 
     @classmethod

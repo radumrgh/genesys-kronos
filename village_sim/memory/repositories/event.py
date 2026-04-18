@@ -8,14 +8,21 @@ from typing import Any
 from village_sim.memory.models import MemoryEvent
 from village_sim.memory.repositories.base import BaseRepository
 
+
+def _json_dumps(payload: Any) -> str:
+    return json.dumps(payload, separators=(",", ":"), check_circular=False)
+
+
 class EventRepository(BaseRepository):
     RECENT_EVENT_CACHE_SIZE = 512
 
     def __init__(self, connection: sqlite3.Connection) -> None:
         super().__init__(connection)
         self._recent_events: deque[MemoryEvent] = deque(maxlen=self.RECENT_EVENT_CACHE_SIZE)
+        self._pending_events: list[MemoryEvent] = []
 
     def prime_recent_cache(self) -> None:
+        self._pending_events.clear()
         if not self._table_exists("events"):
             self._recent_events.clear()
             return
@@ -42,9 +49,42 @@ class EventRepository(BaseRepository):
 
     def clear_recent_cache(self) -> None:
         self._recent_events.clear()
+        self._pending_events.clear()
+
+    def _event_row(self, event: MemoryEvent) -> tuple[int, str, str, str, float, str, str]:
+        return (
+            event.tick,
+            event.location,
+            _json_dumps(event.agents_involved),
+            event.event_type,
+            event.emotional_intensity,
+            event.summary,
+            "{}" if not event.metadata else _json_dumps(event.metadata),
+        )
 
     def record_event(self, event: MemoryEvent, commit: bool = True) -> None:
-        self.connection.execute(
+        if commit:
+            self.connection.execute(
+                """
+                INSERT INTO events (
+                    tick, location, agents_involved, event_type,
+                    emotional_intensity, summary, metadata_json
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                self._event_row(event),
+            )
+        else:
+            self._pending_events.append(event)
+        self._recent_events.append(event)
+        if commit:
+            self.connection.commit()
+
+    def flush_pending_events(self, commit: bool = True) -> None:
+        if not self._pending_events:
+            return
+
+        self.connection.executemany(
             """
             INSERT INTO events (
                 tick, location, agents_involved, event_type,
@@ -52,19 +92,16 @@ class EventRepository(BaseRepository):
             )
             VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (
-                event.tick,
-                event.location,
-                json.dumps(event.agents_involved),
-                event.event_type,
-                event.emotional_intensity,
-                event.summary,
-                json.dumps(event.metadata),
-            ),
+            [self._event_row(event) for event in self._pending_events],
         )
+        self._pending_events.clear()
         if commit:
             self.connection.commit()
-        self._recent_events.append(event)
+
+    def rollback_pending_events(self) -> None:
+        if not self._pending_events:
+            return
+        self.prime_recent_cache()
 
     def recent_events_for_agent(self, agent_id: str, limit: int = 6) -> list[MemoryEvent]:
         events: list[MemoryEvent] = []

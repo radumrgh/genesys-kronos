@@ -5,9 +5,14 @@ from village_sim.agents.models import AgentState
 from village_sim.world.models import WorldState
 from village_sim.memory.repositories.base import BaseRepository
 
+
+def _json_dumps(payload) -> str:
+    return json.dumps(payload, separators=(",", ":"), check_circular=False)
+
+
 class StateRepository(BaseRepository):
     def save_world_state(self, world: WorldState, commit: bool = True) -> None:
-        payload = json.dumps(world.to_dict())
+        payload = _json_dumps(world.to_persisted_dict())
         self.connection.execute(
             """
             INSERT INTO world_state (id, payload)
@@ -34,7 +39,7 @@ class StateRepository(BaseRepository):
             ON CONFLICT(agent_id)
             DO UPDATE SET payload = excluded.payload
             """,
-            [(agent.agent_id, json.dumps(agent.to_dict())) for agent in agents],
+            [(agent.agent_id, _json_dumps(agent.to_persisted_dict())) for agent in agents],
         )
         if commit:
             self.connection.commit()

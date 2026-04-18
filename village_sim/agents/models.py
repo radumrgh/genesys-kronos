@@ -44,6 +44,15 @@ class Goal:
             "metadata": self.metadata,
         }
 
+    def to_persisted_dict(self) -> dict[str, object]:
+        return {
+            "name": self.name,
+            "priority": self.priority,
+            "status": self.status.value,
+            "subgoals": [goal.to_persisted_dict() for goal in self.subgoals],
+            "metadata": self.metadata,
+        }
+
     @classmethod
     def from_dict(cls, data: dict[str, Any], parent: Optional[Goal] = None) -> Goal:
         goal = cls(
@@ -381,6 +390,51 @@ class AgentState:
             "ambition_progress": self.ambition_progress,
             "planning_depth": self.planning_depth,
             "planning_chain": list(self.planning_chain),
+        }
+
+    def to_persisted_dict(self) -> dict[str, object]:
+        return {
+            "agent_id": self.agent_id,
+            "name": self.name,
+            "home_key": self.home_key,
+            "role": self.role,
+            "position": self.position.to_dict(),
+            "energy": self.energy,
+            "hunger": self.hunger,
+            "fatigue": self.fatigue,
+            "fear": self.fear,
+            "curiosity": self.curiosity,
+            "calm": self.calm,
+            "grief": self.grief,
+            "joy": self.joy,
+            "despair": self.despair,
+            "anger": self.anger,
+            "ego_identity": self.ego_identity,
+            "cognitive_dissonance": self.cognitive_dissonance,
+            "trust": self.trust,
+            "familiarity": self.familiarity,
+            "resentment": self.resentment,
+            "attachment": self.attachment,
+            "health": self.health,
+            "age": self.age,
+            "max_age": self.max_age,
+            "is_alive": self.is_alive,
+            "last_reproduction_tick": self.last_reproduction_tick,
+            "inventory": self.inventory,
+            "artifacts": self.artifacts,
+            "goal_stack": [goal.to_persisted_dict() for goal in self.goal_stack],
+            "mental_models": self.mental_models,
+            "strategy": self.strategy,
+            "genetic_weights": self.genetic_weights,
+            "lexicon": self.lexicon,
+            "plan_success_rate": self.plan_success_rate,
+            "efficiency_history": self.efficiency_history[-20:],
+            "goal": self.goal,
+            "last_action": self.last_action,
+            "ambition": self.ambition,
+            "ambition_progress": self.ambition_progress,
+            "planning_depth": self.planning_depth,
+            "planning_chain": self.planning_chain,
         }
 
     @classmethod
