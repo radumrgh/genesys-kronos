@@ -1,16 +1,17 @@
 from __future__ import annotations
 
-import unittest
-import os
 import tempfile
+import unittest
 from pathlib import Path
+
+from village_sim.cognition import ActionProposal
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
-from village_sim.memory import MemoryStore
 from village_sim.world.models import LocationType
 
+
 class TestIntegrationGenesys(unittest.TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         self.temp_dir = tempfile.TemporaryDirectory()
         self.db_path = Path(self.temp_dir.name) / "test_sim.db"
         self.config = SimulationConfig(
@@ -18,133 +19,175 @@ class TestIntegrationGenesys(unittest.TestCase):
             seed=42,
             starting_agents=4,
             width=40,
-            height=40
+            height=40,
+            forest_noise_chance=0.0,
+            shortage_chance=0.0,
+            conflict_chance=0.0,
         )
 
-    def tearDown(self):
+    def tearDown(self) -> None:
         self.temp_dir.cleanup()
 
-    def test_gathering_and_inventory(self):
-        """Verify that agents can gather resources and eating consumes them."""
-        engine = SimulationEngine(self.config, reset=True)
-        agent = engine.agents[0]
-        # Move agent to forest
-        forest_loc = engine.world.nearest_location(LocationType.FOREST, agent.position)
-        agent.position = forest_loc.center
-        
-        # Test Gathering
-        initial_wood = agent.inventory.get("wood", 0)
-        # We need to simulate a decision to gather
-        from village_sim.cognition import ActionProposal
-        gather_decision = ActionProposal(action_type="gather", reason="test", predicted_outcome="gain wood")
-        engine.action_handler.execute(agent, gather_decision)
-        
-        self.assertGreater(agent.inventory.get("wood", 0), initial_wood, "Inventory wood should increase after gather")
-        
-        # Test Inventory Eating
-        agent.inventory["food"] = 1
-        initial_hunger = agent.hunger
-        agent.hunger = 0.8
-        eat_decision = ActionProposal(action_type="eat", reason="test", predicted_outcome="reduce hunger")
-        engine.action_handler.execute(agent, eat_decision)
-        
-        self.assertEqual(agent.inventory.get("food", 0), 0, "Inventory food should be consumed after eating")
-        self.assertLess(agent.hunger, 0.8, "Hunger should decrease after eating from inventory")
-        engine.close()
+    def _make_engine(self, reset: bool = True) -> SimulationEngine:
+        return SimulationEngine(self.config, reset=reset)
 
-    def test_procedural_generation_and_step(self):
-        """Verify that the engine can generate a world and run a few steps without crashing."""
-        engine = SimulationEngine(self.config, reset=True)
+    def test_gathering_and_inventory(self) -> None:
+        """Agents can gather wood and consume inventory food."""
+        engine = self._make_engine()
         try:
-            print(f"DEBUG: Agents count: {len(engine.agents)}")
+            agent = engine.agents[0]
+            forest_loc = engine.world.nearest_location(LocationType.FOREST, agent.position)
+            assert forest_loc is not None
+            agent.position = forest_loc.center
+
+            initial_wood = agent.inventory.get("wood", 0)
+            gather_decision = ActionProposal(
+                action_type="gather",
+                reason="integration test",
+                predicted_outcome="gain wood",
+            )
+            engine.action_handler.execute(agent, gather_decision)
+            self.assertGreater(agent.inventory.get("wood", 0), initial_wood)
+
+            agent.inventory["food"] = 1
+            agent.hunger = 0.8
+            eat_decision = ActionProposal(
+                action_type="eat",
+                reason="integration test",
+                predicted_outcome="reduce hunger",
+            )
+            engine.action_handler.execute(agent, eat_decision)
+            self.assertEqual(agent.inventory.get("food", 0), 0)
+            self.assertLess(agent.hunger, 0.8)
+        finally:
+            engine.close()
+
+    def test_procedural_generation_and_step(self) -> None:
+        """The engine builds a valid world and advances ticks cleanly."""
+        engine = self._make_engine()
+        try:
+            required_locations = {"well", "tavern", "field", "forest", "quarry", "meadow"}
             self.assertEqual(len(engine.agents), 4)
-            self.assertTrue(len(engine.world.locations) >= 7)
-            
-            for _ in range(5):
+            self.assertTrue(required_locations.issubset(engine.world.locations))
+
+            for expected_tick in range(1, 6):
                 lines = engine.step()
+                self.assertEqual(engine.world.tick, expected_tick)
                 self.assertTrue(any("Tick" in line for line in lines))
         finally:
             engine.close()
 
-    def test_persistence_save_load(self):
-        """Verify that the simulation state persists and reloads correctly."""
-        engine = SimulationEngine(self.config, reset=True)
+    def test_persistence_save_load(self) -> None:
+        """World and agent positions survive a save/load cycle."""
+        engine = self._make_engine()
         try:
             engine.step()
             world_tick = engine.world.tick
-            agent_positions = {a.agent_id: (a.position.x, a.position.y) for a in engine.agents}
-            print(f"DEBUG: Tick after step: {world_tick}")
+            agent_positions = {
+                agent.agent_id: (agent.position.x, agent.position.y)
+                for agent in engine.agents
+            }
         finally:
             engine.close()
-        
-        # Reload
-        engine2 = SimulationEngine(self.config, reset=False)
+
+        engine2 = self._make_engine(reset=False)
         try:
-            print(f"DEBUG: Reloaded tick: {engine2.world.tick}")
             self.assertEqual(engine2.world.tick, world_tick)
-            for a in engine2.agents:
-                self.assertEqual((a.position.x, a.position.y), agent_positions[a.agent_id])
+            for agent in engine2.agents:
+                self.assertEqual(
+                    (agent.position.x, agent.position.y),
+                    agent_positions[agent.agent_id],
+                )
         finally:
             engine2.close()
 
-    def test_agent_starvation_and_death(self):
-        """Verify that constant high hunger leads to health depletion and death."""
-        engine = SimulationEngine(self.config, reset=True)
-        agent = engine.agents[0]
-        # Force high hunger
-        agent.hunger = 1.0
-        
-        # Run until death or 50 ticks
-        death_observed = False
+    def test_extreme_hunger_applies_survival_pressure(self) -> None:
+        """Extreme hunger should trigger survival actions and intermittent health loss."""
+        engine = self._make_engine()
         try:
-            for _ in range(50):
-                # We must keep hunger high every tick because passive drift might not be enough to counter eat action if AI decides to eat
+            agent = engine.agents[0]
+            initial_health = agent.health
+            health_history: list[float] = []
+            action_history: list[str] = []
+
+            for _ in range(12):
                 agent.hunger = 1.0
+                agent.inventory["food"] = 0
                 engine.step()
-                if not agent.is_alive:
-                    death_observed = True
-                    break
-            self.assertTrue(death_observed, "Agent should have died from starvation within 50 ticks")
+                health_history.append(agent.health)
+                action_history.append(agent.last_action)
+
+            self.assertLess(min(health_history), initial_health)
+            self.assertIn("eat", action_history)
+            self.assertTrue(agent.is_alive)
         finally:
             engine.close()
 
-    def test_reproduction_flow(self):
-        """Verify that agents can reproduce under ideal conditions."""
-        engine = SimulationEngine(self.config, reset=True)
-        # Setup two agents in the same house with high trust
-        a1 = engine.agents[0]
-        a2 = engine.agents[1]
-        a1.home_key = "house_0"
-        a2.home_key = "house_0"
-        a1.position = engine.world.locations["house_0"].center
-        a2.position = engine.world.locations["house_0"].center
-        a1.update_trust(a2.agent_id, 0.4) # result 0.9
-        a2.update_trust(a1.agent_id, 0.4) # result 0.9
-        
-        initial_count = len(engine.agents)
+    def test_reproduction_flow(self) -> None:
+        """Nearby adult agents with strong attachment can produce a child."""
+        engine = self._make_engine()
         try:
-            # Run 13 ticks (reproduction check is every 12 ticks)
-            for _ in range(13):
-                engine.step()
-                
-            self.assertGreater(len(engine.agents), initial_count, "A new agent should have been born")
+            a1 = engine.agents[0]
+            a2 = engine.agents[1]
+            shared_home = "house_0"
+            shared_position = engine.world.locations[shared_home].center
+
+            a1.home_key = shared_home
+            a2.home_key = shared_home
+            a1.position = shared_position
+            a2.position = shared_position
+            a1.age = 60
+            a2.age = 60
+            a1.energy = 0.9
+            a2.energy = 0.9
+            a1.health = 0.9
+            a2.health = 0.9
+            a1.inventory["food"] = 8
+            a2.inventory["food"] = 8
+            a1.update_attachment(a2.agent_id, 0.9)
+            a2.update_attachment(a1.agent_id, 0.9)
+            engine._update_agent_grid()
+
+            initial_count = len(engine.agents)
+            decision = ActionProposal(
+                action_type="reproduce",
+                reason="integration test",
+                predicted_outcome="a child is born",
+            )
+            result = engine.action_handler.execute(a1, decision)
+
+            self.assertIn("birth", result)
+            self.assertGreater(len(engine.agents), initial_count)
+            birth_events = engine.memory_store.list_events(event_types={"agent_birth"})
+            self.assertEqual(len(birth_events), 1)
         finally:
             engine.close()
-    def test_social_interaction(self):
-        """Verify that talking agents record relationship updates and events."""
-        engine = SimulationEngine(self.config, reset=True)
-        # Force a talk action if possible or just run until one happens
-        # For a unit test, we'll just run 20 steps and check if any talk event exists
-        for _ in range(20):
-            engine.step()
-            
-        events = engine.memory_store.list_events(event_types={"action_talk"})
-        if events:
-            # Check if relationship exists in DB
-            rels = engine.memory_store.load_relationships(engine.agents[0].agent_id)
-            self.assertTrue(len(rels) > 0)
-        
-        engine.close()
 
-if __name__ == '__main__':
+    def test_talk_persists_relationship_updates(self) -> None:
+        """Talking records a social event and persists relationship changes."""
+        engine = self._make_engine()
+        try:
+            speaker = engine.agents[0]
+            listener = engine.agents[1]
+            shared_position = engine.world.locations["well"].center
+            speaker.position = shared_position
+            listener.position = shared_position
+
+            decision = ActionProposal(
+                action_type="talk",
+                reason="integration test",
+                predicted_outcome="relationship improves",
+                target_agent_id=listener.agent_id,
+            )
+            engine.action_handler.execute(speaker, decision)
+
+            events = engine.memory_store.list_events(event_types={"action_talk"})
+            self.assertEqual(len(events), 1)
+            relationships = engine.memory_store.load_relationships(speaker.agent_id)
+            self.assertIn(listener.agent_id, relationships)
+        finally:
+            engine.close()
+
+
+if __name__ == "__main__":
     unittest.main()

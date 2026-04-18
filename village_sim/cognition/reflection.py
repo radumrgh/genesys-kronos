@@ -37,6 +37,8 @@ class PatternReflector:
         current_tick: int,
         belief_engine: BeliefRevisionEngine | None = None,
         agent_state: AgentState | None = None,
+        world_state=None,
+        agents: list[AgentState] | None = None,
     ) -> ReflectionResult:
         return reflect(
             agent_id=agent_id,
@@ -47,6 +49,8 @@ class PatternReflector:
             agent_state=agent_state,
             patterns=self.patterns,
             day_length=self.day_length,
+            world_state=world_state,
+            agents=agents,
         )
 
 
@@ -59,11 +63,23 @@ def reflect(
     agent_state: AgentState | None = None,
     patterns: list | None = None,
     day_length: int = 24,
+    world_state=None,
+    agents: list[AgentState] | None = None,
 ) -> ReflectionResult:
+    beliefs = list(memory_store.load_beliefs(agent_id).values())
+    rules = memory_store.list_rules(agent_id, limit=20)
+
     # Level 5: Social Audit
     # Every time an agent reflects, they also perform a 'truth audit' on what they've heard.
     if belief_engine and agent_state:
-        _audit_source_intelligence(agent_state, belief_engine, memory_store)
+        _audit_source_intelligence(
+            agent_state,
+            belief_engine,
+            memory_store,
+            beliefs=beliefs,
+            world_state=world_state,
+            agents=agents,
+        )
 
     events = memory_store.recent_events_for_agent(agent_id, limit=limit)
     if not events:
@@ -75,8 +91,8 @@ def reflect(
         current_tick=current_tick,
         day_length=day_length,
         recent_events=events,
-        beliefs=list(memory_store.load_beliefs(agent_id).values()),
-        rules=memory_store.list_rules(agent_id, limit=20),
+        beliefs=beliefs,
+        rules=rules,
         memory_store=memory_store,
     )
     findings = _run_patterns(context, patterns or build_default_patterns())
@@ -99,7 +115,13 @@ def reflect(
                 current_tick=current_tick,
             )
         if finding.rule_update_payload is not None:
-            _apply_rule_update(memory_store, agent_id, finding.rule_update_payload, current_tick)
+            _apply_rule_update(
+                memory_store,
+                agent_id,
+                finding.rule_update_payload,
+                current_tick,
+                rules,
+            )
         if finding.rule_payload is not None:
             payload = finding.rule_payload
             primary_rule = memory_store.upsert_rule(
@@ -125,19 +147,26 @@ def reflect(
     )
 
 
-def _audit_source_intelligence(agent: AgentState, belief_engine: BeliefRevisionEngine, memory_store: MemoryStore) -> None:
+def _audit_source_intelligence(
+    agent: AgentState,
+    belief_engine: BeliefRevisionEngine,
+    memory_store: MemoryStore,
+    beliefs: list[BeliefRecord] | None = None,
+    world_state=None,
+    agents: list[AgentState] | None = None,
+) -> None:
     """Simulates agents checking the veracity of rumors over time."""
     from village_sim.memory.models import BELIEF_SOURCE_RUMOR
-    from village_sim.world.models import LocationType
-    
-    beliefs = memory_store.list_beliefs(agent.agent_id)
-    world = memory_store.load_world_state()
-    agents = memory_store.load_agents()
-    
-    if not world or not agents: return
-    agent_map = {a.agent_id: a for a in agents}
 
-    for b in beliefs:
+    world = world_state or memory_store.load_world_state()
+    current_beliefs = beliefs or memory_store.list_beliefs(agent.agent_id)
+    current_agents = agents or memory_store.load_agents()
+
+    if not world or not current_agents:
+        return
+    agent_map = {current_agent.agent_id: current_agent for current_agent in current_agents}
+
+    for b in current_beliefs:
         if b.source_type == BELIEF_SOURCE_RUMOR and b.source_agent_id:
             source_id = b.source_agent_id
             
@@ -217,11 +246,12 @@ def _apply_rule_update(
     agent_id: str,
     payload: dict,
     current_tick: int,
+    rules: list[RuleRecord],
 ) -> None:
     target_rule_text = payload.get("target_rule_text")
     if target_rule_text is None:
         return
-    existing = next((rule for rule in memory_store.list_rules(agent_id, limit=30) if rule.rule_text == target_rule_text), None)
+    existing = next((rule for rule in rules if rule.rule_text == target_rule_text), None)
     if existing is None:
         return
     memory_store.upsert_rule(

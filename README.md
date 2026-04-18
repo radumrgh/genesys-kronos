@@ -1,151 +1,94 @@
-# Genesys World: Proto-AGI Cognitive Sandbox
+# Genesys World
 
-![Version](https://img.shields.io/badge/version-8.1_ML--Enabled-blueviolet)
-![Tests](https://img.shields.io/badge/tests-47_Passed-brightgreen)
-![Python](https://img.shields.io/badge/python-3.11+-blue)
+Genesys World is a multi-agent simulation sandbox focused on emergent behavior from hand-built cognitive systems. The project combines utility-based survival, HTN planning, social reasoning, cultural memory, and lightweight machine learning without relying on LLMs.
 
-**Genesys World** is a multi-agent research simulation exploring autonomous intelligence emergence through pure algorithmic engineering - no LLMs, just cognitive architectures.
+## What It Does
 
----
+- Agents manage hunger, fatigue, fear, curiosity, and social needs through a utility engine.
+- A hierarchical planner decomposes goals such as `get_food`, `rest`, `socialize`, `experiment`, and `compound_form_family`.
+- Belief revision and rule induction let agents learn from signals, rumors, and repeated outcomes.
+- Theory of mind, reputation, and trust shape cooperation and information flow.
+- Manuscripts and artifacts allow cultural knowledge to outlive individual agents.
+- Meta-learning uses `scikit-learn` to adjust behavior from outcomes over time.
+- Population collapse recovery introduces migrants when the village drops below a viable threshold.
 
-## 🧠 The 8 Levels of Intelligence
+## Repository Layout
 
-### Level 1-2: Reactive & Learning
-- **Utility Engine**: Agents respond to needs (hunger, fatigue, social, curiosity)
-- **Rule Induction**: Experience-based "If-Then" rule learning
-- **Belief Revision**: Bayesian source tracking and verification
-
-### Level 3-4: Strategic & Meta-Cognitive  
-- **HTN Planning**: Multi-step goal execution with 2-3 hop chains
-- **Theory of Mind**: Mental models of others' reliability
-- **Strategy Pivot**: Dynamic strategy switching based on performance
-
-### Level 5-6: Proto-AGI & Emotional
-- **Conscious Reproduction**: Agents *decide* to reproduce based on resources & bonds
-- **Limbic Engine**: Complex emotions (grief, joy, despair, anger)
-- **Ego Identity**: Self-image maintenance with cognitive dissonance
-
-### Level 7: Cultural Knowledge
-- **Manuscripts**: Agents write insights to artifacts
-- **Knowledge Transfer**: Reading enables learning without direct experience
-
-### Level 8: Proto-AGI Breakthrough (Current)
-- **Compositional Tokens**: Semantic token generation (`tok-field-is-safe`)
-- **Meta-Learning**: **ML-powered inverse learning** (SGDClassifier from sklearn)
-- **Curiosity-Driven Hypothesis Testing**: Active hypothesis formation and testing
-- **Multi-Hop Reasoning**: Explicit depth tracking in goal chains
-
----
-
-## 🏗️ Architecture
-
-```
+```text
 village_sim/
-├── agents/          # AgentState, factory, reputation
-├── cognition/      # HTN Planner, utility, belief revision, meta-learning, curiosity
-├── simulation/     # Engine, pipeline, action handlers
-├── world/          # World state, locations, grid
-└── memory/         # SQLite persistence
+|-- agents/        # agent state, roles, factory, relationships
+|-- cognition/     # planner, utility, belief revision, strategy, curiosity, ML
+|-- memory/        # SQLite-backed persistence and event history
+|-- simulation/    # engine, pipeline phases, actions, benchmarking, snapshots
+`-- world/         # world model, procedural generation, locations, grid
+
+tests/             # unit and integration-style tests
+web_ui/            # browser prototype that expects an external API bridge
+godot_ui/          # Godot prototype UI
 ```
 
-### Key Components
-
-| Component | Purpose |
-|-----------|---------|
-| `HTNPlanner` | Hierarchical task decomposition |
-| `UtilityDecisionEngine` | Multi-need utility scoring |
-| `BeliefRevisionEngine` | Bayesian belief updates with source tracking |
-| `MetaLearningEngine` | Inverse learning from outcomes |
-| `CuriosityEngine` | Hypothesis formation and testing |
-
----
-
-## 🚀 Quick Start
+## Quick Start
 
 ```bash
-# Install
+# Install the package in editable mode
 pip install -e .
 
-# Run tests
-python -m pytest tests/ -v
+# Run the standard test suite
+python -m pytest tests -q
 
-# Run simulation (1000 ticks)
-python -c "
-from village_sim.config import SimulationConfig
-from village_sim.simulation.engine import SimulationEngine
+# Run the official terminal dashboard
+genesys-world-cli --ticks 200
 
-config = SimulationConfig()
-engine = SimulationEngine(config, reset=True)
-for i in range(1000):
-    engine.step()
-print(f'Alive: {len([a for a in engine.agents if a.is_alive])}')
-engine.close()
-"
+# Or use the local wrapper directly
+python cli.py --ticks 200
 
-# CLI Dashboard (recommended)
-python cli.py
+# Run a single simulation
+python main.py --reset --ticks 200
 
-# Web UI
-python web_server.py
+# Run a simulation and write a snapshot for UI consumers
+python main.py --reset --ticks 200 --snapshot data/snapshot.json
+
+# Run the benchmark harness
+python run_benchmark.py --ticks 200
 ```
 
----
+## Supported Entry Points
 
-## 📊 Simulation Characteristics
+- `genesys-world-cli` is the official terminal dashboard, backed by `village_sim/cli_app.py`.
+- `main.py` is the primary way to run the simulation or emit a snapshot.
+- `run_benchmark.py` runs reproducible multi-scenario benchmark batches.
+- `cli.py` remains as a thin compatibility wrapper for local script-style usage.
+- `web_ui/` and `godot_ui/` are prototypes, not packaged production interfaces.
 
-- **Population**: Naturally stabilizes at ~10-25 agents
-- **Tick Duration**: ~40ms/tick at 15 agents, scales with population
-- **Lifespan**: 800-1500 ticks per agent (genetic variance)
-- **Reproduction**: Requires food, health, social bonds, population < 15
+## Current Status
 
----
+- Standard `pytest` suite is green: `50 passed`.
+- The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
+- Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
+- Reproduction pressure is population-aware, but survival needs take precedence over family formation.
+- Immigration recovery prevents total collapse when the village falls below three living agents.
 
-## 🧪 Testing
+## Testing Notes
 
-```
-48 tests covering:
-├── HTN planning & interrupts
-├── Utility curves (hunger, fatigue, fear)
-├── Economic transactions
-├── Language token generation
-├── Meta-learning (ML-powered inverse adjustment)
-└── Strategy pivots
-```
-
-## 🤖 Machine Learning (v8.1)
-
-Real ML in `meta_learning.py` using **scikit-learn SGDClassifier**:
-- Online learning via `partial_fit()`
-- Feature extraction: action_type + needs + weights → 10-dim vector
-- ML-driven weight adjustment prediction
-- Fallback heuristics when not yet trained
-- Zero external API calls
-
-## 📟 CLI Dashboard
-
-Run live simulation dashboard:
 ```bash
-python cli.py
+# Standard suite used for day-to-day validation
+python -m pytest tests -q
+
+# Optional integration-style checks
+python -m pytest tests/integration_tests.py -q
 ```
-- Displays population, resources, agents in real-time
-- Updates every 5 ticks
-- Press **Ctrl+C** to stop
 
-## 🚦 Controls
+The standard suite currently includes planner, utility, economy, language, experiment, survival, and rule-related coverage.
+`tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 
----
+## Known Limitations
 
-## 🔄 Current Known Issues
+- Long runs are still expensive because the hottest path spends substantial time in cognition, event recording, and memory queries.
+- Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
+- The UI prototypes need extra glue and are not treated as the primary interface.
 
-1. **Population Oscillation** - Wild swings (7↔24) due to threshold-based reproduction
-2. **Death Spiral** - When population < 3, survivors are too old/unbonded to recover
-
-*See handoff.md for detailed technical debt*
-
----
-
-## 📜 License
+## License
 
 MIT
 
-*Genesys World: Where code learns to live, lie, and lead.*
+Genesys World is a sandbox for studying how far explicit systems can go before they start to feel alive.

@@ -4,7 +4,9 @@ __pycache__/
 *.db
 *.db-journal
 *.log
+*.prof
 data/benchmarks/*.db
 data/benchmarks/*.json
 .pytest_cache/
 .mypy_cache/
+test_results.json

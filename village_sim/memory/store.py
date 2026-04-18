@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import contextlib
-
+import json
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -26,8 +26,10 @@ class MemoryStore:
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(self.database_path)
         self.connection.row_factory = sqlite3.Row
+        self.connection.execute("PRAGMA foreign_keys=ON;")
         self.connection.execute("PRAGMA journal_mode=WAL;")
         self.connection.execute("PRAGMA synchronous=NORMAL;")
+        self._batch_depth = 0
         
         # Repositories
         self.events = EventRepository(self.connection)
@@ -35,6 +37,7 @@ class MemoryStore:
         self.state = StateRepository(self.connection)
         
         self.initialize_schema()
+        self.events.prime_recent_cache()
 
     def initialize_schema(self) -> None:
         with self.connection:
@@ -217,6 +220,7 @@ class MemoryStore:
         with self.connection:
             for table in ["events", "relationships", "beliefs", "rules", "rule_candidates", "world_state", "agent_state", "village_history"]:
                 self.connection.execute(f"DELETE FROM {table}")
+        self.events.clear_recent_cache()
 
     def close(self) -> None:
         self.connection.close()
@@ -225,15 +229,18 @@ class MemoryStore:
     def batch(self):
         """Context manager for batching multiple DB operations in a single transaction."""
         try:
+            self._batch_depth += 1
             with self.connection:
                 yield
         except Exception as e:
             # sqlite3 automatically rolls back on 'with self.connection:' if exception occurs
             raise e
+        finally:
+            self._batch_depth = max(0, self._batch_depth - 1)
 
     # --- Delegated API (Backwards Compatibility) ---
     # Events
-    def record_event(self, event: MemoryEvent) -> None: self.events.record_event(event)
+    def record_event(self, event: MemoryEvent) -> None: self.events.record_event(event, commit=self._batch_depth == 0)
     def recent_events_for_agent(self, agent_id: str, limit: int = 6) -> list[MemoryEvent]: return self.events.recent_events_for_agent(agent_id, limit)
     def recent_events_for_location(self, location_key: str, limit: int = 6) -> list[MemoryEvent]: return self.events.recent_events_for_location(location_key, limit)
     def recent_relevant_events(self, agent_id: str, location_key: str | None, limit: int = 6) -> list[MemoryEvent]: return self.events.recent_relevant_events(agent_id, location_key, limit)
@@ -265,12 +272,12 @@ class MemoryStore:
 
     # History (Level 4)
     def record_history_event(self, tick: int, event_type: str, summary: str, importance: float, metadata: dict = None):
-        import json
-        with self.connection:
-            self.connection.execute(
-                "INSERT INTO village_history (tick, event_type, summary, importance, metadata_json) VALUES (?, ?, ?, ?, ?)",
-                (tick, event_type, summary, importance, json.dumps(metadata or {}))
-            )
+        self.connection.execute(
+            "INSERT INTO village_history (tick, event_type, summary, importance, metadata_json) VALUES (?, ?, ?, ?, ?)",
+            (tick, event_type, summary, importance, json.dumps(metadata or {}))
+        )
+        if self._batch_depth == 0:
+            self.connection.commit()
 
     def list_history(self, limit: int = 10):
         rows = self.connection.execute("SELECT * FROM village_history ORDER BY tick DESC LIMIT ?", (limit,)).fetchall()

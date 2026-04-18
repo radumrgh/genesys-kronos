@@ -278,6 +278,8 @@ class SimulationEngine:
                 current_tick=self.world.tick,
                 belief_engine=self.belief_engine,
                 agent_state=agent,
+                world_state=self.world,
+                agents=self.agents,
             )
             if (
                 result.summary != "no recent events to reflect on"
