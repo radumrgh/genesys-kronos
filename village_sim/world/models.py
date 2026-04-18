@@ -62,15 +62,22 @@ class LocationArea:
     kind: LocationType
     label: str
     cells: list[GridPosition]
+    _cell_set: set[GridPosition] = field(default_factory=set, init=False, repr=False)
+    _center: GridPosition | None = field(default=None, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._cell_set = set(self.cells)
 
     @property
     def center(self) -> GridPosition:
-        x = round(sum(cell.x for cell in self.cells) / len(self.cells))
-        y = round(sum(cell.y for cell in self.cells) / len(self.cells))
-        return GridPosition(x=x, y=y)
+        if self._center is None:
+            x = round(sum(cell.x for cell in self.cells) / len(self.cells))
+            y = round(sum(cell.y for cell in self.cells) / len(self.cells))
+            self._center = GridPosition(x=x, y=y)
+        return self._center
 
     def contains(self, position: GridPosition) -> bool:
-        return position in self.cells
+        return position in self._cell_set
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -138,6 +145,15 @@ class WorldState:
     _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(
         default=None, init=False, repr=False
     )
+    _position_to_location_key: dict[GridPosition, str] = field(
+        default_factory=dict, init=False, repr=False
+    )
+    _locations_by_kind_index: dict[LocationType, tuple[LocationArea, ...]] = field(
+        default_factory=dict, init=False, repr=False
+    )
+
+    def __post_init__(self) -> None:
+        self._rebuild_location_indexes()
 
     @property
     def stimuli_grid(self) -> SpatialGrid[WorldStimulus]:
@@ -156,6 +172,22 @@ class WorldState:
     @property
     def is_night(self) -> bool:
         return self.hour_of_day < 6 or self.hour_of_day >= 18
+
+    def _rebuild_location_indexes(self) -> None:
+        position_to_location_key: dict[GridPosition, str] = {}
+        locations_by_kind: dict[LocationType, list[LocationArea]] = {
+            location_type: [] for location_type in LocationType
+        }
+
+        for key, area in self.locations.items():
+            locations_by_kind.setdefault(area.kind, []).append(area)
+            for cell in area.cells:
+                position_to_location_key[cell] = key
+
+        self._position_to_location_key = position_to_location_key
+        self._locations_by_kind_index = {
+            kind: tuple(areas) for kind, areas in locations_by_kind.items() if areas
+        }
 
     def advance_tick(self) -> None:
         self.tick += 1
@@ -195,18 +227,15 @@ class WorldState:
         self.resource_levels["well"] = 1.0
 
     def location_key_at(self, position: GridPosition) -> str | None:
-        for key, area in self.locations.items():
-            if area.contains(position):
-                return key
-        return None
+        return self._position_to_location_key.get(position)
 
     def locations_by_kind(self, kind: LocationType) -> list[LocationArea]:
-        return [area for area in self.locations.values() if area.kind == kind]
+        return list(self._locations_by_kind_index.get(kind, ()))
 
     def nearest_location(
         self, kind: LocationType, origin: GridPosition
     ) -> LocationArea | None:
-        candidates = self.locations_by_kind(kind)
+        candidates = self._locations_by_kind_index.get(kind, ())
         if not candidates:
             return None
         return min(candidates, key=lambda area: origin.distance_to(area.center))

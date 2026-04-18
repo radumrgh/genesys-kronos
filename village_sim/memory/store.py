@@ -221,6 +221,7 @@ class MemoryStore:
             for table in ["events", "relationships", "beliefs", "rules", "rule_candidates", "world_state", "agent_state", "village_history"]:
                 self.connection.execute(f"DELETE FROM {table}")
         self.events.clear_recent_cache()
+        self.knowledge.clear_caches()
 
     def close(self) -> None:
         self.connection.close()
@@ -265,9 +266,9 @@ class MemoryStore:
     def delete_rule(self, *args, **kwargs): return self.knowledge.delete_rule(*args, **kwargs)
 
     # State
-    def save_world_state(self, world: WorldState): self.state.save_world_state(world)
+    def save_world_state(self, world: WorldState): self.state.save_world_state(world, commit=self._batch_depth == 0)
     def load_world_state(self) -> WorldState | None: return self.state.load_world_state()
-    def save_agents(self, agents: list[AgentState]): self.state.save_agents(agents)
+    def save_agents(self, agents: list[AgentState]): self.state.save_agents(agents, commit=self._batch_depth == 0)
     def load_agents(self) -> list[AgentState]: return self.state.load_agents()
 
     # History (Level 4)

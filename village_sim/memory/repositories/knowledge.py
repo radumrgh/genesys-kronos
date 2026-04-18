@@ -13,6 +13,36 @@ from village_sim.memory.models import (
 from village_sim.memory.repositories.base import BaseRepository
 
 class KnowledgeRepository(BaseRepository):
+    def __init__(self, connection: sqlite3.Connection) -> None:
+        super().__init__(connection)
+        self._rules_cache: dict[str, list[RuleRecord]] = {}
+
+    def clear_caches(self) -> None:
+        self._rules_cache.clear()
+
+    @staticmethod
+    def _rule_sort_key(rule: RuleRecord) -> tuple[int, int, float, float, int, int]:
+        return (
+            1 if rule.status == "active" else 0,
+            rule.priority,
+            rule.specificity_score,
+            rule.confidence,
+            rule.usage_count,
+            rule.last_validated_at,
+        )
+
+    def _store_rule_cache(self, agent_id: str, rules: list[RuleRecord]) -> list[RuleRecord]:
+        ordered = sorted(rules, key=self._rule_sort_key, reverse=True)
+        self._rules_cache[agent_id] = ordered
+        return ordered
+
+    def _upsert_cached_rule(self, rule: RuleRecord) -> None:
+        if rule.agent_id not in self._rules_cache:
+            return
+        cached_rules = [cached for cached in self._rules_cache[rule.agent_id] if cached.rule_text != rule.rule_text]
+        cached_rules.append(rule)
+        self._store_rule_cache(rule.agent_id, cached_rules)
+
     # --- Relationships ---
     def upsert_relationship(
         self,
@@ -317,7 +347,7 @@ class KnowledgeRepository(BaseRepository):
                         last_failure_at,
                     ),
                 )
-            return RuleRecord(
+            record = RuleRecord(
                 rule_id=int(cursor.lastrowid),
                 agent_id=agent_id,
                 rule_text=rule_text,
@@ -341,6 +371,8 @@ class KnowledgeRepository(BaseRepository):
                 last_success_at=last_success_at,
                 last_failure_at=last_failure_at,
             )
+            self._upsert_cached_rule(record)
+            return record
 
         usage_count = int(row["usage_count"]) + max(0, usage_increment)
         tested_count = int(row["tested_count"]) + max(0, tested_increment)
@@ -387,7 +419,7 @@ class KnowledgeRepository(BaseRepository):
                     rule_text,
                 ),
             )
-        return RuleRecord(
+        record = RuleRecord(
             rule_id=int(row["rule_id"]),
             agent_id=agent_id,
             rule_text=rule_text,
@@ -411,6 +443,8 @@ class KnowledgeRepository(BaseRepository):
             last_success_at=last_success_at if last_success_at is not None else row["last_success_at"],
             last_failure_at=last_failure_at if last_failure_at is not None else row["last_failure_at"],
         )
+        self._upsert_cached_rule(record)
+        return record
 
     def save_rule(self, rule: RuleRecord) -> None:
         with self.connection:
@@ -431,22 +465,31 @@ class KnowledgeRepository(BaseRepository):
                     rule.rule_id,
                 ),
             )
+        self._upsert_cached_rule(rule)
 
     def delete_rule(self, rule_id: int) -> None:
         with self.connection:
             self.connection.execute("DELETE FROM rules WHERE rule_id = ?", (rule_id,))
+        for agent_id, cached_rules in list(self._rules_cache.items()):
+            filtered = [rule for rule in cached_rules if rule.rule_id != rule_id]
+            if len(filtered) != len(cached_rules):
+                self._rules_cache[agent_id] = filtered
 
     def list_rules(self, agent_id: str, limit: int = 10) -> list[RuleRecord]:
+        cached = self._rules_cache.get(agent_id)
+        if cached is not None:
+            return cached[:limit]
+
         rows = self.connection.execute(
             """
             SELECT * FROM rules
             WHERE agent_id = ?
             ORDER BY status = 'active' DESC, priority DESC, specificity_score DESC, confidence DESC, usage_count DESC, last_validated_at DESC
-            LIMIT ?
-            """,
-            (agent_id, limit),
+            """
+            ,
+            (agent_id,),
         ).fetchall()
-        return [self._row_to_rule(row) for row in rows]
+        return self._store_rule_cache(agent_id, [self._row_to_rule(row) for row in rows])[:limit]
 
     # --- Rule Candidates ---
     def upsert_rule_candidate(
