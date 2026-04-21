@@ -187,9 +187,15 @@ class AgentState:
 
         # Aging impact
         if self.age > self.max_age:
-            self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_OLD_AGE)
+            self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_OLD_AGE * 2.0)
         elif self.age > (self.max_age * 0.8):
-            self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_SENIOR)
+            self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_SENIOR * 1.5)
+            
+        # Level 9 Succession: Elder abdication
+        if self.role == "elder":
+            if self.age > (self.max_age * 0.9) or (self.energy < 0.1 and self.health < 0.5):
+                self.role = "balanced"
+                self.inner_monologue.append("I am too old and weary to lead. It is time for others.")
 
         if self.health <= 0:
             self.is_alive = False
