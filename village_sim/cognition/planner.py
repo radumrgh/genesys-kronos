@@ -280,12 +280,17 @@ class HTNPlanner:
         if agent.role == "elder":
             if self.world.hour_of_day == 10:
                 root.add_subgoal(Goal(name="op_tax", priority=3.0))
+            elif self.world.hour_of_day == 12 and self.world.public_funds.get("wood", 0) >= 20:
+                root.add_subgoal(Goal(name="op_build", priority=4.0)) # Building is high priority
             elif self.world.hour_of_day == 14 and self.world.public_funds.get("food", 0) > 10:
                 # Distribute welfare if we have enough funds
                 root.add_subgoal(Goal(name="op_welfare", priority=3.5))
                 
         if agent.role == "guard":
             root.add_subgoal(Goal(name="op_enforce", priority=1.5))
+
+        if agent.role == "artisan" and agent.inventory.get("wood", 0) >= 5:
+            root.add_subgoal(Goal(name="op_craft", priority=2.5))
 
     @staticmethod
     def _add_weighted_goal(
@@ -626,6 +631,8 @@ class HTNPlanner:
             "experiment": self._decompose_experiment,
             "pray": self._decompose_pray,
             "op_welfare": self._decompose_welfare,
+            "op_craft": self._decompose_craft,
+            "op_build": self._decompose_build,
         }
         decomposer = decomposers.get(goal.name)
         if decomposer is not None:
@@ -2245,6 +2252,40 @@ class HTNPlanner:
                 goal.depth + 1,
                 "Distributing public resources to the needy",
                 metadata={"reason": "stabilizing the community"},
+            )
+        )
+        return None
+
+    def _decompose_craft(
+        self,
+        agent: AgentState,
+        goal: Goal,
+        _context: DecisionContext | None = None,
+    ) -> Optional[dict]:
+        """Artisan crafts a tool."""
+        goal.add_subgoal(
+            self._goal_step(
+                "op_craft",
+                goal.depth + 1,
+                "Crafting a specialized tool",
+                metadata={"reason": "improving efficiency"},
+            )
+        )
+        return None
+
+    def _decompose_build(
+        self,
+        agent: AgentState,
+        goal: Goal,
+        _context: DecisionContext | None = None,
+    ) -> Optional[dict]:
+        """Elder orders a new building."""
+        goal.add_subgoal(
+            self._goal_step(
+                "op_build",
+                goal.depth + 1,
+                "Ordering construction project",
+                metadata={"reason": "village expansion"},
             )
         )
         return None

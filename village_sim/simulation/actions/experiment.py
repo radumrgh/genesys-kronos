@@ -45,6 +45,29 @@ def handle_experiment(
             f"{agent.name} experimented with {item1}+{item2} -> {output_str} "
             f"(knowledge +{exp_result.knowledge_gained:.2f})"
         )
+        
+        # Level 10: Formalized Science - Create Discovery Manuscript
+        discovery_title = f"On the properties of {item1} and {item2}"
+        manuscript = {
+            "id": f"discovery_{tick}_{agent.agent_id[:4]}",
+            "type": "manuscript",
+            "title": discovery_title,
+            "author_id": agent.agent_id,
+            "author_name": agent.name,
+            "beliefs": [
+                {"s": item1, "p": "reacts_with", "o": item2, "c": 1.0},
+                {"s": "discovery", "p": "is", "o": output_str.split('=')[0], "c": 0.8}
+            ],
+            "created_tick": tick
+        }
+        
+        current_location = handler.world.location_key_at(agent.position)
+        if current_location == "archive":
+            handler.world.shared_manuscripts.append(manuscript)
+            summary += " Findings donated to The Great Archive."
+        else:
+            agent.artifacts.append(manuscript)
+            
         success = True
     else:
         agent.update_needs(energy_delta=-0.1)
