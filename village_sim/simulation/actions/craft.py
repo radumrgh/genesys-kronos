@@ -12,6 +12,40 @@ def handle_craft(handler: ActionHandler, agent: AgentState, decision: ActionProp
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
     
+    # Check if a specific recipe was requested
+    recipe_name = decision.metadata.get("recipe") or decision.target_agent_id
+    if recipe_name and recipe_name != "tool" and getattr(handler, "experiment_engine", None):
+        recipes = handler.experiment_engine.get_discovered_recipes()
+        recipe = recipes.get(recipe_name)
+        if recipe:
+            if not handler.experiment_engine.can_craft(recipe, agent):
+                return f"{agent.name:<5} craft       -> failure        | lacks materials for {recipe_name}"
+            
+            handler.experiment_engine.consume_inputs(agent, recipe.inputs)
+            for output_item, count in recipe.outputs.items():
+                agent.inventory[output_item] = agent.inventory.get(output_item, 0) + count
+            
+            agent.goal = "craft"
+            agent.last_action = "craft"
+            agent.update_needs(energy_delta=-0.2)
+            summary = f"industry    -> {agent.name:<8} | crafted {recipe_name}: {recipe.description}"
+            handler._record_agent_event(
+                agent=agent,
+                event_type="action_craft",
+                location=current_location,
+                emotional_intensity=0.4,
+                summary=summary,
+                decision=decision,
+                metadata_extra={
+                    "recipe": recipe_name,
+                    "inputs": list(recipe.inputs),
+                    "outputs": dict(recipe.outputs),
+                    **handler._action_outcome_metadata(agent, state_before, decision),
+                },
+            )
+            return summary
+
+    # Default to tool crafting
     # Costs
     wood_cost = 5
     # Since stone might not be in inventory, we assume they need at least wood

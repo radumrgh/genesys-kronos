@@ -48,8 +48,7 @@ def handle_write(handler: ActionHandler, agent: AgentState, decision: ActionProp
     
     # Execution
     agent.inventory["wood"] -= wood_cost
-    # Execution
-    agent.inventory["wood"] -= wood_cost
+    agent.inventory["coins"] = agent.inventory.get("coins", 0) - coin_cost
 
     # If at Archive, add to global collection, otherwise keep in inventory
     if current_location == "archive":
