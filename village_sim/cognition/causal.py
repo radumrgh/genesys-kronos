@@ -46,6 +46,15 @@ class CausalEngine:
                 )
                 self.causal_links[cause][weakest.effect] = CausalLink(cause, effect)
 
+    def record_outcome(self, action: str, outcome_score: float) -> None:
+        """Helper to record success or failure of an action."""
+        if outcome_score > 0.1:
+            self.observe(action, "success")
+            self.observe(action, f"success_{action}")
+        elif outcome_score < -0.1:
+            self.observe(action, "failure")
+            self.observe(action, f"failure_{action}")
+
     def infer_probable_cause(self, effect: str) -> list[tuple[str, float]]:
         """Given an effect, find likely causes."""
         candidates = []

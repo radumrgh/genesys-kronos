@@ -36,19 +36,21 @@ class Goal:
         self.subgoals.append(goal)
 
     def to_dict(self) -> dict[str, Any]:
+        status_value = self.status.value if isinstance(self.status, GoalStatus) else str(self.status)
         return {
             "name": self.name,
             "priority": self.priority,
-            "status": self.status.value,
+            "status": status_value,
             "subgoals": [g.to_dict() for g in self.subgoals],
             "metadata": self.metadata,
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
+        status_value = self.status.value if isinstance(self.status, GoalStatus) else str(self.status)
         return {
             "name": self.name,
             "priority": self.priority,
-            "status": self.status.value,
+            "status": status_value,
             "subgoals": [goal.to_persisted_dict() for goal in self.subgoals],
             "metadata": self.metadata,
         }

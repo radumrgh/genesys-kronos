@@ -160,12 +160,52 @@ class DirectExperienceRuleInducer:
             resource_type = str(event.metadata.get("resource_type", "unknown"))
             grouped.setdefault((event.location, resource_type), []).append(event)
 
+        food_eat_events = sorted(
+            [
+                event
+                for event in events
+                if event.event_type == "action_eat"
+                and event.location is not None
+                and float(event.metadata.get("outcome_score", 0.0)) > 0.20
+            ],
+            key=lambda event: event.tick,
+        )
+
         payloads: list[dict] = []
         for (location, resource_type), grouped_events in grouped.items():
+            grouped_events = sorted(grouped_events, key=lambda event: event.tick)
             avg_amount = mean(
                 int(event.metadata.get("amount", 0)) for event in grouped_events
             )
             support_increment = len(grouped_events)
+            successful_loops = 0
+            followup_outcomes: list[float] = []
+
+            if resource_type == "food":
+                used_followups: set[int] = set()
+                for gather_event in grouped_events:
+                    followup_idx = next(
+                        (
+                            idx
+                            for idx, eat_event in enumerate(food_eat_events)
+                            if idx not in used_followups
+                            and eat_event.location == location
+                            and 0 <= eat_event.tick - gather_event.tick <= 2
+                        ),
+                        None,
+                    )
+                    if followup_idx is None:
+                        continue
+                    used_followups.add(followup_idx)
+                    successful_loops += 1
+                    followup_outcomes.append(
+                        float(
+                            food_eat_events[followup_idx].metadata.get(
+                                "outcome_score", 0.0
+                            )
+                        )
+                    )
+
             if avg_amount >= 5.0:
                 support_increment = max(
                     support_increment,
@@ -173,6 +213,15 @@ class DirectExperienceRuleInducer:
                 )
             elif avg_amount >= 3.0:
                 support_increment = max(support_increment, 2)
+
+            if successful_loops > 0:
+                # A gather followed by a successful eat is a strong procedural signal
+                # that the route itself works, even if the agent only completed it once.
+                support_increment = max(
+                    support_increment,
+                    3,
+                    successful_loops + 2,
+                )
 
             if support_increment < 2:
                 continue
@@ -188,6 +237,18 @@ class DirectExperienceRuleInducer:
                         max(0.4, hunger_before - 0.10), 2
                     )
 
+            confidence = min(
+                0.90,
+                0.26 + (0.08 * len(grouped_events)) + (0.04 * avg_amount),
+            )
+            if successful_loops > 0:
+                confidence = min(
+                    0.94,
+                    confidence
+                    + (0.10 * successful_loops)
+                    + (0.16 * mean(followup_outcomes)),
+                )
+
             payloads.append(
                 {
                     "candidate_key": f"gather_success:{location}:{resource_type}",
@@ -196,9 +257,9 @@ class DirectExperienceRuleInducer:
                     "effect_json": {
                         "prefer_action": "gather",
                         "prefer_location": location,
-                        "predicted_risk_bias": 0.04,
+                        "predicted_risk_bias": 0.0,
                     },
-                    "confidence": min(0.90, 0.26 + (0.08 * len(grouped_events)) + (0.04 * avg_amount)),
+                    "confidence": confidence,
                     "support_increment": support_increment,
                 }
             )

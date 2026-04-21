@@ -285,7 +285,11 @@ class AgentCognitionPhase(SimulationPhase):
 
             # 6. Planning & Action
             context = engine._build_context(agent)
-            planned_action_data = engine.planner.get_next_action(agent, engine.agents)
+            planned_action_data = engine.planner.get_next_action(
+                agent,
+                engine.agents,
+                context,
+            )
 
             previous_goal = self._semantic_goal_name(agent.goal_stack, agent.goal)
             if planned_action_data:
@@ -304,7 +308,25 @@ class AgentCognitionPhase(SimulationPhase):
                         "decision_source": "planner",
                     },
                 )
+                planned_decision.rule_modifier += float(
+                    metadata.get("planner_rule_modifier", 0.0)
+                )
+                planned_decision.belief_modifier += float(
+                    metadata.get("planner_belief_modifier", 0.0)
+                )
+                planned_decision.applied_rules.extend(
+                    list(metadata.get("planner_applied_rules", []))
+                )
+                planned_decision.applied_rule_ids.extend(
+                    list(metadata.get("planner_applied_rule_ids", []))
+                )
                 engine.decision_engine.score_proposal(agent, context, planned_decision)
+                planned_decision.applied_rules = list(
+                    dict.fromkeys(planned_decision.applied_rules)
+                )
+                planned_decision.applied_rule_ids = list(
+                    dict.fromkeys(planned_decision.applied_rule_ids)
+                )
                 decision = planned_decision
 
                 reactive_decision = engine.decision_engine.choose_action(agent, context)
@@ -341,7 +363,7 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     decision = reactive_decision
             else:
-                decision = engine.decision_engine.choose_action(agent, context)
+                decision, all_options = engine.decision_engine.choose_action(agent, context, return_all=True)
                 decision.metadata.setdefault("decision_source", "reactive")
 
             action_line = engine.action_handler.execute(agent, decision)
@@ -426,6 +448,9 @@ class AgentCognitionPhase(SimulationPhase):
 
             if hasattr(engine, "causal_engine"):
                 if agent.last_action and agent.last_action != "spawned":
+                    outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
+                    engine.causal_engine.record_outcome(agent.last_action, outcome_score)
+                    
                     effect = f"result_{agent.last_action}"
                     engine.causal_engine.observe(agent.last_action, effect)
                     causal_explanation = engine.causal_engine.explain_event(effect)
@@ -434,10 +459,15 @@ class AgentCognitionPhase(SimulationPhase):
 
             if hasattr(engine, "counterfactual_engine"):
                 if agent.last_action and agent.last_action != "spawned":
-                    outcome = "success" if agent.energy > 0.3 else "failure"
-                    engine.counterfactual_engine.record_outcome(
-                        agent.last_action, outcome
-                    )
+                    outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
+                    if 'all_options' in locals():
+                        options_list = [{"action_type": o.action_type, "score": o.score} for o in all_options]
+                        cf_thought = engine.counterfactual_engine.analyze_failure(
+                            agent, agent.last_action, outcome_score, {}, options_list
+                        )
+                        if cf_thought and engine.world.tick % 30 == 0:
+                            agent.inner_monologue.append(cf_thought)
+                            lines.append(f"regret      -> {agent.name:<8} | {cf_thought}")
 
             if hasattr(engine, "self_monitoring_engine"):
                 if agent.last_action and agent.last_action != "spawned":

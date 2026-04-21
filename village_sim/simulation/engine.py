@@ -100,10 +100,15 @@ class SimulationEngine:
         self.attention_engine = AttentionEngine()
         self.working_memory_engine = WorkingMemoryEngine()
         self.causal_engine = CausalEngine()
-        self.counterfactual_engine = CounterfactualEngine()
+        self.counterfactual_engine = CounterfactualEngine(self.rng)
         self.self_monitoring_engine = SelfMonitoringEngine()
         self.analogy_engine = AnalogyEngine()
-        self.planner = HTNPlanner(self.world, self.experiment_engine)
+        self.planner = HTNPlanner(
+            self.world,
+            self.experiment_engine,
+            causal_engine=self.causal_engine,
+            counterfactual_engine=self.counterfactual_engine,
+        )
 
         self.agent_grid = SpatialGrid[AgentState]()
         self._update_agent_grid()

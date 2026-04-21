@@ -60,6 +60,7 @@ class ActionHandler:
         self.agent_grid = agent_grid
         self.experiment_engine = experiment_engine
         self.token_generator = CompositionalTokenGenerator(rng)
+        self.last_outcomes: dict[str, float] = {}
 
     def execute(self, agent: AgentState, decision: ActionProposal) -> str:
         action_type = decision.action_type
@@ -299,6 +300,7 @@ class ActionHandler:
             - (need_delta_json["fear"] * 0.5)
             + (need_delta_json["calm"] * 0.8)
         )
+        self.last_outcomes[agent.agent_id] = outcome_score
         return {
             "state_before": state_before,
             "state_after": state_after,

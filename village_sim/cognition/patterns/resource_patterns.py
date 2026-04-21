@@ -77,3 +77,110 @@ class ScarcityPattern:
                 )
             )
         return findings
+
+
+class ResourceLoopPattern:
+    name = "resource_loop_pattern"
+
+    def match(self, context: ReflectionContext) -> list[PatternFinding]:
+        events = sorted(context.recent_events, key=lambda event: event.tick)
+        gather_events = [
+            event
+            for event in events
+            if event.event_type == "action_gather"
+            and str(event.metadata.get("resource_type")) == "food"
+            and int(event.metadata.get("amount", 0)) >= 3
+        ]
+        if not gather_events:
+            return []
+
+        eat_events = [
+            event
+            for event in events
+            if event.event_type == "action_eat"
+            and float(event.metadata.get("outcome_score", 0.0)) > 0.20
+        ]
+        if not eat_events:
+            return []
+
+        abundance_by_location = {
+            belief.subject: belief.confidence
+            for belief in context.beliefs
+            if belief.predicate == "has" and belief.object == "abundance"
+        }
+        scarcity_by_location = {
+            belief.subject: belief.confidence
+            for belief in context.beliefs
+            if belief.predicate == "has" and belief.object == "scarcity"
+        }
+
+        loop_groups: dict[str, list[tuple[object, object]]] = defaultdict(list)
+        used_eat_indices: set[int] = set()
+        for gather_event in gather_events:
+            eat_index = next(
+                (
+                    idx
+                    for idx, eat_event in enumerate(eat_events)
+                    if idx not in used_eat_indices
+                    and eat_event.location == gather_event.location
+                    and 0 <= eat_event.tick - gather_event.tick <= 2
+                ),
+                None,
+            )
+            if eat_index is None:
+                continue
+            used_eat_indices.add(eat_index)
+            loop_groups[gather_event.location].append(
+                (gather_event, eat_events[eat_index])
+            )
+
+        findings: list[PatternFinding] = []
+        for location, loops in loop_groups.items():
+            if not loops:
+                continue
+
+            abundance_signal = abundance_by_location.get(location, 0.0)
+            scarcity_signal = scarcity_by_location.get(location, 0.0)
+            avg_amount = mean(
+                int(gather_event.metadata.get("amount", 0))
+                for gather_event, _ in loops
+            )
+            avg_eat_outcome = mean(
+                float(eat_event.metadata.get("outcome_score", 0.0))
+                for _, eat_event in loops
+            )
+            derived_abundance = min(
+                0.88,
+                0.22 + (0.08 * len(loops)) + (0.04 * avg_amount) + (0.28 * avg_eat_outcome),
+            )
+            confidence = max(abundance_signal, derived_abundance)
+            if confidence <= max(0.20, scarcity_signal + 0.05):
+                continue
+
+            findings.append(
+                PatternFinding(
+                    pattern_name=self.name,
+                    summary=f"{location} repeatedly turns gathered food into successful recovery",
+                    belief_payload={
+                        "subject": location,
+                        "predicate": "has",
+                        "object_value": "abundance",
+                        "confidence": confidence,
+                    },
+                    rule_payload={
+                        "rule_text": f"prefer gather at {location} for food",
+                        "condition_json": {"location": location},
+                        "effect_json": {
+                            "prefer_action": "gather",
+                            "prefer_location": location,
+                        },
+                        "confidence": min(0.92, confidence + 0.04),
+                        "priority": 3,
+                        "specificity_score": 0.72,
+                        "origin_type": "reflection",
+                        "status": "active",
+                    },
+                    tags=["resource", "procedural"],
+                )
+            )
+        return findings

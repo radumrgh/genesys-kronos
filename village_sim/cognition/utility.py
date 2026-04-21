@@ -117,8 +117,8 @@ class UtilityDecisionEngine:
         return proposal
 
     def choose_action(
-        self, agent: AgentState, context: DecisionContext
-    ) -> ActionProposal:
+        self, agent: AgentState, context: DecisionContext, return_all: bool = False
+    ) -> ActionProposal | tuple[ActionProposal, list[ActionProposal]]:
         options: list[ActionProposal] = []
         options.extend(self._movement_options(agent, context))
 
@@ -137,8 +137,12 @@ class UtilityDecisionEngine:
             self.score_proposal(agent, context, option)
 
         if not options:
-            return None
-        return max(options, key=lambda option: option.score)
+            return None if not return_all else (None, [])
+        
+        best = max(options, key=lambda option: option.score)
+        if return_all:
+            return best, options
+        return best
 
     def _movement_options(
         self, agent: AgentState, context: DecisionContext

@@ -57,6 +57,20 @@ def handle_gather(
     agent.last_action = "gather"
     agent.update_needs(fatigue_delta=0.12, energy_delta=-0.08)
 
+    if (
+        resource_type in {"food", "wood"}
+        and current_location not in handler.world.resource_shortages
+        and available >= 0.55
+    ):
+        handler.belief_engine.observe(
+            agent=agent,
+            subject=current_location,
+            predicate="has",
+            object_value="abundance",
+            confidence=min(0.92, 0.24 + (available * 0.42) + (0.04 * amount)),
+            current_tick=handler.world.tick,
+        )
+
     summary = f"{agent.name} gathers {amount} {resource_type} at {current_location}."
     handler._record_agent_event(
         agent=agent,
