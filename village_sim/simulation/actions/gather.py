@@ -46,7 +46,15 @@ def handle_gather(
     multiplier = role.productivity_multipliers.get(resource_type, 1.0)
 
     # Level 5: Surplus Economy
-    amount = round(3.0 * multiplier)
+    base_yield = 3.0
+    
+    # Level 10: Tool Bonus
+    tool_bonus = 1.0
+    for artifact in agent.artifacts:
+        if artifact.get("type") == "tool" and artifact.get("bonus_type") == resource_type:
+            tool_bonus = max(tool_bonus, artifact.get("bonus_value", 1.0))
+            
+    amount = round(base_yield * multiplier * tool_bonus)
     if amount < 1:
         amount = 1
 

@@ -48,16 +48,19 @@ def handle_write(handler: ActionHandler, agent: AgentState, decision: ActionProp
     
     # Execution
     agent.inventory["wood"] -= wood_cost
-    agent.inventory["coins"] -= coin_cost
-    agent.artifacts.append(manuscript)
+    # Execution
+    agent.inventory["wood"] -= wood_cost
+
+    # If at Archive, add to global collection, otherwise keep in inventory
+    if current_location == "archive":
+        handler.world.shared_manuscripts.append(manuscript)
+        summary = f"culture     -> {agent.name:<8} | donated '{manuscript['title']}' to The Great Archive."
+    else:
+        agent.artifacts.append(manuscript)
+        summary = f"culture     -> {agent.name:<8} | wrote '{manuscript['title']}' containing {len(top_beliefs)} insights."
+
     agent.update_needs(fatigue_delta=0.15, energy_delta=-0.10)
     agent.update_emotions(joy_delta=0.20, calm_delta=0.10) # Author's pride
-    
-    agent.goal = "write"
-    agent.last_action = "write"
-    
-    summary = f"culture     -> {agent.name:<8} | wrote '{manuscript['title']}' containing {len(top_beliefs)} insights."
-    
     handler._record_agent_event(
         agent=agent,
         event_type="action_write",

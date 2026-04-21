@@ -54,6 +54,8 @@ class LocationType(str, Enum):
     FOREST = "forest"
     QUARRY = "quarry"
     MEADOW = "meadow"
+    ARCHIVE = "archive"
+    SHRINE = "shrine"
 
 
 @dataclass
@@ -161,9 +163,8 @@ class WorldState:
     resource_shortages: dict[str, int] = field(default_factory=dict)
     active_stimuli: list[WorldStimulus] = field(default_factory=list)
     public_funds: dict[str, int] = field(default_factory=lambda: {"food": 0, "wood": 0})
-    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(
-        default=None, init=False, repr=False
-    )
+    shared_manuscripts: list[dict[str, Any]] = field(default_factory=list)
+    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(default=None, init=False, repr=False)
     _position_to_location_key: dict[GridPosition, str] = field(
         default_factory=dict, init=False, repr=False
     )
@@ -307,6 +308,7 @@ class WorldState:
             "resource_shortages": dict(self.resource_shortages),
             "active_stimuli": [stimulus.to_dict() for stimulus in self.active_stimuli],
             "public_funds": dict(self.public_funds),
+            "shared_manuscripts": [dict(m) for m in self.shared_manuscripts],
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
@@ -324,6 +326,7 @@ class WorldState:
                 stimulus.to_persisted_dict() for stimulus in self.active_stimuli
             ],
             "public_funds": self.public_funds,
+            "shared_manuscripts": self.shared_manuscripts,
         }
 
     @classmethod
@@ -349,4 +352,5 @@ class WorldState:
                 for item in payload.get("active_stimuli", [])  # type: ignore[arg-type]
             ],
             public_funds=payload.get("public_funds", {"food": 0, "wood": 0}),  # type: ignore[arg-type]
+            shared_manuscripts=payload.get("shared_manuscripts", []), # type: ignore[arg-type]
         )

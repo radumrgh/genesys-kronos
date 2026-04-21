@@ -35,7 +35,8 @@ from village_sim.simulation.actions.read import handle_read
 from village_sim.simulation.actions.tax import handle_tax
 from village_sim.simulation.actions.enforce import handle_enforce
 from village_sim.simulation.actions.welfare import handle_welfare
-from village_sim.simulation.actions.experiment import handle_craft, handle_experiment
+from village_sim.simulation.actions.craft import handle_craft
+from village_sim.simulation.actions.experiment import handle_experiment
 from village_sim.simulation.actions.pray import handle_pray
 from village_sim.cognition.tom import TheoryOfMind
 
@@ -92,12 +93,10 @@ class ActionHandler:
             return handle_tax(self, agent, decision)
         if action_type == "enforce":
             return handle_enforce(self, agent, decision)
-        if action_type == "experiment":
-            return handle_experiment(self, agent, decision)
         if action_type == "craft":
             return handle_craft(self, agent, decision)
-        if action_type == "enforce":
-            return handle_enforce(self, agent, decision)
+        if action_type == "experiment":
+            return handle_experiment(self, agent, decision)
         if action_type == "welfare":
             return handle_welfare(self, agent, decision)
         if action_type == "pray":

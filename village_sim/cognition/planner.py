@@ -2119,103 +2119,36 @@ class HTNPlanner:
         )
         goal.add_subgoal(move)
         move.add_subgoal(gather)
-        return None
-
     def _decompose_seek_knowledge(
         self,
         agent: AgentState,
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        if context is not None:
-            route = self._choose_knowledge_route(agent, context)
-            route_trace = self._route_trace(goal, route.get("trace"))
-            goal.metadata = route_trace
-            if route["branch"] == "read_here":
-                goal.add_subgoal(
-                    self._goal_step(
-                        "op_read",
-                        goal.depth + 1,
-                        "Read manuscripts",
-                        metadata=self._step_metadata(
-                            Goal(name=goal.name, metadata=route_trace),
-                            {"reason": "artifacts are already available"},
-                            carry_goal_trace=True,
-                        ),
-                    )
-                )
-                return None
-            if route["branch"] == "write_here":
-                goal.add_subgoal(
-                    self._goal_step(
-                        "op_write",
-                        goal.depth + 1,
-                        "Write manuscript",
-                        metadata=self._step_metadata(
-                            Goal(name=goal.name, metadata=route_trace),
-                            {"reason": "current conditions support writing"},
-                            carry_goal_trace=True,
-                        ),
-                    )
-                )
-                return None
-
-            move = self._goal_step(
-                "op_move",
-                goal.depth + 1,
-                f"Hop 1: Go to {route['target_location']}",
-                metadata=self._step_metadata(
-                    Goal(name=goal.name, metadata=route_trace),
-                    {"target": route["target_location"]},
-                    carry_goal_trace=True,
-                ),
-            )
-            talk = self._goal_step(
-                "op_talk",
-                goal.depth + 2,
-                "Hop 2: Ask around",
-                metadata={"reason": "seeking information"},
-            )
-            goal.add_subgoal(move)
-            move.add_subgoal(talk)
+        # Level 10: Centralized Knowledge
+        # 1. If at Archive and it has books, read them
+        is_at_archive = self.world.location_key_at(agent.position) == "archive"
+        if is_at_archive and self.world.shared_manuscripts:
+            goal.add_subgoal(self._goal_step("op_read", goal.depth + 1, "Reading from Public Archive"))
             return None
-
+        
+        # 2. If at Archive and we have our own books, DONATE them
+        if is_at_archive and agent.artifacts:
+            goal.add_subgoal(self._goal_step("op_write", goal.depth + 1, "Donating work to Archive"))
+            return None
+        
+        # 3. If we have own books, read them anywhere
         if agent.artifacts:
-            goal.add_subgoal(
-                self._goal_step(
-                    "op_read",
-                    goal.depth + 1,
-                    "Read manuscripts",
-                    metadata={"reason": "expanding knowledge through study"},
-                )
-            )
+            goal.add_subgoal(self._goal_step("op_read", goal.depth + 1, "Studying personal collection"))
+            return None
+        
+        # 4. If we are smart but have no books, move to Archive
+        if not is_at_archive:
+            goal.add_subgoal(self._goal_step("op_move", goal.depth + 1, "Heading to the Great Archive", metadata={"target": "archive"}))
             return None
 
-        if agent.inventory.get("wood", 0) >= 5 and agent.calm > 0.6:
-            goal.add_subgoal(
-                self._goal_step(
-                    "op_write",
-                    goal.depth + 1,
-                    "Write manuscript",
-                    metadata={"reason": "documenting personal wisdom"},
-                )
-            )
-            return None
-
-        move = self._goal_step(
-            "op_move",
-            goal.depth + 1,
-            "Hop 1: Go to tavern",
-            metadata={"target": "tavern"},
-        )
-        talk = self._goal_step(
-            "op_talk",
-            goal.depth + 2,
-            "Hop 2: Ask around",
-            metadata={"reason": "seeking information"},
-        )
-        goal.add_subgoal(move)
-        move.add_subgoal(talk)
+        # Fallback: Talk
+        goal.add_subgoal(self._goal_step("op_talk", goal.depth + 1, "Seeking wisdom from others"))
         return None
 
     def _decompose_form_family(

@@ -9,15 +9,24 @@ if TYPE_CHECKING:
     from village_sim.simulation.action_handler import ActionHandler
 
 def handle_read(handler: ActionHandler, agent: AgentState, decision: ActionProposal) -> str:
-    """Agent reads a manuscript from their artifacts (Level 7)."""
+    """Agent reads a manuscript from their artifacts or the central Archive (Level 10)."""
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
     
-    if not agent.artifacts:
-        return f"{agent.name:<5} read        -> failure        | no manuscripts to read"
+    # Selection logic: If at Archive, prefer public books. Otherwise, read own.
+    book = None
+    source = "personal collection"
     
-    # Choose a book (for now, just the first one or random)
-    book = agent.artifacts[0]
+    if current_location == "archive" and handler.world.shared_manuscripts:
+        book = handler.rng.choice(handler.world.shared_manuscripts)
+        source = "The Great Archive"
+    elif agent.artifacts:
+        book = agent.artifacts[0]
+        source = "personal collection"
+    
+    if not book:
+        return f"{agent.name:<5} read        -> failure        | no manuscripts available to read"
+    
     beliefs_in_book = book.get("beliefs", [])
     
     if not beliefs_in_book:

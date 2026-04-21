@@ -106,6 +106,8 @@ def build_procedural_world(config: SimulationConfig, rng: random.Random) -> Worl
         ("quarry", LocationType.QUARRY, "Stone Quarry", 4, 4),
         ("meadow", LocationType.MEADOW, "Herbs Meadow", 4, 4),
         ("tavern", LocationType.TAVERN, "Village Tavern", 3, 3),
+        ("archive", LocationType.ARCHIVE, "The Great Archive", 3, 3),
+        ("shrine", LocationType.SHRINE, "Ancient Shrine", 2, 2),
     ]
 
     for key, kind, label, w, h in poi_configs:
@@ -185,6 +187,8 @@ def _finalize_world(
         "forest": 0.30,
         "quarry": 0.9,
         "meadow": 0.8,
+        "archive": 1.0,
+        "shrine": 1.0,
     }
     # Ensure any resource-bearing location has resource levels
     for key, loc in locations.items():

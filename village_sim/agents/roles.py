@@ -210,6 +210,23 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         majority_alignment=0.4, # Aligned with status quo
         productivity_multipliers={"food": 0.8, "wood": 0.8},
     ),
+    "artisan": RoleProfile(
+        key="artisan",
+        label="Artisan",
+        source_weight_observation=1.1,
+        source_weight_inference=1.2,
+        source_weight_rumor=0.4,
+        belief_decay_multiplier=0.8,
+        contradiction_tolerance=0.7,
+        investigate_bias=0.2,
+        talk_bias=0.1,
+        caution_bias=0.1,
+        rumor_spread_chance=0.3,
+        rumor_distortion_multiplier=0.7,
+        misclassification_multiplier=0.8,
+        majority_alignment=0.1,
+        productivity_multipliers={"food": 0.6, "wood": 1.5, "stone": 1.5},
+    ),
 }
 
 DEFAULT_ROLE_CYCLE = [
