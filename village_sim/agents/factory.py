@@ -107,7 +107,15 @@ def create_child_agent(
     new_id = f"child_{current_tick}_{rng.randint(0, 1000)}"
 
     # Generate unique name
-    base_name = parent1.name.split(" ")[0]
+    p1_base = parent1.name.split(" ")[0]
+    p2_base = parent2.name.split(" ")[0]
+    
+    # 20% chance for a completely new name to ensure diversity
+    if rng.random() < 0.20:
+        base_name = rng.choice(DEFAULT_NAMES)
+    else:
+        base_name = rng.choice([p1_base, p2_base])
+
     related_count = sum(1 for a in agents if a.name.startswith(base_name))
 
     suffixes = ["", "Jr.", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
@@ -146,13 +154,13 @@ def create_child_agent(
             parent.inventory["coins"] -= gift_amount
             agent.inventory["coins"] += gift_amount
 
-    # Genetic weights inheritance with small mutation
+    # Genetic weights inheritance with higher mutation (Level 9)
     for trait in agent.genetic_weights:
         p_val = (
             parent1.genetic_weights.get(trait, 1.0)
             + parent2.genetic_weights.get(trait, 1.0)
         ) / 2
-        agent.genetic_weights[trait] = p_val * rng.uniform(0.9, 1.1)
+        agent.genetic_weights[trait] = p_val * rng.uniform(0.8, 1.2)
 
     # Attachment propagation: children inherit some attachment to parents' friends
     all_attachments = {**parent1.attachment, **parent2.attachment}

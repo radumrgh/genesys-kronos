@@ -26,7 +26,14 @@ def handle_reproduce(
             and other.is_alive
             and other.can_reproduce(handler.world.tick)
         ):
-            att = agent.attachment_of(other.agent_id)
+            # Level 9 Genetic Diversity: Kinship penalty
+            base_name_agent = agent.name.split()[0]
+            base_name_other = other.name.split()[0]
+            kinship_penalty = 0.0
+            if base_name_agent == base_name_other:
+                kinship_penalty = 0.5 # 50% penalty for same family
+            
+            att = agent.attachment_of(other.agent_id) - kinship_penalty
             if att > best_attachment:
                 partner = other
                 best_attachment = att
