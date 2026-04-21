@@ -29,26 +29,36 @@ def handle_tax(handler: ActionHandler, agent: AgentState, decision: ActionPropos
     citizens_taxed = 0
     
     for citizen in nearby_agents:
-        # Tax logic: 10% of inventory, minimum 1
-        food_tax = max(1, citizen.inventory.get("food", 0) // 10)
-        wood_tax = max(1, citizen.inventory.get("wood", 0) // 10)
+        # Level 9 Progressive Tax: Only tax if they have surplus (>5)
+        food_stock = citizen.inventory.get("food", 0)
+        wood_stock = citizen.inventory.get("wood", 0)
         
+        food_tax = 0
+        wood_tax = 0
+        
+        if food_stock > 5:
+            food_tax = max(1, (food_stock - 5) // 4) # Tax 25% of surplus
+        
+        if wood_stock > 5:
+            wood_tax = max(1, (wood_stock - 5) // 4)
+
         # Can they pay?
-        if citizen.inventory.get("food", 0) >= food_tax:
+        if food_tax > 0 and citizen.inventory.get("food", 0) >= food_tax:
             citizen.inventory["food"] -= food_tax
             handler.world.public_funds["food"] += food_tax
             total_collected_food += food_tax
             citizens_taxed += 1
             
-        if citizen.inventory.get("wood", 0) >= wood_tax:
+        if wood_tax > 0 and citizen.inventory.get("wood", 0) >= wood_tax:
             citizen.inventory["wood"] -= wood_tax
             handler.world.public_funds["wood"] += wood_tax
             total_collected_wood += wood_tax
 
         # Social impact: Taxes breed resentment unless trust is very high
-        resentment_delta = 0.05 if agent.trust_of(citizen.agent_id) < 0.8 else 0.01
-        citizen.update_resentment(agent.agent_id, resentment_delta)
-        citizen.update_emotions(anger_delta=0.03)
+        if food_tax > 0 or wood_tax > 0:
+            resentment_delta = 0.05 if agent.trust_of(citizen.agent_id) < 0.8 else 0.01
+            citizen.update_resentment(agent.agent_id, resentment_delta)
+            citizen.update_emotions(anger_delta=0.03)
 
     agent.goal = "tax"
     agent.last_action = "tax"

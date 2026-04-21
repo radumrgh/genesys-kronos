@@ -277,8 +277,13 @@ class HTNPlanner:
             weights["rest"] *= 0.2
 
     def _add_role_goals(self, root: Goal, agent: AgentState) -> None:
-        if agent.role == "elder" and self.world.hour_of_day == 10:
-            root.add_subgoal(Goal(name="op_tax", priority=3.0))
+        if agent.role == "elder":
+            if self.world.hour_of_day == 10:
+                root.add_subgoal(Goal(name="op_tax", priority=3.0))
+            elif self.world.hour_of_day == 14 and self.world.public_funds.get("food", 0) > 10:
+                # Distribute welfare if we have enough funds
+                root.add_subgoal(Goal(name="op_welfare", priority=3.5))
+                
         if agent.role == "guard":
             root.add_subgoal(Goal(name="op_enforce", priority=1.5))
 
@@ -620,6 +625,7 @@ class HTNPlanner:
             "compound_form_family": self._decompose_form_family,
             "experiment": self._decompose_experiment,
             "pray": self._decompose_pray,
+            "op_welfare": self._decompose_welfare,
         }
         decomposer = decomposers.get(goal.name)
         if decomposer is not None:
@@ -2287,6 +2293,25 @@ class HTNPlanner:
                 goal.depth + 1,
                 "Praying to the unknown force",
                 metadata={"reason": "communicating with Creator"},
+            )
+        )
+        return None
+
+    def _decompose_welfare(
+        self,
+        agent: AgentState,
+        goal: Goal,
+        _context: DecisionContext | None = None,
+    ) -> Optional[dict]:
+        """Elder distributes resources to the needy."""
+        # Note: In a more complex version, this could involve moving to where the needy are.
+        # For Level 9, we'll just execute it (ActionHandler handles the radius check).
+        goal.add_subgoal(
+            self._goal_step(
+                "op_welfare",
+                goal.depth + 1,
+                "Distributing public resources to the needy",
+                metadata={"reason": "stabilizing the community"},
             )
         )
         return None
