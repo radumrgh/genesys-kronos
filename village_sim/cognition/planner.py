@@ -1344,11 +1344,12 @@ class HTNPlanner:
                 situational_bonus=0.04,
             )
             options.append({"branch": "gather_route", "target_location": "field", **gather_route})
-
+        # Method 2: Trade (Proactive) - Skip if starving
+        is_starving = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
         if (
             agent.role != "farmer"
             and agent.inventory.get("wood", 0) > 0
-            and agent.hunger <= CO_HTN.CRITICAL_HUNGER_THRESHOLD
+            and not is_starving
         ):
             trade_route = self._evaluate_support(
                 agent,
@@ -1728,6 +1729,17 @@ class HTNPlanner:
                 )
                 return None
             if route["branch"] == "trade_route":
+                # Level 6-8 Survival Balance: Skip trade if starving
+                is_starving = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
+                if is_starving:
+                     field_loc = self.world.nearest_location(LocationType.FIELD, agent.position)
+                     self._add_sibling_goals(
+                        goal,
+                        self._goal_step("op_move", goal.depth + 1, "Starving! Move to field", metadata={"target": field_loc.key}),
+                        self._goal_step("op_gather", goal.depth + 1, "Gather food directly", metadata={"type": "food"})
+                     )
+                     return None
+
                 self._add_sibling_goals(
                     goal,
                     self._goal_step(
