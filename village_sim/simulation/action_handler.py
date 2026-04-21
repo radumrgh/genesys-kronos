@@ -100,6 +100,8 @@ class ActionHandler:
             return handle_enforce(self, agent, decision)
         if action_type == "welfare":
             return handle_welfare(self, agent, decision)
+        if action_type == "pray":
+            return handle_pray(self, agent, decision)
         raise ValueError(f"Unsupported action: {action_type}")
 
     # These methods are now delegated to modular handlers but kept here for backward compatibility
