@@ -52,3 +52,9 @@ class SimulationConfig:
 
     # Phase 26: Performance
     persist_interval: int = 1  # Save state every N ticks (1 = every tick)
+
+    # Fix 1: Goal churn reduction
+    min_goal_lifetime: int = 5  # Minimum ticks before goal can be reevaluated
+
+    # Fix 4: Rule induction frequency
+    rule_induction_interval: int = 10  # Run rule induction every N ticks

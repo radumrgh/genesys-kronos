@@ -106,6 +106,14 @@ class HTNPlanner:
         forced_goal_name: str | None = None
         forced_goal_metadata: dict[str, Any] | None = None
 
+        # Fix 1: Respect min_goal_lifetime to reduce churn, BUT always allow
+        # survival-critical replanning to avoid starvation.
+        min_life = (
+            getattr(context, "min_goal_lifetime", 0) if context is not None else 0
+        )
+        has_lifetime = hasattr(agent, "goal_lifetime_ticks")
+        can_replan = not has_lifetime or agent.goal_lifetime_ticks >= min_life
+
         if agent.goal_stack:
             critical_hunger = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
             critical_fatigue = agent.fatigue > CO_HTN.CRITICAL_FATIGUE_THRESHOLD
@@ -120,9 +128,11 @@ class HTNPlanner:
             )
 
             is_survival_goal = active_high_goal in {"survive", "get_food", "rest"}
+            # Survival-critical: ALWAYS replan regardless of min_goal_lifetime
             if (critical_hunger or critical_fatigue) and not is_survival_goal:
                 agent.goal_stack = []
-            elif context is not None and not is_survival_goal:
+                agent.goal_lifetime_ticks = 0
+            elif can_replan and context is not None and not is_survival_goal:
                 forced_goal = self._preferred_survival_replan(
                     agent,
                     context,
@@ -130,6 +140,7 @@ class HTNPlanner:
                 )
                 if forced_goal is not None:
                     agent.goal_stack = []
+                    agent.goal_lifetime_ticks = 0
                     forced_goal_name = forced_goal["goal_name"]
                     forced_goal_metadata = forced_goal["trace"]
 
@@ -147,6 +158,7 @@ class HTNPlanner:
         result = self._process_stack(agent, agents, context)
         if result is None:
             agent.goal_stack = []
+            agent.goal_lifetime_ticks = 0
             self._generate_high_level_goals(agent, agents, context)
             if agent.goal_stack:
                 return self._process_stack(agent, agents, context)

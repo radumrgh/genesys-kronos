@@ -88,7 +88,7 @@ class EmergentNorm:
 
 
 class EmergentNormsEngine:
-    NORM_THRESHOLD = 5
+    NORM_THRESHOLD = 2  # Fix 2: Reduced from 5 for faster crystallization
 
     def __init__(self):
         self.potential_norms: Dict[str, int] = defaultdict(int)

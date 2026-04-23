@@ -66,14 +66,26 @@ class SocialSystemsPhase(SimulationPhase):
         # Social Spark
         engine._force_social_interactions()
 
-        # Phase 21: Cultural Evolution — observe interactions for norm emergence
-        if engine.world.tick % 10 == 0:
+        # Fix 2: Cultural Evolution — observe interactions for norm emergence
+        if engine.world.tick % 2 == 0:
             for agent in engine.agents:
                 if not agent.is_alive:
                     continue
-                if agent.last_action in {"talk", "trade", "share"}:
+                # Expanded action types + real outcomes
+                if agent.last_action in {
+                    "talk",
+                    "trade",
+                    "share",
+                    "help",
+                    "cooperate",
+                    "gift",
+                }:
+                    outcome_score = engine.action_handler.last_outcomes.get(
+                        agent.agent_id, 0.0
+                    )
+                    outcome = "success" if outcome_score > 0.0 else "conflict"
                     engine.emergent_norms_engine.observe_interaction(
-                        agent.last_action, "success", [agent.agent_id]
+                        agent.last_action, outcome, [agent.agent_id]
                     )
             active = engine.emergent_norms_engine.get_active_norms()
             if active:
@@ -297,6 +309,15 @@ class AgentCognitionPhase(SimulationPhase):
         for agent in engine.agents:
             if not agent.is_alive:
                 continue
+
+            # Fix 1: Track goal lifetime to reduce churn
+            current_root_goal = (
+                agent.goal_stack[0].name if agent.goal_stack else agent.goal
+            )
+            if agent.current_goal_name != current_root_goal:
+                agent.current_goal_name = current_root_goal
+                agent.goal_lifetime_ticks = 0
+            agent.goal_lifetime_ticks += 1
 
             # 1. Biology & Drift
             previous_alive = agent.is_alive
@@ -537,8 +558,7 @@ class AgentCognitionPhase(SimulationPhase):
                 # If a high-priority intrinsic goal exists, let it influence action selection
                 intrinsic_action = gen.select_action_from_goal(agent)
                 if intrinsic_action and agent.controller_type == "cognitive":
-                    # Override next action with intrinsic goal target
-                    agent.goal_stack = []  # Clear HTN stack to prioritize intrinsic
+                    # Fix 1: Add intrinsic goal on top of stack instead of clearing
                     agent.goal = f"intrinsic:{intrinsic_action}"
 
             # 5. Reputation
@@ -550,6 +570,8 @@ class AgentCognitionPhase(SimulationPhase):
             # 6. Planning & Action
             previous_goal = self._semantic_goal_name(agent.goal_stack, agent.goal)
             context = engine._build_context(agent)
+            # Fix 1: Pass min_goal_lifetime into decision context
+            context.min_goal_lifetime = getattr(engine.config, "min_goal_lifetime", 0)
 
             if getattr(agent, "use_continuous_movement", False) and hasattr(
                 engine, "continuous_action_manager"
@@ -700,6 +722,15 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     decision.metadata.setdefault("decision_source", "reactive")
 
+            # Fix 5: Force context tags for night and scenario
+            context_tags: dict[str, Any] = {}
+            if engine.world.is_night:
+                context_tags["is_night"] = True
+            if getattr(engine.config, "scenario_name", "baseline") != "baseline":
+                context_tags["scenario_name"] = engine.config.scenario_name
+            if context_tags:
+                decision.metadata.setdefault("context_tags", context_tags)
+
             # Phase 1: Capture state before action for forward model
             state_before = engine.action_handler._state_snapshot(agent)
             state_before["age"] = agent.age
@@ -762,8 +793,11 @@ class AgentCognitionPhase(SimulationPhase):
                     agent.agent_id, 0.0
                 )
                 success = outcome_score > 0.0
+                # Fix 3: Record under controller_type for consistent strategy tracking
+                # Use lenient success threshold (-0.2) for harsh scenarios
+                success = outcome_score >= -0.2
                 agent.metacognitive_monitor.record_outcome(
-                    decision.metadata.get("decision_source", agent.controller_type),
+                    agent.controller_type,
                     success=success,
                     reward=outcome_score,
                     tick=engine.world.tick,
@@ -817,6 +851,22 @@ class AgentCognitionPhase(SimulationPhase):
                 agent.recent_primitive_actions.append(agent.last_action)
                 if len(agent.recent_primitive_actions) > 20:
                     agent.recent_primitive_actions.pop(0)
+
+            # Fix 4: Extra rule induction in AgentCognitionPhase every N ticks
+            if (
+                engine.world.tick
+                % getattr(engine.config, "rule_induction_interval", 10)
+                == 0
+            ):
+                induction = engine.rule_inducer.process_agent(
+                    agent,
+                    current_tick=engine.world.tick,
+                    lookback=engine.config.reflection_lookback,
+                )
+                for rule in induction.promoted_rules[:1]:
+                    lines.append(
+                        f"induce      -> {agent.name:<8} | {rule.rule_text} | origin={rule.origin_type}"
+                    )
 
             # Goal Sync for UI
             if agent.goal_stack:

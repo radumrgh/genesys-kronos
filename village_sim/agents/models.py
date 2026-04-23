@@ -180,6 +180,9 @@ class AgentState:
     metacognitive_monitor: Any | None = None
     # Phase 22: Redstone learning
     redstone_learner: Any | None = None
+    # Fix 1: Goal lifetime tracking for churn reduction
+    goal_lifetime_ticks: int = 0
+    current_goal_name: str = ""
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:

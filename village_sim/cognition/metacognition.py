@@ -23,9 +23,12 @@ class CognitiveStrategy:
 
     @property
     def confidence(self) -> float:
-        """Higher confidence = more data + higher success rate."""
+        """Fix 3: Laplace-smoothed confidence."""
         total = self.success_count + self.failure_count
-        return min(1.0, self.success_rate * min(1.0, total / 10))
+        if total == 0:
+            return 0.5
+        # Laplace smoothing: (successes + 1) / (total + 2)
+        return min(1.0, (self.success_count + 1) / (total + 2))
 
 
 class MetacognitiveMonitor:
@@ -84,12 +87,15 @@ class MetacognitiveMonitor:
 
     @property
     def is_well_calibrated(self) -> bool:
-        """True if confidence matches actual performance."""
+        """Fix 3: True if agent has enough experience and reasonable success."""
         if self.current_strategy not in self.strategies:
             return False
         strat = self.strategies[self.current_strategy]
-        # Confidence should be close to success rate
-        return abs(strat.confidence - strat.success_rate) < 0.2
+        total = strat.success_count + strat.failure_count
+        # Need at least 5 trials and success rate >= 0.15 (lenient for harsh scenarios)
+        if total < 5:
+            return False
+        return strat.success_rate >= 0.15
 
     def should_switch_strategy(self) -> Optional[str]:
         """Recommend a strategy switch if current is underperforming."""

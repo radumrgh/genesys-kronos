@@ -4,7 +4,11 @@ from dataclasses import dataclass
 from statistics import mean
 
 from village_sim.agents.models import AgentState
-from village_sim.memory.models import RuleCandidateRecord, RuleRecord, BELIEF_SOURCE_RUMOR
+from village_sim.memory.models import (
+    RuleCandidateRecord,
+    RuleRecord,
+    BELIEF_SOURCE_RUMOR,
+)
 from village_sim.memory.store import MemoryStore
 
 
@@ -15,19 +19,25 @@ class InductionResult:
 
 
 class DirectExperienceRuleInducer:
-    def __init__(self, memory_store: MemoryStore, support_threshold: int = 3) -> None:
+    def __init__(self, memory_store: MemoryStore, support_threshold: int = 2) -> None:
         self.memory_store = memory_store
-        self.support_threshold = support_threshold
+        self.support_threshold = support_threshold  # Fix 4: Reduced from 3
 
-    def process_agent(self, agent: AgentState, current_tick: int, lookback: int = 24) -> InductionResult:
+    def process_agent(
+        self, agent: AgentState, current_tick: int, lookback: int = 24
+    ) -> InductionResult:
         # Step 1: Prune old or failing rules
         self.prune_rules(agent, current_tick, lookback)
 
-        event_window = max(lookback * 4, self.support_threshold * 4, 24)
+        # Fix 4: Smaller event window for more responsive induction
+        event_window = max(lookback * 2, self.support_threshold * 4, 12)
         recent_events = self.memory_store.recent_events_for_agent(
             agent.agent_id, limit=event_window
         )
-        existing_rules = {rule.rule_text: rule for rule in self.memory_store.list_rules(agent.agent_id, limit=30)}
+        existing_rules = {
+            rule.rule_text: rule
+            for rule in self.memory_store.list_rules(agent.agent_id, limit=30)
+        }
 
         candidates: list[RuleCandidateRecord] = []
         promoted_rules: list[RuleRecord] = []
@@ -104,7 +114,10 @@ class DirectExperienceRuleInducer:
         for location, grouped_events in grouped.items():
             if len(grouped_events) < 3:
                 continue
-            scores = [float(event.metadata.get("outcome_score", 0.0)) for event in grouped_events]
+            scores = [
+                float(event.metadata.get("outcome_score", 0.0))
+                for event in grouped_events
+            ]
             hunger_before = [
                 float(event.metadata.get("state_before", {}).get("hunger", 0.0))
                 for event in grouped_events
@@ -114,7 +127,10 @@ class DirectExperienceRuleInducer:
             return {
                 "candidate_key": f"eat_success:{location}",
                 "rule_text": f"prefer eat at {location} when hungry",
-                "condition_json": {"location": location, "hunger_above": round(mean(hunger_before), 2)},
+                "condition_json": {
+                    "location": location,
+                    "hunger_above": round(mean(hunger_before), 2),
+                },
                 "effect_json": {"prefer_action": "eat", "prefer_location": location},
                 "confidence": min(0.92, 0.30 + mean(scores)),
                 "support_increment": len(grouped_events),
@@ -130,7 +146,10 @@ class DirectExperienceRuleInducer:
         for location, grouped_events in grouped.items():
             if len(grouped_events) < 3:
                 continue
-            scores = [float(event.metadata.get("outcome_score", 0.0)) for event in grouped_events]
+            scores = [
+                float(event.metadata.get("outcome_score", 0.0))
+                for event in grouped_events
+            ]
             fatigue_before = [
                 float(event.metadata.get("state_before", {}).get("fatigue", 0.0))
                 for event in grouped_events
@@ -140,7 +159,10 @@ class DirectExperienceRuleInducer:
             return {
                 "candidate_key": f"rest_success:{location}",
                 "rule_text": f"prefer rest at {location} when tired",
-                "condition_json": {"location": location, "fatigue_min": round(mean(fatigue_before), 2)},
+                "condition_json": {
+                    "location": location,
+                    "fatigue_min": round(mean(fatigue_before), 2),
+                },
                 "effect_json": {"prefer_action": "rest", "prefer_location": location},
                 "confidence": min(0.88, 0.28 + mean(scores)),
                 "support_increment": len(grouped_events),
@@ -322,10 +344,10 @@ class DirectExperienceRuleInducer:
             observations = [
                 str(item) for item in event.metadata.get("observation_beliefs", [])
             ]
-            observed_danger = (
-                stimulus_type in {"noise_in_forest", "agent_conflict"}
-                or any("dangerous" in item for item in observations)
-            )
+            observed_danger = stimulus_type in {
+                "noise_in_forest",
+                "agent_conflict",
+            } or any("dangerous" in item for item in observations)
             if not observed_danger:
                 continue
             is_night = bool(
@@ -406,7 +428,8 @@ class DirectExperienceRuleInducer:
             for event in events
             if event.event_type == "action_investigate"
             and float(event.metadata.get("outcome_score", 0.0)) < 0.0
-            and float(event.metadata.get("state_before", {}).get("fatigue", 0.0)) >= 0.60
+            and float(event.metadata.get("state_before", {}).get("fatigue", 0.0))
+            >= 0.60
         ]
         if len(failing_events) < 3:
             return None
@@ -418,8 +441,21 @@ class DirectExperienceRuleInducer:
             "candidate_key": "investigate_failure:fatigue",
             "rule_text": "avoid investigate when fatigued",
             "condition_json": {"fatigue_min": round(fatigue_threshold, 2)},
-            "effect_json": {"avoid_action": "investigate", "predicted_risk_bias": -0.16, "information_gain_bias": -0.08},
-            "confidence": min(0.90, 0.32 + abs(mean(float(event.metadata.get("outcome_score", 0.0)) for event in failing_events))),
+            "effect_json": {
+                "avoid_action": "investigate",
+                "predicted_risk_bias": -0.16,
+                "information_gain_bias": -0.08,
+            },
+            "confidence": min(
+                0.90,
+                0.32
+                + abs(
+                    mean(
+                        float(event.metadata.get("outcome_score", 0.0))
+                        for event in failing_events
+                    )
+                ),
+            ),
             "support_increment": len(failing_events),
         }
 
@@ -430,32 +466,38 @@ class DirectExperienceRuleInducer:
     def prune_rules(self, agent: AgentState, current_tick: int, lookback: int):
         """Active meta-cognitive pruning of low-quality rules (Level 4)."""
         rules = self.memory_store.list_rules(agent.agent_id, limit=100)
-        recent_events = self.memory_store.recent_events_for_agent(agent.agent_id, limit=lookback)
-        
+        recent_events = self.memory_store.recent_events_for_agent(
+            agent.agent_id, limit=lookback
+        )
+
         # Identify rules that were applied during failures
-        failing_actions = [e for e in recent_events if e.metadata.get("outcome_score", 0.0) < -0.1]
-        
+        failing_actions = [
+            e for e in recent_events if e.metadata.get("outcome_score", 0.0) < -0.1
+        ]
+
         for rule in rules:
             # 1. Decay by age
             age = current_tick - rule.last_validated_at
             if age > 100:
-                rule.confidence *= 0.95 # Slow decay for old unvalidated rules
-                
+                rule.confidence *= 0.95  # Slow decay for old unvalidated rules
+
             # 2. Penalty for failure
             for fail_event in failing_actions:
                 applied_ids = fail_event.metadata.get("rule_ids_applied_json", [])
                 if rule.rule_id in applied_ids:
-                    rule.confidence *= 0.85 # Significant penalty for leading to failure
-                    
-            # 3. Cleanup or Status demotion
-            if rule.confidence < 0.20:
+                    rule.confidence *= (
+                        0.85  # Significant penalty for leading to failure
+                    )
+
+            # Fix 4: Relaxed prune thresholds
+            if rule.confidence < 0.15:
                 self.memory_store.delete_rule(rule.rule_id)
-            elif rule.confidence < 0.45 and rule.status == "active":
+            elif rule.confidence < 0.30 and rule.status == "active":
                 rule.status = "candidate"
                 self.memory_store.save_rule(rule)
             else:
                 self.memory_store.save_rule(rule)
-                
+
         # 4. Level 5: Source Intelligence Feedback
         # If an action failed, and it was influenced by a rumor belief, penalize the source
         for fail_event in failing_actions:
@@ -468,10 +510,19 @@ class DirectExperienceRuleInducer:
                     source_id = b.source_agent_id
                     if source_id in agent.mental_models:
                         mm = agent.mental_models[source_id]
-                        domain = "safety" # fallback
-                        if "field" in loc or "tavern" in loc: domain = "food"
-                        
-                        if "reliability" not in mm or not isinstance(mm["reliability"], dict):
-                             mm["reliability"] = {"food": 0.5, "wood": 0.5, "safety": 0.5}
-                             
-                        mm["reliability"][domain] = max(0.05, mm["reliability"].get(domain, 0.5) - 0.15)
+                        domain = "safety"  # fallback
+                        if "field" in loc or "tavern" in loc:
+                            domain = "food"
+
+                        if "reliability" not in mm or not isinstance(
+                            mm["reliability"], dict
+                        ):
+                            mm["reliability"] = {
+                                "food": 0.5,
+                                "wood": 0.5,
+                                "safety": 0.5,
+                            }
+
+                        mm["reliability"][domain] = max(
+                            0.05, mm["reliability"].get(domain, 0.5) - 0.15
+                        )
