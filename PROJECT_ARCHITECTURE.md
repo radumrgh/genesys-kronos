@@ -54,6 +54,10 @@ Key architectural principles:
 │  │  │ Self        │ │ Multi-World │                     │   │
 │  │  │ Modification│ │ Transfer    │                     │   │
 │  │  └─────────────┘ └─────────────┘                     │   │
+│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
+│  │  │ Visual      │ │ Continuous  │ │ Knowledge     │  │   │
+│  │  │ Perception  │ │ Actions     │ │ Base + Tools  │  │   │
+│  │  └─────────────┘ └─────────────┘ └───────────────┘  │   │
 │  └──────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -81,7 +85,8 @@ Mutable dataclass representing a single agent:
 - **Epistemic**: `lexicon`, `manuscripts`, `artifacts`, `experiences`
 - **Phase 1–3 additions**: `controller_type`, `discovered_macros`, `recent_primitive_actions`
 - **Phase 4–5 additions**: `intrinsic_goals` (self-generated), `cognitive_state_archive` (for transfer)
-- **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`)
+- **Phase 6 additions**: `use_continuous_movement` (physics-based locomotion), `physics_body` (`PhysicsBody` instance), `visual_features` (64-dim CNN output)
+- **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`), `visual_features` (attached by `VisualPerception`)
 
 ### MemoryStore
 
@@ -116,17 +121,20 @@ For each alive agent, in order:
 1. **Biological drift** — apply passive hunger/fatigue/energy changes
 2. **Belief decay** — reduce confidence of old beliefs
 3. **Sensory Field generation** (Phase 2) — build 5×5 perception grid
-4. **Social modeling** — update Theory of Mind for nearby agents
-5. **Meta-cognition** — strategy evaluation (every 5 ticks)
-6. **Deep Meta-Learning** (Phase 3) — modulate genetic weights from context (every 10 ticks)
-7. **Recursive ToM** (Phase 4) — simulate alliances and update mental models (every 15 ticks)
-8. **Open-Ended Goal Generation** (Phase 5) — spawn intrinsic goals from info/competence/social signals
-9. **Reputation update** (every 10 ticks)
-10. **Planning & Action** — depending on `controller_type`:
-   - `mbrl`: `MBRLPlanner.choose_action()` via imagination + policy network
-   - `cognitive`: `HTNPlanner.get_next_action()` with utility override
-   - baseline: `RandomController`, `GreedyController`, or `OracleController`
-9. **Action execution** — `ActionHandler.execute()` runs the chosen action
+4. **Visual Perception** (Phase 6) — render local 11×11 view and encode with CNN (every tick)
+5. **Social modeling** — update Theory of Mind for nearby agents
+6. **Meta-cognition** — strategy evaluation (every 5 ticks)
+7. **Deep Meta-Learning** (Phase 3) — modulate genetic weights from context (every 10 ticks)
+8. **Recursive ToM** (Phase 4) — simulate alliances and update mental models (every 15 ticks)
+9. **Open-Ended Goal Generation** (Phase 5) — spawn intrinsic goals from info/competence/social signals
+10. **Tool Use** (Phase 7) — generate and execute tool-call sequences (every 20 ticks)
+11. **Reputation update** (every 10 ticks)
+12. **Planning & Action** — depending on `controller_type`:
+    - `continuous` (Phase 6): `ContinuousActionSpace.choose_action()` outputs force vector
+    - `mbrl`: `MBRLPlanner.choose_action()` via imagination + policy network
+    - `cognitive`: `HTNPlanner.get_next_action()` with utility override
+    - baseline: `RandomController`, `GreedyController`, or `OracleController`
+13. **Action execution** — `ActionHandler.execute()` for discrete; `ContinuousMovement.apply_action()` for continuous
 10. **Learning recording** (all controller types):
     - Neural Forward Model: record (state_before, state_after, action, location)
     - MBRL: record (state_vec, action, reward) for Actor-Critic training
@@ -259,7 +267,8 @@ engine.py
 ├── world/
 │   ├── models.py          # WorldState, LocationArea, GridPosition
 │   ├── generator.py       # Procedural world builder
-│   └── pathfinding.py     # AStarPathfinder
+│   ├── pathfinding.py     # AStarPathfinder
+│   └── physics.py         # PhysicsBody + ContinuousMovement (Phase 6)
 ├── agents/
 │   ├── models.py          # AgentState
 │   ├── factory.py         # create_initial_agents
@@ -291,7 +300,10 @@ engine.py
 │   ├── recursive_tom.py   # RecursiveTheoryOfMind (Phase 4)
 │   ├── goal_generation.py # OpenEndedGoalGenerator (Phase 5)
 │   ├── self_modification.py # SelfModifier (Phase 5)
-│   └── transfer.py        # MultiWorldTransfer (Phase 5)
+│   ├── transfer.py        # MultiWorldTransfer (Phase 5)
+│   ├── visual_perception.py # VisualRenderer + VisualPerception CNN (Phase 6)
+│   ├── continuous_actions.py # ContinuousActionSpace (Phase 6)
+│   └── phase7_tools.py    # KnowledgeBase + ToolExecutor + ProgramGenerator (Phase 7)
 ├── memory/
 │   ├── store.py           # MemoryStore facade
 │   ├── models.py          # MemoryEvent, BeliefRecord, etc.
@@ -362,18 +374,23 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 
 ---
 
-## Future Architecture (Phase 6+)
+## Future Architecture (Phase 8+)
 
-### Phase 6: Visual Perception & Continuous Actions
-- **Pixel-based perception**: CNN processing raw visual input (2D overhead or first-person)
-- **Continuous action space**: velocity/force vectors instead of discrete action types
-- **Real-world grounding**: physics simulation with inertia, collision, gravity
-- **Tool invention**: agents combine objects in unanticipated ways
+### Completed Phases
+- **Phase 6** ✅: Visual Perception (CNN on rendered pixels), Continuous Actions (force vectors), Physics Engine (inertia, friction, collision)
+- **Phase 7** ✅: Knowledge Base (bag-of-words search), Tool Use (composed tool-call sequences), Program Generation (need-based templates)
 
-### Phase 7: Internet & Knowledge Access
-- **API tool use**: agents query external knowledge bases
-- **Code generation**: agents write and execute simple programs
-- **Multi-modal grounding**: text + image + audio perception
+### Phase 8: 3D Voxel World & First-Person
+- **3D voxel environment**: Minecraft-like block world with depth
+- **First-person perspective**: agent sees through its own eyes, not overhead
+- **Complex physics**: gravity, jumping, swimming, climbing
+- **Rich crafting**: combine 100+ item types in unanticipated ways
+
+### Phase 9: Internet & Multi-Modal Grounding
+- **Real API tool use**: query Wikipedia, weather, maps
+- **Limbaj natural**: understand and generate human language
+- **Multi-modal perception**: audio + text + image together
+- **Real-world data**: learn from internet-scale knowledge
 
 ---
 

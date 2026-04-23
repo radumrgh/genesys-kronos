@@ -19,6 +19,11 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Open-Ended Goal Generation** (Phase 5): intrinsic motivation from information gain, competence gain, and social connection — agents spawn their own goals.
 - **Self-Modification** (Phase 5): agents introspect and adjust cognitive weights; democratic rule proposal and voting.
 - **Multi-World Transfer** (Phase 5): extract and restore full cognitive state for transplanting agents across world topologies.
+- **Visual Perception** (Phase 6): CNN processes raw rendered pixel input (6-channel: RGB terrain, agents, stimuli, resources) producing 64-dim visual features.
+- **Continuous Actions** (Phase 6): policy network outputs force vectors `[fx, fy, interact, rest]` replacing discrete action types with physics-based locomotion.
+- **Physics Engine** (Phase 6): `PhysicsBody` with continuous position, velocity, acceleration, friction, and boundary collision.
+- **Knowledge Base** (Phase 7): external encyclopedia with bag-of-words similarity search that agents query for informed decisions.
+- **Tool Use** (Phase 7): agents compose tool-call sequences (`query_kb`, `inspect_inventory`, `check_location`) into simple programs.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -45,17 +50,21 @@ village_sim/
 |   |-- goal_generation.py        # Phase 5: intrinsic motivation goals
 |   |-- self_modification.py      # Phase 5: cognitive weight adjustment + voting
 |   |-- transfer.py               # Phase 5: multi-world cognitive state transfer
+|   |-- visual_perception.py      # Phase 6: CNN on rendered pixel views
+|   |-- continuous_actions.py     # Phase 6: force-vector action space
+|   |-- phase7_tools.py           # Phase 7: knowledge base + tool use + program gen
 |   |-- ... (existing cognitive modules)
 |-- memory/        # SQLite-backed persistence and event history
 |   |-- hierarchical_memory.py    # Phase 1: semantic consolidation
 |-- simulation/    # engine, pipeline phases, actions, benchmarking, snapshots
 |   |-- baselines.py              # Phase 1: random/greedy/oracle controllers
 |   |-- benchmark.py              # benchmark suite + baseline comparison
-|-- world/         # world model, procedural generation, locations, grid
+|-- world/         # world model, procedural generation, locations, grid, physics
     |-- pathfinding.py            # Phase 2: A* with danger beliefs
+    |-- physics.py                # Phase 6: continuous movement physics
 
-plan.md            # Proto-AGI roadmap (Phases 1–5, all implemented)
-tests/             # unit and integration-style tests (140 passing)
+plan.md            # Proto-AGI roadmap (Phases 1–7, all implemented)
+tests/             # unit and integration-style tests (154 passing)
 web_ui/            # browser prototype that expects an external API bridge
 godot_ui/          # Godot prototype UI
 ```
@@ -113,7 +122,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **140 passed**.
+- Standard `pytest` suite is green: **154 passed**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -132,9 +141,11 @@ python -m pytest tests/test_phase3.py -v   # MBRL planner
 python -m pytest tests/test_phase3_meta_causal.py -v  # Meta-learning & causal discovery
 python -m pytest tests/test_phase4.py -v   # Social network, recursive ToM
 python -m pytest tests/test_phase5.py -v   # Goal generation, self-modification, transfer
+python -m pytest tests/test_phase6.py -v   # Visual perception, continuous actions, physics
+python -m pytest tests/test_phase7.py -v   # Knowledge base, tool use, program generation
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–5 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–7 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 
 ## Proto-AGI Roadmap
@@ -148,7 +159,8 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 3 | MBRL Planner, Deep Meta-Learning, Neural Causal Discovery | ✅ Done |
 | 4 | Social Network Graph, Recursive ToM | ✅ Done |
 | 5 | Open-Ended Goals, Self-Modification, Multi-World Transfer | ✅ Done |
-| 6 | Visual Perception, Continuous Actions, Real-World Grounding | Planned |
+| 6 | Visual Perception, Continuous Actions, Real-World Grounding | ✅ Done |
+| 7 | Knowledge Base, Tool Use, Program Generation | ✅ Done |
 
 ## Known Limitations
 

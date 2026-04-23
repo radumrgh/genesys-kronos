@@ -4,7 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
-- `v10.5`: Proto-AGI Phases 1–5 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer.
+- `v10.7`: Proto-AGI Phases 1–7 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
 - `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
 - `v9`: Modern state - dynamic succession, diverse naming, and stable reproduction gating.
 - `v8.1`: Meta-learning uses a real online classifier (`SGDClassifier`).
@@ -169,6 +169,44 @@ The grid is flattened to a 100-dim vector and consumed by the MBRL state encoder
 - Extract/restore pipeline preserves learned knowledge across world types (village, island, mountain)
 - Evaluation framework measures survival rate in first 500 ticks post-transfer
 
+### Visual Perception (Phase 6)
+
+`VisualPerception` replaces the symbolic SensoryField with raw pixel processing:
+- `VisualRenderer`: produces 6-channel tensors (RGB terrain, agents, stimuli, resources)
+- `_VisualEncoder`: small CNN (Conv2d → ReLU → MaxPool → AdaptiveAvgPool → Linear) outputs 64-dim features
+- Local view: 11×11 patch centered on agent; padding for edge cases
+- Training: online MSE loss predicting observed outcomes from rendered views
+
+### Physics Engine (Phase 6)
+
+`PhysicsBody` enables continuous movement:
+- Position (x, y) as floats; velocity (vx, vy); acceleration (ax, ay)
+- Euler integration with friction (0.85/tick) and speed clamping (max 3.0, min 0.05)
+- World boundary collision with bounce damping (0.3)
+- `ContinuousMovement.apply_action()`: applies force vectors and integrates physics
+
+### Continuous Action Space (Phase 6)
+
+`ContinuousActionSpace` replaces discrete actions with force vectors:
+- Policy network: MLP(128 → 64 → 4, tanh) outputs [fx, fy, interact_gate, rest_gate]
+- Agents with `use_continuous_movement=True` receive continuous actions instead of HTN/MBRL
+- Pipeline integrates force into `PhysicsBody` and syncs integer `position` for compatibility
+
+### Knowledge Base (Phase 7)
+
+`KnowledgeBase` provides external fact storage:
+- Entries stored as (topic, text) pairs
+- Query uses bag-of-words overlap: score = |query ∩ entry| / |query ∪ entry|
+- Top-k results returned ordered by similarity
+- Seeded at init with survival/crafting/social/danger facts
+
+### Tool Use & Program Generation (Phase 7)
+
+`ToolExecutor` and `ProgramGenerator` enable composed tool sequences:
+- Tools: `query_kb`, `inspect_inventory`, `check_location`
+- `ProgramGenerator.generate()`: selects template based on dominant need (hunger → food query, curiosity → discovery query)
+- Executed every 20 ticks in AgentCognitionPhase; results logged
+
 ### Social and Epistemic Systems
 
 - belief revision tracks confidence and evidence sources
@@ -274,7 +312,7 @@ results = run_baseline_comparison(base, ticks=200, seeds=[7, 11, 13])
 Current local validation:
 
 - standard suite: `python -m pytest tests -q`
-- result: **140 passed**
+- result: **154 passed**
 - Phase-specific suites:
   - `tests/test_phase1.py` — NFM, Hierarchical Memory, Baselines (12 tests)
   - `tests/test_phase2.py` — Sensory Field, Action Invention, A* Pathfinding (13 tests)
@@ -282,6 +320,8 @@ Current local validation:
   - `tests/test_phase3_meta_causal.py` — Deep Meta-Learning & Neural Causal Discovery (12 tests)
   - `tests/test_phase4.py` — Social Network Graph, Recursive ToM (14 tests)
   - `tests/test_phase5.py` — Goal Generation, Self-Modification, Transfer (14 tests)
+  - `tests/test_phase6.py` — Visual Perception, Continuous Actions, Physics (5 tests)
+  - `tests/test_phase7.py` — Knowledge Base, Tool Use, Program Generation (9 tests)
 
 What the tests currently cover:
 
@@ -305,6 +345,14 @@ What the tests currently cover:
 - open-ended goal generation from intrinsic motivation
 - self-modification weight adjustment and democratic voting
 - cognitive state extraction and transfer
+- visual renderer channel output shapes and local view cropping
+- CNN visual encoder feature vector generation
+- physics body position/velocity/acceleration integration
+- friction, boundary collision, and speed clamping
+- continuous action space policy output shapes
+- knowledge base add/query with bag-of-words similarity
+- tool executor query_kb, inspect_inventory, unknown tool handling
+- program generator hungry/curious/default template selection
 
 `tests/test_survival.py` remains part of the standard suite on purpose. It is the project's current long-run regression check for population stability and collapse recovery.
 
