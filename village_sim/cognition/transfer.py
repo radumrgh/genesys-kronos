@@ -26,6 +26,11 @@ class AgentCognitiveState:
         self.beliefs_snapshot: list[dict[str, Any]] = []
         self.rules_snapshot: list[dict[str, Any]] = []
         self.mental_models_snapshot: dict[str, dict[str, Any]] = {}
+        # Phase 19: evolved strategies and redstone patterns
+        self.evolved_weights_snapshot: dict[str, float] | None = None
+        self.redstone_patterns_snapshot: list[dict[str, Any]] = []
+        self.strategy_history_snapshot: list[dict[str, Any]] = []
+        self.performance_snapshot: dict[str, float] = {}
 
     @classmethod
     def from_agent(cls, agent, engine) -> "AgentCognitiveState":
@@ -81,6 +86,28 @@ class AgentCognitiveState:
             k: dict(v) for k, v in getattr(agent, "mental_models", {}).items()
         }
 
+        # Phase 19: evolved weights and redstone patterns
+        cs.evolved_weights_snapshot = dict(getattr(agent, "genetic_weights", {}))
+        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
+            cs.redstone_patterns_snapshot = [
+                {
+                    "pattern_id": p.pattern_id,
+                    "input_desc": p.input_desc,
+                    "output_desc": p.output_desc,
+                    "components": p.components,
+                    "confidence": p.confidence,
+                    "observed_count": p.observed_count,
+                }
+                for p in getattr(agent.redstone_learner, "patterns", {}).values()
+                if p.confidence >= 0.3
+            ]
+        if hasattr(agent, "strategy_history"):
+            cs.strategy_history_snapshot = list(agent.strategy_history)
+        cs.performance_snapshot = {
+            "plan_success_rate": getattr(agent, "plan_success_rate", 0.0),
+            "age": getattr(agent, "age", 0),
+        }
+
         return cs
 
     def apply_to_agent(self, agent, engine) -> None:
@@ -122,6 +149,38 @@ class AgentCognitiveState:
         agent.mental_models = {
             k: dict(v) for k, v in self.mental_models_snapshot.items()
         }
+
+        # Phase 19: restore evolved weights and redstone patterns
+        if self.evolved_weights_snapshot:
+            agent.genetic_weights = dict(self.evolved_weights_snapshot)
+        if self.redstone_patterns_snapshot and hasattr(agent, "redstone_learner"):
+            from village_sim.cognition.redstone_learner import (
+                RedstoneLearner,
+                RedstonePattern,
+            )
+
+            if agent.redstone_learner is None:
+                agent.redstone_learner = RedstoneLearner()
+            for p_data in self.redstone_patterns_snapshot:
+                pattern = RedstonePattern(
+                    pattern_id=p_data["pattern_id"],
+                    input_desc=p_data["input_desc"],
+                    output_desc=p_data["output_desc"],
+                    components=p_data["components"],
+                    confidence=p_data["confidence"],
+                    observed_count=p_data["observed_count"],
+                )
+                key = f"{pattern.input_desc}→{pattern.output_desc}"
+                agent.redstone_learner.patterns[key] = pattern
+        if self.strategy_history_snapshot and hasattr(agent, "strategy_history"):
+            agent.strategy_history = list(self.strategy_history_snapshot)
+        if self.performance_snapshot:
+            agent.plan_success_rate = self.performance_snapshot.get(
+                "plan_success_rate", agent.plan_success_rate
+            )
+        # Mark as transplanted
+        if hasattr(agent, "inner_monologue"):
+            agent.inner_monologue.append("I carry knowledge from another world.")
 
 
 class WorldTopology:
