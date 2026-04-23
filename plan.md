@@ -431,14 +431,38 @@
 | 11 | ✅ Done | 9 | `redstone_engine.py`, `voxel/__init__.py` |
 | 12 | ✅ Done | 7 | `redstone_learner.py` |
 | 13 | ✅ Done | 10 | `evolutionary_pressure.py` |
-| **Total** | **17/17** | **276** | **40 fișiere noi** |
+| 14 | 3D VoxelCNN Perception | ✅ Done | 8 | `voxel_perception.py` |
+| 15 | Evolutionary Memory | ✅ Done | 6 | `evolutionary_memory.py` |
+| 16 | Redstone Cooperation | ✅ Done | 9 | `redstone_cooperation.py` |
+| 17 | Adaptive Voxel Perception | ✅ Done | 11 | `adaptive_perception.py` |
+| 18 | Redstone Planning | ✅ Done | 7 | `redstone_planner.py` |
+| 19 | Transfer Learning v2 | ✅ Done | 6 | `transfer.py` (extensions) |
+| 20 | Metacognition | ✅ Done | 9 | `metacognition.py` |
+| 21 | Cultural Evolution | ✅ Done | 10 | `cultural_evolution.py` |
+| 22 | Engine Integration | ✅ Done | 29 | `engine.py`, `pipeline.py` (wiring) |
+| 23 | Multi-Agent Redstone Execution | ✅ Done | 5 | `pipeline.py` (project formation) |
+| 24 | Proto-AGI Scorecard v2 | ✅ Done | 2 | `evaluation.py`, `metrics.py` |
+| 25 | Real-Time UI Extensions | ✅ Done | — | `snapshot.py` |
+| 26 | Performance Optimizations | ✅ Done | — | `config.py`, `engine.py` |
+| **Total** | **30/30** | **384+** | **55+ fișiere noi** |
+
+## Rezultate Benchmark (2026-04-23)
+
+Rulare rapidă (150 tick-uri, 2 seeds, scenariile C și G):
+- **Scenariul C** (Scarcity & Conflict): readiness = **2/10** (20%)
+- **Scenariul G** (Stable Resource): readiness = **1/10** (10%)
+
+Rulare extinsă (500 tick-uri, 1 seed, scenariul C):
+- **Scenariul C**: readiness = **3/10** (30%)
+
+Observație: scorul proto-AGI crește cu numărul de tick-uri. Țintele pentru `active_rules`, `direct_experience_rules_created`, `norm_crystallization_count` și `metacognitive_calibration_score` necesită rulări de 1000+ tick-uri pentru a se manifesta. `strategy_switch_rate` trece ușor (≥ 0.05) chiar și la 150 tick-uri.
 
 ## Note de Implementare
 
-- **Stack recomandat:** Python + PyTorch (pentru NFM, MBRL, GNN). LLM-urile au fost respinse; Faza 4 folosește ML simbolic și rețele simple.
+- **Stack recomandat:** Python + PyTorch (pentru NFM, MBRL, GNN, VoxelCNN). LLM-urile au fost respinse; toate componentele folosesc ML simbolic și rețele simple.
 - **Punct critic:** Faza 3 este cel mai mare salt calitativ. Fără ea, proiectul rămâne o simulare simbolică sofisticată.
 - **Testare:** Fiecare fază trebuie validată împotriva benchmark-urilor din Faza 1 înainte de a trece mai departe.
-- **Documentație:** La finalul fiecărei faze, actualizăm `README.md` și `TECHNICAL_README.md`.
+- **Documentație:** La finalul fiecărei faze, actualizăm `README.md` și `plan.md`.
 
 ---
 

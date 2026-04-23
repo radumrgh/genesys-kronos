@@ -36,6 +36,19 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Redstone Learning** (Phase 12): agents observe `RedstoneEngine` ticks and learn causal patterns ("lever ON → piston extends", "torch inverts input"). Patterns accumulate confidence with repetition and can be queried to design new circuits.
 - **Evolutionary Pressure** (Phase 13): finite resources, carrying-capacity penalties, fitness-based reproduction selection, genetic mutation of `genetic_weights` in offspring. Open-ended evolution of strategies.
 - **Symbolic Natural Language** (Phase 9.5): template-based English generation and parsing for trade proposals, alliance requests, observations, and inventory announcements. No LLMs — pure symbolic NL.
+- **3D VoxelCNN Perception** (Phase 14): per-agent 3D CNN processes local `8³` voxel volumes for spatial feature extraction.
+- **Evolutionary Memory** (Phase 15): agents inherit learned beliefs, rules, and mental models from parents; cross-generational knowledge accumulation.
+- **Redstone Cooperation** (Phase 16): `RedstoneProjectManager` forms multi-agent construction projects with gatherer/builder/tester roles assigned via PageRank and inventory analysis.
+- **Adaptive Voxel Perception** (Phase 17): `AdaptiveVoxelCNN` with three heads (features, prediction, value) trains online via `OnlinePerceptionTrainer` with soft target updates.
+- **Redstone Planning** (Phase 18): `RedstonePlanner` injects `build_redstone_circuit` goals into HTN stacks when agents have learned patterns and materials.
+- **Transfer Learning v2** (Phase 19): `AgentCognitiveState` captures evolved weights, redstone patterns, and performance snapshots for cross-world agent transplantation.
+- **Metacognition** (Phase 20): `MetacognitiveMonitor` tracks decision outcomes per strategy, records prediction errors, and auto-switches `controller_type` (cognitive ↔ mbrl ↔ baseline) when performance degrades.
+- **Cultural Evolution** (Phase 21): `LanguageDrift` (token usage → generational drift), `EmergentNormsEngine` (norm crystallization from observed interactions), `RitualTransmission` (inter-generational ritual mutation and spread).
+- **Engine Integration** (Phase 22): all modules 16–19 wired into `SimulationEngine` and `pipeline.py`; per-agent redstone learners, adaptive perception trainers, and metacognitive monitors run automatically every tick.
+- **Multi-Agent Redstone Execution** (Phase 23): `SocialSystemsPhase` auto-detects agents with matching `build_redstone_circuit` goals and registers cooperative `RedstoneProject`s with role assignment.
+- **Proto-AGI Scorecard v2** (Phase 24): benchmark targets extended to measure self-modeling (`strategy_switch_rate`, `metacognitive_calibration_score`) and cultural transmission (`norm_crystallization_count`).
+- **Real-Time UI Extensions** (Phase 25): `build_snapshot()` exposes per-agent metacognitive status, redstone patterns, and collective mind state (norms, language drift, rituals, projects).
+- **Performance Optimizations** (Phase 26): configurable `persist_interval` (default 1, can be raised to N) to reduce per-tick SQLite write overhead.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -68,9 +81,10 @@ village_sim/
 |   |-- ... (existing cognitive modules)
 |-- memory/        # SQLite-backed persistence and event history
 |   |-- hierarchical_memory.py    # Phase 1: semantic consolidation
-|-- simulation/    # engine, pipeline phases, actions, benchmarking, snapshots
-|   |-- baselines.py              # Phase 1: random/greedy/oracle controllers
-|   |-- benchmark.py              # benchmark suite + baseline comparison
+ |-- simulation/    # engine, pipeline phases, actions, benchmarking, snapshots
+ |   |-- baselines.py              # Phase 1: random/greedy/oracle controllers
+ |   |-- benchmark.py              # benchmark suite + baseline comparison + protoagi comparison
+ |   |-- snapshot.py               # Phase 25: real-time UI payload with collective mind
 |-- world/         # world model, procedural generation, locations, grid, physics
     |-- pathfinding.py            # Phase 2: A* with danger beliefs
     |-- physics.py                # Phase 6: continuous movement physics
@@ -79,8 +93,9 @@ village_sim/
 |-- crafting/      # Complex crafting system and tool invention
     |-- __init__.py             # Phase 8: RecipeDatabase, ToolInventionEngine, CraftingRecipe
 
-plan.md            # Proto-AGI roadmap (Phases 1–8, all implemented)
-tests/             # unit and integration-style tests (173 passing)
+plan.md            # Proto-AGI roadmap (Phases 1–26, all implemented)
+AGENTS.md          # Agent-focused reference (this file)
+tests/             # unit, integration, and long-running tests (384+ passing)
 web_ui/            # browser prototype that expects an external API bridge
 godot_ui/          # Godot prototype UI
 ```
@@ -114,6 +129,12 @@ python run_benchmark.py --ticks 200
 
 # Run baseline comparison (cognitive vs random vs greedy vs oracle)
 python -c "from village_sim.simulation.benchmark import run_baseline_comparison; ..."
+
+# Run Proto-AGI with/without comparison (tracks historical trends)
+python -c "from village_sim.simulation.benchmark import run_protoagi_comparison; ..."
+
+# Run with reduced persistence frequency for performance (Phase 26)
+python main.py --reset --ticks 1000 --persist-interval 10
 ```
 
 ## Supported Entry Points
@@ -138,11 +159,12 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **276 passing**.
+- Standard `pytest` suite is green: **384+ passing** (including 40 new integration, benchmark, and persistence tests).
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
 - Immigration recovery prevents total collapse when the village falls below three living agents.
+- **Proto-AGI Readiness:** benchmark score scales with tick count — ~10–20% at 150 ticks, ~30% at 500 ticks. Targets for rule accumulation, norm crystallization, and metacognitive calibration require long runs (1000+ ticks) to manifest.
 
 ## Testing Notes
 
@@ -165,10 +187,17 @@ python -m pytest tests/test_phase8_6.py -v   # Tool affordances + building syste
 python -m pytest tests/test_phase9.py -v     # World Wiki curated knowledge base
 python -m pytest tests/test_phase9_5.py -v   # Symbolic natural language
 python -m pytest tests/test_phase10_11.py -v # True embodiment + mobility + redstone
+python -m pytest tests/test_phase14_15.py -v # VoxelCNN perception + evolutionary memory
+python -m pytest tests/test_phase16_19.py -v # Redstone cooperation, adaptive perception, planner, transfer
+python -m pytest tests/test_phase20_22.py -v # Metacognition, cultural evolution, engine integration
+python -m pytest tests/test_benchmark_v2.py -v      # Phase 20-22 benchmark metrics
+python -m pytest tests/test_persistence.py -v       # Save/load for cognitive state
+python -m pytest tests/test_integration_long.py -v  # Slow integration tests (100–500 ticks)
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–8 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–26 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
+`tests/test_integration_long.py` contains `@pytest.mark.slow` tests for norm emergence, strategy switching, redstone discovery, and adaptive perception loss trends.
 
 ## Proto-AGI Roadmap
 
@@ -193,6 +222,19 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 11 | Redstone Logic: Circuits, Automation (Hopper, Dispenser, Observer) | ✅ Done |
 | 12 | Redstone Learning: Pattern observation, causal discovery, circuit design | ✅ Done |
 | 13 | Evolutionary Pressure: Finite resources, fitness selection, mutation | ✅ Done |
+| 14 | 3D VoxelCNN Perception: Local `8³` volume feature extraction | ✅ Done |
+| 15 | Evolutionary Memory: Cross-generational belief/rule inheritance | ✅ Done |
+| 16 | Redstone Cooperation: Multi-agent projects with role assignment | ✅ Done |
+| 17 | Adaptive Voxel Perception: Online 3D CNN training with soft target updates | ✅ Done |
+| 18 | Redstone Planning: HTN goal injection for learned circuits | ✅ Done |
+| 19 | Transfer Learning v2: Full cognitive state extraction for cross-world transplant | ✅ Done |
+| 20 | Metacognition: Strategy switching, confidence calibration, self-modeling | ✅ Done |
+| 21 | Cultural Evolution: Language drift, norm emergence, ritual transmission | ✅ Done |
+| 22 | Engine Integration: Wire modules 16–19 into live engine and pipeline | ✅ Done |
+| 23 | Multi-Agent Redstone Execution: Auto-form cooperative construction projects | ✅ Done |
+| 24 | Proto-AGI Scorecard v2: Self-modeling + cultural transmission targets | ✅ Done |
+| 25 | Real-Time UI: Collective mind payload (norms, drift, rituals, projects) | ✅ Done |
+| 26 | Performance: Configurable checkpointing interval | ✅ Done |
 
 ## Known Limitations
 
