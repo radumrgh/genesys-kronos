@@ -92,6 +92,19 @@ class SimulationEngine:
             self.agents = create_initial_agents(
                 self.world, config.starting_agents, self.rng
             )
+            # Phase 10: Create voxel world if enabled
+            if config.use_voxel_world:
+                from village_sim.voxel import VoxelWorld
+                from village_sim.cognition.voxel_embodiment import VoxelEmbodiment
+
+                self.world.voxel_world = VoxelWorld(seed=config.voxel_seed)
+                self.world.depth = config.voxel_depth
+                # Spawn agents on terrain surface
+                vox_emb = VoxelEmbodiment(self.world)
+                for agent in self.agents:
+                    agent.position = vox_emb.spawn_on_terrain(
+                        agent.position.x, agent.position.z
+                    )
             apply_scenario_setup(
                 config.scenario_name, self.world, self.agents, self.rng
             )
@@ -136,6 +149,18 @@ class SimulationEngine:
         self.knowledge_base = KnowledgeBase()
         self.tool_executor = ToolExecutor(self.knowledge_base)
         self.program_generator = ProgramGenerator()
+        # Phase 8.6: Equipment Manager
+        from village_sim.cognition.tool_affordances import EquipmentManager
+
+        self.equipment_manager = EquipmentManager()
+        # Phase 10: Redstone Engine
+        from village_sim.cognition.redstone_engine import RedstoneEngine
+
+        self.redstone_engine = (
+            RedstoneEngine(self.world.voxel_world)
+            if self.world.voxel_world is not None
+            else None
+        )
         # Phase 4: Social Network Graph
         self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding
@@ -189,6 +214,12 @@ class SimulationEngine:
                 phase_lines = phase.run(self)
                 if phase_lines:
                     lines.extend(phase_lines)
+
+            # Phase 10: Redstone simulation
+            if self.redstone_engine is not None:
+                rs_lines = self.redstone_engine.tick()
+                if rs_lines:
+                    lines.extend(rs_lines)
 
             # Emergency Population Recovery
             if self.world.tick > 0 and self.world.tick % 20 == 0:

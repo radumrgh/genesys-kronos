@@ -329,6 +329,61 @@
 
 ---
 
+## Faza 10: Întrupare Adevărată în Voxel World
+
+**Scop:** Agenții sunt întrupați fizic în lumea voxel — se spawnează pe suprafața terenului, strâng blocuri reale cu unelte, și plasează blocuri.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/voxel_embodiment.py` — `VoxelEmbodiment` (spawn pe teren, harvest cu tool multipliers, place blocuri din inventory).
+- `village_sim/simulation/actions/place.py` — `handle_place` pentru acțiunea de plasare blocuri.
+
+**Fișiere modificate:**
+- `village_sim/simulation/actions/gather.py` — `_handle_voxel_gather` pentru harvest fizic de blocuri când `voxel_world` este prezent.
+- `village_sim/simulation/engine.py` — creare `VoxelWorld` când `use_voxel_world=True`, respawn agenți pe suprafață, integrare `RedstoneEngine` per tick.
+- `village_sim/simulation/action_handler.py` — rutare acțiune `place`.
+- `village_sim/config.py` — adăugat `use_voxel_world`, `voxel_seed`, `voxel_depth`.
+
+**Fișiere noi:**
+- `tests/test_phase10_11.py` — 9 teste pentru spawn pe teren, harvest dirt/stone cu pickaxe, place blocuri, footing solid.
+
+**Testare:** 244 teste trec (235 existente + 9 noi). Zero regresii.
+
+---
+
+## Faza 10.5: Mobilitate Avansată (Înot, Cățărare, Planare)
+
+**Scop:** Agenții se deplasează avansat în lumea 3D — înoată, se cățără, planarează cu elytra.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/mobility.py` — `MobilityEngine` (swimming buoyancy, climbing adjacent ladder/vine, elytra glide cu gravity redus), `ElytraEquipment` (durabilitate 432 ticks).
+
+**Fișiere modificate:**
+- `village_sim/voxel/__init__.py` — adăugat `LADDER`, `VINE` la `BlockType` și `BLOCK_PROPERTIES`.
+
+**Testare:** 250 teste trec (244 existente + 6 noi). Zero regresii.
+
+---
+
+## Faza 11: Logică Redstone + Automatizare
+
+**Scop:** Agenții construiesc circuite redstone simple și sisteme automate.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/redstone_engine.py` — `RedstoneEngine` (two-pass tick, power propagation, torch inversion, repeater delay, observer change detection), `AutomationSystem` (hopper item transfer, dispenser ejection).
+
+**Fișiere modificate:**
+- `village_sim/voxel/__init__.py` — adăugat 12 blocuri redstone (REDSTONE_DUST, REDSTONE_TORCH, REPEATER, COMPARATOR, OBSERVER, PISTON, DISPENSER, HOPPER, LEVER, BUTTON, PRESSURE_PLATE).
+
+**Testare:** 259 teste trec (250 existente + 9 noi). Zero regresii.
+
+---
+
 ## Status Final: Toate fazele implementate ✅
 
 | Fază | Status | Teste | Fișiere noi / modificate |
@@ -345,7 +400,10 @@
 | 8.6 | ✅ Done | 16 | `tool_affordances.py`, `world/building.py` |
 | 9 | ✅ Done | 10 | `world_wiki.py` |
 | 9.5 | ✅ Done | 17 | `symbolic_nl.py` |
-| **Total** | **12/12** | **235** | **30 fișiere noi** |
+| 10 | ✅ Done | 9 | `voxel_embodiment.py`, `actions/place.py`, `engine.py`, `config.py` |
+| 10.5 | ✅ Done | 6 | `mobility.py`, `voxel/__init__.py` |
+| 11 | ✅ Done | 9 | `redstone_engine.py`, `voxel/__init__.py` |
+| **Total** | **15/15** | **259** | **38 fișiere noi** |
 
 ## Note de Implementare
 

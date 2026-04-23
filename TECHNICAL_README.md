@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v11.0`: Proto-AGI Phases 10–11 Complete — True Embodiment (agents spawn on voxel terrain, harvest blocks with tool multipliers, place blocks), Advanced Mobility (swimming buoyancy, ladder/vine climbing, elytra gliding), Redstone Logic (circuit simulation with torch/repeater/observer, automation via hopper/dispenser/piston). All 259 tests passing.
 - `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation (GridPosition z, PhysicsBody gravity, 5D continuous actions, jump), Tool Affordances (durability, harvest multipliers, armor defense), Building System (house/farm/furnace/tower detection + effects), World Wiki (curated 20+ entry encyclopedia), Symbolic NL (template-based generation + parsing, no LLMs). All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — Added 3D Voxel World (Minecraft-like block environment with first-person raycast perception, procedural terrain, 19 block types) and Complex Crafting + Tool Invention (120+ recipes with discovery mechanics, experimentation engine). All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
@@ -426,6 +427,37 @@ All spatial types now support a z-axis with backward compatibility:
 - Intents: `observation`, `intention`, `request_trade`, `request_alliance`, `offer_help`, `greeting`, `question`, `response_yes/no`, `emote`
 - `SimpleNLParser` extracts structured `ParsedIntent` objects from template-based text using regex patterns
 - Supports roundtrip: generate → parse → intent (for trade and alliance)
+
+### True Embodiment (Phase 10)
+
+`VoxelEmbodiment` connects agents to the voxel world:
+- `spawn_on_terrain(x, z)`: finds highest solid block and places agent on top
+- `harvest_at(position, equipment)`: harvests the actual block, applies tool multipliers from `AgentEquipment`, consumes durability
+- `place_block(position, block, inventory)`: places a block if position is AIR and agent has material
+- `_handle_voxel_gather` in action handler: replaces abstract resource gathering with physical block harvesting when `voxel_world` is present
+- Engine init: when `config.use_voxel_world=True`, creates `VoxelWorld` and respawns agents on terrain surface
+
+### Advanced Mobility (Phase 10.5)
+
+`MobilityEngine` modifies `PhysicsBody` behavior based on voxel context:
+- **Swimming**: when inside WATER block, buoyancy (`+0.4`) counters gravity, movement is 50% slower, max speed reduced
+- **Climbing**: when adjacent to LADDER or VINE blocks, vertical force translates directly to climb speed (no gravity)
+- **Elytra Gliding**: when equipped and deployed during fall, gravity reduces to `-0.08` (vs. `-0.5`), horizontal momentum preserved with slight forward boost
+- `ElytraEquipment`: tracks elytra durability (432 ticks), deploys only when falling
+
+### Redstone Logic (Phase 11)
+
+`RedstoneEngine` simulates redstone circuits:
+- **Two-pass tick**: first computes all component powers, second detects observers
+- **Sources**: lever (constant), button/pressure plate (5-tick pulse), redstone torch (inverted — ON when no input)
+- **Conductors**: redstone dust propagates with -1 decay per block
+- **Repeaters**: amplify back to max power with 1-tick delay
+- **Observers**: output max power when any neighbor's power changes between ticks
+- **Actuators**: piston extends, dispenser fires, hopper locks when powered > 0
+
+`AutomationSystem` manages item transfer:
+- **Hoppers**: transfer 1 item downward per tick when unlocked (unpowered)
+- **Dispensers**: eject 1 item when powered
 
 ## Current Constraints
 

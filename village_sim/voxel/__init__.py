@@ -29,6 +29,21 @@ class BlockType(Enum):
     CACTUS = auto()
     FLOWER = auto()
     TALL_GRASS = auto()
+    # Mobility blocks
+    LADDER = auto()
+    VINE = auto()
+    # Redstone / automation
+    REDSTONE_DUST = auto()
+    REDSTONE_TORCH = auto()
+    REPEATER = auto()
+    COMPARATOR = auto()
+    OBSERVER = auto()
+    PISTON = auto()
+    DISPENSER = auto()
+    HOPPER = auto()
+    LEVER = auto()
+    BUTTON = auto()
+    PRESSURE_PLATE = auto()
 
 
 BLOCK_PROPERTIES = {
@@ -145,6 +160,94 @@ BLOCK_PROPERTIES = {
         "solid": False,
         "harvestable": True,
         "color": (0.4, 0.7, 0.2, 0.7),
+    },
+    # Mobility
+    BlockType.LADDER: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.6, 0.4, 0.2, 1.0),
+        "tool": "axe",
+        "climbable": True,
+    },
+    BlockType.VINE: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.2, 0.6, 0.1, 0.8),
+        "tool": "shears",
+        "climbable": True,
+    },
+    # Redstone
+    BlockType.REDSTONE_DUST: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.8, 0.1, 0.1, 0.9),
+        "conducts_redstone": True,
+    },
+    BlockType.REDSTONE_TORCH: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.9, 0.3, 0.1, 1.0),
+        "redstone_source": True,
+        "redstone_inverted": True,
+    },
+    BlockType.REPEATER: {
+        "solid": True,
+        "harvestable": True,
+        "color": (0.6, 0.5, 0.4, 1.0),
+        "redstone_delay": True,
+    },
+    BlockType.COMPARATOR: {
+        "solid": True,
+        "harvestable": True,
+        "color": (0.5, 0.4, 0.3, 1.0),
+        "redstone_compare": True,
+    },
+    BlockType.OBSERVER: {
+        "solid": True,
+        "harvestable": True,
+        "color": (0.4, 0.4, 0.4, 1.0),
+        "redstone_observer": True,
+    },
+    BlockType.PISTON: {
+        "solid": True,
+        "harvestable": True,
+        "color": (0.5, 0.5, 0.5, 1.0),
+        "tool": "pickaxe",
+        "redstone_actuator": True,
+    },
+    BlockType.DISPENSER: {
+        "solid": True,
+        "harvestable": True,
+        "color": (0.4, 0.4, 0.4, 1.0),
+        "tool": "pickaxe",
+        "redstone_actuator": True,
+    },
+    BlockType.HOPPER: {
+        "solid": True,
+        "harvestable": True,
+        "color": (0.3, 0.3, 0.3, 1.0),
+        "tool": "pickaxe",
+        "redstone_hopper": True,
+    },
+    BlockType.LEVER: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.6, 0.5, 0.3, 1.0),
+        "redstone_source": True,
+    },
+    BlockType.BUTTON: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.5, 0.5, 0.5, 1.0),
+        "redstone_source": True,
+        "redstone_pulse": True,
+    },
+    BlockType.PRESSURE_PLATE: {
+        "solid": False,
+        "harvestable": True,
+        "color": (0.5, 0.4, 0.2, 1.0),
+        "redstone_source": True,
+        "redstone_pulse": True,
     },
 }
 

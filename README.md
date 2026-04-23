@@ -30,6 +30,9 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Tool Affordances** (Phase 8.6): equipped tools modify agent capabilities — pickaxes mine stone faster, axes chop wood faster, armor provides defense. Durability system with tool breakage.
 - **Building System** (Phase 8.6): agents place blocks to construct houses (fatigue recovery), farms (food generation), furnaces (smelting), towers (vision range). BuildingEngine detects structures from connected blocks.
 - **World Wiki** (Phase 9): curated in-game encyclopedia with 20+ entries across biomes, blocks, recipes, survival tips, and weather. Agents query for informed decisions without internet access.
+- **True Embodiment** (Phase 10): agents spawn on voxel terrain surface, harvest actual blocks with equipped tools (pickaxe → faster stone mining), place blocks to build, fully integrated into `SimulationEngine` via `use_voxel_world` config.
+- **Advanced Mobility** (Phase 10.5): swimming with buoyancy physics in water blocks, climbing adjacent ladders/vines, elytra gliding with reduced gravity and forward momentum preservation.
+- **Redstone Logic** (Phase 11): circuit simulation engine with power propagation, torch inversion, repeater delay, observer change detection. Automation: hoppers transfer items, dispensers eject, pistons extend when powered.
 - **Symbolic Natural Language** (Phase 9.5): template-based English generation and parsing for trade proposals, alliance requests, observations, and inventory announcements. No LLMs — pure symbolic NL.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
@@ -133,7 +136,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **235 passed**.
+- Standard `pytest` suite is green: **259 passing**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -159,6 +162,7 @@ python -m pytest tests/test_phase8_5.py -v   # 3D foundation: GridPosition, Phys
 python -m pytest tests/test_phase8_6.py -v   # Tool affordances + building system
 python -m pytest tests/test_phase9.py -v     # World Wiki curated knowledge base
 python -m pytest tests/test_phase9_5.py -v   # Symbolic natural language
+python -m pytest tests/test_phase10_11.py -v # True embodiment + mobility + redstone
 ```
 
 The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–8 modules.
@@ -182,6 +186,9 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 8.6 | Tool Affordances, Armor, Durability, Building System | ✅ Done |
 | 9 | World Wiki: Curated Knowledge Base | ✅ Done |
 | 9.5 | Symbolic Natural Language: Generation + Parsing | ✅ Done |
+| 10 | True Embodiment: VoxelWorld integration, block gathering with tools, placing | ✅ Done |
+| 10.5 | Advanced Mobility: Swimming, Climbing, Elytra Gliding | ✅ Done |
+| 11 | Redstone Logic: Circuits, Automation (Hopper, Dispenser, Observer) | ✅ Done |
 
 ## Known Limitations
 

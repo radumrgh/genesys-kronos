@@ -44,3 +44,8 @@ class SimulationConfig:
     enable_crafting: bool = True
     experiment_tick_interval: int = 12
     discover_chance: float = 0.25
+
+    # Phase 10: Voxel World
+    use_voxel_world: bool = False
+    voxel_seed: int = 42
+    voxel_depth: int = 32

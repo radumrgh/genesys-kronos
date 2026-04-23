@@ -310,7 +310,10 @@ engine.py
 │   ├── phase7_tools.py    # KnowledgeBase + ToolExecutor + ProgramGenerator (Phase 7)
 │   ├── tool_affordances.py # AgentEquipment + EquipmentManager + TOOL_PROPERTIES (Phase 8.6)
 │   ├── world_wiki.py      # WorldWiki + WikiEntry curated encyclopedia (Phase 9)
-│   └── symbolic_nl.py     # SymbolicNLGenerator + SimpleNLParser + ParsedIntent (Phase 9.5)
+│   ├── symbolic_nl.py     # SymbolicNLGenerator + SimpleNLParser + ParsedIntent (Phase 9.5)
+│   ├── voxel_embodiment.py # VoxelEmbodiment: spawn on terrain, harvest, place (Phase 10)
+│   ├── mobility.py        # MobilityEngine + ElytraEquipment: swim/climb/glide (Phase 10.5)
+│   └── redstone_engine.py # RedstoneEngine + AutomationSystem: circuits + automation (Phase 11)
 ├── voxel/
 │   └── __init__.py        # VoxelWorld + FirstPersonPerception + BlockType (Phase 8)
 ├── crafting/
@@ -396,13 +399,16 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 ### Completed Phases
 - **Phase 6** ✅: Visual Perception (CNN on rendered pixels), Continuous Actions (force vectors), Physics Engine (inertia, friction, collision)
 - **Phase 7** ✅: Knowledge Base (bag-of-words search), Tool Use (composed tool-call sequences), Program Generation (need-based templates)
-- **Phase 8** ✅: 3D Voxel World (19 block types, procedural terrain, first-person raycast perception), Complex Crafting + Tool Invention (120+ recipes with discovery mechanics)
+- **Phase 8** ✅: 3D Voxel World (32 block types, procedural terrain, first-person raycast perception), Complex Crafting + Tool Invention (120+ recipes with discovery mechanics)
 - **Phase 8.5** ✅: 3D Foundation — GridPosition z, PhysicsBody gravity, 5D continuous actions, jump mechanics, 3D SpatialGrid
 - **Phase 8.6** ✅: Tool Affordances + Building — equipped tools modify harvesting speed, durability/ breakage, armor defense; agents place blocks to build houses, farms, furnaces, towers with real gameplay effects
 - **Phase 9** ✅: World Wiki — curated 20+ entry encyclopedia with biomes, blocks, recipes, survival tips; no internet required
 - **Phase 9.5** ✅: Symbolic Natural Language — template-based English generation and regex parsing for trade, alliance, observation, inventory; no LLMs
+- **Phase 10** ✅: True Embodiment — agents spawn on terrain, harvest blocks with tools, place blocks, fully integrated in engine
+- **Phase 10.5** ✅: Advanced Mobility — swimming buoyancy, ladder/vine climbing, elytra gliding
+- **Phase 11** ✅: Redstone Logic — circuit simulation (torch, repeater, observer), automation (hopper, dispenser, piston)
 
-### Phase 10: Internet & Multi-Modal Grounding
+### Phase 12: Internet & Multi-Modal Grounding
 - **Real API tool use**: query Wikipedia, weather, maps
 - **Multi-modal perception**: audio + text + image together
 - **Real-world data**: learn from internet-scale knowledge

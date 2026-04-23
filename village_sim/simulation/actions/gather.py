@@ -12,6 +12,11 @@ def handle_gather(
     handler: ActionHandler, agent: AgentState, decision: ActionProposal
 ) -> str:
     state_before = handler._state_snapshot(agent)
+
+    # Phase 10: Voxel world harvesting takes precedence
+    if handler.world.voxel_world is not None:
+        return _handle_voxel_gather(handler, agent, decision)
+
     current_location = handler.world.location_key_at(agent.position)
     if not current_location:
         return (
@@ -47,13 +52,16 @@ def handle_gather(
 
     # Level 5: Surplus Economy
     base_yield = 3.0
-    
+
     # Level 10: Tool Bonus
     tool_bonus = 1.0
     for artifact in agent.artifacts:
-        if artifact.get("type") == "tool" and artifact.get("bonus_type") == resource_type:
+        if (
+            artifact.get("type") == "tool"
+            and artifact.get("bonus_type") == resource_type
+        ):
             tool_bonus = max(tool_bonus, artifact.get("bonus_value", 1.0))
-            
+
     amount = round(base_yield * multiplier * tool_bonus)
     if amount < 1:
         amount = 1
@@ -106,4 +114,42 @@ def handle_gather(
     return (
         f"{agent.name:<5} gather      -> {resource_type:<14} | "
         f"score={decision.score:.2f} | inv={agent.inventory[resource_type]} fatigue={agent.fatigue:.2f}"
+    )
+
+
+def _handle_voxel_gather(
+    handler: ActionHandler, agent: AgentState, decision: ActionProposal
+) -> str:
+    """Harvest the block directly below or at the agent's feet."""
+    from village_sim.cognition.voxel_embodiment import VoxelEmbodiment
+    from village_sim.cognition.tool_affordances import AgentEquipment
+
+    vox = VoxelEmbodiment(handler.world)
+
+    # Try harvesting at feet first, then below
+    positions = [
+        agent.position,
+        GridPosition(agent.position.x, agent.position.y - 1, agent.position.z),
+    ]
+
+    # Get equipment if available
+    eq = None
+    if hasattr(handler, "equipment_manager"):
+        eq = handler.equipment_manager.get(agent.agent_id)
+
+    for pos in positions:
+        item, time_cost = vox.harvest_at(pos, eq)
+        if item is not None:
+            agent.inventory[item] = agent.inventory.get(item, 0) + 1
+            agent.goal = "gather"
+            agent.last_action = "gather"
+            agent.update_needs(fatigue_delta=0.12 * time_cost, energy_delta=-0.08)
+            return (
+                f"{agent.name:<5} gather      -> {item:<14} | "
+                f"at ({pos.x},{pos.y},{pos.z}) fatigue={agent.fatigue:.2f}"
+            )
+
+    return (
+        f"{agent.name:<5} gather      -> failure        | "
+        f"nothing harvestable at ({agent.position.x},{agent.position.y},{agent.position.z})"
     )
