@@ -21,7 +21,7 @@ class ContinuousActionSpace:
     for agents with `use_continuous_movement = True`.
     """
 
-    ACTION_DIM = 4  # [fx, fy, interact_gate, rest_gate]
+    ACTION_DIM = 5  # [fx, fy, fz, interact_gate, rest_gate]
 
     def __init__(self, agent_id: str, seed: int = 42) -> None:
         self.agent_id = agent_id
@@ -43,6 +43,7 @@ class ContinuousActionSpace:
             {
                 "force_x": float,
                 "force_y": float,
+                "force_z": float,
                 "interact": float,  # 0-1 probability
                 "rest": float,       # 0-1 probability
             }
@@ -51,17 +52,19 @@ class ContinuousActionSpace:
         with torch.no_grad():
             action = self.policy(state_vec).numpy()
 
-        fx, fy, interact_gate, rest_gate = action
+        fx, fy, fz, interact_gate, rest_gate = action
 
-        # Normalize force vector
-        mag = math.hypot(fx, fy)
+        # Normalize 3D force vector
+        mag = math.sqrt(fx * fx + fy * fy + fz * fz)
         if mag > 1.0:
             fx /= mag
             fy /= mag
+            fz /= mag
 
         return {
             "force_x": float(fx),
             "force_y": float(fy),
+            "force_z": float(fz),
             "interact": _sigmoid(interact_gate),
             "rest": _sigmoid(rest_gate),
         }

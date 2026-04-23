@@ -261,10 +261,78 @@
 
 ---
 
+## Faza 8.5: Fundație 3D (GridPosition z, PhysicsBody gravitație, acțiuni 5D)
+
+**Scop:** Toate tipurile spațiale de bază devin 3D-aware cu backward compatibility.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere modificate:**
+- `village_sim/world/models.py` — `GridPosition` cu `z=0` default, `WorldState` cu `voxel_world` opțional și helperi `block_at`, `harvest_block`, `is_solid`.
+- `village_sim/world/grid.py` — `SpatialGrid` cu chei `(x, y, z)`.
+- `village_sim/world/physics.py` — `PhysicsBody` 3D cu gravitație, ground collision, jump impulse. `ContinuousMovement` acceptă `force_z`.
+- `village_sim/cognition/continuous_actions.py` — `ACTION_DIM = 5` (`[fx, fy, fz, interact, rest]`).
+
+**Fișiere noi:**
+- `tests/test_phase8_5.py` — 19 teste pentru GridPosition 3D, SpatialGrid 3D, PhysicsBody gravitație, ContinuousMovement jump, WorldState voxel helpers.
+
+**Testare:** 192 teste trec (173 existente + 19 noi). Zero regresii.
+
+---
+
+## Faza 8.6: Afordanțe Unelte + Construcții
+
+**Scop:** Uneltele craftate modifică capacitățile agenților; agenții pot construi structuri cu efecte reale.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/tool_affordances.py` — `AgentEquipment` (main hand + 4 sloturi armură), `EquipmentManager`, `TOOL_PROPERTIES` (40+ unelte/armuri cu durabilitate, multiplicatori harvest, bonusuri defense).
+- `village_sim/world/building.py` — `BuildingEngine` (detectare structuri din blocuri conectate), `PlacementValidator` (plasare blocuri în reach ≤ 2), `StructureBlueprint` (house, farm, furnace_room, crafting_room, tower).
+
+**Fișiere noi:**
+- `tests/test_phase8_6.py` — 16 teste pentru echipare unelte, durabilitate, multiplicatori harvest, armură, detectare casă, efecte structuri, plasare blocuri.
+
+**Testare:** 208 teste trec (192 existente + 16 noi). Zero regresii.
+
+---
+
+## Faza 9: World Wiki (Enciclopedie Curată)
+
+**Scop:** Agenții accesează o bază de cunoștințe locale, structurate, curate — fără internet.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/world_wiki.py` — `WorldWiki` cu 20+ intrări în categoriile `biomes`, `blocks`, `recipes`, `survival`, `weather`. Căutare prin Jaccard similarity pe text + tags.
+
+**Fișiere noi:**
+- `tests/test_phase9.py` — 10 teste pentru query, categorii, roundtrip state.
+
+**Testare:** 218 teste trec (208 existente + 10 noi). Zero regresii.
+
+---
+
+## Faza 9.5: Limbaj Natural Simbolic
+
+**Scop:** Agenții comunică în engleză prin template-uri simbolice — fără LLM.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/symbolic_nl.py` — `SymbolicNLGenerator` (template-uri pentru observații, intenții, trade, alianțe, greeting, question), `SimpleNLParser` (regex patterns pentru extragere intenții), `ParsedIntent`.
+
+**Fișiere noi:**
+- `tests/test_phase9_5.py` — 17 teste pentru generare, parsing, roundtrip trade/alliance.
+
+**Testare:** 235 teste trec (218 existente + 17 noi). Zero regresii.
+
+---
+
 ## Status Final: Toate fazele implementate ✅
 
-| Fază | Status | Teste | Fișiere noi |
-|------|--------|-------|-------------|
+| Fază | Status | Teste | Fișiere noi / modificate |
+|------|--------|-------|--------------------------|
 | 1 | ✅ Done | 12 | `forward_model.py`, `hierarchical_memory.py`, `baselines.py` |
 | 2 | ✅ Done | 13 | `perception.py`, `action_invention.py`, `pathfinding.py` |
 | 3 | ✅ Done | 26 | `mbrl_planner.py`, `deep_meta_learning.py`, `neural_causal.py` |
@@ -273,7 +341,11 @@
 | 6 | ✅ Done | 5 | `visual_perception.py`, `continuous_actions.py`, `physics.py` |
 | 7 | ✅ Done | 9 | `phase7_tools.py` |
 | 8 | ✅ Done | 19 | `village_sim/voxel/__init__.py`, `village_sim/crafting/__init__.py` |
-| **Total** | **8/8** | **173** | **24 fișiere noi** |
+| 8.5 | ✅ Done | 19 | `world/models.py`, `world/grid.py`, `world/physics.py`, `continuous_actions.py` |
+| 8.6 | ✅ Done | 16 | `tool_affordances.py`, `world/building.py` |
+| 9 | ✅ Done | 10 | `world_wiki.py` |
+| 9.5 | ✅ Done | 17 | `symbolic_nl.py` |
+| **Total** | **12/12** | **235** | **30 fișiere noi** |
 
 ## Note de Implementare
 

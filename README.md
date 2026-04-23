@@ -26,6 +26,11 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Tool Use** (Phase 7): agents compose tool-call sequences (`query_kb`, `inspect_inventory`, `check_location`) into simple programs.
 - **3D Voxel World** (Phase 8): Minecraft-like block environment with first-person raycast perception, 19 block types, and procedural terrain generation.
 - **Complex Crafting + Tool Invention** (Phase 8): 120+ recipes with discovery mechanics; agents experiment by combining items to unlock new recipes procedurally.
+- **3D Foundation** (Phase 8.5): GridPosition with z-axis, PhysicsBody with gravity, 5D continuous action space `[fx, fy, fz, interact, rest]`, 3D SpatialGrid, jump mechanics.
+- **Tool Affordances** (Phase 8.6): equipped tools modify agent capabilities — pickaxes mine stone faster, axes chop wood faster, armor provides defense. Durability system with tool breakage.
+- **Building System** (Phase 8.6): agents place blocks to construct houses (fatigue recovery), farms (food generation), furnaces (smelting), towers (vision range). BuildingEngine detects structures from connected blocks.
+- **World Wiki** (Phase 9): curated in-game encyclopedia with 20+ entries across biomes, blocks, recipes, survival tips, and weather. Agents query for informed decisions without internet access.
+- **Symbolic Natural Language** (Phase 9.5): template-based English generation and parsing for trade proposals, alliance requests, observations, and inventory announcements. No LLMs — pure symbolic NL.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -128,7 +133,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **173 passed**.
+- Standard `pytest` suite is green: **235 passed**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -150,6 +155,10 @@ python -m pytest tests/test_phase5.py -v   # Goal generation, self-modification,
 python -m pytest tests/test_phase6.py -v   # Visual perception, continuous actions, physics
 python -m pytest tests/test_phase7.py -v   # Knowledge base, tool use, program generation
 python -m pytest tests/test_voxel_crafting.py -v  # 3D voxel world + complex crafting
+python -m pytest tests/test_phase8_5.py -v   # 3D foundation: GridPosition, PhysicsBody, SpatialGrid
+python -m pytest tests/test_phase8_6.py -v   # Tool affordances + building system
+python -m pytest tests/test_phase9.py -v     # World Wiki curated knowledge base
+python -m pytest tests/test_phase9_5.py -v   # Symbolic natural language
 ```
 
 The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–8 modules.
@@ -169,6 +178,10 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 6 | Visual Perception, Continuous Actions, Real-World Grounding | ✅ Done |
 | 7 | Knowledge Base, Tool Use, Program Generation | ✅ Done |
 | 8 | 3D Voxel World, Complex Crafting + Tool Invention | ✅ Done |
+| 8.5 | 3D Foundation: GridPosition z, PhysicsBody gravity, 5D actions | ✅ Done |
+| 8.6 | Tool Affordances, Armor, Durability, Building System | ✅ Done |
+| 9 | World Wiki: Curated Knowledge Base | ✅ Done |
+| 9.5 | Symbolic Natural Language: Generation + Parsing | ✅ Done |
 
 ## Known Limitations
 

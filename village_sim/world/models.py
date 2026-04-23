@@ -13,37 +13,61 @@ from enum import Enum
 class GridPosition:
     x: int
     y: int
+    z: int = 0
 
-    def clamp(self, width: int, height: int) -> "GridPosition":
+    def clamp(self, width: int, height: int, depth: int = 1) -> "GridPosition":
         return GridPosition(
             max(0, min(width - 1, self.x)),
             max(0, min(height - 1, self.y)),
+            max(0, min(depth - 1, self.z)),
         )
 
     def distance_to(self, other: "GridPosition") -> int:
-        return abs(self.x - other.x) + abs(self.y - other.y)
+        return abs(self.x - other.x) + abs(self.y - other.y) + abs(self.z - other.z)
 
     def step_toward(
-        self, target: "GridPosition", width: int, height: int
+        self, target: "GridPosition", width: int, height: int, depth: int = 1
     ) -> "GridPosition":
         if self == target:
             return self
 
         dx = 0 if target.x == self.x else (1 if target.x > self.x else -1)
         dy = 0 if target.y == self.y else (1 if target.y > self.y else -1)
+        dz = 0 if target.z == self.z else (1 if target.z > self.z else -1)
 
-        if abs(target.x - self.x) >= abs(target.y - self.y) and dx != 0:
-            return GridPosition(self.x + dx, self.y).clamp(width, height)
-        if dy != 0:
-            return GridPosition(self.x, self.y + dy).clamp(width, height)
-        return GridPosition(self.x + dx, self.y).clamp(width, height)
+        # Prioritize the largest delta
+        deltas = [
+            (abs(target.x - self.x), dx, dy, dz, "x"),
+            (abs(target.y - self.y), dx, dy, dz, "y"),
+            (abs(target.z - self.z), dx, dy, dz, "z"),
+        ]
+        deltas.sort(reverse=True)
+        for _, sdx, sdy, sdz, axis in deltas:
+            if axis == "x" and sdx != 0:
+                return GridPosition(self.x + sdx, self.y, self.z).clamp(
+                    width, height, depth
+                )
+            if axis == "y" and sdy != 0:
+                return GridPosition(self.x, self.y + sdy, self.z).clamp(
+                    width, height, depth
+                )
+            if axis == "z" and sdz != 0:
+                return GridPosition(self.x, self.y, self.z + sdz).clamp(
+                    width, height, depth
+                )
+        return GridPosition(self.x + dx, self.y + dy, self.z + dz).clamp(
+            width, height, depth
+        )
 
     def to_dict(self) -> dict[str, int]:
-        return {"x": self.x, "y": self.y}
+        d: dict[str, int] = {"x": self.x, "y": self.y}
+        if self.z != 0:
+            d["z"] = self.z
+        return d
 
     @classmethod
     def from_dict(cls, payload: dict[str, int]) -> "GridPosition":
-        return cls(x=payload["x"], y=payload["y"])
+        return cls(x=payload["x"], y=payload["y"], z=payload.get("z", 0))
 
 
 class LocationType(str, Enum):
@@ -164,7 +188,11 @@ class WorldState:
     active_stimuli: list[WorldStimulus] = field(default_factory=list)
     public_funds: dict[str, int] = field(default_factory=lambda: {"food": 0, "wood": 0})
     shared_manuscripts: list[dict[str, Any]] = field(default_factory=list)
-    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(default=None, init=False, repr=False)
+    depth: int = 16
+    voxel_world: Any | None = None
+    _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(
+        default=None, init=False, repr=False
+    )
     _position_to_location_key: dict[GridPosition, str] = field(
         default_factory=dict, init=False, repr=False
     )
@@ -297,8 +325,60 @@ class WorldState:
     ) -> list[WorldStimulus]:
         return self.stimuli_grid.query_radius(position, radius)
 
+    # --- Voxel World helpers ---
+
+    def block_at(self, position: GridPosition) -> Any:
+        """Return the block type at the given position if voxel_world is set."""
+        if self.voxel_world is None:
+            return None
+        from village_sim.voxel import BlockType
+
+        return self.voxel_world.get_block(position.x, position.y, position.z)
+
+    def is_solid(self, position: GridPosition) -> bool:
+        """Check if the block at position is solid."""
+        if self.voxel_world is None:
+            return False
+        return self.voxel_world.is_solid(position.x, position.y, position.z)
+
+    def set_block(self, position: GridPosition, block: Any) -> None:
+        """Set a block at the given position."""
+        if self.voxel_world is not None:
+            self.voxel_world.set_block(position.x, position.y, position.z, block)
+
+    def harvest_block(self, position: GridPosition) -> str | None:
+        """Harvest the block at position, returning the item name or None."""
+        if self.voxel_world is None:
+            return None
+        from village_sim.voxel import BLOCK_PROPERTIES, BlockType
+
+        block = self.voxel_world.get_block(position.x, position.y, position.z)
+        if block is None or block == BlockType.AIR:
+            return None
+        props = BLOCK_PROPERTIES.get(block, {})
+        if not props.get("harvestable", False):
+            return None
+        # Map block types to inventory items
+        block_to_item = {
+            BlockType.DIRT: "dirt",
+            BlockType.STONE: "stone",
+            BlockType.GRASS: "dirt",
+            BlockType.WOOD: "wood",
+            BlockType.LEAVES: "leaves",
+            BlockType.SAND: "sand",
+            BlockType.ORE_COAL: "coal",
+            BlockType.ORE_IRON: "iron_ore",
+        }
+        item = block_to_item.get(block)
+        if item is not None:
+            # Replace with AIR
+            self.voxel_world.set_block(
+                position.x, position.y, position.z, BlockType.AIR
+            )
+        return item
+
     def to_dict(self) -> dict[str, object]:
-        return {
+        d: dict[str, object] = {
             "width": self.width,
             "height": self.height,
             "tick": self.tick,
@@ -310,6 +390,9 @@ class WorldState:
             "public_funds": dict(self.public_funds),
             "shared_manuscripts": [dict(m) for m in self.shared_manuscripts],
         }
+        if self.depth != 16:
+            d["depth"] = self.depth
+        return d
 
     def to_persisted_dict(self) -> dict[str, object]:
         return {
@@ -352,5 +435,6 @@ class WorldState:
                 for item in payload.get("active_stimuli", [])  # type: ignore[arg-type]
             ],
             public_funds=payload.get("public_funds", {"food": 0, "wood": 0}),  # type: ignore[arg-type]
-            shared_manuscripts=payload.get("shared_manuscripts", []), # type: ignore[arg-type]
+            shared_manuscripts=payload.get("shared_manuscripts", []),  # type: ignore[arg-type]
+            depth=int(payload.get("depth", 16)),  # type: ignore[arg-type]
         )

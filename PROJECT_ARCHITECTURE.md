@@ -307,11 +307,20 @@ engine.py
 │   ├── transfer.py        # MultiWorldTransfer (Phase 5)
 │   ├── visual_perception.py # VisualRenderer + VisualPerception CNN (Phase 6)
 │   ├── continuous_actions.py # ContinuousActionSpace (Phase 6)
-│   └── phase7_tools.py    # KnowledgeBase + ToolExecutor + ProgramGenerator (Phase 7)
+│   ├── phase7_tools.py    # KnowledgeBase + ToolExecutor + ProgramGenerator (Phase 7)
+│   ├── tool_affordances.py # AgentEquipment + EquipmentManager + TOOL_PROPERTIES (Phase 8.6)
+│   ├── world_wiki.py      # WorldWiki + WikiEntry curated encyclopedia (Phase 9)
+│   └── symbolic_nl.py     # SymbolicNLGenerator + SimpleNLParser + ParsedIntent (Phase 9.5)
 ├── voxel/
 │   └── __init__.py        # VoxelWorld + FirstPersonPerception + BlockType (Phase 8)
 ├── crafting/
 │   └── __init__.py        # RecipeDatabase + ToolInventionEngine + CraftingRecipe (Phase 8)
+├── world/
+│   ├── models.py          # GridPosition, LocationArea, WorldState, WorldStimulus
+│   ├── grid.py            # SpatialGrid
+│   ├── physics.py         # PhysicsBody + ContinuousMovement
+│   ├── pathfinding.py     # AStarPathfinder
+│   └── building.py        # BuildingEngine + PlacementValidator + StructureBlueprint (Phase 8.6)
 ├── memory/
 │   ├── store.py           # MemoryStore facade
 │   ├── models.py          # MemoryEvent, BeliefRecord, etc.
@@ -388,10 +397,13 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 6** ✅: Visual Perception (CNN on rendered pixels), Continuous Actions (force vectors), Physics Engine (inertia, friction, collision)
 - **Phase 7** ✅: Knowledge Base (bag-of-words search), Tool Use (composed tool-call sequences), Program Generation (need-based templates)
 - **Phase 8** ✅: 3D Voxel World (19 block types, procedural terrain, first-person raycast perception), Complex Crafting + Tool Invention (120+ recipes with discovery mechanics)
+- **Phase 8.5** ✅: 3D Foundation — GridPosition z, PhysicsBody gravity, 5D continuous actions, jump mechanics, 3D SpatialGrid
+- **Phase 8.6** ✅: Tool Affordances + Building — equipped tools modify harvesting speed, durability/ breakage, armor defense; agents place blocks to build houses, farms, furnaces, towers with real gameplay effects
+- **Phase 9** ✅: World Wiki — curated 20+ entry encyclopedia with biomes, blocks, recipes, survival tips; no internet required
+- **Phase 9.5** ✅: Symbolic Natural Language — template-based English generation and regex parsing for trade, alliance, observation, inventory; no LLMs
 
-### Phase 9: Internet & Multi-Modal Grounding
+### Phase 10: Internet & Multi-Modal Grounding
 - **Real API tool use**: query Wikipedia, weather, maps
-- **Natural language**: understand and generate human language
 - **Multi-modal perception**: audio + text + image together
 - **Real-world data**: learn from internet-scale knowledge
 

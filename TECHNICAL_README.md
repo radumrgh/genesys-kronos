@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation (GridPosition z, PhysicsBody gravity, 5D continuous actions, jump), Tool Affordances (durability, harvest multipliers, armor defense), Building System (house/farm/furnace/tower detection + effects), World Wiki (curated 20+ entry encyclopedia), Symbolic NL (template-based generation + parsing, no LLMs). All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — Added 3D Voxel World (Minecraft-like block environment with first-person raycast perception, procedural terrain, 19 block types) and Complex Crafting + Tool Invention (120+ recipes with discovery mechanics, experimentation engine). All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
 - `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
@@ -387,6 +388,44 @@ A local `cProfile` run over 200 ticks highlighted the current hotspots after the
 - state persistence, especially agent snapshot writes
 
 The last optimization pass vectorized the GNN message-passing loops and moved recent-event reads onto an in-memory cache. That shifted the bottleneck away from recent event fetches and toward neural compute, write-heavy paths, movement scoring, and persistence.
+
+### 3D Foundation (Phase 8.5)
+
+All spatial types now support a z-axis with backward compatibility:
+- **GridPosition**: `z=0` default; `distance_to()`, `clamp()`, and `step_toward()` all operate in 3D Manhattan space
+- **PhysicsBody**: full `(x, y, z, vx, vy, vz, ax, ay, az)` with per-tick gravity (`GRAVITY = -0.5`) and ground collision
+- **SpatialGrid**: buckets keyed by `(x, y, z)`; `query_radius` iterates a 3D Manhattan ball
+- **ContinuousActionSpace**: `ACTION_DIM = 5` (`[fx, fy, fz, interact, rest]`); jump impulse when `fz > 0.5` and grounded
+
+### Tool Affordances + Building (Phase 8.6)
+
+`AgentEquipment` manages main-hand tools and four armor slots:
+- Tools define `harvest_speed_multiplier` for effective block categories (pickaxe → stone/ore, axe → wood, shovel → dirt/sand)
+- Durability depletes with use; tool breaks when durability reaches 0
+- Armor provides `defense_bonus` that stacks across helmet/chestplate/leggings/boots
+
+`BuildingEngine` scans voxel regions for connected blocks that match structure blueprints:
+- **House**: ≥20 wood/stone/brick blocks → 50% faster fatigue recovery when inside
+- **Farm**: ≥10 dirt/grass blocks → passive food generation
+- **Furnace room**: ≥8 stone + furnace → smelting speed bonus
+- **Crafting room**: ≥8 wood + crafting table → crafting output bonus
+- **Tower**: ≥30 stone/brick → extended vision range
+
+`PlacementValidator` ensures agents can only place blocks within reach (Manhattan distance ≤ 2) and have the material in inventory.
+
+### World Wiki (Phase 9)
+
+`WorldWiki` is a curated, structured encyclopedia (no internet required):
+- 20+ entries across categories: `biomes`, `blocks`, `recipes`, `survival`, `weather`
+- Query uses Jaccard similarity on tokenized text + tags
+- Agents can request `random_tip(category)` for exploratory learning
+
+### Symbolic Natural Language (Phase 9.5)
+
+`SymbolicNLGenerator` produces English utterances from template slots:
+- Intents: `observation`, `intention`, `request_trade`, `request_alliance`, `offer_help`, `greeting`, `question`, `response_yes/no`, `emote`
+- `SimpleNLParser` extracts structured `ParsedIntent` objects from template-based text using regex patterns
+- Supports roundtrip: generate → parse → intent (for trade and alliance)
 
 ## Current Constraints
 
