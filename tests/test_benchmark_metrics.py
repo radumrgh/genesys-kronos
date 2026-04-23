@@ -144,6 +144,10 @@ def test_proto_agi_scorecard_uses_new_metrics():
         "stability_score": 0.81,
         "false_alarms": 8.0,
         "rule_specialization_count": 6.0,
+        # Phase 20-22 metrics required for perfect score
+        "strategy_switch_rate": 0.10,
+        "norm_crystallization_count": 2.0,
+        "metacognitive_calibration_score": 0.60,
     }
     payload = {
         "scenarios": {
@@ -158,11 +162,11 @@ def test_proto_agi_scorecard_uses_new_metrics():
     scorecard = build_proto_agi_scorecard(mean_metrics)
     summary = summarize_benchmark_payload(payload)
 
-    assert scorecard["gates_passed"] == scorecard["gates_total"] == 7
+    assert scorecard["gates_passed"] == scorecard["gates_total"] == 10
     assert scorecard["readiness_score"] == pytest.approx(1.0)
     assert scorecard["failing_gates"] == []
     assert summary["F"]["curiosity_precision"] == pytest.approx(0.29)
     assert summary["F"]["goal_churn_rate"] == pytest.approx(0.18)
     assert summary["F"]["rule_influence_rate"] == pytest.approx(0.18)
     assert summary["F"]["proto_agi_readiness"] == pytest.approx(1.0)
-    assert summary["F"]["proto_agi_gates_passed"] == pytest.approx(7.0)
+    assert summary["F"]["proto_agi_gates_passed"] == pytest.approx(10.0)

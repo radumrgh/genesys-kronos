@@ -1,0 +1,397 @@
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Optional
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+from rich.columns import Columns
+from rich import box
+
+from village_sim.config import SimulationConfig
+from village_sim.simulation.engine import SimulationEngine
+from village_sim.simulation.snapshot import write_snapshot
+from village_sim.simulation.benchmark import run_benchmarks, run_protoagi_comparison
+
+
+console = Console(force_terminal=True)
+
+
+class TUIApp:
+    """Interactive Terminal UI for Genesys World with slash commands."""
+
+    def __init__(self) -> None:
+        self.engine: Optional[SimulationEngine] = None
+        self.config = SimulationConfig()
+        self.command_history: list[str] = []
+        self.last_benchmark_result: Optional[dict] = None
+
+    # ------------------------------------------------------------------
+    # Dashboard rendering
+    # ------------------------------------------------------------------
+    def _render_dashboard(self) -> None:
+        """Print the full dashboard to the terminal."""
+        console.clear()
+        console.print(
+            Panel(
+                Text.from_markup(
+                    "[bold magenta]GENESYS WORLD TUI[/bold magenta]  —  "
+                    "[dim]type /help for commands[/dim]"
+                ),
+                border_style="magenta",
+            )
+        )
+
+        if self.engine is None:
+            console.print(
+                Panel("[dim]No simulation loaded. Use /reset to start.[/dim]")
+            )
+            return
+
+        engine = self.engine
+        alive = [a for a in engine.agents if a.is_alive]
+        dead = [a for a in engine.agents if not a.is_alive]
+        tick = engine.world.tick
+
+        # Top metrics row
+        metrics_table = Table(box=box.SIMPLE_HEAD, show_header=True, pad_edge=False)
+        metrics_table.add_column("Metric", style="cyan")
+        metrics_table.add_column("Value", style="white")
+        metrics_table.add_row("Tick", str(tick))
+        metrics_table.add_row("Alive", f"[green]{len(alive)}[/green]")
+        metrics_table.add_row("Dead", f"[red]{len(dead)}[/red]")
+        metrics_table.add_row("Hour", f"{engine.world.hour_of_day:02d}")
+        metrics_table.add_row("Phase", "night" if engine.world.is_night else "day")
+
+        if alive:
+            avg_age = sum(a.age for a in alive) / len(alive)
+            avg_health = sum(a.health for a in alive) / len(alive)
+            metrics_table.add_row("Avg Age", f"{avg_age:.0f}")
+            metrics_table.add_row("Avg Health", f"{avg_health:.0%}")
+
+        # Resources
+        res_table = Table(box=box.SIMPLE_HEAD, show_header=True, pad_edge=False)
+        res_table.add_column("Resource", style="yellow")
+        res_table.add_column("Qty", justify="right", style="green")
+        if alive:
+            res_table.add_row(
+                "Food", str(sum(a.inventory.get("food", 0) for a in alive))
+            )
+            res_table.add_row(
+                "Wood", str(sum(a.inventory.get("wood", 0) for a in alive))
+            )
+            res_table.add_row(
+                "Coins", str(sum(a.inventory.get("coins", 0) for a in alive))
+            )
+            res_table.add_row(
+                "Stone", str(sum(a.inventory.get("stone", 0) for a in alive))
+            )
+            res_table.add_row(
+                "Herb", str(sum(a.inventory.get("herb", 0) for a in alive))
+            )
+
+        # Recent events
+        recent_events = engine.memory_store.list_recent_events(limit=8)
+        events_text = (
+            "\n".join(
+                f"[dim]T{e.tick:03d}[/dim] [cyan]{e.event_type:12s}[/cyan] {e.summary[:55]}"
+                for e in recent_events
+            )
+            or "[dim]No events yet.[/dim]"
+        )
+
+        # Population snapshot
+        pop_table = Table(box=box.SIMPLE_HEAD, show_header=True, pad_edge=False)
+        pop_table.add_column("#", width=3)
+        pop_table.add_column("Name", style="cyan", width=12)
+        pop_table.add_column("Age", justify="right", width=5)
+        pop_table.add_column("HP", width=6)
+        pop_table.add_column("Action", style="dim", width=14)
+        pop_table.add_column("Strategy", width=10)
+        for idx, agent in enumerate(alive[:12], 1):
+            hp_color = (
+                "green"
+                if agent.health > 0.5
+                else "yellow"
+                if agent.health > 0.2
+                else "red"
+            )
+            strategy = getattr(agent, "controller_type", "cognitive")[:10]
+            pop_table.add_row(
+                str(idx),
+                agent.name[:12],
+                str(agent.age),
+                f"[{hp_color}]{agent.health:.0%}[/{hp_color}]",
+                agent.last_action[:14],
+                strategy,
+            )
+
+        # Layout using Columns
+        left_col = Panel(metrics_table, title="Status", border_style="blue")
+        mid_col = Panel(res_table, title="Resources", border_style="yellow")
+        right_col = Panel(events_text, title="Recent Events", border_style="dim")
+
+        console.print(Columns([left_col, mid_col, right_col], equal=True))
+        console.print(Panel(pop_table, title="Population", border_style="green"))
+
+        # Phase 20-22 quick indicators
+        if hasattr(engine, "emergent_norms_engine"):
+            norms = engine.emergent_norms_engine.get_active_norms()
+            if norms:
+                norm_text = ", ".join(n.rule[:30] for n in norms[:2])
+                console.print(f"[dim]Norms:[/dim] {norm_text}")
+        if hasattr(engine, "redstone_project_manager"):
+            projects = engine.redstone_project_manager.active_projects()
+            if projects:
+                console.print(f"[dim]Redstone projects:[/dim] {len(projects)} active")
+
+    # ------------------------------------------------------------------
+    # Command handlers
+    # ------------------------------------------------------------------
+    def cmd_run(self, args: list[str]) -> None:
+        ticks = 1
+        if args:
+            try:
+                ticks = int(args[0])
+            except ValueError:
+                console.print("[red]Usage: /run [ticks][/red]")
+                return
+
+        if self.engine is None:
+            console.print("[yellow]No engine. Starting with default config...[/yellow]")
+            self.cmd_reset([])
+            if self.engine is None:
+                return
+
+        engine = self.engine
+        for _ in range(ticks):
+            engine.step()
+
+        console.print(
+            f"[green]Advanced {ticks} tick(s). Now at T{engine.world.tick}.[/green]"
+        )
+        self._render_dashboard()
+
+    def cmd_test(self, args: list[str]) -> None:
+        pattern = args[0] if args else "tests/"
+        console.print(f"[cyan]Running pytest {pattern} ...[/cyan]")
+        try:
+            result = subprocess.run(
+                [sys.executable, "-m", "pytest", pattern, "-q", "--tb=short"],
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
+            # Print stdout; if empty, print stderr
+            output = result.stdout or result.stderr
+            # Show last 30 lines to avoid flooding
+            lines = output.splitlines()
+            for line in lines[-30:]:
+                console.print(line)
+            if result.returncode == 0:
+                console.print("[green]Tests passed.[/green]")
+            else:
+                console.print("[red]Some tests failed.[/red]")
+        except subprocess.TimeoutExpired:
+            console.print("[red]Tests timed out.[/red]")
+        except Exception as e:
+            console.print(f"[red]Error running tests: {e}[/red]")
+
+    def cmd_benchmark(self, args: list[str]) -> None:
+        ticks = int(args[0]) if args else 100
+        scenarios = args[1].split(",") if len(args) > 1 else ["C", "G"]
+        seeds = [7, 11]
+
+        console.print(
+            f"[cyan]Running benchmark: {ticks} ticks, scenarios={scenarios}, seeds={seeds} ...[/cyan]"
+        )
+        try:
+            from dataclasses import replace
+
+            base_config = replace(
+                SimulationConfig(),
+                database_path=Path(tempfile.gettempdir()) / "tui_benchmark.db",
+            )
+            result = run_benchmarks(
+                base_config=base_config,
+                ticks=ticks,
+                seeds=seeds,
+                scenario_names=scenarios,
+            )
+            self.last_benchmark_result = result
+            for sc_key, payload in result.get("scenarios", {}).items():
+                mean = payload.get("aggregate", {}).get("mean", {})
+                scorecard = result.get("proto_agi_scorecards", {}).get(sc_key, {})
+                console.print(
+                    f"[bold]{sc_key}[/bold] | "
+                    f"survival={mean.get('survival_rate', 0):.2f} "
+                    f"rules={mean.get('rule_influence_rate', 0):.2f} "
+                    f"curiosity={mean.get('curiosity_precision', 0):.2f} "
+                    f"churn={mean.get('goal_churn_rate', 0):.2f} "
+                    f"readiness={scorecard.get('gates_passed', 0)}/{scorecard.get('gates_total', 0)}"
+                )
+            console.print("[green]Benchmark complete.[/green]")
+        except Exception as e:
+            console.print(f"[red]Benchmark error: {e}[/red]")
+
+    def cmd_reset(self, args: list[str]) -> None:
+        scenario = args[0] if args else "baseline"
+        if self.engine is not None:
+            self.engine.close()
+
+        from dataclasses import replace as dc_replace
+        from village_sim.simulation.scenarios import apply_scenario_config
+
+        self.config = apply_scenario_config(SimulationConfig(), scenario)
+        # Use a temp DB to avoid cluttering the project directory
+        self.config = dc_replace(
+            self.config,
+            database_path=Path(tempfile.gettempdir()) / f"genesys_tui_{scenario}.db",
+        )
+        self.engine = SimulationEngine(self.config, reset=True)
+        console.print(f"[green]Engine reset with scenario '{scenario}'.[/green]")
+        self._render_dashboard()
+
+    def cmd_status(self, args: list[str]) -> None:
+        if self.engine is None:
+            console.print("[red]No engine loaded.[/red]")
+            return
+        self._render_dashboard()
+
+    def cmd_snapshot(self, args: list[str]) -> None:
+        if self.engine is None:
+            console.print("[red]No engine loaded.[/red]")
+            return
+        path = Path(args[0]) if args else Path("data/snapshot.json")
+        write_snapshot(self.engine, path)
+        console.print(f"[green]Snapshot written to {path}[/green]")
+
+    def cmd_config(self, args: list[str]) -> None:
+        table = Table(title="Current Config", box=box.SIMPLE)
+        table.add_column("Key", style="cyan")
+        table.add_column("Value", style="white")
+        for key, value in vars(self.config).items():
+            table.add_row(key, str(value))
+        console.print(table)
+
+    def cmd_help(self, args: list[str]) -> None:
+        help_text = """
+[bold magenta]Available Commands[/bold magenta]
+
+[bold cyan]/run [ticks][/bold cyan]
+    Advance the simulation by N ticks (default 1).
+
+[bold cyan]/test [pattern][/bold cyan]
+    Run pytest. Pattern can be a file, directory, or node id.
+    Default: tests/
+
+[bold cyan]/benchmark [ticks] [scenarios][/bold cyan]
+    Run the benchmark suite.
+    Example: /benchmark 100 C,G
+
+[bold cyan]/reset [scenario][/bold cyan]
+    Reset the engine with an optional scenario (default: baseline).
+
+[bold cyan]/status[/bold cyan]
+    Re-render the dashboard.
+
+[bold cyan]/snapshot [path][/bold cyan]
+    Save a JSON snapshot of the current engine state.
+
+[bold cyan]/config[/bold cyan]
+    Show current simulation configuration.
+
+[bold cyan]/help[/bold cyan]
+    Show this help message.
+
+[bold cyan]/quit[/bold cyan] or [bold cyan]/exit[/bold cyan]
+    Exit the TUI.
+        """
+        console.print(help_text)
+
+    def cmd_quit(self, args: list[str]) -> bool:
+        console.print("[yellow]Shutting down...[/yellow]")
+        if self.engine is not None:
+            self.engine.close()
+        return True
+
+    # ------------------------------------------------------------------
+    # Main loop
+    # ------------------------------------------------------------------
+    def run(self) -> None:
+        console.print("[bold magenta]Welcome to Genesys World TUI[/bold magenta]")
+        console.print("[dim]Type /help for available commands.[/dim]\n")
+
+        # Optionally auto-start
+        self.cmd_reset([])
+
+        while True:
+            try:
+                raw = console.input("[bold magenta]> [/bold magenta]")
+            except (EOFError, KeyboardInterrupt):
+                break
+
+            raw = raw.strip()
+            if not raw:
+                continue
+            self.command_history.append(raw)
+
+            if not raw.startswith("/"):
+                console.print(
+                    "[red]Commands must start with /. Type /help for list.[/red]"
+                )
+                continue
+
+            parts = raw[1:].split()
+            if not parts:
+                continue
+            cmd, args = parts[0], parts[1:]
+
+            if cmd in ("quit", "exit"):
+                if self.cmd_quit(args):
+                    break
+            elif cmd == "run":
+                self.cmd_run(args)
+            elif cmd == "test":
+                self.cmd_test(args)
+            elif cmd == "benchmark":
+                self.cmd_benchmark(args)
+            elif cmd == "reset":
+                self.cmd_reset(args)
+            elif cmd == "status":
+                self.cmd_status(args)
+            elif cmd == "snapshot":
+                self.cmd_snapshot(args)
+            elif cmd == "config":
+                self.cmd_config(args)
+            elif cmd == "help":
+                self.cmd_help(args)
+            else:
+                console.print(
+                    f"[red]Unknown command: /{cmd}. Type /help for list.[/red]"
+                )
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Genesys World TUI")
+    parser.add_argument(
+        "--scenario",
+        default="baseline",
+        help="Initial scenario to load (default: baseline)",
+    )
+    args = parser.parse_args()
+
+    app = TUIApp()
+    if args.scenario:
+        app.config = SimulationConfig(scenario_name=args.scenario)
+    app.run()
+
+
+if __name__ == "__main__":
+    main()

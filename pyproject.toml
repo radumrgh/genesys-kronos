@@ -21,6 +21,7 @@ dev = [
 
 [project.scripts]
 genesys-world-cli = "village_sim.cli_app:main"
+genesys-world-tui = "village_sim.tui_app:main"
 
 [tool.setuptools.packages.find]
 include = ["village_sim*"]
