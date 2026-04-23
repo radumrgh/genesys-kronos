@@ -90,6 +90,52 @@ class SocialSystemsPhase(SimulationPhase):
                 tokens = list(agent.lexicon.keys())
                 engine.language_drift.record_utterance(tokens)
 
+        # Phase 23: Multi-Agent Redstone Execution
+        if engine.world.voxel_world is not None and hasattr(
+            engine, "redstone_project_manager"
+        ):
+            # Find agents with redstone construction goals
+            redstone_agents: dict[str, list] = {}
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                for goal in getattr(agent, "goal_stack", []):
+                    if goal.name == "build_redstone_circuit":
+                        pattern_id = goal.metadata.get("pattern_id", "unknown")
+                        redstone_agents.setdefault(pattern_id, []).append(agent)
+
+            for pattern_id, agents in redstone_agents.items():
+                if len(agents) < 2:
+                    continue
+                # Check if any of these agents already have an active project
+                unassigned = [
+                    a
+                    for a in agents
+                    if engine.redstone_project_manager.get_agent_project(a.agent_id)
+                    is None
+                ]
+                if len(unassigned) < 2:
+                    continue
+                leader = unassigned[0]
+                members = [a.agent_id for a in unassigned[:4]]
+                project = engine.redstone_project_manager.register_project(
+                    pattern_id=pattern_id,
+                    components=["redstone", "lever", "piston"],
+                    leader_id=leader.agent_id,
+                    member_ids=members,
+                    created_tick=engine.world.tick,
+                )
+                # Assign roles based on inventory
+                inventories = {a.agent_id: a.inventory for a in unassigned[:4]}
+                engine.redstone_project_manager.assign_roles(
+                    project.project_id,
+                    inventories,
+                    social_graph=getattr(engine, "social_network", None),
+                )
+                lines.append(
+                    f"rs_project  -> {leader.name:<8} | formed project {project.project_id} with {len(members)} members"
+                )
+
         return lines
 
 

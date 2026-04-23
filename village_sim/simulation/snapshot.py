@@ -8,16 +8,27 @@ if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
 
 
-def build_snapshot(engine: "SimulationEngine", recent_event_limit: int = 20) -> dict[str, Any]:
+def build_snapshot(
+    engine: "SimulationEngine", recent_event_limit: int = 20
+) -> dict[str, Any]:
     world = engine.world
     agents_payload: list[dict[str, Any]] = []
     metrics = engine.metrics_summary()
 
     for agent in engine.agents:
         belief_records = list(engine.memory_store.load_beliefs(agent.agent_id).values())
-        belief_records.sort(key=lambda record: (-record.confidence, record.subject, record.predicate, record.object))
+        belief_records.sort(
+            key=lambda record: (
+                -record.confidence,
+                record.subject,
+                record.predicate,
+                record.object,
+            )
+        )
         rule_records = engine.memory_store.list_rules(agent.agent_id, limit=5)
-        trust_pairs = sorted(agent.trust.items(), key=lambda item: item[1], reverse=True)
+        trust_pairs = sorted(
+            agent.trust.items(), key=lambda item: item[1], reverse=True
+        )
 
         agent_payload = agent.to_dict()
         agent_payload["current_location"] = world.location_key_at(agent.position)
@@ -73,7 +84,9 @@ def build_snapshot(engine: "SimulationEngine", recent_event_limit: int = 20) -> 
                 "created_at": record.created_at,
                 "updated_at": record.updated_at,
             }
-            for record in engine.memory_store.list_rule_candidates(agent.agent_id, limit=5)
+            for record in engine.memory_store.list_rule_candidates(
+                agent.agent_id, limit=5
+            )
         ]
         agent_payload["top_trust"] = [
             {
@@ -85,6 +98,32 @@ def build_snapshot(engine: "SimulationEngine", recent_event_limit: int = 20) -> 
             }
             for target_id, trust in trust_pairs[:5]
         ]
+        # Phase 20-22: Per-agent cognitive state
+        if (
+            hasattr(agent, "metacognitive_monitor")
+            and agent.metacognitive_monitor is not None
+        ):
+            agent_payload["metacognitive_status"] = {
+                "current_strategy": agent.metacognitive_monitor.current_strategy,
+                "strategies": {
+                    name: {
+                        "success_count": s.success_count,
+                        "failure_count": s.failure_count,
+                        "avg_reward": round(s.avg_reward, 4),
+                    }
+                    for name, s in agent.metacognitive_monitor.strategies.items()
+                },
+                "is_well_calibrated": agent.metacognitive_monitor.is_well_calibrated,
+            }
+        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
+            agent_payload["redstone_patterns"] = [
+                {
+                    "pattern_id": p.pattern_id,
+                    "confidence": round(p.confidence, 4),
+                    "observed_count": p.observed_count,
+                }
+                for p in agent.redstone_learner.patterns.values()
+            ]
         agents_payload.append(agent_payload)
 
     recent_events = engine.memory_store.list_recent_events(limit=recent_event_limit)
@@ -133,14 +172,62 @@ def build_snapshot(engine: "SimulationEngine", recent_event_limit: int = 20) -> 
             }
             for event in recent_events
         ],
+        # Phase 20-22: Collective cognitive state
+        "collective_mind": {
+            "active_norms": [
+                {"rule": n.rule, "strength": round(n.strength, 4)}
+                for n in getattr(
+                    engine, "emergent_norms_engine", object()
+                ).get_active_norms()
+            ]
+            if hasattr(engine, "emergent_norms_engine")
+            else [],
+            "language_drift_generation": getattr(engine.language_drift, "generation", 0)
+            if hasattr(engine, "language_drift")
+            else 0,
+            "language_drifted_tokens": list(
+                getattr(engine.language_drift, "drifted_tokens", {}).keys()
+            )
+            if hasattr(engine, "language_drift")
+            else [],
+            "rituals": [
+                {
+                    "name": r.name,
+                    "steps": r.steps,
+                    "transmissions": r.transmission_count,
+                }
+                for r in getattr(
+                    engine, "ritual_transmission", object()
+                ).rituals.values()
+            ]
+            if hasattr(engine, "ritual_transmission")
+            else [],
+            "redstone_projects": [
+                {
+                    "project_id": p.project_id,
+                    "pattern_id": p.pattern_id,
+                    "status": p.status,
+                    "members": list(p.members),
+                }
+                for p in getattr(
+                    engine, "redstone_project_manager", object()
+                ).projects.values()
+            ]
+            if hasattr(engine, "redstone_project_manager")
+            else [],
+        },
     }
 
 
-def write_snapshot(engine: "SimulationEngine", output_path: Path, recent_event_limit: int = 20) -> Path:
+def write_snapshot(
+    engine: "SimulationEngine", output_path: Path, recent_event_limit: int = 20
+) -> Path:
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
-        json.dumps(build_snapshot(engine, recent_event_limit=recent_event_limit), indent=2),
+        json.dumps(
+            build_snapshot(engine, recent_event_limit=recent_event_limit), indent=2
+        ),
         encoding="utf-8",
     )
     return output_path

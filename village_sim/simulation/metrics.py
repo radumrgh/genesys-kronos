@@ -8,13 +8,18 @@ from village_sim.memory.models import MetricsSummary
 
 def compute_metrics(engine) -> MetricsSummary:
     events = engine.memory_store.list_events()
-    investigations = [event for event in events if event.event_type == "action_investigate"]
+    investigations = [
+        event for event in events if event.event_type == "action_investigate"
+    ]
     world_signals = [
         event
         for event in events
-        if event.event_type in {"noise_in_forest", "resource_shortage", "agent_conflict"}
+        if event.event_type
+        in {"noise_in_forest", "resource_shortage", "agent_conflict"}
     ]
-    action_events = [event for event in events if event.event_type.startswith("action_")]
+    action_events = [
+        event for event in events if event.event_type.startswith("action_")
+    ]
     goal_changes = sum(1 for event in events if event.event_type == "goal_change")
     conflict_events = sum(1 for event in events if event.event_type == "agent_conflict")
 
@@ -62,22 +67,25 @@ def compute_metrics(engine) -> MetricsSummary:
     for agent in engine.agents:
         rules = rules_by_agent[agent.agent_id]
         active_rules += sum(1 for rule in rules if rule.status == "active")
-        rule_specialization_count += sum(1 for rule in rules if rule.parent_rule_id is not None)
+        rule_specialization_count += sum(
+            1 for rule in rules if rule.parent_rule_id is not None
+        )
         total_rules_created += len(rules)
-        temporal_rules_created += sum(1 for rule in rules if "is_night" in rule.condition_json)
-        overgeneralized_rules_deprecated += sum(1 for rule in rules if rule.status == "deprecated" and rule.parent_rule_id is None)
+        temporal_rules_created += sum(
+            1 for rule in rules if "is_night" in rule.condition_json
+        )
+        overgeneralized_rules_deprecated += sum(
+            1
+            for rule in rules
+            if rule.status == "deprecated" and rule.parent_rule_id is None
+        )
         reused_rules += sum(1 for rule in rules if rule.usage_count > 1)
         total_rules += len(rules)
     rule_reuse_rate = reused_rules / max(1, total_rules)
 
-    average_rule_specificity = (
-        sum(
-            rule.specificity_score
-            for rules in rules_by_agent.values()
-            for rule in rules
-        )
-        / max(1, total_rules)
-    )
+    average_rule_specificity = sum(
+        rule.specificity_score for rules in rules_by_agent.values() for rule in rules
+    ) / max(1, total_rules)
 
     trust_values = [trust for agent in engine.agents for trust in agent.trust.values()]
     trust_distribution = {
@@ -90,23 +98,24 @@ def compute_metrics(engine) -> MetricsSummary:
     viable_agents = [
         agent
         for agent in engine.agents
-        if agent.is_alive and agent.energy > 0.05 and agent.hunger < 1.0 and agent.fatigue < 1.0
+        if agent.is_alive
+        and agent.energy > 0.05
+        and agent.hunger < 1.0
+        and agent.fatigue < 1.0
     ]
-    survival_rate = len(viable_agents) / max(1, len([a for a in engine.agents if a.is_alive]))
+    survival_rate = len(viable_agents) / max(
+        1, len([a for a in engine.agents if a.is_alive])
+    )
     stability_values = [
-        (
-            agent.energy
-            + (1.0 - agent.hunger)
-            + (1.0 - agent.fatigue)
-            + agent.calm
-        )
-        / 4.0
+        (agent.energy + (1.0 - agent.hunger) + (1.0 - agent.fatigue) + agent.calm) / 4.0
         for agent in engine.agents
     ]
     stability_score = mean(stability_values) if stability_values else 0.0
-    average_plan_success_rate = mean(
-        agent.plan_success_rate for agent in engine.agents
-    ) if engine.agents else 0.0
+    average_plan_success_rate = (
+        mean(agent.plan_success_rate for agent in engine.agents)
+        if engine.agents
+        else 0.0
+    )
     context_sensitive_decisions = 0
     for event in action_events:
         trace = event.metadata.get("decision_trace", {})
@@ -115,6 +124,51 @@ def compute_metrics(engine) -> MetricsSummary:
             or event.metadata.get("context_tags", {}).get("scenario_name")
         ):
             context_sensitive_decisions += 1
+
+    # Phase 20-22 metrics
+    strategy_switches = sum(
+        1
+        for agent in engine.agents
+        if hasattr(agent, "metacognitive_monitor")
+        and agent.metacognitive_monitor is not None
+        for _ in agent.metacognitive_monitor.strategies.values()
+    )
+    strategy_switch_rate = strategy_switches / max(1, len(engine.agents))
+
+    norm_crystallization_count = 0
+    if hasattr(engine, "emergent_norms_engine"):
+        norm_crystallization_count = len(
+            engine.emergent_norms_engine.get_active_norms()
+        )
+
+    language_drift_tokens = 0
+    if hasattr(engine, "language_drift"):
+        language_drift_tokens = len(engine.language_drift.drifted_tokens)
+
+    redstone_patterns_discovered = 0
+    for agent in engine.agents:
+        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
+            redstone_patterns_discovered += len(agent.redstone_learner.patterns)
+
+    metacognitive_calibration_score = 0.0
+    calibration_scores = []
+    for agent in engine.agents:
+        if (
+            hasattr(agent, "metacognitive_monitor")
+            and agent.metacognitive_monitor is not None
+        ):
+            if agent.metacognitive_monitor.is_well_calibrated:
+                calibration_scores.append(1.0)
+            else:
+                calibration_scores.append(0.0)
+    if calibration_scores:
+        metacognitive_calibration_score = mean(calibration_scores)
+
+    cultural_transmission_count = 0
+    if hasattr(engine, "ritual_transmission"):
+        cultural_transmission_count = sum(
+            r.transmission_count for r in engine.ritual_transmission.rituals.values()
+        )
 
     return MetricsSummary(
         investigations_confirmed=confirmed,
@@ -139,8 +193,15 @@ def compute_metrics(engine) -> MetricsSummary:
         average_rule_specificity=average_rule_specificity,
         average_plan_success_rate=average_plan_success_rate,
         overgeneralized_rules_deprecated=overgeneralized_rules_deprecated,
-        context_sensitive_decision_rate=context_sensitive_decisions / max(1, total_actions),
+        context_sensitive_decision_rate=context_sensitive_decisions
+        / max(1, total_actions),
         trust_distribution=trust_distribution,
+        strategy_switch_rate=strategy_switch_rate,
+        norm_crystallization_count=norm_crystallization_count,
+        language_drift_tokens=language_drift_tokens,
+        redstone_patterns_discovered=redstone_patterns_discovered,
+        metacognitive_calibration_score=metacognitive_calibration_score,
+        cultural_transmission_count=cultural_transmission_count,
     )
 
 

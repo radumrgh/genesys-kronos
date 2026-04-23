@@ -92,6 +92,33 @@ class SimulationEngine:
             self.world = loaded_world
             self.agents = loaded_agents
             self._hydrate_social_state()
+            # Phase 20-22: Restore engine-level cognitive state
+            cognitive_state = self.memory_store.load_engine_cognitive_state()
+            if cognitive_state:
+                if "language_drift" in cognitive_state and hasattr(
+                    self, "language_drift"
+                ):
+                    self.language_drift.load_state_dict(
+                        cognitive_state["language_drift"]
+                    )
+                if "emergent_norms_engine" in cognitive_state and hasattr(
+                    self, "emergent_norms_engine"
+                ):
+                    self.emergent_norms_engine.load_state_dict(
+                        cognitive_state["emergent_norms_engine"]
+                    )
+                if "ritual_transmission" in cognitive_state and hasattr(
+                    self, "ritual_transmission"
+                ):
+                    self.ritual_transmission.load_state_dict(
+                        cognitive_state["ritual_transmission"]
+                    )
+                if "redstone_project_manager" in cognitive_state and hasattr(
+                    self, "redstone_project_manager"
+                ):
+                    self.redstone_project_manager.load_state_dict(
+                        cognitive_state["redstone_project_manager"]
+                    )
             was_loaded = True
         else:
             self.world = build_procedural_world(config, self.rng)
@@ -271,7 +298,12 @@ class SimulationEngine:
                 if recovery_lines:
                     lines.extend(recovery_lines)
 
-            self._persist_state()
+            # Phase 26: Checkpointing — only persist every N ticks
+            if (
+                self.config.persist_interval <= 1
+                or self.world.tick % self.config.persist_interval == 0
+            ):
+                self._persist_state()
 
         return lines
 
@@ -595,6 +627,24 @@ class SimulationEngine:
     def _persist_state(self) -> None:
         self.memory_store.save_world_state(self.world)
         self.memory_store.save_agents(self.agents)
+        # Phase 20-22: Persist engine-level cognitive state
+        cognitive_payload = {}
+        if hasattr(self, "language_drift"):
+            cognitive_payload["language_drift"] = self.language_drift.state_dict()
+        if hasattr(self, "emergent_norms_engine"):
+            cognitive_payload["emergent_norms_engine"] = (
+                self.emergent_norms_engine.state_dict()
+            )
+        if hasattr(self, "ritual_transmission"):
+            cognitive_payload["ritual_transmission"] = (
+                self.ritual_transmission.state_dict()
+            )
+        if hasattr(self, "redstone_project_manager"):
+            cognitive_payload["redstone_project_manager"] = (
+                self.redstone_project_manager.state_dict()
+            )
+        if cognitive_payload:
+            self.memory_store.save_engine_cognitive_state(cognitive_payload)
 
     def _hydrate_social_state(self) -> None:
         for agent in self.agents:

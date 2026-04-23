@@ -49,3 +49,6 @@ class SimulationConfig:
     use_voxel_world: bool = False
     voxel_seed: int = 42
     voxel_depth: int = 32
+
+    # Phase 26: Performance
+    persist_interval: int = 1  # Save state every N ticks (1 = every tick)

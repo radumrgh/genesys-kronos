@@ -1,6 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
-from village_sim.world.models import LocationType
+from village_sim.world.models import LocationType, GridPosition
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState

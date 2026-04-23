@@ -148,6 +148,11 @@ class MemoryStore:
                     importance REAL NOT NULL,
                     metadata_json TEXT NOT NULL DEFAULT '{}'
                 );
+
+                CREATE TABLE IF NOT EXISTS engine_cognitive_state (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    payload TEXT NOT NULL
+                );
                 """
             )
         self._migrate_schema()
@@ -395,6 +400,28 @@ class MemoryStore:
 
     def load_agents(self) -> list[AgentState]:
         return self.state.load_agents()
+
+    # Phase 20-22: Engine cognitive state persistence
+    def save_engine_cognitive_state(self, payload: dict[str, Any]) -> None:
+        self.connection.execute(
+            """
+            INSERT INTO engine_cognitive_state (id, payload)
+            VALUES (1, ?)
+            ON CONFLICT(id)
+            DO UPDATE SET payload = excluded.payload
+            """,
+            (json.dumps(payload, separators=(",", ":"), check_circular=False),),
+        )
+        if self._batch_depth == 0:
+            self.connection.commit()
+
+    def load_engine_cognitive_state(self) -> dict[str, Any] | None:
+        row = self.connection.execute(
+            "SELECT payload FROM engine_cognitive_state WHERE id = 1"
+        ).fetchone()
+        if row is None:
+            return None
+        return json.loads(row["payload"])
 
     # History (Level 4)
     def record_history_event(

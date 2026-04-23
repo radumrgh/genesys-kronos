@@ -11,6 +11,10 @@ PROTO_AGI_TARGETS: dict[str, dict[str, float | str]] = {
     "context_sensitive_decision_rate": {"target": 0.25, "operator": ">="},
     "curiosity_precision": {"target": 0.25, "operator": ">="},
     "goal_churn_rate": {"target": 0.20, "operator": "<="},
+    # Phase 20-22 targets
+    "strategy_switch_rate": {"target": 0.05, "operator": ">="},
+    "norm_crystallization_count": {"target": 1.0, "operator": ">="},
+    "metacognitive_calibration_score": {"target": 0.50, "operator": ">="},
 }
 
 
@@ -24,28 +28,59 @@ def summarize_benchmark_payload(payload: dict[str, Any]) -> dict[str, dict[str, 
             "survival_rate": float(mean_metrics.get("survival_rate", 0.0)),
             "conflict_rate": float(mean_metrics.get("conflict_rate", 0.0)),
             "false_alarms": float(mean_metrics.get("false_alarms", 0.0)),
-            "direct_experience_rules_created": float(mean_metrics.get("direct_experience_rules_created", 0.0)),
-            "rule_specialization_count": float(mean_metrics.get("rule_specialization_count", 0.0)),
-            "context_sensitive_decision_rate": float(mean_metrics.get("context_sensitive_decision_rate", 0.0)),
+            "direct_experience_rules_created": float(
+                mean_metrics.get("direct_experience_rules_created", 0.0)
+            ),
+            "rule_specialization_count": float(
+                mean_metrics.get("rule_specialization_count", 0.0)
+            ),
+            "context_sensitive_decision_rate": float(
+                mean_metrics.get("context_sensitive_decision_rate", 0.0)
+            ),
             "curiosity_precision": float(mean_metrics.get("curiosity_precision", 0.0)),
             "goal_churn_rate": float(mean_metrics.get("goal_churn_rate", 0.0)),
             "rule_influence_rate": float(mean_metrics.get("rule_influence_rate", 0.0)),
             "rule_reuse_rate": float(mean_metrics.get("rule_reuse_rate", 0.0)),
-            "average_plan_success_rate": float(mean_metrics.get("average_plan_success_rate", 0.0)),
+            "average_plan_success_rate": float(
+                mean_metrics.get("average_plan_success_rate", 0.0)
+            ),
             "proto_agi_readiness": float(scorecard["readiness_score"]),
             "proto_agi_gates_passed": float(scorecard["gates_passed"]),
+            # Phase 20-22 summary metrics
+            "strategy_switch_rate": float(
+                mean_metrics.get("strategy_switch_rate", 0.0)
+            ),
+            "norm_crystallization_count": float(
+                mean_metrics.get("norm_crystallization_count", 0.0)
+            ),
+            "language_drift_tokens": float(
+                mean_metrics.get("language_drift_tokens", 0.0)
+            ),
+            "redstone_patterns_discovered": float(
+                mean_metrics.get("redstone_patterns_discovered", 0.0)
+            ),
+            "metacognitive_calibration_score": float(
+                mean_metrics.get("metacognitive_calibration_score", 0.0)
+            ),
+            "cultural_transmission_count": float(
+                mean_metrics.get("cultural_transmission_count", 0.0)
+            ),
         }
     return summary
 
 
-def compare_benchmark_payloads(previous_payload: dict[str, Any], current_payload: dict[str, Any]) -> dict[str, dict[str, float]]:
+def compare_benchmark_payloads(
+    previous_payload: dict[str, Any], current_payload: dict[str, Any]
+) -> dict[str, dict[str, float]]:
     previous_summary = summarize_benchmark_payload(previous_payload)
     current_summary = summarize_benchmark_payload(current_payload)
     comparison: dict[str, dict[str, float]] = {}
     for scenario_key, metrics in current_summary.items():
         previous_metrics = previous_summary.get(scenario_key, {})
         comparison[scenario_key] = {
-            metric_name: round(metric_value - float(previous_metrics.get(metric_name, 0.0)), 4)
+            metric_name: round(
+                metric_value - float(previous_metrics.get(metric_name, 0.0)), 4
+            )
             for metric_name, metric_value in metrics.items()
         }
     return comparison

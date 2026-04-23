@@ -473,11 +473,22 @@ class AgentState:
             "controller_type": self.controller_type,
             "discovered_macros": self.discovered_macros,
             "recent_primitive_actions": self.recent_primitive_actions[-20:],
+            # Phase 20-22 persistence
+            "metacognitive_monitor": (
+                self.metacognitive_monitor.state_dict()
+                if self.metacognitive_monitor is not None
+                else None
+            ),
+            "redstone_learner": (
+                self.redstone_learner.state_dict()
+                if self.redstone_learner is not None
+                else None
+            ),
         }
 
     @classmethod
     def from_dict(cls, payload: dict[str, object]) -> "AgentState":
-        return cls(
+        agent = cls(
             agent_id=str(payload["agent_id"]),
             name=str(payload["name"]),
             home_key=str(payload["home_key"]),
@@ -540,4 +551,19 @@ class AgentState:
             controller_type=str(payload.get("controller_type", "cognitive")),
             discovered_macros=list(payload.get("discovered_macros", [])),  # type: ignore[arg-type]
             recent_primitive_actions=list(payload.get("recent_primitive_actions", [])),  # type: ignore[arg-type]
+            metacognitive_monitor=None,
+            redstone_learner=None,
         )
+        # Phase 20-22: Restore cognitive extensions if present
+        from village_sim.cognition.metacognition import MetacognitiveMonitor
+        from village_sim.cognition.redstone_learner import RedstoneLearner
+
+        if payload.get("metacognitive_monitor"):
+            agent.metacognitive_monitor = MetacognitiveMonitor()
+            agent.metacognitive_monitor.load_state_dict(
+                payload["metacognitive_monitor"]
+            )
+        if payload.get("redstone_learner"):
+            agent.redstone_learner = RedstoneLearner()
+            agent.redstone_learner.load_state_dict(payload["redstone_learner"])
+        return agent

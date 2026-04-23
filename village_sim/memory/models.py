@@ -114,3 +114,10 @@ class MetricsSummary:
     overgeneralized_rules_deprecated: int
     context_sensitive_decision_rate: float
     trust_distribution: dict[str, float]
+    # Phase 20-22 metrics
+    strategy_switch_rate: float = 0.0
+    norm_crystallization_count: int = 0
+    language_drift_tokens: int = 0
+    redstone_patterns_discovered: int = 0
+    metacognitive_calibration_score: float = 0.0
+    cultural_transmission_count: int = 0
