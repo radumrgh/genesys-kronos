@@ -442,9 +442,10 @@
 | 22 | Engine Integration | ✅ Done | 29 | `engine.py`, `pipeline.py` (wiring) |
 | 23 | Multi-Agent Redstone Execution | ✅ Done | 5 | `pipeline.py` (project formation) |
 | 24 | Proto-AGI Scorecard v2 | ✅ Done | 2 | `evaluation.py`, `metrics.py` |
-| 25 | Real-Time UI Extensions | ✅ Done | — | `snapshot.py` |
+| 25 | Real-Time UI Extensions | ✅ Done | — | `snapshot.py`, `web_ui/*` |
 | 26 | Performance Optimizations | ✅ Done | — | `config.py`, `engine.py` |
-| **Total** | **30/30** | **384+** | **55+ fișiere noi** |
+| 27 | Interactive TUI | ✅ Done | 8 | `tui_app.py`, `tui.py` |
+| **Total** | **31/31** | **392+** | **58+ fișiere noi** |
 
 ## Rezultate Benchmark (2026-04-23)
 
@@ -456,6 +457,23 @@ Rulare extinsă (500 tick-uri, 1 seed, scenariul C):
 - **Scenariul C**: readiness = **3/10** (30%)
 
 Observație: scorul proto-AGI crește cu numărul de tick-uri. Țintele pentru `active_rules`, `direct_experience_rules_created`, `norm_crystallization_count` și `metacognitive_calibration_score` necesită rulări de 1000+ tick-uri pentru a se manifesta. `strategy_switch_rate` trece ușor (≥ 0.05) chiar și la 150 tick-uri.
+
+## Interfețe Disponibile
+
+1. **TUI (Terminal UI)** — `genesys-world-tui` sau `python tui.py`
+   - Comenzi: `/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`
+   - Dashboard live cu status, resurse, populație, evenimente, norme, proiecte redstone
+   - Benchmark runner integrat
+
+2. **Web UI** — `python server.py` + browser la `http://127.0.0.1:5000`
+   - Hartă spațială live cu token-uri animate și badge-uri de strategie
+   - Inspector per-agent (vitale, beliefs, metacogniție, pattern-uri redstone)
+   - Panou Collective Mind (norme, drift lingvistic, ritualuri, proiecte)
+   - Proto-AGI readiness bar
+   - Auto-play / Step / Reset
+
+3. **CLI Clasic** — `genesys-world-cli` sau `python cli.py`
+   - Dashboard auto-rulare simplu
 
 ## Note de Implementare
 

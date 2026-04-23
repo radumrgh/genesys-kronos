@@ -47,8 +47,9 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Engine Integration** (Phase 22): all modules 16–19 wired into `SimulationEngine` and `pipeline.py`; per-agent redstone learners, adaptive perception trainers, and metacognitive monitors run automatically every tick.
 - **Multi-Agent Redstone Execution** (Phase 23): `SocialSystemsPhase` auto-detects agents with matching `build_redstone_circuit` goals and registers cooperative `RedstoneProject`s with role assignment.
 - **Proto-AGI Scorecard v2** (Phase 24): benchmark targets extended to measure self-modeling (`strategy_switch_rate`, `metacognitive_calibration_score`) and cultural transmission (`norm_crystallization_count`).
-- **Real-Time UI Extensions** (Phase 25): `build_snapshot()` exposes per-agent metacognitive status, redstone patterns, and collective mind state (norms, language drift, rituals, projects).
+- **Real-Time UI Extensions** (Phase 25): `build_snapshot()` exposes per-agent metacognitive status, redstone patterns, and collective mind state (norms, language drift, rituals, projects). Web UI now shows strategy badges, emergent norms, and proto-AGI readiness bar.
 - **Performance Optimizations** (Phase 26): configurable `persist_interval` (default 1, can be raised to N) to reduce per-tick SQLite write overhead.
+- **Interactive TUI** (Phase 27): terminal UI with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`). Live dashboard updates during simulation.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -93,10 +94,10 @@ village_sim/
 |-- crafting/      # Complex crafting system and tool invention
     |-- __init__.py             # Phase 8: RecipeDatabase, ToolInventionEngine, CraftingRecipe
 
-plan.md            # Proto-AGI roadmap (Phases 1–26, all implemented)
-AGENTS.md          # Agent-focused reference (this file)
+plan.md            # Proto-AGI roadmap (Phases 1–27, all implemented)
+tui.py             # Interactive TUI entry point
 tests/             # unit, integration, and long-running tests (384+ passing)
-web_ui/            # browser prototype that expects an external API bridge
+web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
 godot_ui/          # Godot prototype UI
 ```
 
@@ -109,41 +110,60 @@ pip install -e .
 # Run the standard test suite
 python -m pytest tests -q
 
-# Run the official terminal dashboard
-genesys-world-cli --ticks 200
+# --- Interactive TUI (recommended) ---
+genesys-world-tui              # Full interactive terminal UI
+python tui.py                  # Direct TUI entry point
+python tui.py --scenario C     # Start with scenario C
 
-# Or use the local wrapper directly
+# Inside TUI:
+#   /run 10          — advance 10 ticks
+#   /runlive 100 5   — live simulation with dashboard refresh every 5 ticks
+#   /test tests/     — run pytest
+#   /benchmark 200   — run benchmark suite
+#   /reset           — reset simulation
+#   /snapshot        — save JSON snapshot
+#   /help            — show all commands
+
+# --- Classic CLI ---
+genesys-world-cli --ticks 200
 python cli.py --ticks 200
 
-# Run a single simulation
+# --- Direct simulation ---
 python main.py --reset --ticks 200
-
-# Run a simulation and write a snapshot for UI consumers
 python main.py --reset --ticks 200 --snapshot data/snapshot.json
-
-# Run the Web UI server (API bridge)
-python server.py
-
-# Run the benchmark harness
-python run_benchmark.py --ticks 200
-
-# Run baseline comparison (cognitive vs random vs greedy vs oracle)
-python -c "from village_sim.simulation.benchmark import run_baseline_comparison; ..."
-
-# Run Proto-AGI with/without comparison (tracks historical trends)
-python -c "from village_sim.simulation.benchmark import run_protoagi_comparison; ..."
-
-# Run with reduced persistence frequency for performance (Phase 26)
 python main.py --reset --ticks 1000 --persist-interval 10
+
+# --- Web UI ---
+python server.py               # Start Flask API bridge
+# Open browser to http://127.0.0.1:5000
+# Features: live grid, agent inspector, collective mind panel,
+#           proto-AGI readiness bar, strategy badges
+
+# --- Benchmarks ---
+python run_benchmark.py --ticks 200
+python -c "from village_sim.simulation.benchmark import run_baseline_comparison; ..."
+python -c "from village_sim.simulation.benchmark import run_protoagi_comparison; ..."
 ```
 
 ## Supported Entry Points
 
-- `genesys-world-cli` is the official terminal dashboard, backed by `village_sim/cli_app.py`.
-- `main.py` is the primary way to run the simulation or emit a snapshot.
-- `run_benchmark.py` runs reproducible multi-scenario benchmark batches.
-- `cli.py` remains as a thin compatibility wrapper for local script-style usage.
-- `web_ui/` and `godot_ui/` are prototypes, not packaged production interfaces.
+| Entry Point | Type | Description |
+|-------------|------|-------------|
+| `genesys-world-tui` | TUI | **Interactive terminal UI** with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, etc.) |
+| `genesys-world-cli` | CLI | Classic auto-running dashboard |
+| `main.py` | Script | Direct simulation control with flags |
+| `run_benchmark.py` | Script | Multi-scenario benchmark batches |
+| `server.py` | Server | Flask API bridge for Web UI |
+| `cli.py` | Wrapper | Thin compatibility wrapper |
+
+**Web UI** (`web_ui/`) is now a functional interface (not just a prototype) with:
+- Real-time spatial grid with animated agent tokens
+- Per-agent inspector with vitals, beliefs, metacognition, redstone patterns
+- Collective Mind panel (emergent norms, language drift, rituals, projects)
+- Proto-AGI readiness progress bar
+- Strategy color badges per agent
+
+**Godot UI** (`godot_ui/`) remains a prototype.
 
 ## Agent Controller Types
 
@@ -193,6 +213,8 @@ python -m pytest tests/test_phase20_22.py -v # Metacognition, cultural evolution
 python -m pytest tests/test_benchmark_v2.py -v      # Phase 20-22 benchmark metrics
 python -m pytest tests/test_persistence.py -v       # Save/load for cognitive state
 python -m pytest tests/test_integration_long.py -v  # Slow integration tests (100–500 ticks)
+python -m pytest tests/test_tui.py -v               # TUI command tests
+python -m pytest tests/test_web_ui.py -v            # Web UI snapshot tests
 ```
 
 The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–26 modules.
@@ -235,13 +257,14 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 24 | Proto-AGI Scorecard v2: Self-modeling + cultural transmission targets | ✅ Done |
 | 25 | Real-Time UI: Collective mind payload (norms, drift, rituals, projects) | ✅ Done |
 | 26 | Performance: Configurable checkpointing interval | ✅ Done |
+| 27 | Interactive TUI: Slash commands, live dashboard, benchmark runner | ✅ Done |
 
 ## Known Limitations
 
 - Long runs are still expensive because the hottest path spends substantial time in cognition, neural training steps, event recording, and memory queries.
 - Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
 - Neural components (NFM, MBRL, GNN) add per-tick compute cost that scales with agent count.
-- The UI prototypes need extra glue and are not treated as the primary interface.
+- Web UI polls HTTP every 450ms; WebSocket streaming would be smoother for high-frequency tick rates.
 
 ## License
 
