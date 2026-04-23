@@ -12,6 +12,7 @@ from village_sim.cognition.tom import TheoryOfMind
 from village_sim.cognition import ActionProposal
 from village_sim.cognition.perception import SensoryFieldGenerator
 from village_sim.cognition.mbrl_planner import compute_reward, StateEncoder
+from village_sim.world.physics import ContinuousMovement
 from village_sim.memory import MemoryEvent
 from village_sim.simulation.baselines import get_controller
 from village_sim.simulation.coefficients import COEFFICIENTS
@@ -269,6 +270,15 @@ class AgentCognitionPhase(SimulationPhase):
                 agent, engine.world, engine.agents, size=5
             )
 
+            # Phase 6: Visual Perception (CNN on rendered world view)
+            if hasattr(engine, "visual_perception_manager"):
+                vp = engine.visual_perception_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                )
+                agent.visual_features = vp.encode_view(
+                    engine.world, agent.position, engine.agents
+                )
+
             # 3. Social Modeling
             nearby_agents = engine.agent_grid.query_radius(agent.position, radius=2)
             for other in nearby_agents:
@@ -400,7 +410,42 @@ class AgentCognitionPhase(SimulationPhase):
             previous_goal = self._semantic_goal_name(agent.goal_stack, agent.goal)
             context = engine._build_context(agent)
 
-            if agent.controller_type == "mbrl":
+            if getattr(agent, "use_continuous_movement", False) and hasattr(
+                engine, "continuous_action_manager"
+            ):
+                # Phase 6: Continuous action space
+                cas = engine.continuous_action_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                )
+                # Build state vector from existing features + visual features
+                state_parts = [
+                    StateEncoder.encode(
+                        agent, context, getattr(agent, "sensory_field", None)
+                    )
+                ]
+                if hasattr(agent, "visual_features"):
+                    state_parts.append(agent.visual_features)
+                state_vec = (
+                    torch.cat(state_parts) if len(state_parts) > 1 else state_parts[0]
+                )
+                # Pad or trim to 128-dim expected by continuous policy
+                if state_vec.shape[0] < 128:
+                    state_vec = torch.nn.functional.pad(
+                        state_vec, (0, 128 - state_vec.shape[0])
+                    )
+                else:
+                    state_vec = state_vec[:128]
+
+                action = cas.choose_action(state_vec)
+                decision = ActionProposal(
+                    action_type="continuous",
+                    reason=f"continuous force=({action['force_x']:.2f},{action['force_y']:.2f}) i={action['interact']:.2f} r={action['rest']:.2f}",
+                    predicted_outcome="physics-based movement",
+                    target_location=context.current_location,
+                )
+                decision.metadata["continuous_action"] = action
+                decision.metadata.setdefault("decision_source", "continuous")
+            elif agent.controller_type == "mbrl":
                 # Phase 3: MBRL Planner override
                 fm = engine.forward_model_manager.get_or_create(
                     agent.agent_id, seed=hash(agent.agent_id) % 2**31
@@ -519,8 +564,23 @@ class AgentCognitionPhase(SimulationPhase):
             state_before["age"] = agent.age
             state_before["is_night"] = engine.world.is_night
 
-            action_line = engine.action_handler.execute(agent, decision)
-            lines.append(action_line)
+            # Phase 6: Execute continuous action or discrete action
+            if (
+                getattr(agent, "use_continuous_movement", False)
+                and decision.action_type == "continuous"
+            ):
+                cont_action = decision.metadata.get("continuous_action", {})
+                action_line = ContinuousMovement.apply_action(
+                    agent,
+                    cont_action.get("force_x", 0.0),
+                    cont_action.get("force_y", 0.0),
+                    engine.world.width,
+                    engine.world.height,
+                )
+                lines.append(action_line)
+            else:
+                action_line = engine.action_handler.execute(agent, decision)
+                lines.append(action_line)
 
             # Phase 1: Record experience for neural forward model
             if hasattr(engine, "forward_model_manager"):

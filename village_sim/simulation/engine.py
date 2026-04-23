@@ -32,8 +32,11 @@ from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.neural_causal import NeuralCausalManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
+from village_sim.cognition.visual_perception import VisualPerceptionManager
+from village_sim.cognition.continuous_actions import ContinuousActionManager
 from village_sim.config import SimulationConfig
 from village_sim.world.pathfinding import AStarPathfinder
+from village_sim.world.physics import ContinuousMovement
 from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
 from village_sim.simulation.metrics import compute_metrics
@@ -121,6 +124,9 @@ class SimulationEngine:
         # Phase 5: Open-Ended Goal Generation & Self-Modification
         self.goal_generator_manager = GoalGeneratorManager()
         self.self_modifier = SelfModifier()
+        # Phase 6: Visual Perception & Continuous Actions
+        self.visual_perception_manager = VisualPerceptionManager()
+        self.continuous_action_manager = ContinuousActionManager()
         # Phase 4: Social Network Graph
         self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding
