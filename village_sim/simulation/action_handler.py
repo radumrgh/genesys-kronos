@@ -40,6 +40,7 @@ from village_sim.simulation.actions.build import handle_build
 from village_sim.simulation.actions.experiment import handle_experiment
 from village_sim.simulation.actions.pray import handle_pray
 from village_sim.cognition.tom import TheoryOfMind
+from village_sim.world.pathfinding import AStarPathfinder
 
 
 class ActionHandler:
@@ -53,6 +54,7 @@ class ActionHandler:
         agents: list[AgentState],
         agent_grid: SpatialGrid[AgentState],
         experiment_engine: Optional[Any] = None,
+        pathfinder: Optional[AStarPathfinder] = None,
     ) -> None:
         self.world = world
         self.memory_store = memory_store
@@ -62,6 +64,7 @@ class ActionHandler:
         self.agents = agents
         self.agent_grid = agent_grid
         self.experiment_engine = experiment_engine
+        self.pathfinder = pathfinder
         self.token_generator = CompositionalTokenGenerator(rng)
         self.last_outcomes: dict[str, float] = {}
 
@@ -284,6 +287,7 @@ class ActionHandler:
             "fear": agent.fear,
             "calm": agent.calm,
             "curiosity": agent.curiosity,
+            "health": agent.health,
         }
 
     def _action_outcome_metadata(

@@ -36,7 +36,11 @@ class Goal:
         self.subgoals.append(goal)
 
     def to_dict(self) -> dict[str, Any]:
-        status_value = self.status.value if isinstance(self.status, GoalStatus) else str(self.status)
+        status_value = (
+            self.status.value
+            if isinstance(self.status, GoalStatus)
+            else str(self.status)
+        )
         return {
             "name": self.name,
             "priority": self.priority,
@@ -46,7 +50,11 @@ class Goal:
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
-        status_value = self.status.value if isinstance(self.status, GoalStatus) else str(self.status)
+        status_value = (
+            self.status.value
+            if isinstance(self.status, GoalStatus)
+            else str(self.status)
+        )
         return {
             "name": self.name,
             "priority": self.priority,
@@ -160,6 +168,11 @@ class AgentState:
     working_memory: list[dict] = field(default_factory=list)
     attention_focus: list[str] = field(default_factory=list)
     inner_monologue: list[str] = field(default_factory=list)
+    # Phase 1: Benchmarking baseline controller
+    controller_type: str = "cognitive"
+    # Phase 2: Action invention
+    discovered_macros: list[dict[str, Any]] = field(default_factory=list)
+    recent_primitive_actions: list[str] = field(default_factory=list)
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:
@@ -190,12 +203,16 @@ class AgentState:
             self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_OLD_AGE * 2.0)
         elif self.age > (self.max_age * 0.8):
             self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_SENIOR * 1.5)
-            
+
         # Level 9 Succession: Elder abdication
         if self.role == "elder":
-            if self.age > (self.max_age * 0.9) or (self.energy < 0.1 and self.health < 0.5):
+            if self.age > (self.max_age * 0.9) or (
+                self.energy < 0.1 and self.health < 0.5
+            ):
                 self.role = "balanced"
-                self.inner_monologue.append("I am too old and weary to lead. It is time for others.")
+                self.inner_monologue.append(
+                    "I am too old and weary to lead. It is time for others."
+                )
 
         if self.health <= 0:
             self.is_alive = False
@@ -398,6 +415,9 @@ class AgentState:
             "ambition_progress": self.ambition_progress,
             "planning_depth": self.planning_depth,
             "planning_chain": list(self.planning_chain),
+            "controller_type": self.controller_type,
+            "discovered_macros": [dict(m) for m in self.discovered_macros],
+            "recent_primitive_actions": list(self.recent_primitive_actions[-20:]),
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
@@ -443,6 +463,9 @@ class AgentState:
             "ambition_progress": self.ambition_progress,
             "planning_depth": self.planning_depth,
             "planning_chain": self.planning_chain,
+            "controller_type": self.controller_type,
+            "discovered_macros": self.discovered_macros,
+            "recent_primitive_actions": self.recent_primitive_actions[-20:],
         }
 
     @classmethod
@@ -507,4 +530,7 @@ class AgentState:
             ambition_progress=float(payload.get("ambition_progress", 0.0)),
             planning_depth=int(payload.get("planning_depth", 0)),
             planning_chain=list(payload.get("planning_chain", [])),
+            controller_type=str(payload.get("controller_type", "cognitive")),
+            discovered_macros=list(payload.get("discovered_macros", [])),  # type: ignore[arg-type]
+            recent_primitive_actions=list(payload.get("recent_primitive_actions", [])),  # type: ignore[arg-type]
         )

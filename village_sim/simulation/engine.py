@@ -24,7 +24,13 @@ from village_sim.cognition.causal import CausalEngine
 from village_sim.cognition.counterfactual import CounterfactualEngine
 from village_sim.cognition.self_monitoring import SelfMonitoringEngine
 from village_sim.cognition.analogical import AnalogyEngine
+from village_sim.cognition.forward_model import ForwardModelManager
+from village_sim.cognition.action_invention import AgentActionInvention
+from village_sim.cognition.mbrl_planner import MBRLManager
+from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
+from village_sim.cognition.neural_causal import NeuralCausalManager
 from village_sim.config import SimulationConfig
+from village_sim.world.pathfinding import AStarPathfinder
 from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
 from village_sim.simulation.metrics import compute_metrics
@@ -103,6 +109,15 @@ class SimulationEngine:
         self.counterfactual_engine = CounterfactualEngine(self.rng)
         self.self_monitoring_engine = SelfMonitoringEngine()
         self.analogy_engine = AnalogyEngine()
+        # Phase 1: Neural Forward Model
+        self.forward_model_manager = ForwardModelManager()
+        # Phase 3: Model-Based RL Planner
+        self.mbrl_manager = MBRLManager()
+        self.deep_meta_manager = DeepMetaLearningManager()
+        self.neural_causal_manager = NeuralCausalManager()
+        # Phase 2: Action Invention & Pathfinding
+        self.action_invention = AgentActionInvention()
+        self.pathfinder = AStarPathfinder(self.world)
         self.planner = HTNPlanner(
             self.world,
             self.experiment_engine,
@@ -122,6 +137,7 @@ class SimulationEngine:
             agents=self.agents,
             agent_grid=self.agent_grid,
             experiment_engine=self.experiment_engine,
+            pathfinder=self.pathfinder,
         )
 
         if not was_loaded:
@@ -170,27 +186,25 @@ class SimulationEngine:
         self.logger.warning(
             f"system      -> Population collapse detected ({alive_count} agents). Attracting migrants..."
         )
-        
+
         # Spawn 2-3 new agents
         migrant_count = self.rng.randint(2, 3)
-        new_agents = create_initial_agents(
-            self.world, migrant_count, self.rng
-        )
-        
+        new_agents = create_initial_agents(self.world, migrant_count, self.rng)
+
         lines = []
         for agent in new_agents:
             # Adjust ID to avoid collisions and mark as migrant
             agent.agent_id = f"migrant_{self.world.tick}_{agent.agent_id}"
             agent.name = f"{agent.name} (Migrant)"
             agent.last_action = "migrated"
-            
+
             # Migrants arrive with some basic supplies
             agent.inventory["food"] = 15
             agent.inventory["coins"] = 10
-            
+
             self.agents.append(agent)
             lines.append(f"immigration -> {agent.name:<8} has arrived in the village.")
-            
+
             # Record in history
             self.memory_store.record_history_event(
                 self.world.tick,
@@ -198,7 +212,7 @@ class SimulationEngine:
                 f"{agent.name} arrived to save the dying village.",
                 0.9,
             )
-            
+
         return lines
 
     def metrics_summary(self):

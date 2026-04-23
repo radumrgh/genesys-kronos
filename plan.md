@@ -1,0 +1,177 @@
+# Plan de Implementare Genesys World — Către Proto-AGI
+
+> Acest document înlocuiește orice planuri, handoff-uri sau roadmap-uri anterioare.
+
+## Evaluare de Start
+
+**Nivel actual:** Simulare multi-agent symbolică avansată (HTN, utility, belief revision, ToM, meta-learning slab, curiosity, causal/counterfactual stubs).
+**Nivel țintă:** Proto-AGI — autonomie în generarea de scopuri, generalizare cross-domain, raționament profund și comunicare complexă.
+**Estimare:** 5 faze, ~12–18 luni (solo sau echipă mică).
+
+---
+
+## Faza 1: Fundație Predictivă (luni 1–2)
+
+**Scop:** Înlocuim logica hardcodată cu modele predictive, astfel încât agenții să învețe dinamic cum funcționează lumea.
+
+### Livrabile
+1. **Neural Forward Model (NFM)** — MLP online care prezice `delta_hunger`, `delta_energy`, `delta_health`, `reward` dat fiind `(state, action)`.
+2. **Hierarchical Memory** — Refactorizare SQLite event log în:
+   - *Episodic:* evenimente brute (ultimele 100).
+   - *Semantic:* fapte abstracte extrase prin clustering.
+   - *Procedural:* reguli validate și consolidate.
+3. **Advanced Benchmarking** — Agenți-baseline (random, greedy, optimal-oracle) pentru măsurare obiectivă.
+
+### Metrici de succes
+- NFM atinge MAE < 0.05 pe predicția de energie/hunger după 500 tick-uri.
+- Agenții cu memorie ierarhică au `plan_success_rate` cu >15% mai mare decât greedy în scenariul "shortage".
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/forward_model.py` — MLP online per-agent (PyTorch), manager central, replay buffer, antrenare mini-batch.
+- `village_sim/memory/hierarchical_memory.py` — `SemanticConsolidator` (extrage fapte din evenimente), `HierarchicalMemory` (fațadă unificată episodic/semantic/procedural).
+- `village_sim/simulation/baselines.py` — Controllere Random, Greedy, Oracle.
+- `tests/test_phase1.py` — 12 teste unitare pentru NFM, memorie ierarhică și baseline-uri.
+
+**Fișiere modificate:**
+- `village_sim/simulation/engine.py` — adăugat `ForwardModelManager`.
+- `village_sim/simulation/pipeline.py` — înregistrare experiențe NFM înainte/după acțiune, training step per tick, consolidare semantică în ReflectionPhase, suport pentru `controller_type` baseline.
+- `village_sim/agents/models.py` — adăugat `controller_type` și `health` în `_state_snapshot`.
+- `village_sim/memory/store.py` — expus `HierarchicalMemory` ca proprietate.
+- `village_sim/simulation/benchmark.py` — adăugat `run_baseline_comparison()`.
+
+**Testare:** 73 teste trec (61 existente + 12 noi).
+
+---
+
+## Faza 2: Percepție și Acțiune Extinsă (luni 2–4)
+
+**Scop:** Agenții percep raw spatial patterns și pot inventa acțiuni noi.
+
+### Livrabile
+1. **Sensory Field** — Matrice locală `5x5` sau `7x7` cu tipuri de teren, prezență agenți, stimuli, resurse. Agenții procesează grid, nu primesc liste pre-digerate.
+2. **Action Invention** — Sistem de compunere a primitivelor (`move`, `gather`, `talk`) în macro-acțiuni secvențiale. O secvență de 3+ primitive cu succes repetat devine acțiune de nivel înalt în planner.
+3. **A* Pathfinding** — Înlocuim `step_toward()` Manhattan cu A* și obstacle avoidance, folosind beliefs despre pericole ca cost pe muchii.
+
+### Metrici de succes
+- Agenții navighează eficient într-un mediu cu obstacole dinamice folosind A*.
+- Cel puțin 3 macro-acțiuni noi sunt descoperite spontan într-o rulare de 2000 tick-uri.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/perception.py` — `SensoryFieldGenerator` care construiește grid local `5x5` cu terrain codes, prezență agenți, stimuli, resource levels. Metodă `flatten()` pentru rețele neuronale.
+- `village_sim/cognition/action_invention.py` — `ActionInventionTracker` care înregistrează primitive, scanează secvențe non-overlapping și promovează macro-acțiuni după 3+ repetiții cu succes. `AgentActionInvention` manager central.
+- `village_sim/world/pathfinding.py` — `AStarPathfinder` cu costuri de teren bazate pe beliefs de pericol, obstacle avoidance (quarry borders), și suport pentru goal-in-obstacle.
+- `tests/test_phase2.py` — 13 teste unitare pentru percepție, inventare acțiuni și A*.
+
+**Fișiere modificate:**
+- `village_sim/agents/models.py` — adăugat `discovered_macros` și `recent_primitive_actions` în `AgentState` (cu serializare).
+- `village_sim/simulation/engine.py` — adăugat `pathfinder` (AStarPathfinder) și `action_invention` (AgentActionInvention).
+- `village_sim/simulation/pipeline.py` — generare `SensoryField` per agent înainte de planificare, înregistrare primitive pentru action invention, promovare macro-uri în ReflectionPhase.
+- `village_sim/simulation/actions/move.py` — folosește `pathfinder.next_step()` cu danger beliefs în loc de `step_toward()` Manhattan.
+- `village_sim/simulation/action_handler.py` — acceptă `pathfinder` opțional.
+
+**Testare:** 86 teste trec (73 existente + 13 noi). Zero regresii.
+
+---
+
+## Faza 3: Planificare și Învățare Generală (luni 4–8)
+
+**Scop:** Planificarea devine learned, nu hardcodată. Agenții adaptează strategii la scenarii noi.
+
+### Livrabile
+1. **Model-Based RL Planner** — Policy network (sau tree search cu NFM, gen MuZero-light) care înlocuiește treptat HTN hardcodat. HTN rămâne fallback.
+   - Input: state vector (needs, beliefs, sensory field).
+   - Output: acțiune primitivă sau macro-acțiune.
+   - Antrenare: PPO sau Dreamer-style latent world model.
+2. **Deep Meta-Learning** — Înlocuim SGD-ul superficial cu un sistem care învață o reprezentare a contextului și ajustează *arhitectura de decizie* (ex: cât de mult să asculte de ToM vs. utility) în funcție de mediu.
+3. **Neural Causal Discovery** — Înlocuim co-occurrence counting cu un model care învață structuri cauzale (ex: GNN pe variabile de stare) și poate răspunde la intervenții.
+
+### Metrici de succes
+- Agent MBRL atinge survival rate >80% într-un scenariu never-before-seen fără ajustare manuală.
+- Causal engine prezice corect efectul unei intervenții noi în >70% din cazuri.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/mbrl_planner.py` — `MBRLPlanner` (Actor-Critic + Imagination), `StateEncoder` (124-dim), `MBRLManager`. Policy network alege acțiunea prin simulare cu NFM (când e warm) sau prin sampling (când e cold). Antrenare online cu Actor-Critic.
+- `village_sim/cognition/deep_meta_learning.py` — `DeepMetaLearner` cu `_ContextEmbeddingNet` care mapează contextul mondial (6 features) în 7 modulation weights pentru genetic traits. Manager central.
+- `village_sim/cognition/neural_causal.py` — `NeuralCausalDiscovery` cu GNN vectorizat care învață soft adjacency matrix între 7 variabile de stare. Message passing pentru predicția deltas. Manager central.
+- `tests/test_phase3.py` — 14 teste pentru MBRL (state encoder, networks, planner, reward, manager).
+- `tests/test_phase3_meta_causal.py` — 12 teste pentru Deep Meta-Learning și Neural Causal Discovery.
+
+**Fișiere modificate:**
+- `village_sim/simulation/engine.py` — adăugat `mbrl_manager`, `deep_meta_manager`, `neural_causal_manager`.
+- `village_sim/simulation/pipeline.py` — 
+  - Suport pentru `controller_type == "mbrl"` care folosește `MBRLPlanner.choose_action()` în loc de HTNPlanner.
+  - Înregistrare tranziții pentru MBRL training (toți agenții, inclusiv cei cognitive).
+  - Înregistrare tranziții state→delta pentru Neural Causal Discovery.
+  - Deep Meta-Learning aplică modulation weights asupra `genetic_weights` la fiecare 10 tick-uri.
+  - Training steps pentru toate cele 3 modele la finalul fiecărui tick.
+- `village_sim/agents/models.py` — `controller_type` acceptă acum și `"mbrl"`.
+
+**Testare:** 112 teste trec (86 existente + 26 noi). Zero regresii. Notă: testele de integrare sunt mai lente (~100s total) din cauza antrenării GNN per tick.
+
+---
+
+## Faza 4: Limbaj, Social și ToM Recursiv (luni 8–12)
+
+**Scop:** Comunicare complexă, societate emergentă, raționament strategic profund.
+
+### Livrabile
+1. **LLM Gateway (opțional, dar recomandat)** — Modul care apelează un LLM local (Llama 3.x, Mistral) pentru:
+   - Generare de narative din evenimente.
+   - Interpretare de instrucțiuni în limbaj natural.
+   - Summarizare de manuscrise (`artifacts`).
+   - *Dacă se resping LLM-urile:* extindem token system la un "compositional grammar" Turing-complete, cu propoziții recursive.
+2. **Social Network Graph** — Reprezentare grafică a relațiilor (nod = agent, muchie = tip + putere). Propagare reputație (PageRank-like) și detectare comunități.
+3. **Recursive ToM** — Agenții mențin modele despre ce cred alții despre ei, și pot rula simulări mentale de adâncime 2–3 pentru strategii de negociere sau dezinformare.
+
+### Metrici de succes
+- Doi agenți negociază un trade complex (>2 resurse) folosind ToM recursiv.
+- Comunități/clanuri emergente se formează spontan pe baza graficului social.
+
+---
+
+## Faza 5: Autonomie și Auto-Modificare (luni 12–18+)
+
+**Scop:** Sistemul devine autonom în scopuri, arhitectură și evoluție.
+
+### Livrabile
+1. **Open-Ended Goal Generation** — Modul de "intrinsic motivation" care generează scopuri noi pe baza:
+   - Information gain (curiozitate epistemică).
+   - Competence gain (stăpânire de noi macro-acțiuni).
+   - Social connection (formarea de alianțe).
+2. **Self-Modification** — Agenții ajustează propriile ponderi cognitive și pot propune modificări ale regulilor mondiale (ex: vot pentru noi legi).
+3. **Multi-World Transfer** — Agenții antrenați într-un sat pot fi "mutați" într-un mediu cu topologie diferită (insulă, munte) și își păstrează competențele de bază fără reantrenare completă.
+
+### Metrici de succes
+- Într-o simulare de 5000 tick-uri, >30% din scopurile urmărite de agenți sunt generate intern, nu hardcodate.
+- Transfer de agenți într-o lume nouă: survival rate >60% în primele 500 tick-uri.
+
+---
+
+## Sumar: Scara către Proto-AGI
+
+| Fază | Capabilitate nouă | Evaluare |
+|------|-------------------|----------|
+| 1 | Predicție + memorie ierarhică | Animal-like learning |
+| 2 | Percepție raw + inventare acțiuni | Primată cognitivă |
+| 3 | Planificare learned + cauzalitate | Copil uman (4–6 ani) în mediu restrâns |
+| 4 | Limbaj + societate + ToM recursiv | Copil uman (8–10 ani) |
+| 5 | Autonomie + transfer cross-domain | **Proto-AGI** — generalizare limitată, dar reală |
+
+---
+
+## Note de Implementare
+
+- **Stack recomandat:** Python + PyTorch (pentru NFM, MBRL, GNN). Dacă se resping LLM-urile, Faza 4 poate rămâne pur symbolică.
+- **Punct critic:** Faza 3 este cel mai mare salt calitativ. Fără ea, proiectul rămâne o simulare simbolică sofisticată.
+- **Testare:** Fiecare fază trebuie validată împotriva benchmark-urilor din Faza 1 înainte de a trece mai departe.
+- **Documentație:** La finalul fiecărei faze, actualizăm `README.md` și adăugăm un capitol în `docs/`.
+
+---
+
+*Ultima actualizare: 2026-04-23*

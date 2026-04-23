@@ -2,13 +2,18 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, List
 import random
 
+import torch
+
 from village_sim.agents.reputation import ReputationManager
 from village_sim.cognition.evolution import EvolutionEngine
 from village_sim.cognition.meta_learning import ContextOutcome
 from village_sim.cognition.strategy import StrategyManager
 from village_sim.cognition.tom import TheoryOfMind
 from village_sim.cognition import ActionProposal
+from village_sim.cognition.perception import SensoryFieldGenerator
+from village_sim.cognition.mbrl_planner import compute_reward, StateEncoder
 from village_sim.memory import MemoryEvent
+from village_sim.simulation.baselines import get_controller
 from village_sim.simulation.coefficients import COEFFICIENTS
 
 if TYPE_CHECKING:
@@ -259,6 +264,11 @@ class AgentCognitionPhase(SimulationPhase):
             # 2. Belief Decay
             engine.belief_engine.decay_agent_beliefs(agent, engine.world.tick)
 
+            # Phase 2: Sensory Field Generation
+            agent.sensory_field = SensoryFieldGenerator.generate(
+                agent, engine.world, engine.agents, size=5
+            )
+
             # 3. Social Modeling
             nearby_agents = engine.agent_grid.query_radius(agent.position, radius=2)
             for other in nearby_agents:
@@ -277,6 +287,56 @@ class AgentCognitionPhase(SimulationPhase):
                 if pivot_log:
                     lines.append(f"strategy    -> {agent.name:<8} | pivot: {pivot_log}")
 
+            # Phase 3: Deep Meta-Learning — modulate genetic weights from context
+            if hasattr(engine, "deep_meta_manager") and engine.world.tick % 10 == 0:
+                alive_count = sum(1 for a in engine.agents if a.is_alive)
+                avg_hunger = sum(a.hunger for a in engine.agents if a.is_alive) / max(
+                    1, alive_count
+                )
+                avg_energy = sum(a.energy for a in engine.agents if a.is_alive) / max(
+                    1, alive_count
+                )
+                meta = engine.deep_meta_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                )
+                modulation = meta.predict_modulation(
+                    engine.world.is_night,
+                    alive_count,
+                    avg_hunger,
+                    avg_energy,
+                    engine.world.available_resource("field"),
+                    engine.world.available_resource("forest"),
+                )
+                # Apply modulation as a gentle nudge to existing genetic weights
+                for trait, factor in modulation.items():
+                    old = agent.genetic_weights.get(trait, 1.0)
+                    agent.genetic_weights[trait] = 0.8 * old + 0.2 * factor
+                # Record target modulation for future training
+                target = torch.tensor(
+                    [
+                        agent.genetic_weights.get(t, 1.0)
+                        for t in [
+                            "hunger",
+                            "fatigue",
+                            "fear",
+                            "curiosity",
+                            "social",
+                            "altruism",
+                            "calm",
+                        ]
+                    ],
+                    dtype=torch.float32,
+                )
+                ctx_vec = meta.encode_context(
+                    engine.world.is_night,
+                    alive_count,
+                    avg_hunger,
+                    avg_energy,
+                    engine.world.available_resource("field"),
+                    engine.world.available_resource("forest"),
+                )
+                meta.record(ctx_vec, target)
+
             # 5. Reputation
             if engine.world.tick % 10 == 0:
                 ReputationManager.update_agent_reputation_view(
@@ -284,90 +344,203 @@ class AgentCognitionPhase(SimulationPhase):
                 )
 
             # 6. Planning & Action
-            context = engine._build_context(agent)
-            planned_action_data = engine.planner.get_next_action(
-                agent,
-                engine.agents,
-                context,
-            )
-
             previous_goal = self._semantic_goal_name(agent.goal_stack, agent.goal)
-            if planned_action_data:
-                metadata = planned_action_data.get("metadata", {})
-                planned_decision = ActionProposal(
-                    action_type=planned_action_data["action_type"],
-                    reason=metadata.get(
-                        "reason",
-                        f"part of plan: {agent.goal_stack[-1].name if agent.goal_stack else 'unknown'}",
-                    ),
-                    predicted_outcome="planning outcome",
-                    target_location=metadata.get("target"),
-                    target_agent_id=metadata.get("target_agent_id"),
-                    metadata={
-                        **dict(metadata),
-                        "decision_source": "planner",
-                    },
-                )
-                planned_decision.rule_modifier += float(
-                    metadata.get("planner_rule_modifier", 0.0)
-                )
-                planned_decision.belief_modifier += float(
-                    metadata.get("planner_belief_modifier", 0.0)
-                )
-                planned_decision.applied_rules.extend(
-                    list(metadata.get("planner_applied_rules", []))
-                )
-                planned_decision.applied_rule_ids.extend(
-                    list(metadata.get("planner_applied_rule_ids", []))
-                )
-                engine.decision_engine.score_proposal(agent, context, planned_decision)
-                planned_decision.applied_rules = list(
-                    dict.fromkeys(planned_decision.applied_rules)
-                )
-                planned_decision.applied_rule_ids = list(
-                    dict.fromkeys(planned_decision.applied_rule_ids)
-                )
-                decision = planned_decision
+            context = engine._build_context(agent)
 
-                reactive_decision = engine.decision_engine.choose_action(agent, context)
-                reactive_decision.metadata.setdefault(
-                    "decision_source", "reactive_override"
+            if agent.controller_type == "mbrl":
+                # Phase 3: MBRL Planner override
+                fm = engine.forward_model_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
                 )
-                reactive_decision.metadata["overrode_planner_action"] = (
-                    planned_decision.action_type
+                mbrl = engine.mbrl_manager.get_or_create(
+                    agent.agent_id, forward_model=fm, seed=hash(agent.agent_id) % 2**31
+                )
+                action_name, _ = mbrl.choose_action(
+                    agent, context, getattr(agent, "sensory_field", None)
+                )
+                decision = ActionProposal(
+                    action_type=action_name,
+                    reason="mbrl imagination + policy",
+                    predicted_outcome="maximizes imagined return",
+                    target_location=context.current_location,
+                )
+                decision.metadata.setdefault("decision_source", "mbrl")
+            elif agent.controller_type != "cognitive":
+                # Phase 1: Baseline controller override
+                controller = get_controller(agent.controller_type)
+                decision = controller.choose_action(agent, engine)
+                decision.metadata.setdefault(
+                    "decision_source", f"baseline_{agent.controller_type}"
+                )
+            else:
+                # Default cognitive pipeline
+                planned_action_data = engine.planner.get_next_action(
+                    agent,
+                    engine.agents,
+                    context,
                 )
 
-                if planned_decision.rule_modifier <= self.PLAN_RULE_VETO_THRESHOLD:
-                    reactive_decision.metadata["override_reason"] = (
-                        "rule veto on planned action"
+                if planned_action_data:
+                    metadata = planned_action_data.get("metadata", {})
+                    planned_decision = ActionProposal(
+                        action_type=planned_action_data["action_type"],
+                        reason=metadata.get(
+                            "reason",
+                            f"part of plan: {agent.goal_stack[-1].name if agent.goal_stack else 'unknown'}",
+                        ),
+                        predicted_outcome="planning outcome",
+                        target_location=metadata.get("target"),
+                        target_agent_id=metadata.get("target_agent_id"),
+                        metadata={
+                            **dict(metadata),
+                            "decision_source": "planner",
+                        },
                     )
-                    decision = reactive_decision
-                elif self._should_override_for_local_signal(
-                    agent, context, planned_decision, reactive_decision
-                ):
-                    reactive_decision.metadata["override_reason"] = (
-                        "local high-salience signal warrants investigation"
+                    planned_decision.rule_modifier += float(
+                        metadata.get("planner_rule_modifier", 0.0)
                     )
-                    decision = reactive_decision
-                elif (
-                    reactive_decision.rule_modifier
-                    >= self.REACTIVE_RULE_OVERRIDE_THRESHOLD
-                    and reactive_decision.score >= self.REACTIVE_RULE_OVERRIDE_SCORE
-                    and reactive_decision.action_type != planned_decision.action_type
-                ):
-                    reactive_decision.metadata["override_reason"] = (
-                        "reactive rule-backed option outscored the plan"
+                    planned_decision.belief_modifier += float(
+                        metadata.get("planner_belief_modifier", 0.0)
+                    )
+                    planned_decision.applied_rules.extend(
+                        list(metadata.get("planner_applied_rules", []))
+                    )
+                    planned_decision.applied_rule_ids.extend(
+                        list(metadata.get("planner_applied_rule_ids", []))
+                    )
+                    engine.decision_engine.score_proposal(
+                        agent, context, planned_decision
+                    )
+                    planned_decision.applied_rules = list(
+                        dict.fromkeys(planned_decision.applied_rules)
+                    )
+                    planned_decision.applied_rule_ids = list(
+                        dict.fromkeys(planned_decision.applied_rule_ids)
+                    )
+                    decision = planned_decision
+
+                    reactive_decision = engine.decision_engine.choose_action(
+                        agent, context
                     )
                     reactive_decision.metadata.setdefault(
-                        "planner_reason", planned_decision.reason
+                        "decision_source", "reactive_override"
                     )
-                    decision = reactive_decision
-            else:
-                decision, all_options = engine.decision_engine.choose_action(agent, context, return_all=True)
-                decision.metadata.setdefault("decision_source", "reactive")
+                    reactive_decision.metadata["overrode_planner_action"] = (
+                        planned_decision.action_type
+                    )
+
+                    if planned_decision.rule_modifier <= self.PLAN_RULE_VETO_THRESHOLD:
+                        reactive_decision.metadata["override_reason"] = (
+                            "rule veto on planned action"
+                        )
+                        decision = reactive_decision
+                    elif self._should_override_for_local_signal(
+                        agent, context, planned_decision, reactive_decision
+                    ):
+                        reactive_decision.metadata["override_reason"] = (
+                            "local high-salience signal warrants investigation"
+                        )
+                        decision = reactive_decision
+                    elif (
+                        reactive_decision.rule_modifier
+                        >= self.REACTIVE_RULE_OVERRIDE_THRESHOLD
+                        and reactive_decision.score >= self.REACTIVE_RULE_OVERRIDE_SCORE
+                        and reactive_decision.action_type
+                        != planned_decision.action_type
+                    ):
+                        reactive_decision.metadata["override_reason"] = (
+                            "reactive rule-backed option outscored the plan"
+                        )
+                        reactive_decision.metadata.setdefault(
+                            "planner_reason", planned_decision.reason
+                        )
+                        decision = reactive_decision
+                else:
+                    decision, all_options = engine.decision_engine.choose_action(
+                        agent, context, return_all=True
+                    )
+                    decision.metadata.setdefault("decision_source", "reactive")
+
+            # Phase 1: Capture state before action for forward model
+            state_before = engine.action_handler._state_snapshot(agent)
+            state_before["age"] = agent.age
+            state_before["is_night"] = engine.world.is_night
 
             action_line = engine.action_handler.execute(agent, decision)
             lines.append(action_line)
+
+            # Phase 1: Record experience for neural forward model
+            if hasattr(engine, "forward_model_manager"):
+                state_after = engine.action_handler._state_snapshot(agent)
+                state_after["age"] = agent.age
+                state_after["is_night"] = engine.world.is_night
+                loc = engine.world.location_key_at(agent.position) or "unknown"
+                fm = engine.forward_model_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                )
+                fm.record_experience(
+                    state_before, state_after, decision.action_type, loc
+                )
+
+            # Phase 3: MBRL transition recording (all agents learn in background)
+            if hasattr(engine, "mbrl_manager") and hasattr(
+                engine, "forward_model_manager"
+            ):
+                fm = engine.forward_model_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                )
+                mbrl = engine.mbrl_manager.get_or_create(
+                    agent.agent_id, forward_model=fm, seed=hash(agent.agent_id) % 2**31
+                )
+                state_after = engine.action_handler._state_snapshot(agent)
+                reward = compute_reward(state_before, state_after, agent.is_alive)
+                state_vec = StateEncoder.encode(
+                    agent, context, getattr(agent, "sensory_field", None)
+                )
+                mbrl.record_transition(state_vec, decision.action_type, reward)
+
+            # Phase 3: Neural Causal Discovery recording
+            if hasattr(engine, "neural_causal_manager"):
+                state_delta = torch.tensor(
+                    [
+                        state_after["hunger"] - state_before["hunger"],
+                        state_after["fatigue"] - state_before["fatigue"],
+                        state_after["energy"] - state_before["energy"],
+                        state_after["health"] - state_before["health"],
+                        state_after["fear"] - state_before["fear"],
+                        state_after["calm"] - state_before["calm"],
+                        state_after.get("curiosity", 0.0)
+                        - state_before.get("curiosity", 0.0),
+                    ],
+                    dtype=torch.float32,
+                )
+                state_before_vec = torch.tensor(
+                    [
+                        state_before["hunger"],
+                        state_before["fatigue"],
+                        state_before["energy"],
+                        state_before["health"],
+                        state_before["fear"],
+                        state_before["calm"],
+                        state_before.get("curiosity", 0.0),
+                    ],
+                    dtype=torch.float32,
+                )
+                causal_engine = engine.neural_causal_manager.get_or_create(
+                    agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                )
+                causal_engine.record_transition(state_before_vec, state_delta)
+
+            # Phase 2: Action Invention tracking
+            if hasattr(engine, "action_invention"):
+                tracker = engine.action_invention.get_or_create(agent.agent_id)
+                outcome_score = engine.action_handler.last_outcomes.get(
+                    agent.agent_id, 0.0
+                )
+                tracker.record_primitive(agent.last_action, outcome_score)
+                agent.recent_primitive_actions.append(agent.last_action)
+                if len(agent.recent_primitive_actions) > 20:
+                    agent.recent_primitive_actions.pop(0)
 
             # Goal Sync for UI
             if agent.goal_stack:
@@ -405,7 +578,7 @@ class AgentCognitionPhase(SimulationPhase):
                 if weight_adj:
                     engine.meta_learning_engine.apply_weight_gradients(
                         agent, weight_adj, learning_rate=0.05
-                )
+                    )
 
                 # Curiosity-driven hypothesis testing
                 if agent.curiosity > 0.5 and engine.world.tick % 10 == 0:
@@ -421,7 +594,8 @@ class AgentCognitionPhase(SimulationPhase):
                                 action_type=test_action.action_type,
                                 reason=f"curiosity test: {hypothesis.statement}",
                                 predicted_outcome=test_action.expected_outcome,
-                                target_location=test_action.target or context.current_location,
+                                target_location=test_action.target
+                                or context.current_location,
                                 metadata={
                                     "decision_source": "curiosity",
                                     "curiosity_hypothesis_id": hypothesis.id,
@@ -448,9 +622,13 @@ class AgentCognitionPhase(SimulationPhase):
 
             if hasattr(engine, "causal_engine"):
                 if agent.last_action and agent.last_action != "spawned":
-                    outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
-                    engine.causal_engine.record_outcome(agent.last_action, outcome_score)
-                    
+                    outcome_score = engine.action_handler.last_outcomes.get(
+                        agent.agent_id, 0.0
+                    )
+                    engine.causal_engine.record_outcome(
+                        agent.last_action, outcome_score
+                    )
+
                     effect = f"result_{agent.last_action}"
                     engine.causal_engine.observe(agent.last_action, effect)
                     causal_explanation = engine.causal_engine.explain_event(effect)
@@ -459,15 +637,22 @@ class AgentCognitionPhase(SimulationPhase):
 
             if hasattr(engine, "counterfactual_engine"):
                 if agent.last_action and agent.last_action != "spawned":
-                    outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
-                    if 'all_options' in locals():
-                        options_list = [{"action_type": o.action_type, "score": o.score} for o in all_options]
+                    outcome_score = engine.action_handler.last_outcomes.get(
+                        agent.agent_id, 0.0
+                    )
+                    if "all_options" in locals():
+                        options_list = [
+                            {"action_type": o.action_type, "score": o.score}
+                            for o in all_options
+                        ]
                         cf_thought = engine.counterfactual_engine.analyze_failure(
                             agent, agent.last_action, outcome_score, {}, options_list
                         )
                         if cf_thought and engine.world.tick % 30 == 0:
                             agent.inner_monologue.append(cf_thought)
-                            lines.append(f"regret      -> {agent.name:<8} | {cf_thought}")
+                            lines.append(
+                                f"regret      -> {agent.name:<8} | {cf_thought}"
+                            )
 
             if hasattr(engine, "self_monitoring_engine"):
                 if agent.last_action and agent.last_action != "spawned":
@@ -481,6 +666,55 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     if commentary:
                         agent.inner_monologue.append(commentary)
+
+        # Phase 1: Neural Forward Model training step
+        if hasattr(engine, "forward_model_manager"):
+            losses = engine.forward_model_manager.train_all()
+            for aid, loss in losses.items():
+                if loss is not None and loss > 0.0:
+                    agent_name = next(
+                        (a.name for a in engine.agents if a.agent_id == aid), aid
+                    )
+                    lines.append(f"nfm_train   -> {agent_name:<8} | loss={loss:.4f}")
+
+        # Phase 3: MBRL training step
+        if hasattr(engine, "mbrl_manager"):
+            mbrl_losses = engine.mbrl_manager.train_all()
+            for aid, loss in mbrl_losses.items():
+                if loss is not None and loss > 0.0:
+                    agent_name = next(
+                        (a.name for a in engine.agents if a.agent_id == aid), aid
+                    )
+                    lines.append(f"mbrl_train  -> {agent_name:<8} | loss={loss:.4f}")
+
+        # Phase 3: Deep Meta-Learning training step
+        if hasattr(engine, "deep_meta_manager"):
+            meta_losses = engine.deep_meta_manager.train_all()
+            for aid, loss in meta_losses.items():
+                if loss is not None and loss > 0.0:
+                    agent_name = next(
+                        (a.name for a in engine.agents if a.agent_id == aid), aid
+                    )
+                    lines.append(f"meta_train  -> {agent_name:<8} | loss={loss:.4f}")
+
+        # Phase 3: Neural Causal Discovery training step
+        if hasattr(engine, "neural_causal_manager"):
+            causal_losses = engine.neural_causal_manager.train_all()
+            for aid, loss in causal_losses.items():
+                if loss is not None and loss > 0.0:
+                    agent_name = next(
+                        (a.name for a in engine.agents if a.agent_id == aid), aid
+                    )
+                    lines.append(f"causal_train-> {agent_name:<8} | loss={loss:.4f}")
+                    # Log learned causal edges if available
+                    engine_causal = engine.neural_causal_manager.get(aid)
+                    if engine_causal is not None:
+                        graph = engine_causal.get_causal_graph()
+                        if graph:
+                            top_edge = max(graph.items(), key=lambda x: x[1])
+                            lines.append(
+                                f"causal_edge -> {agent_name:<8} | {top_edge[0][0]} -> {top_edge[0][1]} ({top_edge[1]:.2f})"
+                            )
 
         return lines
 
@@ -498,4 +732,36 @@ class ReflectionPhase(SimulationPhase):
             and engine.world.tick % engine.config.reflection_interval == 0
         ):
             lines.extend(engine._run_reflections())
+
+        # Phase 1: Episodic -> Semantic consolidation
+        if engine.world.tick % max(1, engine.config.reflection_interval // 2) == 0:
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                recent = engine.memory_store.recent_events_for_agent(
+                    agent.agent_id, limit=20
+                )
+                new_facts = engine.memory_store.hierarchical.consolidate_for_agent(
+                    agent.agent_id, recent, engine.world.tick
+                )
+                if new_facts:
+                    for fact in new_facts:
+                        lines.append(
+                            f"semantic    -> {agent.name:<8} | learned: {fact.subject} {fact.predicate} {fact.object} ({fact.confidence:.2f})"
+                        )
+
+        # Phase 2: Action Invention — try to promote macro-actions
+        if engine.world.tick % max(1, engine.config.reflection_interval) == 0:
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                if hasattr(engine, "action_invention"):
+                    tracker = engine.action_invention.get_or_create(agent.agent_id)
+                    macro = tracker.try_promote(engine.world.tick)
+                    if macro:
+                        agent.discovered_macros.append(macro.to_dict())
+                        lines.append(
+                            f"invent      -> {agent.name:<8} | discovered macro: {macro.name} ({'->'.join(macro.sequence)})"
+                        )
+
         return lines

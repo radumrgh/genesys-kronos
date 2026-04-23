@@ -9,6 +9,9 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - Belief revision and rule induction let agents learn from signals, rumors, and repeated outcomes.
 - Theory of mind, reputation, and trust shape cooperation and information flow.
 - Manuscripts and artifacts allow cultural knowledge to outlive individual agents.
+- Specialized roles (Artisan, Scholar, Elder) influence economic and social output.
+- Industrialization v10: Archive infrastructure, specialized tool crafting, and productivity bonuses.
+- Technocracy v10: Public works (house building), formalized science via manuscript sharing, and recipe-based crafting.
 - Meta-learning uses `scikit-learn` to adjust behavior from outcomes over time.
 - Population collapse recovery introduces migrants when the village drops below a viable threshold.
 
@@ -47,6 +50,9 @@ python main.py --reset --ticks 200
 
 # Run a simulation and write a snapshot for UI consumers
 python main.py --reset --ticks 200 --snapshot data/snapshot.json
+
+# Run the Web UI server (API bridge)
+python server.py
 
 # Run the benchmark harness
 python run_benchmark.py --ticks 200

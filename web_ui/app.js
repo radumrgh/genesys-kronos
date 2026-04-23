@@ -147,8 +147,8 @@ function updateAgents(agents) {
         const id = agent.agent_id;
         activeIds.add(id);
         
-        let ax = agent.position[0] ?? agent.position.x;
-        let ay = agent.position[1] ?? agent.position.y;
+        let ax = agent.position.x;
+        let ay = agent.position.y;
         
         if (!agentTokens[id]) {
             const token = document.createElement('div');

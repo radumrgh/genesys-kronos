@@ -4,8 +4,10 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
-- `v8.1`: meta-learning uses a real online classifier (`SGDClassifier`)
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, and green standard test suite
+- `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
+- `v9`: Modern state - dynamic succession, diverse naming, and stable reproduction gating.
+- `v8.1`: Meta-learning uses a real online classifier (`SGDClassifier`).
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, and Level 11 cognitive stack integration.
 
 ## System Architecture
 
@@ -74,6 +76,15 @@ Curiosity forms hypotheses from observations and decides when information gain i
 
 Meta-learning uses online classification from `scikit-learn` to estimate whether an action context is likely to succeed and then nudges trait weights accordingly.
 
+### Level 11: Advanced Cognition
+
+- **Attention Engine**: Computes environmental salience to focus processing on the most relevant stimuli.
+- **Causal Engine**: Models event outcomes and observes relationships between actions and effects to generate explanations.
+- **Counterfactual Engine**: Analyzes failures by considering alternative actions and their potential outcomes ("what-if" scenarios).
+- **Working Memory**: Tracks active goals and transient state, clearing expired tasks.
+- **Self-Monitoring**: Records action success rates and generates inner commentary on performance.
+- **Analogy Engine**: Identifies similarities between novel situations and past experiences.
+
 ## World Model
 
 Procedural generation creates a village plus resource POIs.
@@ -99,7 +110,18 @@ The packaged terminal dashboard lives in `village_sim/cli_app.py` and is exposed
 genesys-world-cli --ticks 200
 ```
 
-The root `cli.py` file is preserved as a lightweight wrapper for direct local use.
+### Web UI Server (API Bridge)
+
+A Flask-based bridge that serves the `web_ui` and provides real-time control over the simulation:
+
+```bash
+python server.py
+```
+
+Endpoints:
+- `GET /api/state`: Returns the current snapshot.
+- `POST /api/tick`: Advances the simulation by 1 tick.
+- `POST /api/reset`: Resets the world with a chosen scenario.
 
 ### Main Runner
 

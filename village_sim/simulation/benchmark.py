@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
+from village_sim.agents import create_initial_agents
 from village_sim.config import SimulationConfig
 from village_sim.simulation.evaluation import (
     PROTO_AGI_TARGETS,
@@ -14,7 +15,12 @@ from village_sim.simulation.evaluation import (
     summarize_benchmark_payload,
 )
 from village_sim.simulation.engine import SimulationEngine
-from village_sim.simulation.scenarios import apply_scenario_config, list_benchmark_scenarios, resolve_scenario
+from village_sim.simulation.scenarios import (
+    apply_scenario_config,
+    list_benchmark_scenarios,
+    resolve_scenario,
+)
+from village_sim.world.generator import build_procedural_world
 
 
 def run_benchmarks(
@@ -29,7 +35,9 @@ def run_benchmarks(
         if scenario_names
         else list_benchmark_scenarios()
     )
-    output_dir = Path(output_path).parent if output_path is not None else Path("data/benchmarks")
+    output_dir = (
+        Path(output_path).parent if output_path is not None else Path("data/benchmarks")
+    )
     output_dir.mkdir(parents=True, exist_ok=True)
 
     payload: dict[str, Any] = {
@@ -113,3 +121,73 @@ def _stddev(values: list[float]) -> float:
     average = mean(values)
     variance = sum((value - average) ** 2 for value in values) / len(values)
     return math.sqrt(variance)
+
+
+def run_baseline_comparison(
+    base_config: SimulationConfig,
+    ticks: int,
+    seeds: list[int],
+    controller_types: list[str] | None = None,
+    scenario_names: list[str] | None = None,
+    output_path: Path | None = None,
+) -> dict[str, Any]:
+    """Run the same scenarios with cognitive, random, greedy, and oracle controllers.
+
+    Returns a comparison payload keyed by controller_type -> scenario -> metrics.
+    """
+    controller_types = controller_types or ["cognitive", "random", "greedy", "oracle"]
+    scenario_specs = (
+        [resolve_scenario(name) for name in scenario_names]
+        if scenario_names
+        else list_benchmark_scenarios()
+    )
+    output_dir = (
+        Path(output_path).parent if output_path is not None else Path("data/benchmarks")
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    payload: dict[str, Any] = {
+        "ticks_per_run": ticks,
+        "seeds": seeds,
+        "controllers": {},
+    }
+
+    for controller in controller_types:
+        controller_scenarios: dict[str, Any] = {}
+        for scenario in scenario_specs:
+            runs: list[dict[str, Any]] = []
+            for seed in seeds:
+                run_db = (
+                    output_dir
+                    / f"baseline_{controller}_{scenario.key.lower()}_seed_{seed}.db"
+                )
+                scenario_config = apply_scenario_config(
+                    replace(base_config, database_path=run_db, seed=seed),
+                    scenario.key,
+                )
+                engine = SimulationEngine(config=scenario_config, reset=True)
+                # Override all agents to use the baseline controller
+                for agent in engine.agents:
+                    agent.controller_type = controller
+                try:
+                    engine.run(ticks)
+                    metrics = asdict(engine.metrics_summary())
+                finally:
+                    engine.close()
+                runs.append(
+                    {
+                        "seed": seed,
+                        "database_path": str(run_db),
+                        "metrics": metrics,
+                    }
+                )
+            controller_scenarios[scenario.key] = {
+                "label": scenario.label,
+                "runs": runs,
+                "aggregate": _aggregate_runs(runs),
+            }
+        payload["controllers"][controller] = controller_scenarios
+
+    if output_path is not None:
+        Path(output_path).write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    return payload

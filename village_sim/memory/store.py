@@ -14,6 +14,7 @@ from village_sim.memory.models import (
     RuleCandidateRecord,
     RuleRecord,
 )
+from village_sim.memory.hierarchical_memory import HierarchicalMemory
 from village_sim.memory.repositories.event import EventRepository
 from village_sim.memory.repositories.knowledge import KnowledgeRepository
 from village_sim.memory.repositories.state import StateRepository
@@ -24,19 +25,21 @@ class MemoryStore:
     def __init__(self, database_path: Path) -> None:
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
-        self.connection = sqlite3.connect(self.database_path)
+        self.connection = sqlite3.connect(self.database_path, check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys=ON;")
         self.connection.execute("PRAGMA journal_mode=WAL;")
         self.connection.execute("PRAGMA synchronous=NORMAL;")
         self._batch_depth = 0
         self._pending_history_events: list[tuple[int, str, str, float, str]] = []
-        
+
         # Repositories
         self.events = EventRepository(self.connection)
         self.knowledge = KnowledgeRepository(self.connection)
         self.state = StateRepository(self.connection)
-        
+        # Phase 1: Hierarchical Memory
+        self.hierarchical = HierarchicalMemory(self.connection)
+
         self.initialize_schema()
         self.events.prime_recent_cache()
 
@@ -193,18 +196,44 @@ class MemoryStore:
 
     def _migrate_rules_table(self) -> None:
         columns = self._table_columns("rules")
-        if not columns: return
-        new_cols = ["tested_count", "success_count", "failure_count", "last_used_at", "status", 
-                    "supporting_evidence_count", "contradicting_evidence_count", "failure_contexts_json",
-                    "priority", "specificity_score", "origin_type", "parent_rule_id", "last_success_at", "last_failure_at"]
+        if not columns:
+            return
+        new_cols = [
+            "tested_count",
+            "success_count",
+            "failure_count",
+            "last_used_at",
+            "status",
+            "supporting_evidence_count",
+            "contradicting_evidence_count",
+            "failure_contexts_json",
+            "priority",
+            "specificity_score",
+            "origin_type",
+            "parent_rule_id",
+            "last_success_at",
+            "last_failure_at",
+        ]
         with self.connection:
             for col in new_cols:
                 if col not in columns:
                     # Generic ALTER TABLE (Simplified)
                     sql = f"ALTER TABLE rules ADD COLUMN {col} "
-                    if col in ["tested_count", "success_count", "failure_count", "supporting_evidence_count", "contradicting_evidence_count", "priority"]:
+                    if col in [
+                        "tested_count",
+                        "success_count",
+                        "failure_count",
+                        "supporting_evidence_count",
+                        "contradicting_evidence_count",
+                        "priority",
+                    ]:
                         sql += "INTEGER NOT NULL DEFAULT 0"
-                    elif col in ["last_used_at", "parent_rule_id", "last_success_at", "last_failure_at"]:
+                    elif col in [
+                        "last_used_at",
+                        "parent_rule_id",
+                        "last_success_at",
+                        "last_failure_at",
+                    ]:
                         sql += "INTEGER"
                     elif col == "specificity_score":
                         sql += "REAL NOT NULL DEFAULT 0.0"
@@ -219,7 +248,16 @@ class MemoryStore:
 
     def reset(self) -> None:
         with self.connection:
-            for table in ["events", "relationships", "beliefs", "rules", "rule_candidates", "world_state", "agent_state", "village_history"]:
+            for table in [
+                "events",
+                "relationships",
+                "beliefs",
+                "rules",
+                "rule_candidates",
+                "world_state",
+                "agent_state",
+                "village_history",
+            ]:
                 self.connection.execute(f"DELETE FROM {table}")
         self.events.clear_recent_cache()
         self.knowledge.clear_caches()
@@ -263,55 +301,117 @@ class MemoryStore:
 
     # --- Delegated API (Backwards Compatibility) ---
     # Events
-    def record_event(self, event: MemoryEvent) -> None: self.events.record_event(event, commit=self._batch_depth == 0)
-    def recent_events_for_agent(self, agent_id: str, limit: int = 6) -> list[MemoryEvent]: return self.events.recent_events_for_agent(agent_id, limit)
-    def recent_events_for_location(self, location_key: str, limit: int = 6) -> list[MemoryEvent]: return self.events.recent_events_for_location(location_key, limit)
-    def recent_relevant_events(self, agent_id: str, location_key: str | None, limit: int = 6) -> list[MemoryEvent]: return self.events.recent_relevant_events(agent_id, location_key, limit)
-    def recent_events_for_pair(self, first_agent_id: str, second_agent_id: str, limit: int = 4) -> list[MemoryEvent]: return self.events.recent_events_for_pair(first_agent_id, second_agent_id, limit)
-    def list_recent_events(self, limit: int = 20) -> list[MemoryEvent]: return self.events.list_recent_events(limit)
-    def list_events(self, event_types: set[str] | None = None) -> list[MemoryEvent]: return self.events.list_events(event_types)
+    def record_event(self, event: MemoryEvent) -> None:
+        self.events.record_event(event, commit=self._batch_depth == 0)
+
+    def recent_events_for_agent(
+        self, agent_id: str, limit: int = 6
+    ) -> list[MemoryEvent]:
+        return self.events.recent_events_for_agent(agent_id, limit)
+
+    def recent_events_for_location(
+        self, location_key: str, limit: int = 6
+    ) -> list[MemoryEvent]:
+        return self.events.recent_events_for_location(location_key, limit)
+
+    def recent_relevant_events(
+        self, agent_id: str, location_key: str | None, limit: int = 6
+    ) -> list[MemoryEvent]:
+        return self.events.recent_relevant_events(agent_id, location_key, limit)
+
+    def recent_events_for_pair(
+        self, first_agent_id: str, second_agent_id: str, limit: int = 4
+    ) -> list[MemoryEvent]:
+        return self.events.recent_events_for_pair(
+            first_agent_id, second_agent_id, limit
+        )
+
+    def list_recent_events(self, limit: int = 20) -> list[MemoryEvent]:
+        return self.events.list_recent_events(limit)
+
+    def list_events(self, event_types: set[str] | None = None) -> list[MemoryEvent]:
+        return self.events.list_events(event_types)
 
     # Knowledge
     def upsert_relationship(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.upsert_relationship(*args, **kwargs)
-    def load_relationships(self, *args, **kwargs): return self.knowledge.load_relationships(*args, **kwargs)
-    def find_belief(self, *args, **kwargs): return self.knowledge.find_belief(*args, **kwargs)
+
+    def load_relationships(self, *args, **kwargs):
+        return self.knowledge.load_relationships(*args, **kwargs)
+
+    def find_belief(self, *args, **kwargs):
+        return self.knowledge.find_belief(*args, **kwargs)
+
     def upsert_belief(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.upsert_belief(*args, **kwargs)
-    def load_beliefs(self, *args, **kwargs): return self.knowledge.load_beliefs(*args, **kwargs)
-    def list_beliefs(self, *args, **kwargs): return self.knowledge.list_beliefs(*args, **kwargs)
+
+    def load_beliefs(self, *args, **kwargs):
+        return self.knowledge.load_beliefs(*args, **kwargs)
+
+    def list_beliefs(self, *args, **kwargs):
+        return self.knowledge.list_beliefs(*args, **kwargs)
+
     def save_belief(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.save_belief(*args, **kwargs)
+
     def delete_belief(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.delete_belief(*args, **kwargs)
+
     def upsert_rule(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.upsert_rule(*args, **kwargs)
+
     def upsert_rule_candidate(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.upsert_rule_candidate(*args, **kwargs)
-    def list_rule_candidates(self, *args, **kwargs): return self.knowledge.list_rule_candidates(*args, **kwargs)
-    def list_rules(self, agent_id: str, limit: int = 10): return self.knowledge.list_rules(agent_id, limit)
+
+    def list_rule_candidates(self, *args, **kwargs):
+        return self.knowledge.list_rule_candidates(*args, **kwargs)
+
+    def list_rules(self, agent_id: str, limit: int = 10):
+        return self.knowledge.list_rules(agent_id, limit)
+
     def save_rule(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.save_rule(*args, **kwargs)
+
     def delete_rule(self, *args, **kwargs):
         kwargs.setdefault("commit", self._batch_depth == 0)
         return self.knowledge.delete_rule(*args, **kwargs)
 
     # State
-    def save_world_state(self, world: WorldState): self.state.save_world_state(world, commit=self._batch_depth == 0)
-    def load_world_state(self) -> WorldState | None: return self.state.load_world_state()
-    def save_agents(self, agents: list[AgentState]): self.state.save_agents(agents, commit=self._batch_depth == 0)
-    def load_agents(self) -> list[AgentState]: return self.state.load_agents()
+    def save_world_state(self, world: WorldState):
+        self.state.save_world_state(world, commit=self._batch_depth == 0)
+
+    def load_world_state(self) -> WorldState | None:
+        return self.state.load_world_state()
+
+    def save_agents(self, agents: list[AgentState]):
+        self.state.save_agents(agents, commit=self._batch_depth == 0)
+
+    def load_agents(self) -> list[AgentState]:
+        return self.state.load_agents()
 
     # History (Level 4)
-    def record_history_event(self, tick: int, event_type: str, summary: str, importance: float, metadata: dict = None):
-        payload = (tick, event_type, summary, importance, json.dumps(metadata or {}, separators=(",", ":"), check_circular=False))
+    def record_history_event(
+        self,
+        tick: int,
+        event_type: str,
+        summary: str,
+        importance: float,
+        metadata: dict = None,
+    ):
+        payload = (
+            tick,
+            event_type,
+            summary,
+            importance,
+            json.dumps(metadata or {}, separators=(",", ":"), check_circular=False),
+        )
         if self._batch_depth == 0:
             self.connection.execute(
                 "INSERT INTO village_history (tick, event_type, summary, importance, metadata_json) VALUES (?, ?, ?, ?, ?)",
@@ -322,5 +422,7 @@ class MemoryStore:
         self._pending_history_events.append(payload)
 
     def list_history(self, limit: int = 10):
-        rows = self.connection.execute("SELECT * FROM village_history ORDER BY tick DESC LIMIT ?", (limit,)).fetchall()
+        rows = self.connection.execute(
+            "SELECT * FROM village_history ORDER BY tick DESC LIMIT ?", (limit,)
+        ).fetchall()
         return [dict(row) for row in rows]
