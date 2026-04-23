@@ -19,8 +19,13 @@ const metStability = document.getElementById('met-stability');
 const metSurvival = document.getElementById('met-survival');
 const metConflict = document.getElementById('met-conflict');
 const metRules = document.getElementById('met-rules');
+const metSwitches = document.getElementById('met-switches');
+const metNorms = document.getElementById('met-norms');
+const metReadiness = document.getElementById('met-readiness');
+const metReadinessFill = document.getElementById('met-readiness-fill');
 
 const inspectorContent = document.getElementById('inspector-content');
+const collectiveContent = document.getElementById('collective-content');
 
 // State Context
 let isPlaying = false;
@@ -116,6 +121,9 @@ function handleStateUpdate(state) {
     // Sidebar & Footer
     renderMetrics(state.metrics);
     renderLog(state.recent_events, state.tick);
+    if (state.collective_mind) {
+        renderCollectiveMind(state.collective_mind);
+    }
 
     if (selectedAgentId) {
         selectAgent(selectedAgentId);
@@ -150,15 +158,22 @@ function updateAgents(agents) {
         let ax = agent.position.x;
         let ay = agent.position.y;
         
+        const strategy = agent.controller_type || 'cognitive';
         if (!agentTokens[id]) {
             const token = document.createElement('div');
             token.className = 'agent-token';
             if (selectedAgentId === id) token.classList.add('selected');
 
+            // Strategy badge
+            const badge = document.createElement('div');
+            badge.className = `agent-strategy-badge strategy-${strategy}`;
+            badge.title = `Controller: ${strategy}`;
+            token.appendChild(badge);
+
             // 1. Tooltip (on hover)
             const tooltip = document.createElement('div');
             tooltip.className = 'tooltip';
-            tooltip.innerText = agent.name;
+            tooltip.innerText = `${agent.name} (${strategy})`;
             token.appendChild(tooltip);
 
             // 2. Persistent Label (always visible)
@@ -171,11 +186,11 @@ function updateAgents(agents) {
                 e.stopPropagation();
                 selectAgent(id);
             };
-            
+
             token.style.transition = 'none';
             token.style.left = `${ax * CELL_SIZE}px`;
             token.style.top = `${ay * CELL_SIZE}px`;
-            
+
             setTimeout(() => { token.style.transition = ''; }, 50);
 
             board.appendChild(token);
@@ -184,12 +199,19 @@ function updateAgents(agents) {
             const token = agentTokens[id];
             token.style.left = `${ax * CELL_SIZE}px`;
             token.style.top = `${ay * CELL_SIZE}px`;
-            
+
             if (selectedAgentId === id) token.classList.add('selected');
             else token.classList.remove('selected');
 
             if (!agent.is_alive) token.classList.add('dead');
             else token.classList.remove('dead');
+
+            // Update badge class if strategy changed
+            const badge = token.querySelector('.agent-strategy-badge');
+            if (badge) {
+                badge.className = `agent-strategy-badge strategy-${strategy}`;
+                badge.title = `Controller: ${strategy}`;
+            }
         }
     });
 
@@ -207,6 +229,12 @@ function renderMetrics(metrics) {
     metSurvival.innerText = metrics.survival_rate ? `${(metrics.survival_rate * 100).toFixed(0)}%` : '0%';
     metConflict.innerText = metrics.conflict_rate ? metrics.conflict_rate.toFixed(2) : '0.00';
     metRules.innerText = metrics.direct_experience_rules_created || 0;
+    metSwitches.innerText = metrics.strategy_switch_rate ? metrics.strategy_switch_rate.toFixed(2) : '0';
+    metNorms.innerText = metrics.norm_crystallization_count || 0;
+
+    const readiness = metrics.proto_agi_readiness || 0;
+    metReadiness.innerText = `${(readiness * 100).toFixed(0)}%`;
+    metReadinessFill.style.width = `${(readiness * 100).toFixed(0)}%`;
 }
 
 function renderLog(events, currentTick) {
@@ -222,6 +250,57 @@ function renderLog(events, currentTick) {
             lastRenderedTick = Math.max(lastRenderedTick, ev.tick);
         }
     });
+}
+
+function renderCollectiveMind(cm) {
+    if (!cm) return;
+    let html = '';
+
+    // Norms
+    html += `<div class="collective-section"><h5><i class="fa-solid fa-gavel"></i> Emergent Norms</h5>`;
+    if (cm.active_norms && cm.active_norms.length > 0) {
+        cm.active_norms.forEach(n => {
+            html += `<div class="norm-card"><span>${n.rule}</span><span class="strength">${(n.strength * 100).toFixed(0)}%</span></div>`;
+        });
+    } else {
+        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No norms crystallized yet.</p>`;
+    }
+    html += `</div>`;
+
+    // Language Drift
+    html += `<div class="collective-section"><h5><i class="fa-solid fa-language"></i> Language Drift (Gen ${cm.language_drift_generation || 0})</h5>`;
+    if (cm.language_drifted_tokens && cm.language_drifted_tokens.length > 0) {
+        cm.language_drifted_tokens.forEach(t => {
+            html += `<span class="drift-pill">${t}</span>`;
+        });
+    } else {
+        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No drift detected.</p>`;
+    }
+    html += `</div>`;
+
+    // Rituals
+    html += `<div class="collective-section"><h5><i class="fa-solid fa-hands-praying"></i> Rituals</h5>`;
+    if (cm.rituals && cm.rituals.length > 0) {
+        cm.rituals.forEach(r => {
+            html += `<div class="ritual-card"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:0.7rem;">(${r.transmissions} transmissions)</span><div class="steps">${r.steps.join(' → ')}</div></div>`;
+        });
+    } else {
+        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No rituals established.</p>`;
+    }
+    html += `</div>`;
+
+    // Redstone Projects
+    html += `<div class="collective-section"><h5><i class="fa-solid fa-microchip"></i> Redstone Projects</h5>`;
+    if (cm.redstone_projects && cm.redstone_projects.length > 0) {
+        cm.redstone_projects.forEach(p => {
+            html += `<div class="project-card"><span>${p.project_id}</span><span class="status">${p.status}</span></div>`;
+        });
+    } else {
+        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No active projects.</p>`;
+    }
+    html += `</div>`;
+
+    collectiveContent.innerHTML = html;
 }
 
 function getProgressColor(val, inverse = false) {
@@ -332,6 +411,40 @@ function selectAgent(id) {
     }
 
     html += `</div></div>`;
+
+    // Phase 20: Metacognitive Status
+    if (agent.metacognitive_status) {
+        const ms = agent.metacognitive_status;
+        html += `
+        <div class="data-section">
+            <h4><i class="fa-solid fa-brain"></i> Metacognition</h4>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)">Strategy:</span>
+                <span class="accent-text">${ms.current_strategy}</span>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
+                <span style="color:var(--text-muted)">Calibrated:</span>
+                <span style="color:${ms.is_well_calibrated ? 'var(--success)' : 'var(--warning)'};">${ms.is_well_calibrated ? 'YES' : 'NO'}</span>
+            </div>
+        </div>`;
+    }
+
+    // Phase 18: Redstone Patterns
+    if (agent.redstone_patterns && agent.redstone_patterns.length > 0) {
+        html += `
+        <div class="data-section">
+            <h4><i class="fa-solid fa-microchip"></i> Redstone Patterns</h4>
+            <div class="belief-list">`;
+        agent.redstone_patterns.forEach(p => {
+            html += `
+            <div class="belief-card">
+                <span class="conf">${(p.confidence * 100).toFixed(0)}%</span>
+                <span style="color:var(--accent-cyan)">${p.pattern_id}</span> <span style="color:var(--text-muted);font-size:0.75rem;">observed ${p.observed_count}x</span>
+            </div>`;
+        });
+        html += `</div></div>`;
+    }
+
     inspectorContent.innerHTML = html;
 }
 

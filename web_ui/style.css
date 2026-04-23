@@ -281,6 +281,18 @@ body {
 .agent-token::after { content: ''; width: 4px; height: 4px; background: #fff; border-radius: 50%; }
 .agent-token:hover { transform: scale(1.5); z-index: 20; box-shadow: 0 0 20px var(--shadow-agent), inset 0 0 6px #fff; }
 .agent-token.selected { box-shadow: 0 0 0 2px var(--bg-base), 0 0 0 4px var(--accent-pink), 0 0 20px var(--accent-pink); background: var(--accent-pink); z-index: 100; }
+
+.agent-strategy-badge {
+    position: absolute; top: -6px; right: -6px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid var(--bg-base);
+    box-shadow: 0 0 4px rgba(0,0,0,0.5);
+}
+.strategy-cognitive { background: var(--accent-cyan); }
+.strategy-mbrl { background: var(--accent-purple); }
+.strategy-random { background: var(--danger); }
+.strategy-greedy { background: var(--warning); }
+.strategy-oracle { background: var(--success); }
 .agent-token.selected::after { background: var(--bg-base); }
 .agent-token.dead { background: #334155; box-shadow: none; filter: grayscale(1); opacity: 0.4; }
 .agent-token.dead::after { content: "×"; font-family: sans-serif; font-weight: bold; font-size: 12px; color: #fff; background: transparent; }
@@ -308,7 +320,41 @@ body {
 /* Sidebar */
 .analysis-sidebar { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
 .inspector-panel { flex: 1.2; display: flex; flex-direction: column; min-height: 0; }
+.collective-panel { flex: 0.8; display: flex; flex-direction: column; min-height: 0; }
 .log-panel { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+.collective-body { padding: 16px; overflow-y: auto; flex: 1; font-size: 0.85rem; }
+.collective-body::-webkit-scrollbar { width: 4px; }
+.collective-body::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+
+.collective-section { margin-bottom: 16px; }
+.collective-section h5 { font-size: 0.7rem; color: var(--accent-purple); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+
+.norm-card {
+    background: rgba(255,255,255,0.02); border-left: 2px solid var(--success);
+    padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 0.8rem; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.norm-card .strength { font-family: 'Fira Code', monospace; font-size: 0.7rem; color: var(--success); }
+
+.ritual-card {
+    background: rgba(255,255,255,0.02); border-left: 2px solid var(--accent-purple);
+    padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 0.8rem; margin-bottom: 6px;
+}
+.ritual-card .steps { font-size: 0.7rem; color: var(--text-muted); margin-top: 4px; }
+
+.project-card {
+    background: rgba(255,255,255,0.02); border-left: 2px solid var(--accent-cyan);
+    padding: 8px 10px; border-radius: 0 6px 6px 0; font-size: 0.8rem; margin-bottom: 6px;
+    display: flex; justify-content: space-between; align-items: center;
+}
+.project-card .status { font-size: 0.7rem; padding: 2px 6px; border-radius: 4px; background: rgba(0,240,255,0.1); color: var(--accent-cyan); }
+
+.drift-pill {
+    display: inline-block; background: rgba(168,85,247,0.15); color: #D8B4FE;
+    padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; margin: 2px;
+    font-family: 'Fira Code', monospace;
+}
 
 .inspector-body { padding: 20px; overflow-y: auto; flex: 1; font-size: 0.9rem; }
 .inspector-body::-webkit-scrollbar { width: 4px; }
@@ -388,3 +434,15 @@ body {
 .metric-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
 .metric-value { font-size: 1.5rem; color: #fff; text-shadow: 0 0 15px rgba(255,255,255,0.2); }
 .metric-divider { width: 1px; height: 40px; background: rgba(255,255,255,0.05); }
+
+.proto-agi-card { min-width: 160px; }
+.proto-agi-bar {
+    position: relative; width: 100%; height: 6px;
+    background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden; margin-top: 6px;
+}
+.proto-agi-fill {
+    height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--success));
+    border-radius: 3px; transition: width 0.5s ease;
+    box-shadow: 0 0 8px rgba(0,255,136,0.4);
+}
+#met-readiness { font-size: 1.2rem; margin-left: 8px; }
