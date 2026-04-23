@@ -30,6 +30,8 @@ from village_sim.cognition.action_invention import AgentActionInvention
 from village_sim.cognition.mbrl_planner import MBRLManager
 from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.neural_causal import NeuralCausalManager
+from village_sim.cognition.goal_generation import GoalGeneratorManager
+from village_sim.cognition.self_modification import SelfModifier
 from village_sim.config import SimulationConfig
 from village_sim.world.pathfinding import AStarPathfinder
 from village_sim.memory import MemoryStore
@@ -116,6 +118,9 @@ class SimulationEngine:
         self.mbrl_manager = MBRLManager()
         self.deep_meta_manager = DeepMetaLearningManager()
         self.neural_causal_manager = NeuralCausalManager()
+        # Phase 5: Open-Ended Goal Generation & Self-Modification
+        self.goal_generator_manager = GoalGeneratorManager()
+        self.self_modifier = SelfModifier()
         # Phase 4: Social Network Graph
         self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding

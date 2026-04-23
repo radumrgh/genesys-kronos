@@ -365,6 +365,31 @@ class AgentCognitionPhase(SimulationPhase):
                         "success" if agent.energy > 0.3 else "failure",
                     )
 
+            # Phase 5: Open-Ended Goal Generation
+            if hasattr(engine, "goal_generator_manager"):
+                gen = engine.goal_generator_manager.get_or_create(agent.agent_id)
+                recent = engine.memory_store.recent_events_for_agent(
+                    agent.agent_id, limit=10
+                )
+                social_net = getattr(engine, "social_network", None)
+                new_goals = gen.generate_goals(
+                    agent,
+                    engine.world.tick,
+                    recent,
+                    getattr(agent, "sensory_field", None),
+                    social_net,
+                )
+                for goal in new_goals:
+                    lines.append(
+                        f"goal_gen    -> {agent.name:<8} | new goal: {goal.name} ({goal.motivation_type}, p={goal.priority:.2f})"
+                    )
+                # If a high-priority intrinsic goal exists, let it influence action selection
+                intrinsic_action = gen.select_action_from_goal(agent)
+                if intrinsic_action and agent.controller_type == "cognitive":
+                    # Override next action with intrinsic goal target
+                    agent.goal_stack = []  # Clear HTN stack to prioritize intrinsic
+                    agent.goal = f"intrinsic:{intrinsic_action}"
+
             # 5. Reputation
             if engine.world.tick % 10 == 0:
                 ReputationManager.update_agent_reputation_view(
@@ -743,6 +768,38 @@ class AgentCognitionPhase(SimulationPhase):
                             lines.append(
                                 f"causal_edge -> {agent_name:<8} | {top_edge[0][0]} -> {top_edge[0][1]} ({top_edge[1]:.2f})"
                             )
+
+        # Phase 5: Self-Modification — agents adjust cognitive weights
+        if engine.world.tick % 25 == 0:
+            if hasattr(engine, "self_modifier"):
+                for agent in engine.agents:
+                    if not agent.is_alive:
+                        continue
+                    adj = engine.self_modifier.adjust_cognitive_weights(agent)
+                    if adj:
+                        lines.append(
+                            f"self_mod    -> {agent.name:<8} | adjusted: {', '.join(f'{k}={v:+.3f}' for k, v in adj.items())}"
+                        )
+
+        # Phase 5: Democratic rule proposals
+        if engine.world.tick % 100 == 0:
+            proposals: list[dict[str, Any]] = []
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                prop = engine.self_modifier.propose_rule_change(
+                    agent, engine.world.tick
+                )
+                if prop:
+                    proposals.append(prop)
+            if proposals:
+                passed = engine.self_modifier.vote_on_proposals(
+                    proposals, [a for a in engine.agents if a.is_alive]
+                )
+                for p in passed:
+                    lines.append(
+                        f"vote_pass   -> rule '{p['proposal']}' by {p['proposer']} ({p['votes_for']} vs {p['votes_against']})"
+                    )
 
         return lines
 

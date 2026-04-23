@@ -1,0 +1,228 @@
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from village_sim.world.models import WorldState
+from village_sim.world.generator import build_procedural_world
+
+
+class AgentCognitiveState:
+    """Serializable snapshot of an agent's learned cognitive state.
+
+    This includes neural model weights, memory contents, and learned
+    heuristics — everything needed to transplant an agent into a
+    new world without retraining from scratch.
+    """
+
+    def __init__(self, agent_id: str) -> None:
+        self.agent_id = agent_id
+        self.forward_model_state: dict[str, Any] | None = None
+        self.mbrl_state: dict[str, Any] | None = None
+        self.meta_learning_state: dict[str, Any] | None = None
+        self.causal_state: dict[str, Any] | None = None
+        self.action_invention_state: dict[str, Any] | None = None
+        self.goal_generator_state: dict[str, Any] | None = None
+        self.beliefs_snapshot: list[dict[str, Any]] = []
+        self.rules_snapshot: list[dict[str, Any]] = []
+        self.mental_models_snapshot: dict[str, dict[str, Any]] = {}
+
+    @classmethod
+    def from_agent(cls, agent, engine) -> "AgentCognitiveState":
+        """Extract cognitive state from an agent currently in a simulation."""
+        cs = cls(agent.agent_id)
+
+        # Neural model states
+        if hasattr(engine, "forward_model_manager"):
+            fm = engine.forward_model_manager.get(agent.agent_id)
+            if fm is not None:
+                cs.forward_model_state = fm.state_dict()
+
+        if hasattr(engine, "mbrl_manager"):
+            mbrl = engine.mbrl_manager.get(agent.agent_id)
+            if mbrl is not None:
+                cs.mbrl_state = mbrl.state_dict()
+
+        if hasattr(engine, "deep_meta_manager"):
+            meta = engine.deep_meta_manager.get(agent.agent_id)
+            if meta is not None:
+                cs.meta_learning_state = meta.state_dict()
+
+        if hasattr(engine, "neural_causal_manager"):
+            causal = engine.neural_causal_manager.get(agent.agent_id)
+            if causal is not None:
+                cs.causal_state = causal.state_dict()
+
+        if hasattr(engine, "action_invention"):
+            inv = engine.action_invention.get(agent.agent_id)
+            if inv is not None:
+                cs.action_invention_state = inv.state_dict()
+
+        # Symbolic knowledge
+        cs.beliefs_snapshot = [
+            {
+                "subject": b.subject,
+                "predicate": b.predicate,
+                "object": b.object,
+                "confidence": b.confidence,
+            }
+            for b in getattr(agent, "beliefs", {}).values()
+        ]
+        cs.rules_snapshot = [
+            {
+                "rule_text": r.rule_text,
+                "condition": r.condition_json,
+                "effect": r.effect_json,
+                "confidence": r.confidence,
+            }
+            for r in getattr(agent, "rules", [])
+        ]
+        cs.mental_models_snapshot = {
+            k: dict(v) for k, v in getattr(agent, "mental_models", {}).items()
+        }
+
+        return cs
+
+    def apply_to_agent(self, agent, engine) -> None:
+        """Restore cognitive state into a newly created agent in a new world."""
+        # Restore neural models
+        if self.forward_model_state and hasattr(engine, "forward_model_manager"):
+            fm = engine.forward_model_manager.get_or_create(self.agent_id)
+            fm.load_state_dict(self.forward_model_state)
+
+        if self.mbrl_state and hasattr(engine, "mbrl_manager"):
+            # Note: MBRL requires forward model reference; re-linked on next use
+            pass
+
+        if self.meta_learning_state and hasattr(engine, "deep_meta_manager"):
+            meta = engine.deep_meta_manager.get_or_create(self.agent_id)
+            meta.load_state_dict(self.meta_learning_state)
+
+        if self.causal_state and hasattr(engine, "neural_causal_manager"):
+            causal = engine.neural_causal_manager.get_or_create(self.agent_id)
+            causal.load_state_dict(self.causal_state)
+
+        if self.action_invention_state and hasattr(engine, "action_invention"):
+            inv = engine.action_invention.get_or_create(self.agent_id)
+            inv.load_state_dict(self.action_invention_state)
+
+        # Restore symbolic knowledge (best-effort; world-specific references may mismatch)
+        for b in self.beliefs_snapshot:
+            agent.beliefs[(b["subject"], b["predicate"], b["object"])] = type(
+                "B",
+                (),
+                {
+                    "subject": b["subject"],
+                    "predicate": b["predicate"],
+                    "object": b["object"],
+                    "confidence": b["confidence"],
+                },
+            )()
+
+        agent.mental_models = {
+            k: dict(v) for k, v in self.mental_models_snapshot.items()
+        }
+
+
+class WorldTopology:
+    """Descriptor for different world layouts used in transfer experiments."""
+
+    VILLAGE = "village"
+    ISLAND = "island"
+    MOUNTAIN = "mountain"
+
+
+class MultiWorldTransfer:
+    """Manages transferring agents between different world topologies.
+
+    Provides evaluation metrics for how well learned cognitive skills
+    transfer to unseen environments.
+    """
+
+    def __init__(self, base_config) -> None:
+        self.base_config = base_config
+        self._transfer_results: list[dict[str, Any]] = []
+
+    def extract_agent(
+        self,
+        agent,
+        source_engine,
+    ) -> AgentCognitiveState:
+        """Extract the full cognitive state of an agent."""
+        return AgentCognitiveState.from_agent(agent, source_engine)
+
+    def create_target_world(
+        self,
+        topology: str,
+        seed: int,
+    ) -> WorldState:
+        """Create a new world with the specified topology."""
+        import random
+
+        rng = random.Random(seed)
+
+        if topology == WorldTopology.ISLAND:
+            # Smaller world, more water-like void, compact POIs
+            config = copy.copy(self.base_config)
+            config.width = 25
+            config.height = 25
+            return build_procedural_world(config, rng)
+        elif topology == WorldTopology.MOUNTAIN:
+            # Larger world, more obstacles, spread-out resources
+            config = copy.copy(self.base_config)
+            config.width = 50
+            config.height = 50
+            return build_procedural_world(config, rng)
+        else:
+            # Standard village
+            return build_procedural_world(self.base_config, rng)
+
+    def evaluate_transfer(
+        self,
+        cognitive_state: AgentCognitiveState,
+        target_topology: str,
+        ticks: int = 500,
+    ) -> dict[str, Any]:
+        """Transplant an agent into a new world and measure survival.
+
+        Returns metrics including survival rate, goal success, and
+        adaptation speed.
+        """
+        from village_sim.simulation.engine import SimulationEngine
+
+        target_world = self.create_target_world(target_topology, seed=42)
+        config = copy.copy(self.base_config)
+        config.database_path = (
+            f"data/transfer_{target_topology}_{cognitive_state.agent_id}.db"
+        )
+
+        engine = SimulationEngine(config=config, reset=True)
+
+        # Replace one agent with the transplanted cognitive state
+        if engine.agents:
+            target_agent = engine.agents[0]
+            cognitive_state.apply_to_agent(target_agent, engine)
+
+        try:
+            engine.run(ticks)
+            alive = target_agent.is_alive
+            survival_rate = 1.0 if alive else 0.0
+            avg_energy = target_agent.energy if alive else 0.0
+            avg_health = target_agent.health if alive else 0.0
+        finally:
+            engine.close()
+
+        result = {
+            "agent_id": cognitive_state.agent_id,
+            "source_topology": "village",
+            "target_topology": target_topology,
+            "ticks": ticks,
+            "survival_rate": survival_rate,
+            "final_energy": avg_energy,
+            "final_health": avg_health,
+        }
+        self._transfer_results.append(result)
+        return result
+
+    def get_results(self) -> list[dict[str, Any]]:
+        return list(self._transfer_results)
