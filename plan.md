@@ -240,6 +240,27 @@
 
 ---
 
+## Faza 8: Lume 3D Voxel + Crafting Complex + Invenție Unelte
+
+**Scop:** Extindem mediul la o lume 3D bazată pe blocuri (voxel) și adăugăm un sistem de crafting deschis cu mecanici de descoperire.
+
+### Metrici de succes
+- Mediu 3D voxel funcțional cu generare procedurală de teren și 19 tipuri de blocuri.
+- Percepție first-person prin raycasting și rețea neurală mică (MLP).
+- Bază de date cu 120+ rețete de crafting, toate nedescoperite la început.
+- Motor de invenție care permite agenților să descopere rețete noi prin experimentare.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/voxel/__init__.py` — `VoxelWorld` (chunk-uri 16³, raycasting, generare procedurală), `FirstPersonPerception` (8×6 raze, FOV 90°, MLP → 32-dim), `BlockType` (19 blocuri), `VoxelPos`, `VoxelChunk`.
+- `village_sim/crafting/__init__.py` — `RecipeDatabase` (120+ rețete: unelte, armură, utilități, mâncare, redstone, decorațiuni), `ToolInventionEngine` (descoperire prin combinare + sugestii experimentale), `CraftingRecipe`.
+- `tests/test_voxel_crafting.py` — 19 teste pentru voxel world și crafting.
+
+**Testare:** 173 teste trec (154 existente + 19 noi). Zero regresii.
+
+---
+
 ## Status Final: Toate fazele implementate ✅
 
 | Fază | Status | Teste | Fișiere noi |
@@ -251,7 +272,8 @@
 | 5 | ✅ Done | 14 | `goal_generation.py`, `self_modification.py`, `transfer.py` |
 | 6 | ✅ Done | 5 | `visual_perception.py`, `continuous_actions.py`, `physics.py` |
 | 7 | ✅ Done | 9 | `phase7_tools.py` |
-| **Total** | **7/7** | **154** | **22 fișiere noi** |
+| 8 | ✅ Done | 19 | `village_sim/voxel/__init__.py`, `village_sim/crafting/__init__.py` |
+| **Total** | **8/8** | **173** | **24 fișiere noi** |
 
 ## Note de Implementare
 

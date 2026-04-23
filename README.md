@@ -24,6 +24,8 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Physics Engine** (Phase 6): `PhysicsBody` with continuous position, velocity, acceleration, friction, and boundary collision.
 - **Knowledge Base** (Phase 7): external encyclopedia with bag-of-words similarity search that agents query for informed decisions.
 - **Tool Use** (Phase 7): agents compose tool-call sequences (`query_kb`, `inspect_inventory`, `check_location`) into simple programs.
+- **3D Voxel World** (Phase 8): Minecraft-like block environment with first-person raycast perception, 19 block types, and procedural terrain generation.
+- **Complex Crafting + Tool Invention** (Phase 8): 120+ recipes with discovery mechanics; agents experiment by combining items to unlock new recipes procedurally.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -62,9 +64,13 @@ village_sim/
 |-- world/         # world model, procedural generation, locations, grid, physics
     |-- pathfinding.py            # Phase 2: A* with danger beliefs
     |-- physics.py                # Phase 6: continuous movement physics
+|-- voxel/         # 3D block world and first-person perception
+    |-- __init__.py             # Phase 8: VoxelWorld, FirstPersonPerception, BlockType
+|-- crafting/      # Complex crafting system and tool invention
+    |-- __init__.py             # Phase 8: RecipeDatabase, ToolInventionEngine, CraftingRecipe
 
-plan.md            # Proto-AGI roadmap (Phases 1–7, all implemented)
-tests/             # unit and integration-style tests (154 passing)
+plan.md            # Proto-AGI roadmap (Phases 1–8, all implemented)
+tests/             # unit and integration-style tests (173 passing)
 web_ui/            # browser prototype that expects an external API bridge
 godot_ui/          # Godot prototype UI
 ```
@@ -122,7 +128,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **154 passed**.
+- Standard `pytest` suite is green: **173 passed**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -143,9 +149,10 @@ python -m pytest tests/test_phase4.py -v   # Social network, recursive ToM
 python -m pytest tests/test_phase5.py -v   # Goal generation, self-modification, transfer
 python -m pytest tests/test_phase6.py -v   # Visual perception, continuous actions, physics
 python -m pytest tests/test_phase7.py -v   # Knowledge base, tool use, program generation
+python -m pytest tests/test_voxel_crafting.py -v  # 3D voxel world + complex crafting
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–7 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–8 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 
 ## Proto-AGI Roadmap
@@ -161,6 +168,7 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 5 | Open-Ended Goals, Self-Modification, Multi-World Transfer | ✅ Done |
 | 6 | Visual Perception, Continuous Actions, Real-World Grounding | ✅ Done |
 | 7 | Knowledge Base, Tool Use, Program Generation | ✅ Done |
+| 8 | 3D Voxel World, Complex Crafting + Tool Invention | ✅ Done |
 
 ## Known Limitations
 

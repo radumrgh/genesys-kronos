@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v10.8`: Proto-AGI Phase 8 Complete — Added 3D Voxel World (Minecraft-like block environment with first-person raycast perception, procedural terrain, 19 block types) and Complex Crafting + Tool Invention (120+ recipes with discovery mechanics, experimentation engine). All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
 - `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
 - `v9`: Modern state - dynamic succession, diverse naming, and stable reproduction gating.
@@ -206,6 +207,25 @@ The grid is flattened to a 100-dim vector and consumed by the MBRL state encoder
 - Tools: `query_kb`, `inspect_inventory`, `check_location`
 - `ProgramGenerator.generate()`: selects template based on dominant need (hunger → food query, curiosity → discovery query)
 - Executed every 20 ticks in AgentCognitionPhase; results logged
+
+### 3D Voxel World (Phase 8)
+
+`VoxelWorld` replaces the 2D grid with a Minecraft-like block environment:
+- **Chunks**: 16³ blocks, sparse allocation via dict of `VoxelChunk`
+- **Terrain generation**: procedural grass/dirt/stone layers with random trees (seeded)
+- **19 block types**: AIR, DIRT, STONE, GRASS, WOOD, LEAVES, WATER, SAND, ORE_COAL, ORE_IRON, CRAFTING_TABLE, FURNACE, TORCH, DOOR, GLASS, BRICK, WOOL, CACTUS, FLOWER, TALL_GRASS
+- **Raycasting**: DDA-style raycast for block interaction and first-person vision
+- **First-person perception**: `FirstPersonPerception` casts 8×6 rays across 90° FOV, encodes hit color + distance through a small MLP → 32-dim feature vector
+
+### Complex Crafting + Tool Invention (Phase 8)
+
+`RecipeDatabase` and `ToolInventionEngine` provide open-ended crafting:
+- **120+ recipes**: tools, armor, utility blocks, food, redstone components, decorations
+- **Discovery mechanics**: recipes start undiscovered; agents must experiment to unlock them
+- `can_craft()`: checks inventory + discovery status
+- `craft()`: consumes inputs, produces output
+- `ToolInventionEngine.try_combine(item_a, item_b, inventory)`: 30% chance to discover a recipe if both items are inputs to an undiscovered recipe
+- `suggest_experiment(inventory)`: ranks item pairs by how many undiscovered recipes they could unlock
 
 ### Social and Epistemic Systems
 
