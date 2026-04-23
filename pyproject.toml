@@ -25,3 +25,8 @@ genesys-world-tui = "village_sim.tui_app:main"
 
 [tool.setuptools.packages.find]
 include = ["village_sim*"]
+
+[tool.pytest.ini_options]
+markers = [
+    "slow: marks tests as slow (deselect with '-m not slow')",
+]

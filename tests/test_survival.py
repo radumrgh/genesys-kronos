@@ -3,10 +3,13 @@ from __future__ import annotations
 import tempfile
 from pathlib import Path
 
+import pytest
+
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
 
 
+@pytest.mark.slow
 def test_population_stability_long_run() -> None:
     """Long-run regression check for population stability."""
     with tempfile.TemporaryDirectory() as temp_dir:
@@ -54,7 +57,9 @@ def test_immigration_recovery() -> None:
                 engine.step()
 
             alive_count = len([agent for agent in engine.agents if agent.is_alive])
-            migrant_names = [agent.name for agent in engine.agents if "(Migrant)" in agent.name]
+            migrant_names = [
+                agent.name for agent in engine.agents if "(Migrant)" in agent.name
+            ]
 
             assert len(migrant_names) >= 2, f"No migrants found! Names: {migrant_names}"
             assert alive_count >= 4, f"Population didn't recover! Pop: {alive_count}"

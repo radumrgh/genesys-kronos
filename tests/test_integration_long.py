@@ -6,7 +6,7 @@ from pathlib import Path
 
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
-from village_sim.cognition.metacognition import MetacognitiveMonitor, StrategySwitcher
+from village_sim.cognition.metacognition import StrategySwitcher
 from village_sim.cognition.cultural_evolution import LanguageDrift, EmergentNormsEngine
 from village_sim.voxel import BlockType
 

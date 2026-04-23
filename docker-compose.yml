@@ -1,0 +1,44 @@
+version: "3.8"
+
+services:
+  # Interactive TUI
+  tui:
+    build: .
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./data:/app/data
+    command: ["genesys-world-tui"]
+
+  # Web UI server
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data:/app/data
+      - ./web_ui:/app/web_ui
+    command: ["python", "server.py"]
+    environment:
+      - FLASK_ENV=development
+
+  # Run tests
+  test:
+    build: .
+    volumes:
+      - ./data:/app/data
+    command: ["python", "-m", "pytest", "tests/", "-m", "not slow", "-q"]
+
+  # Run full test suite (including slow tests)
+  test-full:
+    build: .
+    volumes:
+      - ./data:/app/data
+    command: ["python", "-m", "pytest", "tests/", "-q"]
+
+  # Run benchmark
+  benchmark:
+    build: .
+    volumes:
+      - ./data:/app/data
+    command: ["python", "run_benchmark.py", "--ticks", "200", "--scenarios", "C,G"]

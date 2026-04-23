@@ -4,14 +4,14 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
-- `v11.0`: Proto-AGI Phases 10–11 Complete — True Embodiment (agents spawn on voxel terrain, harvest blocks with tool multipliers, place blocks), Advanced Mobility (swimming buoyancy, ladder/vine climbing, elytra gliding), Redstone Logic (circuit simulation with torch/repeater/observer, automation via hopper/dispenser/piston). All 259 tests passing.
-- `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation (GridPosition z, PhysicsBody gravity, 5D continuous actions, jump), Tool Affordances (durability, harvest multipliers, armor defense), Building System (house/farm/furnace/tower detection + effects), World Wiki (curated 20+ entry encyclopedia), Symbolic NL (template-based generation + parsing, no LLMs). All 235 tests passing.
-- `v10.8`: Proto-AGI Phase 8 Complete — Added 3D Voxel World (Minecraft-like block environment with first-person raycast perception, procedural terrain, 19 block types) and Complex Crafting + Tool Invention (120+ recipes with discovery mechanics, experimentation engine). All 173 tests passing.
-- `v10.7`: Proto-AGI Phases 1–7 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
-- `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
-- `v9`: Modern state - dynamic succession, diverse naming, and stable reproduction gating.
-- `v8.1`: Meta-learning uses a real online classifier (`SGDClassifier`).
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, and Level 11 cognitive stack integration.
+- `v14.0`: Proto-AGI Phases 20–27 Complete — Metacognition (strategy switching, confidence calibration), Cultural Evolution (language drift, norm emergence, ritual transmission), Engine Integration, Multi-Agent Redstone Execution, Scorecard v2, Web UI Collective Mind, Performance Optimizations, Interactive TUI with slash commands. All 366 tests passing.
+- `v13.0`: Proto-AGI Phases 14–19 Complete — 3D VoxelCNN Perception, Evolutionary Memory, Redstone Cooperation, Adaptive Voxel Perception, Redstone Planning, Transfer Learning v2. All 316 tests passing.
+- `v12.0`: Proto-AGI Phases 12–13 Complete — Redstone Learning (causal pattern observation), Evolutionary Pressure (finite resources, fitness selection, genetic mutation). All 276 tests passing.
+- `v11.0`: Proto-AGI Phases 10–11 Complete — True Embodiment, Advanced Mobility, Redstone Logic. All 259 tests passing.
+- `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation, Tool Affordances, Building System, World Wiki, Symbolic NL. All 235 tests passing.
+- `v10.8`: Proto-AGI Phase 8 Complete — 3D Voxel World, Complex Crafting + Tool Invention. All 173 tests passing.
+- `v10.7`: Proto-AGI Phases 1–7 Complete — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–27), and three interactive interfaces (TUI, Web UI, CLI).
 
 ## System Architecture
 
@@ -268,6 +268,26 @@ On compact maps, large POIs are placed before houses so the resource topology re
 
 ## Simulation Interfaces
 
+### Interactive TUI (Recommended)
+
+The primary interface for local development and exploration:
+
+```bash
+genesys-world-tui
+# or
+python tui.py --scenario C
+```
+
+Commands:
+- `/run [ticks]` — advance simulation
+- `/runlive [ticks] [interval] [delay]` — live dashboard refresh
+- `/test [pattern]` — run pytest subset
+- `/benchmark [ticks] [scenarios]` — benchmark runner
+- `/reset [scenario]` — engine reset
+- `/snapshot [path]` — JSON export
+- `/config` — show configuration
+- `/help`, `/quit`
+
 ### Official Terminal CLI
 
 The packaged terminal dashboard lives in `village_sim/cli_app.py` and is exposed as:
@@ -288,6 +308,8 @@ Endpoints:
 - `GET /api/state`: Returns the current snapshot.
 - `POST /api/tick`: Advances the simulation by 1 tick.
 - `POST /api/reset`: Resets the world with a chosen scenario.
+
+Web UI features: spatial grid with animated agent tokens, per-agent inspector with vitals/beliefs/metacognition/redstone patterns, Collective Mind panel (norms, language drift, rituals, projects), Proto-AGI readiness progress bar, strategy color badges.
 
 ### Main Runner
 
@@ -318,6 +340,17 @@ python run_benchmark.py --ticks 200 --scenarios C,E,F,G
 
 Benchmark summaries are written to `data/benchmarks/summary.json` by default.
 
+Proto-AGI with/without comparison (tracks historical trends):
+
+```python
+from village_sim.simulation.benchmark import run_protoagi_comparison
+from village_sim.config import SimulationConfig
+
+results = run_protoagi_comparison(
+    SimulationConfig(), ticks=200, seeds=[7, 11]
+)
+```
+
 Baseline comparison (cognitive vs random vs greedy vs oracle):
 
 ```python
@@ -334,7 +367,7 @@ results = run_baseline_comparison(base, ticks=200, seeds=[7, 11, 13])
 Current local validation:
 
 - standard suite: `python -m pytest tests -q`
-- result: **154 passed**
+- result: **366 passed**
 - Phase-specific suites:
   - `tests/test_phase1.py` — NFM, Hierarchical Memory, Baselines (12 tests)
   - `tests/test_phase2.py` — Sensory Field, Action Invention, A* Pathfinding (13 tests)
@@ -344,6 +377,20 @@ Current local validation:
   - `tests/test_phase5.py` — Goal Generation, Self-Modification, Transfer (14 tests)
   - `tests/test_phase6.py` — Visual Perception, Continuous Actions, Physics (5 tests)
   - `tests/test_phase7.py` — Knowledge Base, Tool Use, Program Generation (9 tests)
+  - `tests/test_voxel_crafting.py` — 3D Voxel World + Complex Crafting (19 tests)
+  - `tests/test_phase8_5.py` — 3D Foundation (19 tests)
+  - `tests/test_phase8_6.py` — Tool Affordances + Building System (16 tests)
+  - `tests/test_phase9.py` — World Wiki (10 tests)
+  - `tests/test_phase9_5.py` — Symbolic Natural Language (17 tests)
+  - `tests/test_phase10_11.py` — True Embodiment + Mobility + Redstone (9 tests)
+  - `tests/test_phase14_15.py` — VoxelCNN + Evolutionary Memory (8 tests)
+  - `tests/test_phase16_19.py` — Redstone Cooperation, Adaptive Perception, Planner, Transfer (40 tests)
+  - `tests/test_phase20_22.py` — Metacognition, Cultural Evolution, Engine Integration (29 tests)
+  - `tests/test_benchmark_v2.py` — Benchmark metrics (2 tests)
+  - `tests/test_persistence.py` — Save/load cognitive state (2 tests)
+  - `tests/test_integration_long.py` — Long integration tests (5 tests, `@pytest.mark.slow`)
+  - `tests/test_tui.py` — TUI commands (8 tests)
+  - `tests/test_web_ui.py` — Web UI snapshot structure (4 tests)
 
 What the tests currently cover:
 
@@ -375,6 +422,31 @@ What the tests currently cover:
 - knowledge base add/query with bag-of-words similarity
 - tool executor query_kb, inspect_inventory, unknown tool handling
 - program generator hungry/curious/default template selection
+- voxel world raycasting, first-person perception, terrain generation
+- crafting recipe discovery, tool invention, durability
+- building structure detection (house, farm, furnace, tower)
+- world wiki query with Jaccard similarity
+- symbolic NL generation and parsing (trade, alliance, observation)
+- voxel embodiment (spawn, harvest with tool multipliers, place blocks)
+- swimming buoyancy, ladder climbing, elytra gliding
+- redstone circuit simulation (power propagation, torch inversion, repeater delay)
+- redstone pattern learning and causal discovery
+- evolutionary pressure, fitness selection, genetic mutation
+- 3D voxel CNN feature extraction
+- cross-generational memory inheritance
+- multi-agent redstone cooperation with role assignment
+- adaptive voxel perception online training
+- HTN redstone goal injection
+- full cognitive state transfer v2
+- metacognitive strategy switching and calibration
+- language drift, norm crystallization, ritual transmission
+- engine integration wiring for all new modules
+- auto-formation of cooperative redstone projects
+- benchmark v2 metrics and proto-AGI scorecard
+- persistence of metacognition, cultural evolution, redstone state
+- long-running norm emergence, strategy switching, pattern discovery
+- TUI command handlers and live dashboard
+- Web UI snapshot structure (collective mind, metacognitive status)
 
 `tests/test_survival.py` remains part of the standard suite on purpose. It is the project's current long-run regression check for population stability and collapse recovery.
 
@@ -459,12 +531,142 @@ All spatial types now support a z-axis with backward compatibility:
 - **Hoppers**: transfer 1 item downward per tick when unlocked (unpowered)
 - **Dispensers**: eject 1 item when powered
 
+### Redstone Learning (Phase 12)
+
+`RedstoneLearner` enables agents to discover causal patterns from redstone observations:
+- Observes `prev_power` → `curr_power` transitions across all redstone components
+- Extracts input/output patterns: `"lever ON → piston extends"`, `"torch inverts input"`
+- Confidence increases with repeated observations; decays with contradictions
+- `query(output_desc)` returns component list needed to achieve a desired output
+
+### Evolutionary Pressure (Phase 13)
+
+`EvolutionaryPressure` introduces resource scarcity and natural selection:
+- **Fitness composite**: survival × resources × structures × social × offspring
+- **Selection**: fitness-based reproduction with carrying-capacity penalties
+- **Mutation**: `genetic_weights` mutated in offspring (rate 15%, strength 0.1)
+- **ResourceDepletion**: slow regeneration of harvested blocks
+
+### 3D VoxelCNN Perception (Phase 14)
+
+`VoxelPerception` processes local 3D voxel volumes:
+- Extracts `8³` volume centered on agent position
+- Encodes block types into integer tensor
+- Output: 32-dim spatial feature vector for downstream decision-making
+
+### Evolutionary Memory (Phase 15)
+
+`EvolutionaryMemory` enables cross-generational knowledge transfer:
+- Offspring inherit beliefs, rules, and mental models from parents
+- Confidence decayed by 20% per generation to simulate imperfect transmission
+- Mental models and social relationships seeded from parent snapshots
+
+### Redstone Cooperation (Phase 16)
+
+`RedstoneProjectManager` coordinates multi-agent construction:
+- Registers projects with pattern_id, component list, leader, and members
+- `assign_roles()`: assigns gatherer/builder/tester via PageRank + inventory analysis
+- `record_placement()`: tracks which agent placed which block
+- `check_circuit()`: validates circuit completion via `RedstoneEngine`
+- `distribute_reward()`: boosts energy, joy, and mutual trust on completion
+
+### Adaptive Voxel Perception (Phase 17)
+
+`AdaptiveVoxelCNN` trains online on voxel observations:
+- Three-headed CNN: features, prediction, value
+- `OnlinePerceptionTrainer`: soft target updates, replay buffer, MSE loss
+- Trains every 20 ticks when buffer has ≥16 samples
+- Per-agent model instance keyed by `agent_id`
+
+### Redstone Planning (Phase 18)
+
+`RedstonePlanner` injects construction goals into HTN stacks:
+- `should_plan_redstone()`: checks curiosity, materials, and pattern confidence
+- `select_best_pattern()`: picks highest-confidence pattern from `RedstoneLearner`
+- `plan_circuit()`: creates `build_redstone_circuit` goal with component metadata
+- Hooked into `HTNPlanner._generate_high_level_goals()`
+
+### Transfer Learning v2 (Phase 19)
+
+`AgentCognitiveState` extended for full cognitive capture:
+- Snapshots: `evolved_weights`, `redstone_patterns`, `performance_metrics`
+- `MultiWorldTransfer.evaluate_transfer()` measures survival in new topologies
+- Preserves metacognitive state, cultural knowledge, and learned patterns
+
+### Metacognition (Phase 20)
+
+`MetacognitiveMonitor` tracks and switches decision strategies:
+- Records success/failure per `controller_type` with reward signals
+- Tracks prediction error (MAE of forward model predictions)
+- `should_switch_strategy()`: recommends switch after 5+ failures and alternative has >20% better success rate
+- `StrategySwitcher.apply()`: changes `agent.controller_type` in-place
+- `is_well_calibrated`: true when success rate is within 10% of average confidence
+
+### Cultural Evolution (Phase 21)
+
+Three engines manage emergent culture:
+- **`LanguageDrift`**: records token frequency, advances generations every 100 ticks, replaces rare tokens with drifted variants
+- **`EmergentNormsEngine`**: observes interactions (`action_type`, `outcome`), crystallizes norms after 5+ successes, tracks violations on conflicts
+- **`RitualTransmission`**: creates rituals with named steps, transmits across generations with mutation (swap/duplicate/delete step), tracks transmission count
+
+### Engine Integration (Phase 22)
+
+All Phases 16–19 modules wired into `SimulationEngine` and `pipeline.py`:
+- Per-agent `RedstoneLearner` initialized when `voxel_world` is present
+- Per-agent `MetacognitiveMonitor` initialized on all agents
+- `AdaptiveVoxelCNN` + `OnlinePerceptionTrainer` instantiated per agent in `AgentCognitionPhase`
+- `RedstonePlanner` hooked into `HTNPlanner` goal generation
+- `LanguageDrift`, `EmergentNormsEngine`, `RitualTransmission` owned by engine
+
+### Multi-Agent Redstone Execution (Phase 23)
+
+`SocialSystemsPhase` auto-forms cooperative projects:
+- Detects agents with matching `build_redstone_circuit` goals
+- Registers `RedstoneProject` when 2+ unassigned agents share pattern
+- Assigns gatherer/builder/tester roles via `RedstoneProjectManager.assign_roles()`
+- Uses `social_network` PageRank for leader selection
+
+### Proto-AGI Scorecard v2 (Phase 24)
+
+Benchmark targets extended:
+- `strategy_switch_rate ≥ 0.05` — metacognitive adaptation
+- `norm_crystallization_count ≥ 1` — cultural emergence
+- `metacognitive_calibration_score ≥ 0.50` — self-modeling accuracy
+- `run_protoagi_comparison()` runs with/without branches and tracks historical trends
+
+### Real-Time UI Extensions (Phase 25)
+
+`build_snapshot()` enriched with collective state:
+- Per-agent: `metacognitive_status` (current strategy, calibration), `redstone_patterns`
+- Collective: `active_norms`, `language_drift_generation`, `language_drifted_tokens`, `rituals`, `redstone_projects`
+- Web UI renders all of the above with animated badges and progress bars
+
+### Performance Optimizations (Phase 26)
+
+- `SimulationConfig.persist_interval`: configurable checkpoint frequency (default 1, can be N)
+- Reduces per-tick SQLite write overhead for long runs
+- Adaptive perception buffer reused per agent (not recreated per tick)
+
+### Interactive TUI (Phase 27)
+
+`TUIApp` provides terminal UI with slash commands:
+- `/run [ticks]` — advance simulation
+- `/runlive [ticks] [interval] [delay]` — live dashboard refresh
+- `/test [pattern]` — run pytest subset
+- `/benchmark [ticks] [scenarios]` — benchmark runner
+- `/reset [scenario]` — engine reset
+- `/snapshot [path]` — JSON export
+- `/config` — show configuration
+- `/help`, `/quit`
+- Dashboard: status, resources, population, events, norms, projects
+
 ## Current Constraints
 
 - Performance at scale is still limited by cognition-heavy per-agent work, neural training per tick, event creation, and repeated memory queries.
 - Neural components add ~20–40% overhead per tick depending on agent count and model warm-up state.
 - Seed sensitivity remains noticeable in long runs and benchmark scenarios.
-- Browser and Godot interfaces are prototypes and should be treated as consumers around the simulation, not as the core surface area.
+- Web UI polls HTTP every 450ms; WebSocket streaming would reduce latency and server load.
+- Godot interface remains a prototype.
 
 ## Extending the Project
 
