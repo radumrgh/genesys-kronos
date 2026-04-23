@@ -33,6 +33,8 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **True Embodiment** (Phase 10): agents spawn on voxel terrain surface, harvest actual blocks with equipped tools (pickaxe → faster stone mining), place blocks to build, fully integrated into `SimulationEngine` via `use_voxel_world` config.
 - **Advanced Mobility** (Phase 10.5): swimming with buoyancy physics in water blocks, climbing adjacent ladders/vines, elytra gliding with reduced gravity and forward momentum preservation.
 - **Redstone Logic** (Phase 11): circuit simulation engine with power propagation, torch inversion, repeater delay, observer change detection. Automation: hoppers transfer items, dispensers eject, pistons extend when powered.
+- **Redstone Learning** (Phase 12): agents observe `RedstoneEngine` ticks and learn causal patterns ("lever ON → piston extends", "torch inverts input"). Patterns accumulate confidence with repetition and can be queried to design new circuits.
+- **Evolutionary Pressure** (Phase 13): finite resources, carrying-capacity penalties, fitness-based reproduction selection, genetic mutation of `genetic_weights` in offspring. Open-ended evolution of strategies.
 - **Symbolic Natural Language** (Phase 9.5): template-based English generation and parsing for trade proposals, alliance requests, observations, and inventory announcements. No LLMs — pure symbolic NL.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
@@ -136,7 +138,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **259 passing**.
+- Standard `pytest` suite is green: **276 passing**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -189,6 +191,8 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 10 | True Embodiment: VoxelWorld integration, block gathering with tools, placing | ✅ Done |
 | 10.5 | Advanced Mobility: Swimming, Climbing, Elytra Gliding | ✅ Done |
 | 11 | Redstone Logic: Circuits, Automation (Hopper, Dispenser, Observer) | ✅ Done |
+| 12 | Redstone Learning: Pattern observation, causal discovery, circuit design | ✅ Done |
+| 13 | Evolutionary Pressure: Finite resources, fitness selection, mutation | ✅ Done |
 
 ## Known Limitations
 

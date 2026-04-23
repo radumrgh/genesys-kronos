@@ -384,6 +384,32 @@
 
 ---
 
+## Faza 12: Învățare Redstone (Descoperire Pattern-uri Cauzale)
+
+**Scop:** Agenții observă circuitele redstone și învață pattern-uri cauzale pentru a-și proiecta propriile circuite.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/redstone_learner.py` — `RedstoneLearner` (observă tranziții de putere, extrage pattern-uri cauzale: "lever ON → piston extends", "torch inverts input"). Confidence crește cu repetiția. `query(output)` returnează componentele necesare.
+
+**Testare:** 266 teste trec (259 existente + 7 noi). Zero regresii.
+
+---
+
+## Faza 13: Presiune Evoluționistă (Self-Play + Resurse Finite)
+
+**Scop:** Agenții concurează și cooperează pentru resurse limitate; selecție naturală + mutații genetice.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/evolutionary_pressure.py` — `EvolutionaryPressure` (fitness composite: survival × resources × structures × social × offspring), selecție fitness-based pentru reproducere, mutație `genetic_weights` la offspring (rate 15%, strength 0.1). `ResourceDepletion` pentru regenerare lentă a blocurilor.
+
+**Testare:** 276 teste trec (266 existente + 10 noi). Zero regresii.
+
+---
+
 ## Status Final: Toate fazele implementate ✅
 
 | Fază | Status | Teste | Fișiere noi / modificate |
@@ -403,7 +429,9 @@
 | 10 | ✅ Done | 9 | `voxel_embodiment.py`, `actions/place.py`, `engine.py`, `config.py` |
 | 10.5 | ✅ Done | 6 | `mobility.py`, `voxel/__init__.py` |
 | 11 | ✅ Done | 9 | `redstone_engine.py`, `voxel/__init__.py` |
-| **Total** | **15/15** | **259** | **38 fișiere noi** |
+| 12 | ✅ Done | 7 | `redstone_learner.py` |
+| 13 | ✅ Done | 10 | `evolutionary_pressure.py` |
+| **Total** | **17/17** | **276** | **40 fișiere noi** |
 
 ## Note de Implementare
 
