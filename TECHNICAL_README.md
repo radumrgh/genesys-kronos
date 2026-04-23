@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v10.2`: Proto-AGI Phases 1–3 — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery.
 - `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
 - `v9`: Modern state - dynamic succession, diverse naming, and stable reproduction gating.
 - `v8.1`: Meta-learning uses a real online classifier (`SGDClassifier`).
@@ -21,7 +22,7 @@ The simulation engine coordinates a modular per-tick pipeline.
 | `PoliticalPhase` | Handles elder election and village-level status updates |
 | `SocialSystemsPhase` | Updates rumors, trust, rules, and social exchanges |
 | `AgentCognitionPhase` | Runs planning, decision selection, execution, and learning |
-| `ReflectionPhase` | Processes beliefs, dissonance, and long-term adaptation |
+| `ReflectionPhase` | Processes beliefs, dissonance, semantic consolidation, macro-action promotion |
 | `BiologicalPhase` | Kept as a phase boundary, although most survival logic lives elsewhere |
 
 ### Persistence
@@ -34,6 +35,7 @@ Primary record types:
 - `rules`
 - `relationships`
 - `events`
+- `semantic_facts` (Phase 1 — extracted via `SemanticConsolidator`)
 - serialized world and agent state
 
 ## Cognitive Stack
@@ -63,6 +65,71 @@ Important planner properties:
 - reproduction is suppressed when survival pressure is critical
 - goal decomposition tracks reasoning depth and chain information
 
+### Model-Based RL Planner (Phase 3)
+
+`MBRLPlanner` replaces or augments the HTN planner when `controller_type == "mbrl"`.
+
+Architecture:
+- **StateEncoder**: 124-dim vector (biological 7, social aggregates 3, sensory field 100, belief summary 4, location one-hot 10)
+- **PolicyNetwork**: MLP → softmax over 8 actions
+- **ValueNetwork**: MLP → scalar expected return
+- **Imagination**: when the Neural Forward Model is warm, the planner simulates each action for 3 steps and picks the one with the best imagined return (immediate reward + γ × value(next_state))
+- **Training**: Actor-Critic updates every 20 transitions using discounted returns
+
+### Neural Forward Model (Phase 1)
+
+Each agent owns a small online MLP (`NeuralForwardModel`) that predicts state deltas:
+- Input: state vector (hunger, fatigue, energy, health, fear, calm, curiosity, age, is_night) + action one-hot + location one-hot
+- Output: predicted deltas for the 7 biological variables
+- Training: mini-batch SGD from a replay buffer of 512 experiences, with 10-step warmup
+
+### Hierarchical Memory (Phase 1)
+
+Three-tier system managed by `HierarchicalMemory`:
+
+1. **Episodic**: raw `MemoryEvent` records from the SQLite events table (last 100)
+2. **Semantic**: `SemanticConsolidator` extracts facts from patterns (e.g., 5× `noise_in_forest` → `"forest is dangerous"`). Stored in `semantic_facts` table with confidence and supporting-event counts.
+3. **Procedural**: validated `RuleRecord` heuristics from the existing rules table
+
+### Sensory Perception (Phase 2)
+
+`SensoryFieldGenerator` produces a `5×5` local grid for each agent every tick:
+- Terrain code (0–9 for location types)
+- Agent presence (0.0 or 1.0)
+- Stimulus intensity (max intensity at cell)
+- Resource level (normalized)
+
+The grid is flattened to a 100-dim vector and consumed by the MBRL state encoder.
+
+### Action Invention (Phase 2)
+
+`ActionInventionTracker` scans an agent's recent primitive action history (non-overlapping windows) for repeated sequences of length ≥3. If a sequence repeats ≥3 times with average outcome score >0.15, it is promoted to a `MacroAction` and stored in `agent.discovered_macros`.
+
+### Pathfinding (Phase 2)
+
+`AStarPathfinder` replaces the old Manhattan `step_toward()`:
+- 4-directional grid search with Manhattan heuristic
+- Obstacles: quarry border cells treated as impassable
+- Danger beliefs: cells labeled "dangerous" or "scarcity" in the agent's beliefs receive up to 4× path cost
+- Goal tolerance: allows reaching a cell even if it is inside an obstacle zone
+
+### Deep Meta-Learning (Phase 3)
+
+`DeepMetaLearner` replaces the old SGD-based meta-learning:
+- `_ContextEmbeddingNet`: MLP(6 → 32 → 7, sigmoid) maps world context to modulation weights
+- Context features: is_night, alive_count/20, avg_hunger, avg_energy, resource_field/2, resource_forest/2.5
+- Every 10 ticks, each agent's `genetic_weights` are nudged toward the predicted modulation
+- Trained online by recording (context, observed_best_weights) pairs
+
+### Neural Causal Discovery (Phase 3)
+
+`NeuralCausalDiscovery` learns causal graphs over state variables:
+- Nodes: 7 biological variables (hunger, fatigue, energy, health, fear, calm, curiosity)
+- `_CausalGNN`: vectorized GNN with learned soft adjacency matrix
+- Forward pass: node embeddings + attention-based adjacency → message passing → delta prediction
+- Sparsity penalty (0.01) encourages interpretable edge structures
+- Every tick, the top learned causal edges are logged to the simulation output
+
 ### Social and Epistemic Systems
 
 - belief revision tracks confidence and evidence sources
@@ -70,11 +137,11 @@ Important planner properties:
 - theory of mind models the reliability and reputation of other agents
 - trust and attachment influence cooperation, grief, rumor spread, and family formation
 
-### Curiosity and Meta-Learning
+### Curiosity and Experimentation
 
 Curiosity forms hypotheses from observations and decides when information gain is worth the cost of acting.
 
-Meta-learning uses online classification from `scikit-learn` to estimate whether an action context is likely to succeed and then nudges trait weights accordingly.
+Meta-learning (legacy) uses online classification from `scikit-learn` to estimate whether an action context is likely to succeed and then nudges trait weights accordingly.
 
 ### Level 11: Advanced Cognition
 
@@ -152,13 +219,28 @@ python run_benchmark.py --ticks 200 --scenarios C,E,F,G
 
 Benchmark summaries are written to `data/benchmarks/summary.json` by default.
 
+Baseline comparison (cognitive vs random vs greedy vs oracle):
+
+```python
+from village_sim.simulation.benchmark import run_baseline_comparison
+from village_sim.config import SimulationConfig
+from dataclasses import replace
+
+base = replace(SimulationConfig(), starting_agents=10)
+results = run_baseline_comparison(base, ticks=200, seeds=[7, 11, 13])
+```
+
 ## Verification Status
 
 Current local validation:
 
 - standard suite: `python -m pytest tests -q`
-- result: `50 passed`
-- integration-style checks: `python -m pytest tests/integration_tests.py -q`
+- result: **112 passed**
+- Phase-specific suites:
+  - `tests/test_phase1.py` — NFM, Hierarchical Memory, Baselines
+  - `tests/test_phase2.py` — Sensory Field, Action Invention, A* Pathfinding
+  - `tests/test_phase3.py` — MBRL Planner
+  - `tests/test_phase3_meta_causal.py` — Deep Meta-Learning & Neural Causal Discovery
 
 What the tests currently cover:
 
@@ -168,23 +250,34 @@ What the tests currently cover:
 - language and rumor mechanics
 - experiment and crafting flows
 - long-run survival and immigration recovery
+- neural forward model prediction and training
+- hierarchical memory consolidation
+- baseline controller behavior
+- sensory field generation and flattening
+- action invention and macro-action promotion
+- A* pathfinding with obstacles and danger costs
+- MBRL planner state encoding, imagination, and training
+- meta-learning context modulation
+- GNN causal graph learning
 
 `tests/test_survival.py` remains part of the standard suite on purpose. It is the project's current long-run regression check for population stability and collapse recovery.
 
 ## Recent Profiling Snapshot
 
-A local `cProfile` run over 200 ticks highlighted the current hotspots after the latest memory pass:
+A local `cProfile` run over 200 ticks highlighted the current hotspots after the latest neural stack pass:
 
+- neural training steps (NFM, MBRL, GNN) per tick
 - movement option generation and location lookups
 - SQLite `execute` volume during writes and rule reads
 - rule lookup and belief decay work
 - state persistence, especially agent snapshot writes
 
-The last optimization pass removed repeated world/agent rehydration from reflection and moved recent-event reads onto an in-memory cache. That shifted the bottleneck away from recent event fetches and toward write-heavy paths, movement scoring, and persistence.
+The last optimization pass vectorized the GNN message-passing loops and moved recent-event reads onto an in-memory cache. That shifted the bottleneck away from recent event fetches and toward neural compute, write-heavy paths, movement scoring, and persistence.
 
 ## Current Constraints
 
-- Performance at scale is still limited by cognition-heavy per-agent work, event creation, and repeated memory queries.
+- Performance at scale is still limited by cognition-heavy per-agent work, neural training per tick, event creation, and repeated memory queries.
+- Neural components add ~20–40% overhead per tick depending on agent count and model warm-up state.
 - Seed sensitivity remains noticeable in long runs and benchmark scenarios.
 - Browser and Godot interfaces are prototypes and should be treated as consumers around the simulation, not as the core surface area.
 
@@ -196,3 +289,4 @@ When adding a new capability:
 2. Wire it into the engine or pipeline in a way that preserves tick order.
 3. Add focused tests under `tests/`.
 4. Update docs only after the behavior and tests agree.
+5. Update `plan.md` if the change advances the proto-AGI roadmap.

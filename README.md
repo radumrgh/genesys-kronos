@@ -1,19 +1,26 @@
 # Genesys World
 
-Genesys World is a multi-agent simulation sandbox focused on emergent behavior from hand-built cognitive systems. The project combines utility-based survival, HTN planning, social reasoning, cultural memory, and lightweight machine learning without relying on LLMs.
+Genesys World is a multi-agent simulation sandbox focused on emergent behavior from hybrid cognitive systems. The project combines hand-built symbolic architectures (HTN planning, belief revision, theory of mind) with learned neural components (forward models, model-based RL, meta-learning, causal discovery) — without relying on LLMs for core cognition.
 
 ## What It Does
 
-- Agents manage hunger, fatigue, fear, curiosity, and social needs through a utility engine.
-- A hierarchical planner decomposes goals such as `get_food`, `rest`, `socialize`, `experiment`, and `compound_form_family`.
-- Belief revision and rule induction let agents learn from signals, rumors, and repeated outcomes.
-- Theory of mind, reputation, and trust shape cooperation and information flow.
-- Manuscripts and artifacts allow cultural knowledge to outlive individual agents.
-- Specialized roles (Artisan, Scholar, Elder) influence economic and social output.
-- Industrialization v10: Archive infrastructure, specialized tool crafting, and productivity bonuses.
-- Technocracy v10: Public works (house building), formalized science via manuscript sharing, and recipe-based crafting.
-- Meta-learning uses `scikit-learn` to adjust behavior from outcomes over time.
-- Population collapse recovery introduces migrants when the village drops below a viable threshold.
+- **Agents** manage hunger, fatigue, fear, curiosity, and social needs through a utility engine.
+- **HTN Planner** decomposes goals such as `get_food`, `rest`, `socialize`, `experiment`, and `compound_form_family`.
+- **Neural Forward Model** (Phase 1): each agent trains an online MLP that predicts state deltas from `(state, action, location)`, enabling imagination-based planning.
+- **Hierarchical Memory** (Phase 1): three-tier memory — episodic events, semantic facts extracted via pattern consolidation, and procedural rules.
+- **Sensory Field** (Phase 2): agents perceive a raw `5×5` local grid with terrain codes, agent presence, stimulus intensity, and resource levels.
+- **Action Invention** (Phase 2): agents discover macro-actions by composing primitive sequences that repeat with success.
+- **A* Pathfinding** (Phase 2): obstacle-aware navigation with danger-belief cost weighting.
+- **Model-Based RL Planner** (Phase 3): Actor-Critic network that imagines action outcomes via the forward model and selects the best imagined trajectory.
+- **Deep Meta-Learning** (Phase 3): a context-embedding network modulates genetic trait weights from world state (night, population, resources).
+- **Neural Causal Discovery** (Phase 3): a GNN learns soft causal graphs over biological variables from observed transitions.
+- **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
+- **Theory of mind**, reputation, and trust shape cooperation and information flow.
+- **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
+- **Specialized roles** (Artisan, Scholar, Elder) influence economic and social output.
+- **Industrialization v10**: Archive infrastructure, specialized tool crafting, and productivity bonuses.
+- **Technocracy v10**: Public works (house building), formalized science via manuscript sharing, and recipe-based crafting.
+- **Population collapse recovery** introduces migrants when the village drops below a viable threshold.
 
 ## Repository Layout
 
@@ -21,11 +28,23 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 village_sim/
 |-- agents/        # agent state, roles, factory, relationships
 |-- cognition/     # planner, utility, belief revision, strategy, curiosity, ML
+|   |-- forward_model.py          # Phase 1: per-agent neural forward model
+|   |-- perception.py             # Phase 2: sensory field generator
+|   |-- action_invention.py       # Phase 2: macro-action discovery
+|   |-- mbrl_planner.py           # Phase 3: model-based RL planner
+|   |-- deep_meta_learning.py     # Phase 3: contextual weight modulation
+|   |-- neural_causal.py          # Phase 3: GNN causal discovery
+|   |-- ... (existing cognitive modules)
 |-- memory/        # SQLite-backed persistence and event history
+|   |-- hierarchical_memory.py    # Phase 1: semantic consolidation
 |-- simulation/    # engine, pipeline phases, actions, benchmarking, snapshots
-`-- world/         # world model, procedural generation, locations, grid
+|   |-- baselines.py              # Phase 1: random/greedy/oracle controllers
+|   |-- benchmark.py              # benchmark suite + baseline comparison
+|-- world/         # world model, procedural generation, locations, grid
+    |-- pathfinding.py            # Phase 2: A* with danger beliefs
 
-tests/             # unit and integration-style tests
+plan.md            # Proto-AGI roadmap (Phases 1–5)
+tests/             # unit and integration-style tests (112 passing)
 web_ui/            # browser prototype that expects an external API bridge
 godot_ui/          # Godot prototype UI
 ```
@@ -56,6 +75,9 @@ python server.py
 
 # Run the benchmark harness
 python run_benchmark.py --ticks 200
+
+# Run baseline comparison (cognitive vs random vs greedy vs oracle)
+python -c "from village_sim.simulation.benchmark import run_baseline_comparison; ..."
 ```
 
 ## Supported Entry Points
@@ -66,9 +88,21 @@ python run_benchmark.py --ticks 200
 - `cli.py` remains as a thin compatibility wrapper for local script-style usage.
 - `web_ui/` and `godot_ui/` are prototypes, not packaged production interfaces.
 
+## Agent Controller Types
+
+Agents can be configured with different decision architectures via `controller_type`:
+
+| Controller | Description |
+|-----------|-------------|
+| `cognitive` (default) | Full HTN planner + utility engine + belief/reasoning stack |
+| `mbrl` | Phase 3 Model-Based RL planner with imagination |
+| `random` | Random valid actions (baseline) |
+| `greedy` | Always addresses most urgent need (baseline) |
+| `oracle` | Near-optimal with perfect world knowledge (upper-bound baseline) |
+
 ## Current Status
 
-- Standard `pytest` suite is green: `50 passed`.
+- Standard `pytest` suite is green: **112 passed**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -80,21 +114,37 @@ python run_benchmark.py --ticks 200
 # Standard suite used for day-to-day validation
 python -m pytest tests -q
 
-# Optional integration-style checks
-python -m pytest tests/integration_tests.py -q
+# Phase-specific test suites
+python -m pytest tests/test_phase1.py -v   # NFM, memory, baselines
+python -m pytest tests/test_phase2.py -v   # Perception, action invention, pathfinding
+python -m pytest tests/test_phase3.py -v   # MBRL planner
+python -m pytest tests/test_phase3_meta_causal.py -v  # Meta-learning & causal discovery
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, and rule-related coverage.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–3 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
+
+## Proto-AGI Roadmap
+
+The project follows a 5-phase roadmap documented in `plan.md`:
+
+| Phase | Capabilities | Status |
+|-------|-------------|--------|
+| 1 | Neural Forward Model, Hierarchical Memory, Benchmarking | ✅ Done |
+| 2 | Sensory Field, Action Invention, A* Pathfinding | ✅ Done |
+| 3 | MBRL Planner, Deep Meta-Learning, Neural Causal Discovery | ✅ Done |
+| 4 | Language/Social/Recursive ToM | Planned |
+| 5 | Autonomy, Self-Modification, Multi-World Transfer | Planned |
 
 ## Known Limitations
 
-- Long runs are still expensive because the hottest path spends substantial time in cognition, event recording, and memory queries.
+- Long runs are still expensive because the hottest path spends substantial time in cognition, neural training steps, event recording, and memory queries.
 - Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
+- Neural components (NFM, MBRL, GNN) add per-tick compute cost that scales with agent count.
 - The UI prototypes need extra glue and are not treated as the primary interface.
 
 ## License
 
 MIT
 
-Genesys World is a sandbox for studying how far explicit systems can go before they start to feel alive.
+Genesys World is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.
