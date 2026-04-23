@@ -14,6 +14,11 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Model-Based RL Planner** (Phase 3): Actor-Critic network that imagines action outcomes via the forward model and selects the best imagined trajectory.
 - **Deep Meta-Learning** (Phase 3): a context-embedding network modulates genetic trait weights from world state (night, population, resources).
 - **Neural Causal Discovery** (Phase 3): a GNN learns soft causal graphs over biological variables from observed transitions.
+- **Social Network Graph** (Phase 4): PageRank reputation propagation, label-propagation community detection, and dynamic relationship graphs.
+- **Recursive Theory of Mind** (Phase 4): depth-2/3 mental simulations for negotiation, deception detection, and alliance evaluation.
+- **Open-Ended Goal Generation** (Phase 5): intrinsic motivation from information gain, competence gain, and social connection — agents spawn their own goals.
+- **Self-Modification** (Phase 5): agents introspect and adjust cognitive weights; democratic rule proposal and voting.
+- **Multi-World Transfer** (Phase 5): extract and restore full cognitive state for transplanting agents across world topologies.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -26,7 +31,9 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 
 ```text
 village_sim/
-|-- agents/        # agent state, roles, factory, relationships
+|-- agents/        # agent state, roles, factory, relationships, social network
+|   |-- social_network.py         # Phase 4: PageRank + community detection
+|   |-- social_network_builder.py # Phase 4: graph rebuild from agent relations
 |-- cognition/     # planner, utility, belief revision, strategy, curiosity, ML
 |   |-- forward_model.py          # Phase 1: per-agent neural forward model
 |   |-- perception.py             # Phase 2: sensory field generator
@@ -34,6 +41,10 @@ village_sim/
 |   |-- mbrl_planner.py           # Phase 3: model-based RL planner
 |   |-- deep_meta_learning.py     # Phase 3: contextual weight modulation
 |   |-- neural_causal.py          # Phase 3: GNN causal discovery
+|   |-- recursive_tom.py          # Phase 4: recursive theory of mind
+|   |-- goal_generation.py        # Phase 5: intrinsic motivation goals
+|   |-- self_modification.py      # Phase 5: cognitive weight adjustment + voting
+|   |-- transfer.py               # Phase 5: multi-world cognitive state transfer
 |   |-- ... (existing cognitive modules)
 |-- memory/        # SQLite-backed persistence and event history
 |   |-- hierarchical_memory.py    # Phase 1: semantic consolidation
@@ -43,8 +54,8 @@ village_sim/
 |-- world/         # world model, procedural generation, locations, grid
     |-- pathfinding.py            # Phase 2: A* with danger beliefs
 
-plan.md            # Proto-AGI roadmap (Phases 1–5)
-tests/             # unit and integration-style tests (112 passing)
+plan.md            # Proto-AGI roadmap (Phases 1–5, all implemented)
+tests/             # unit and integration-style tests (140 passing)
 web_ui/            # browser prototype that expects an external API bridge
 godot_ui/          # Godot prototype UI
 ```
@@ -102,7 +113,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **112 passed**.
+- Standard `pytest` suite is green: **140 passed**.
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -119,9 +130,11 @@ python -m pytest tests/test_phase1.py -v   # NFM, memory, baselines
 python -m pytest tests/test_phase2.py -v   # Perception, action invention, pathfinding
 python -m pytest tests/test_phase3.py -v   # MBRL planner
 python -m pytest tests/test_phase3_meta_causal.py -v  # Meta-learning & causal discovery
+python -m pytest tests/test_phase4.py -v   # Social network, recursive ToM
+python -m pytest tests/test_phase5.py -v   # Goal generation, self-modification, transfer
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–3 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–5 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 
 ## Proto-AGI Roadmap
@@ -133,8 +146,9 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 1 | Neural Forward Model, Hierarchical Memory, Benchmarking | ✅ Done |
 | 2 | Sensory Field, Action Invention, A* Pathfinding | ✅ Done |
 | 3 | MBRL Planner, Deep Meta-Learning, Neural Causal Discovery | ✅ Done |
-| 4 | Language/Social/Recursive ToM | Planned |
-| 5 | Autonomy, Self-Modification, Multi-World Transfer | Planned |
+| 4 | Social Network Graph, Recursive ToM | ✅ Done |
+| 5 | Open-Ended Goals, Self-Modification, Multi-World Transfer | ✅ Done |
+| 6 | Visual Perception, Continuous Actions, Real-World Grounding | Planned |
 
 ## Known Limitations
 

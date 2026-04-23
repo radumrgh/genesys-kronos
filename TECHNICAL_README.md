@@ -4,7 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
-- `v10.2`: Proto-AGI Phases 1–3 — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery.
+- `v10.5`: Proto-AGI Phases 1–5 Complete — All roadmap phases implemented: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer.
 - `v10.1`: Technocracy & Industrialization - recipe-based crafting, Archive infrastructure, and public works.
 - `v9`: Modern state - dynamic succession, diverse naming, and stable reproduction gating.
 - `v8.1`: Meta-learning uses a real online classifier (`SGDClassifier`).
@@ -130,6 +130,45 @@ The grid is flattened to a 100-dim vector and consumed by the MBRL state encoder
 - Sparsity penalty (0.01) encourages interpretable edge structures
 - Every tick, the top learned causal edges are logged to the simulation output
 
+### Social Network Graph (Phase 4)
+
+`SocialNetworkGraph` maintains a dynamic directed graph of agent relationships:
+- **PageRank reputation**: weighted propagation of trust/attachment scores across the network
+- **Community detection**: label propagation algorithm groups agents into clans/alliances
+- **Clustering coefficient**: local measure of how tightly knit an agent's neighborhood is
+- Rebuilt every 20 ticks from agent trust, attachment, resentment, and family ties
+
+### Recursive Theory of Mind (Phase 4)
+
+`RecursiveTheoryOfMind` enables strategic social reasoning:
+- **Negotiation simulation**: predicts acceptance probability and counter-offers based on trust and goal alignment
+- **Deception simulation**: estimates belief adoption vs. detection risk given target's suspicion level
+- **Alliance simulation**: evaluates value/risk tradeoffs for forming partnerships
+- **Recursive model update**: maintains "I believe that you believe that I..." models from observed actions
+
+### Open-Ended Goal Generation (Phase 5)
+
+`OpenEndedGoalGenerator` produces self-generated intrinsic goals:
+- **Information gain**: novelty from diverse events + sensory field variance
+- **Competence gain**: macro-action discovery + plan success rate
+- **Social connection**: PageRank centrality + community belonging + attachment strength
+- Goals override HTN stack when priority > 0.5; expire after 200 ticks
+
+### Self-Modification (Phase 5)
+
+`SelfModifier` enables autonomous cognitive adjustment:
+- **Weight adjustment**: genetic_weights nudged based on recent efficiency, plan success, survival
+- **Rule proposals**: agents with age > 100 and systematic failures propose village rule changes
+- **Democratic voting**: majority vote among agents who experienced similar failures
+- Runs every 25 ticks for weight adjustment; every 100 ticks for voting
+
+### Multi-World Transfer (Phase 5)
+
+`MultiWorldTransfer` supports cross-topology agent transplantation:
+- `AgentCognitiveState`: serializable snapshot of all neural models, beliefs, rules, mental models
+- Extract/restore pipeline preserves learned knowledge across world types (village, island, mountain)
+- Evaluation framework measures survival rate in first 500 ticks post-transfer
+
 ### Social and Epistemic Systems
 
 - belief revision tracks confidence and evidence sources
@@ -235,12 +274,14 @@ results = run_baseline_comparison(base, ticks=200, seeds=[7, 11, 13])
 Current local validation:
 
 - standard suite: `python -m pytest tests -q`
-- result: **112 passed**
+- result: **140 passed**
 - Phase-specific suites:
-  - `tests/test_phase1.py` — NFM, Hierarchical Memory, Baselines
-  - `tests/test_phase2.py` — Sensory Field, Action Invention, A* Pathfinding
-  - `tests/test_phase3.py` — MBRL Planner
-  - `tests/test_phase3_meta_causal.py` — Deep Meta-Learning & Neural Causal Discovery
+  - `tests/test_phase1.py` — NFM, Hierarchical Memory, Baselines (12 tests)
+  - `tests/test_phase2.py` — Sensory Field, Action Invention, A* Pathfinding (13 tests)
+  - `tests/test_phase3.py` — MBRL Planner (14 tests)
+  - `tests/test_phase3_meta_causal.py` — Deep Meta-Learning & Neural Causal Discovery (12 tests)
+  - `tests/test_phase4.py` — Social Network Graph, Recursive ToM (14 tests)
+  - `tests/test_phase5.py` — Goal Generation, Self-Modification, Transfer (14 tests)
 
 What the tests currently cover:
 
@@ -259,6 +300,11 @@ What the tests currently cover:
 - MBRL planner state encoding, imagination, and training
 - meta-learning context modulation
 - GNN causal graph learning
+- social network graph construction, PageRank, community detection
+- recursive theory of mind simulation (negotiation, deception, alliance)
+- open-ended goal generation from intrinsic motivation
+- self-modification weight adjustment and democratic voting
+- cognitive state extraction and transfer
 
 `tests/test_survival.py` remains part of the standard suite on purpose. It is the project's current long-run regression check for population stability and collapse recovery.
 

@@ -46,6 +46,14 @@ Key architectural principles:
 │  │  │ Learning    │ │ Causal      │ │ Generator     │  │   │
 │  │  └─────────────┘ │ Discovery   │ └───────────────┘  │   │
 │  │                  └─────────────┘                     │   │
+│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
+│  │  │ Social      │ │ Recursive   │ │ Open-Ended    │  │   │
+│  │  │ Network     │ │ ToM         │ │ Goal Gen      │  │   │
+│  │  └─────────────┘ └─────────────┘ └───────────────┘  │   │
+│  │  ┌─────────────┐ ┌─────────────┐                     │   │
+│  │  │ Self        │ │ Multi-World │                     │   │
+│  │  │ Modification│ │ Transfer    │                     │   │
+│  │  └─────────────┘ └─────────────┘                     │   │
 │  └──────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -72,6 +80,7 @@ Mutable dataclass representing a single agent:
 - **Cognitive**: `goal_stack`, `beliefs`, `rules`, `mental_models`, `strategy`
 - **Epistemic**: `lexicon`, `manuscripts`, `artifacts`, `experiences`
 - **Phase 1–3 additions**: `controller_type`, `discovered_macros`, `recent_primitive_actions`
+- **Phase 4–5 additions**: `intrinsic_goals` (self-generated), `cognitive_state_archive` (for transfer)
 - **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`)
 
 ### MemoryStore
@@ -110,8 +119,10 @@ For each alive agent, in order:
 4. **Social modeling** — update Theory of Mind for nearby agents
 5. **Meta-cognition** — strategy evaluation (every 5 ticks)
 6. **Deep Meta-Learning** (Phase 3) — modulate genetic weights from context (every 10 ticks)
-7. **Reputation update** (every 10 ticks)
-8. **Planning & Action** — depending on `controller_type`:
+7. **Recursive ToM** (Phase 4) — simulate alliances and update mental models (every 15 ticks)
+8. **Open-Ended Goal Generation** (Phase 5) — spawn intrinsic goals from info/competence/social signals
+9. **Reputation update** (every 10 ticks)
+10. **Planning & Action** — depending on `controller_type`:
    - `mbrl`: `MBRLPlanner.choose_action()` via imagination + policy network
    - `cognitive`: `HTNPlanner.get_next_action()` with utility override
    - baseline: `RandomController`, `GreedyController`, or `OracleController`
@@ -121,17 +132,20 @@ For each alive agent, in order:
     - MBRL: record (state_vec, action, reward) for Actor-Critic training
     - Neural Causal: record (state_before_vec, state_delta) for GNN training
     - Action Invention: record (primitive, outcome_score) for macro discovery
-11. **Goal sync** — update UI-visible goal labels
-12. **Evolution** — `EvolutionEngine.reflect_and_evolve()`
-13. **Meta-learning** (legacy) — `SGDClassifier` weight adjustment
-14. **Curiosity** — hypothesis testing every 10 ticks if curiosity > 0.5
-15. **Causal/Counterfactual** — record outcomes and generate explanations
-16. **Self-monitoring** — record action success and generate inner commentary
+12. **Goal sync** — update UI-visible goal labels
+13. **Evolution** — `EvolutionEngine.reflect_and_evolve()`
+14. **Meta-learning** (legacy) — `SGDClassifier` weight adjustment
+15. **Curiosity** — hypothesis testing every 10 ticks if curiosity > 0.5
+16. **Causal/Counterfactual** — record outcomes and generate explanations
+17. **Self-monitoring** — record action success and generate inner commentary
 
 ### 5. ReflectionPhase
 - Runs `PatternReflector` for belief dissonance and long-term adaptation
 - **Semantic consolidation** (Phase 1): extract facts from recent events
 - **Macro-action promotion** (Phase 2): promote repeated sequences to `MacroAction`
+- **Social network rebuild** (Phase 4): reconstruct graph from agent relationships (every 20 ticks)
+- **Self-modification** (Phase 5): adjust cognitive weights based on recent performance (every 25 ticks)
+- **Democratic voting** (Phase 5): vote on proposed rule changes (every 100 ticks)
 
 ### 6. BiologicalPhase
 - Kept as a boundary; most biology happens in AgentCognitionPhase
@@ -248,7 +262,9 @@ engine.py
 │   └── pathfinding.py     # AStarPathfinder
 ├── agents/
 │   ├── models.py          # AgentState
-│   └── factory.py         # create_initial_agents
+│   ├── factory.py         # create_initial_agents
+│   ├── social_network.py      # SocialNetworkGraph (Phase 4)
+│   └── social_network_builder.py # SocialNetworkBuilder (Phase 4)
 ├── cognition/
 │   ├── planner.py         # HTNPlanner
 │   ├── utility.py         # UtilityDecisionEngine
@@ -271,7 +287,11 @@ engine.py
 │   ├── action_invention.py# ActionInventionTracker (Phase 2)
 │   ├── mbrl_planner.py    # MBRLPlanner (Phase 3)
 │   ├── deep_meta_learning.py # DeepMetaLearner (Phase 3)
-│   └── neural_causal.py   # NeuralCausalDiscovery (Phase 3)
+│   ├── neural_causal.py   # NeuralCausalDiscovery (Phase 3)
+│   ├── recursive_tom.py   # RecursiveTheoryOfMind (Phase 4)
+│   ├── goal_generation.py # OpenEndedGoalGenerator (Phase 5)
+│   ├── self_modification.py # SelfModifier (Phase 5)
+│   └── transfer.py        # MultiWorldTransfer (Phase 5)
 ├── memory/
 │   ├── store.py           # MemoryStore facade
 │   ├── models.py          # MemoryEvent, BeliefRecord, etc.
@@ -342,17 +362,18 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 
 ---
 
-## Future Architecture (Phases 4–5)
+## Future Architecture (Phase 6+)
 
-### Phase 4: Language, Social, Recursive ToM
-- **LLM Gateway** (optional): local Llama/Mistral for narrative generation and instruction parsing
-- **Social Network Graph**: PageRank-like reputation propagation, community detection
-- **Recursive ToM**: depth-2/3 mental simulations for negotiation and deception
+### Phase 6: Visual Perception & Continuous Actions
+- **Pixel-based perception**: CNN processing raw visual input (2D overhead or first-person)
+- **Continuous action space**: velocity/force vectors instead of discrete action types
+- **Real-world grounding**: physics simulation with inertia, collision, gravity
+- **Tool invention**: agents combine objects in unanticipated ways
 
-### Phase 5: Autonomy, Self-Modification, Transfer
-- **Open-Ended Goal Generation**: intrinsic motivation from information gain, competence, social connection
-- **Self-Modification**: agents adjust their own cognitive hyperparameters
-- **Multi-World Transfer**: agents trained in one world topology transfer to another without retraining
+### Phase 7: Internet & Knowledge Access
+- **API tool use**: agents query external knowledge bases
+- **Code generation**: agents write and execute simple programs
+- **Multi-modal grounding**: text + image + audio perception
 
 ---
 
