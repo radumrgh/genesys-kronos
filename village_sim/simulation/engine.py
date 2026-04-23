@@ -6,6 +6,7 @@ import random
 from typing import Any
 
 from village_sim.agents import AgentState, create_initial_agents
+from village_sim.agents.social_network import SocialNetworkGraph
 from village_sim.cognition import (
     BeliefRevisionEngine,
     DirectExperienceRuleInducer,
@@ -115,6 +116,8 @@ class SimulationEngine:
         self.mbrl_manager = MBRLManager()
         self.deep_meta_manager = DeepMetaLearningManager()
         self.neural_causal_manager = NeuralCausalManager()
+        # Phase 4: Social Network Graph
+        self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding
         self.action_invention = AgentActionInvention()
         self.pathfinder = AStarPathfinder(self.world)

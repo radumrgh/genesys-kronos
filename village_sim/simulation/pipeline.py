@@ -337,6 +337,34 @@ class AgentCognitionPhase(SimulationPhase):
                 )
                 meta.record(ctx_vec, target)
 
+            # Phase 4: Recursive Theory of Mind — strategic simulation
+            if engine.world.tick % 15 == 0:
+                from village_sim.cognition.recursive_tom import RecursiveTheoryOfMind
+
+                # Pick a random other agent to simulate
+                others = [
+                    a
+                    for a in engine.agents
+                    if a.is_alive and a.agent_id != agent.agent_id
+                ]
+                if others:
+                    target = engine.rng.choice(others)
+                    # Simulate alliance value
+                    sim = RecursiveTheoryOfMind.simulate_alliance_formation(
+                        agent, target.agent_id, depth=2
+                    )
+                    if sim["net_value"] > 0.3 and sim["alliance_value"] > 0.5:
+                        lines.append(
+                            f"tom_rec     -> {agent.name:<8} | sees {target.name} as good ally (value={sim['alliance_value']:.2f})"
+                        )
+                    # Update recursive model based on last observation
+                    RecursiveTheoryOfMind.update_recursive_model(
+                        agent,
+                        target.agent_id,
+                        agent.last_action,
+                        "success" if agent.energy > 0.3 else "failure",
+                    )
+
             # 5. Reputation
             if engine.world.tick % 10 == 0:
                 ReputationManager.update_agent_reputation_view(
@@ -763,5 +791,21 @@ class ReflectionPhase(SimulationPhase):
                         lines.append(
                             f"invent      -> {agent.name:<8} | discovered macro: {macro.name} ({'->'.join(macro.sequence)})"
                         )
+
+        # Phase 4: Rebuild Social Network Graph
+        if engine.world.tick % 20 == 0:
+            if hasattr(engine, "social_network"):
+                from village_sim.agents.social_network_builder import (
+                    SocialNetworkBuilder,
+                )
+
+                SocialNetworkBuilder.rebuild(engine.agents, engine.social_network)
+                pr = engine.social_network.compute_pagerank()
+                communities = engine.social_network.detect_communities()
+                if pr:
+                    top_agent = max(pr.items(), key=lambda x: x[1])
+                    lines.append(
+                        f"social_net  -> top_reputation: {top_agent[0]} ({top_agent[1]:.3f}) communities={len(set(communities.values()))}"
+                    )
 
         return lines

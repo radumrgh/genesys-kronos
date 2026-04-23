@@ -121,17 +121,31 @@
 **Scop:** Comunicare complexă, societate emergentă, raționament strategic profund.
 
 ### Livrabile
-1. **LLM Gateway (opțional, dar recomandat)** — Modul care apelează un LLM local (Llama 3.x, Mistral) pentru:
-   - Generare de narative din evenimente.
-   - Interpretare de instrucțiuni în limbaj natural.
-   - Summarizare de manuscrise (`artifacts`).
-   - *Dacă se resping LLM-urile:* extindem token system la un "compositional grammar" Turing-complete, cu propoziții recursive.
+1. ~~LLM Gateway (opțional)** — *Respins de utilizator; rămânem la ML simplu și sisteme simbolice.*~~
 2. **Social Network Graph** — Reprezentare grafică a relațiilor (nod = agent, muchie = tip + putere). Propagare reputație (PageRank-like) și detectare comunități.
 3. **Recursive ToM** — Agenții mențin modele despre ce cred alții despre ei, și pot rula simulări mentale de adâncime 2–3 pentru strategii de negociere sau dezinformare.
 
 ### Metrici de succes
 - Doi agenți negociază un trade complex (>2 resurse) folosind ToM recursiv.
 - Comunități/clanuri emergente se formează spontan pe baza graficului social.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/agents/social_network.py` — `SocialNetworkGraph` cu PageRank reputation propagation (damping 0.85), label propagation community detection, clustering coefficient, degree centrality.
+- `village_sim/agents/social_network_builder.py` — `SocialNetworkBuilder` reconstruiește graful din relațiile agenților (trust, attachment, resentment, family).
+- `village_sim/cognition/recursive_tom.py` — `RecursiveTheoryOfMind` cu simulări mentale de adâncime 2–3: negociere (predict accept/counter), dezinformare (detect/adopt prob), alianțe (value/risk/net). Update recursive model: "I believe that you believe that I..."
+- `tests/test_phase4.py` — 14 teste pentru Social Network Graph, Builder și Recursive ToM.
+
+**Fișiere modificate:**
+- `village_sim/simulation/engine.py` — adăugat `social_network` (SocialNetworkGraph).
+- `village_sim/simulation/pipeline.py` — 
+  - Rebuild Social Network la fiecare 20 tick-uri în ReflectionPhase.
+  - Logare top reputation + număr de comunități.
+  - Recursive ToM: simulare alianță și update model recursiv la fiecare 15 tick-uri.
+- `plan.md` — marcat LLM Gateway ca respins (ML simplu only).
+
+**Testare:** 126 teste trec (112 existente + 14 noi). Zero regresii.
 
 ---
 
