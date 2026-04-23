@@ -194,6 +194,27 @@
 | 3 | Planificare learned + cauzalitate | Copil uman (4–6 ani) în mediu restrâns |
 | 4 | Limbaj + societate + ToM recursiv | Copil uman (8–10 ani) |
 | 5 | Autonomie + transfer cross-domain | **Proto-AGI** — generalizare limitată, dar reală |
+| 6 | Percepție vizuală + acțiuni continue + fizică | **Proto-AGI++** — grounding senzorial-motor real |
+
+### Metrici de succes
+- Agenții percep lumea printr-un CNN pe pixeli renderați (nu mai primesc feature-uri pre-digerate).
+- Agenții cu `use_continuous_movement=True` navighează folosind forțe continue, nu pași discreți.
+- Fizica include inerție, frecare și coliziuni cu marginile lumii.
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/visual_perception.py` — `VisualRenderer` (6 canale: RGB terrain, agenți, stimuli, resurse) și `VisualPerception` (CNN per-agent pe view local 11×11, output 64-dim).
+- `village_sim/world/physics.py` — `PhysicsBody` (poziție continuă, viteză, accelerație, frecare, integrare Euler, coliziuni marginale) și `ContinuousMovement` (locomoție bazată pe forță).
+- `village_sim/cognition/continuous_actions.py` — `ContinuousActionSpace` (policy network cu output [fx, fy, interact_gate, rest_gate]).
+- `tests/test_phase6.py` — 5 teste pentru fizică și acțiuni continue.
+
+**Fișiere modificate:**
+- `village_sim/agents/models.py` — adăugat `use_continuous_movement` și `physics_body`.
+- `village_sim/simulation/engine.py` — adăugat `visual_perception_manager` și `continuous_action_manager`.
+- `village_sim/simulation/pipeline.py` — generare feature-uri vizuale per tick, suport execuție acțiuni continue.
+
+**Testare:** 145 teste trec (140 existente + 5 noi). Zero regresii.
 
 ---
 
@@ -206,7 +227,8 @@
 | 3 | ✅ Done | 26 | `mbrl_planner.py`, `deep_meta_learning.py`, `neural_causal.py` |
 | 4 | ✅ Done | 14 | `social_network.py`, `social_network_builder.py`, `recursive_tom.py` |
 | 5 | ✅ Done | 14 | `goal_generation.py`, `self_modification.py`, `transfer.py` |
-| **Total** | **5/5** | **140** | **18 fișiere noi** |
+| 6 | ✅ Done | 5 | `visual_perception.py`, `continuous_actions.py`, `physics.py` |
+| **Total** | **6/6** | **145** | **21 fișiere noi** |
 
 ## Note de Implementare
 
