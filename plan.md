@@ -165,6 +165,24 @@
 - Într-o simulare de 5000 tick-uri, >30% din scopurile urmărite de agenți sunt generate intern, nu hardcodate.
 - Transfer de agenți într-o lume nouă: survival rate >60% în primele 500 tick-uri.
 
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/goal_generation.py` — `OpenEndedGoalGenerator` cu 3 surse de motivație intrinsecă: information gain (novelty + sensory entropy), competence gain (macro-action discovery + plan success), social connection (PageRank + community belonging). Generează `IntrinsicGoal`-uri care pot override HTN stack când prioritatea > 0.5. Timeout 200 tick-uri, max 5 scopuri active.
+- `village_sim/cognition/self_modification.py` — `SelfModifier`: ajustează `genetic_weights` pe baza performanței recente (plan success, survival, efficiency). Sistem democratic de propuneri și votare a regulilor mondiale la fiecare 100 tick-uri.
+- `village_sim/cognition/transfer.py` — `AgentCognitiveState` extrage și restaurează starea învățată (forward model, MBRL, meta-learning, causal GNN, beliefs, mental models). `MultiWorldTransfer` evaluează transferul în topologii noi (island, mountain).
+- `tests/test_phase5.py` — 14 teste pentru goal generation, self-modification, transfer.
+
+**Fișiere modificate:**
+- `village_sim/simulation/engine.py` — adăugat `goal_generator_manager` și `self_modifier`.
+- `village_sim/simulation/pipeline.py` — 
+  - Generare scopuri intrinseci la fiecare tick în AgentCognitionPhase.
+  - Override HTN stack cu acțiunea intrinsecă când prioritatea este ridicată.
+  - Self-modification la fiecare 25 tick-uri în ReflectionPhase.
+  - Propuneri și vot democratic de reguli la fiecare 100 tick-uri.
+
+**Testare:** 140 teste trec (126 existente + 14 noi). Zero regresii.
+
 ---
 
 ## Sumar: Scara către Proto-AGI
@@ -179,12 +197,23 @@
 
 ---
 
+## Status Final: Toate fazele implementate ✅
+
+| Fază | Status | Teste | Fișiere noi |
+|------|--------|-------|-------------|
+| 1 | ✅ Done | 12 | `forward_model.py`, `hierarchical_memory.py`, `baselines.py` |
+| 2 | ✅ Done | 13 | `perception.py`, `action_invention.py`, `pathfinding.py` |
+| 3 | ✅ Done | 26 | `mbrl_planner.py`, `deep_meta_learning.py`, `neural_causal.py` |
+| 4 | ✅ Done | 14 | `social_network.py`, `social_network_builder.py`, `recursive_tom.py` |
+| 5 | ✅ Done | 14 | `goal_generation.py`, `self_modification.py`, `transfer.py` |
+| **Total** | **5/5** | **140** | **18 fișiere noi** |
+
 ## Note de Implementare
 
-- **Stack recomandat:** Python + PyTorch (pentru NFM, MBRL, GNN). Dacă se resping LLM-urile, Faza 4 poate rămâne pur symbolică.
+- **Stack recomandat:** Python + PyTorch (pentru NFM, MBRL, GNN). LLM-urile au fost respinse; Faza 4 folosește ML simbolic și rețele simple.
 - **Punct critic:** Faza 3 este cel mai mare salt calitativ. Fără ea, proiectul rămâne o simulare simbolică sofisticată.
 - **Testare:** Fiecare fază trebuie validată împotriva benchmark-urilor din Faza 1 înainte de a trece mai departe.
-- **Documentație:** La finalul fiecărei faze, actualizăm `README.md` și adăugăm un capitol în `docs/`.
+- **Documentație:** La finalul fiecărei faze, actualizăm `README.md` și `TECHNICAL_README.md`.
 
 ---
 
