@@ -218,6 +218,28 @@
 
 ---
 
+## Faza 7: Acces la Cunoștințe și Tool Use
+
+**Scop:** Agenții accesează baze de cunoștințe externe și compun unelte.
+
+### Metrici de succes
+- Agenții interoghează o bază de cunoștințe pentru a lua decizii informate.
+- Agenții compun secvențe de tool-call-uri (query, inspect, check).
+
+### Status: ✅ IMPLEMENTAT (2026-04-23)
+
+**Fișiere noi:**
+- `village_sim/cognition/phase7_tools.py` — `KnowledgeBase` (căutare bag-of-words), `ToolExecutor` (execuție tool-uri), `ProgramGenerator` (generare secvențe tool-call).
+- `tests/test_phase7.py` — 9 teste pentru KB, tool-uri și generare programe.
+
+**Fișiere modificate:**
+- `village_sim/simulation/engine.py` — adăugat `knowledge_base`, `tool_executor`, `program_generator`; seed KB cu fapte despre supraviețuire/crafting/social/pericol.
+- `village_sim/simulation/pipeline.py` — execuție tool-uri la fiecare 20 tick-uri.
+
+**Testare:** 154 teste trec (145 existente + 9 noi). Zero regresii.
+
+---
+
 ## Status Final: Toate fazele implementate ✅
 
 | Fază | Status | Teste | Fișiere noi |
@@ -228,7 +250,8 @@
 | 4 | ✅ Done | 14 | `social_network.py`, `social_network_builder.py`, `recursive_tom.py` |
 | 5 | ✅ Done | 14 | `goal_generation.py`, `self_modification.py`, `transfer.py` |
 | 6 | ✅ Done | 5 | `visual_perception.py`, `continuous_actions.py`, `physics.py` |
-| **Total** | **6/6** | **145** | **21 fișiere noi** |
+| 7 | ✅ Done | 9 | `phase7_tools.py` |
+| **Total** | **7/7** | **154** | **22 fișiere noi** |
 
 ## Note de Implementare
 
