@@ -4,6 +4,7 @@ import argparse
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -178,6 +179,43 @@ class TUIApp:
         )
         self._render_dashboard()
 
+    def cmd_runlive(self, args: list[str]) -> None:
+        ticks = 50
+        interval = 5
+        delay = 0.2
+        try:
+            if args:
+                ticks = int(args[0])
+            if len(args) > 1:
+                interval = int(args[1])
+            if len(args) > 2:
+                delay = float(args[2])
+        except ValueError:
+            console.print("[red]Usage: /runlive [ticks] [interval] [delay_sec][/red]")
+            return
+
+        if self.engine is None:
+            console.print("[yellow]No engine. Starting with default config...[/yellow]")
+            self.cmd_reset([])
+            if self.engine is None:
+                return
+
+        engine = self.engine
+        console.print(
+            f"[cyan]Running live: {ticks} ticks, refresh every {interval} ticks, "
+            f"delay {delay}s. Press Ctrl+C to stop.[/cyan]"
+        )
+        try:
+            for i in range(ticks):
+                engine.step()
+                if (i + 1) % interval == 0:
+                    self._render_dashboard()
+                    time.sleep(delay)
+        except KeyboardInterrupt:
+            console.print("[yellow]Live run interrupted.[/yellow]")
+        console.print(f"[green]Live run ended at T{engine.world.tick}.[/green]")
+        self._render_dashboard()
+
     def cmd_test(self, args: list[str]) -> None:
         pattern = args[0] if args else "tests/"
         console.print(f"[cyan]Running pytest {pattern} ...[/cyan]")
@@ -287,6 +325,11 @@ class TUIApp:
 [bold cyan]/run [ticks][/bold cyan]
     Advance the simulation by N ticks (default 1).
 
+[bold cyan]/runlive [ticks] [interval] [delay_sec][/bold cyan]
+    Run simulation with live dashboard updates.
+    Default: 50 ticks, refresh every 5 ticks, 0.2s delay.
+    Example: /runlive 200 10 0.1
+
 [bold cyan]/test [pattern][/bold cyan]
     Run pytest. Pattern can be a file, directory, or node id.
     Default: tests/
@@ -358,6 +401,8 @@ class TUIApp:
                     break
             elif cmd == "run":
                 self.cmd_run(args)
+            elif cmd == "runlive":
+                self.cmd_runlive(args)
             elif cmd == "test":
                 self.cmd_test(args)
             elif cmd == "benchmark":

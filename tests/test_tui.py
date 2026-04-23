@@ -27,6 +27,14 @@ class TestTUIApp:
         assert app.engine.world.tick == initial_tick + 5
         app.engine.close()
 
+    def test_runlive_advances_ticks(self):
+        app = TUIApp()
+        app.cmd_reset([])
+        initial_tick = app.engine.world.tick
+        app.cmd_runlive(["3", "1", "0.0"])
+        assert app.engine.world.tick == initial_tick + 3
+        app.engine.close()
+
     def test_snapshot_requires_engine(self, capsys):
         app = TUIApp()
         # snapshot with no engine should not crash
