@@ -176,6 +176,10 @@ class AgentState:
     # Phase 6: Continuous physics-based movement
     use_continuous_movement: bool = False
     physics_body: Any | None = None
+    # Phase 20: Metacognition
+    metacognitive_monitor: Any | None = None
+    # Phase 22: Redstone learning
+    redstone_learner: Any | None = None
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:

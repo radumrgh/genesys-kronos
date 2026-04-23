@@ -58,6 +58,12 @@ from village_sim.simulation.pipeline import (
     BiologicalPhase,
     ReflectionPhase,
 )
+from village_sim.cognition.metacognition import MetacognitiveMonitor
+from village_sim.cognition.cultural_evolution import (
+    LanguageDrift,
+    EmergentNormsEngine,
+    RitualTransmission,
+)
 
 
 class SimulationEngine:
@@ -110,6 +116,15 @@ class SimulationEngine:
             )
             was_loaded = False
 
+        # Phase 20/22: Initialize per-agent cognitive extensions
+        for agent in self.agents:
+            if agent.metacognitive_monitor is None:
+                agent.metacognitive_monitor = MetacognitiveMonitor()
+            if agent.redstone_learner is None and self.world.voxel_world is not None:
+                from village_sim.cognition.redstone_learner import RedstoneLearner
+
+                agent.redstone_learner = RedstoneLearner()
+
         # Engines
         self.decision_engine = UtilityDecisionEngine()
         self.norms_engine = NormsEngine(self.memory_store)
@@ -161,6 +176,21 @@ class SimulationEngine:
             if self.world.voxel_world is not None
             else None
         )
+        # Phase 16: Redstone Cooperation
+        from village_sim.cognition.redstone_cooperation import RedstoneProjectManager
+
+        self.redstone_project_manager = RedstoneProjectManager()
+        # Phase 17: Adaptive Perception
+        from village_sim.cognition.adaptive_perception import (
+            AdaptiveVoxelCNN,
+            OnlinePerceptionTrainer,
+        )
+
+        self.adaptive_perception_manager: dict[str, OnlinePerceptionTrainer] = {}
+        # Phase 20: Metacognition & Cultural Evolution
+        self.language_drift = LanguageDrift(self.rng)
+        self.emergent_norms_engine = EmergentNormsEngine()
+        self.ritual_transmission = RitualTransmission(self.rng)
         # Phase 4: Social Network Graph
         self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding
@@ -217,9 +247,23 @@ class SimulationEngine:
 
             # Phase 10: Redstone simulation
             if self.redstone_engine is not None:
+                prev_power = dict(self.redstone_engine._prev_power)
                 rs_lines = self.redstone_engine.tick()
                 if rs_lines:
                     lines.extend(rs_lines)
+                # Phase 16: Feed observations to agent redstone learners
+                curr_power = dict(self.redstone_engine._power)
+                block_types = {
+                    pos: self.world.voxel_world.get_block(pos.x, pos.y, pos.z)
+                    for pos in set(curr_power.keys()) | set(prev_power.keys())
+                }
+                for agent in self.agents:
+                    if agent.is_alive and agent.redstone_learner is not None:
+                        discoveries = agent.redstone_learner.observe_tick(
+                            prev_power, curr_power, block_types
+                        )
+                        for d in discoveries:
+                            lines.append(f"rs_learn    -> {agent.name:<8} | {d}")
 
             # Emergency Population Recovery
             if self.world.tick > 0 and self.world.tick % 20 == 0:

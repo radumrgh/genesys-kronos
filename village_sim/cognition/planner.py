@@ -191,6 +191,7 @@ class HTNPlanner:
         self._add_prayer_goal(root, agent, goal_metadata.get("pray"))
         self._add_reproduction_goal(root, agent, agents)
         self._add_social_and_explore_goals(root, agent, weights, goal_metadata)
+        self._add_redstone_goal(root, agent)
 
         agent.goal_stack = [root]
 
@@ -280,12 +281,20 @@ class HTNPlanner:
         if agent.role == "elder":
             if self.world.hour_of_day == 10:
                 root.add_subgoal(Goal(name="op_tax", priority=3.0))
-            elif self.world.hour_of_day == 12 and self.world.public_funds.get("wood", 0) >= 20:
-                root.add_subgoal(Goal(name="op_build", priority=4.0)) # Building is high priority
-            elif self.world.hour_of_day == 14 and self.world.public_funds.get("food", 0) > 10:
+            elif (
+                self.world.hour_of_day == 12
+                and self.world.public_funds.get("wood", 0) >= 20
+            ):
+                root.add_subgoal(
+                    Goal(name="op_build", priority=4.0)
+                )  # Building is high priority
+            elif (
+                self.world.hour_of_day == 14
+                and self.world.public_funds.get("food", 0) > 10
+            ):
                 # Distribute welfare if we have enough funds
                 root.add_subgoal(Goal(name="op_welfare", priority=3.5))
-                
+
         if agent.role == "guard":
             root.add_subgoal(Goal(name="op_enforce", priority=1.5))
 
@@ -374,7 +383,9 @@ class HTNPlanner:
                 self.EXPERIMENT_MAX_PRIORITY,
                 agent.curiosity * self.EXPERIMENT_PRIORITY_MULTIPLIER,
             )
-            root.add_subgoal(Goal(name="experiment", priority=priority, metadata=metadata or {}))
+            root.add_subgoal(
+                Goal(name="experiment", priority=priority, metadata=metadata or {})
+            )
 
     def _add_prayer_goal(
         self,
@@ -420,11 +431,13 @@ class HTNPlanner:
 
         # Continuous condition scaling
         # The smaller the population, the more "desperate" and less choosy agents become.
-        condition_scale = max(0.0, min(1.0, (alive_now - 3) / 12.0)) # 0.0 at pop 3, 1.0 at pop 15
+        condition_scale = max(
+            0.0, min(1.0, (alive_now - 3) / 12.0)
+        )  # 0.0 at pop 3, 1.0 at pop 15
 
-        health_needed = 0.1 + (condition_scale * 0.35) # 0.1 to 0.45
-        age_min = 20 + (condition_scale * 15)           # 20 to 35
-        food_needed = 0 + int(condition_scale * 3)      # 0 to 3
+        health_needed = 0.1 + (condition_scale * 0.35)  # 0.1 to 0.45
+        age_min = 20 + (condition_scale * 15)  # 20 to 35
+        food_needed = 0 + int(condition_scale * 3)  # 0 to 3
 
         if (
             agent.health > health_needed
@@ -440,11 +453,11 @@ class HTNPlanner:
             # Reproduction can be urgent, but it should still lose steam when
             # day-to-day survival needs start climbing.
             survival_pressure = max(agent.hunger, agent.fatigue, 1.0 - agent.energy)
-            final_priority *= (1.0 - survival_pressure) ** self.FAMILY_SURVIVAL_PRIORITY_EXPONENT
+            final_priority *= (
+                1.0 - survival_pressure
+            ) ** self.FAMILY_SURVIVAL_PRIORITY_EXPONENT
 
-            root.add_subgoal(
-                Goal(name="compound_form_family", priority=final_priority)
-            )
+            root.add_subgoal(Goal(name="compound_form_family", priority=final_priority))
 
     def _population_pressure_priority(self, alive_count: int) -> float:
         priority = self.POPULATION_PRIORITY_MAX / (
@@ -499,6 +512,21 @@ class HTNPlanner:
             threshold=0.1,
             metadata=goal_metadata.get("explore"),
         )
+
+    def _add_redstone_goal(self, root: Goal, agent: AgentState) -> None:
+        """Phase 18: Inject redstone construction goal if agent has learned patterns."""
+        if agent.redstone_learner is None:
+            return
+        from village_sim.cognition.redstone_planner import RedstonePlanner
+
+        if not RedstonePlanner.should_plan_redstone(agent, agent.redstone_learner):
+            return
+        best = RedstonePlanner.select_best_pattern(agent, agent.redstone_learner)
+        if best is None:
+            return
+        goal = RedstonePlanner.plan_circuit(best, agent)
+        if goal is not None:
+            root.add_subgoal(goal)
 
     def _process_stack(
         self,
@@ -686,7 +714,11 @@ class HTNPlanner:
             return merged
 
         for key, value in extra.items():
-            if key in {"planner_applied_rules", "planner_applied_rule_ids", "planner_context_reasons"}:
+            if key in {
+                "planner_applied_rules",
+                "planner_applied_rule_ids",
+                "planner_context_reasons",
+            }:
                 existing = list(merged.get(key, []))
                 merged[key] = list(dict.fromkeys(existing + list(value)))
             elif key in {"planner_rule_modifier", "planner_belief_modifier"}:
@@ -863,8 +895,14 @@ class HTNPlanner:
 
         causal_modifier = self._causal_bias(proposal.action_type)
         cf_modifier = self._counterfactual_bias(agent, proposal.action_type)
-        total = evaluation.total_modifier + belief_modifier + situational_bonus + causal_modifier + cf_modifier
-        
+        total = (
+            evaluation.total_modifier
+            + belief_modifier
+            + situational_bonus
+            + causal_modifier
+            + cf_modifier
+        )
+
         trace = self._support_trace(
             description,
             evaluation,
@@ -945,12 +983,9 @@ class HTNPlanner:
                     }
                 )
 
-        if (
-            context.config.scenario_name == "G"
-            and (
-                agent.fatigue > CO_HTN.FATIGUE_TRIGGER_THRESHOLD
-                or agent.energy < self.LOW_ENERGY_TRIGGER_THRESHOLD
-            )
+        if context.config.scenario_name == "G" and (
+            agent.fatigue > CO_HTN.FATIGUE_TRIGGER_THRESHOLD
+            or agent.energy < self.LOW_ENERGY_TRIGGER_THRESHOLD
         ):
             best_rest = self._best_goal_support(agent, context, "rest")
             if (
@@ -1326,7 +1361,10 @@ class HTNPlanner:
                 }
             )
 
-        if current_location in {"field", "tavern"} and context.world.available_resource(current_location) > 0.08:
+        if (
+            current_location in {"field", "tavern"}
+            and context.world.available_resource(current_location) > 0.08
+        ):
             eat_here = self._evaluate_support(
                 agent,
                 context,
@@ -1356,7 +1394,9 @@ class HTNPlanner:
                 resource_sensitive=True,
                 situational_bonus=0.04,
             )
-            options.append({"branch": "gather_route", "target_location": "field", **gather_route})
+            options.append(
+                {"branch": "gather_route", "target_location": "field", **gather_route}
+            )
         # Method 2: Trade (Proactive) - Skip if starving
         is_starving = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
         if (
@@ -1377,7 +1417,9 @@ class HTNPlanner:
                 resource_sensitive=True,
                 situational_bonus=0.03,
             )
-            options.append({"branch": "trade_route", "target_location": "tavern", **trade_route})
+            options.append(
+                {"branch": "trade_route", "target_location": "tavern", **trade_route}
+            )
 
         return max(options, key=lambda option: option["score"])
 
@@ -1404,7 +1446,13 @@ class HTNPlanner:
                     "current shelter is good enough for rest",
                     situational_bonus=0.10,
                 )
-                options.append({"branch": "rest_here", "target_location": current_location, **rest_here})
+                options.append(
+                    {
+                        "branch": "rest_here",
+                        "target_location": current_location,
+                        **rest_here,
+                    }
+                )
 
         go_home = self._evaluate_support(
             agent,
@@ -1418,7 +1466,9 @@ class HTNPlanner:
             "home currently looks like the best resting place",
             situational_bonus=0.06 + (0.06 if context.world.is_night else 0.0),
         )
-        options.append({"branch": "move_then_rest", "target_location": agent.home_key, **go_home})
+        options.append(
+            {"branch": "move_then_rest", "target_location": agent.home_key, **go_home}
+        )
 
         tavern_fallback = self._evaluate_support(
             agent,
@@ -1432,7 +1482,9 @@ class HTNPlanner:
             "tavern is the best fallback shelter",
             situational_bonus=0.03 + (0.04 if context.world.is_night else 0.0),
         )
-        options.append({"branch": "move_then_rest", "target_location": "tavern", **tavern_fallback})
+        options.append(
+            {"branch": "move_then_rest", "target_location": "tavern", **tavern_fallback}
+        )
 
         return max(options, key=lambda option: option["score"])
 
@@ -1443,7 +1495,9 @@ class HTNPlanner:
         context: DecisionContext,
     ) -> dict[str, Any]:
         options: list[dict[str, Any]] = []
-        target_agent_id = goal.metadata.get("target_agent_id") or self._best_nearby_social_target(agent, context)
+        target_agent_id = goal.metadata.get(
+            "target_agent_id"
+        ) or self._best_nearby_social_target(agent, context)
 
         if target_agent_id is not None and any(
             other.agent_id == target_agent_id for other in context.nearby_agents
@@ -1462,7 +1516,9 @@ class HTNPlanner:
                 situational_bonus=0.06,
                 extra_metadata={"target_agent_id": target_agent_id},
             )
-            options.append({"branch": "talk_here", "target_agent_id": target_agent_id, **talk_here})
+            options.append(
+                {"branch": "talk_here", "target_agent_id": target_agent_id, **talk_here}
+            )
 
         move_tavern = self._evaluate_support(
             agent,
@@ -1477,7 +1533,14 @@ class HTNPlanner:
             situational_bonus=0.03,
             extra_metadata={"target_agent_id": target_agent_id},
         )
-        options.append({"branch": "move_then_talk", "target_location": "tavern", "target_agent_id": target_agent_id, **move_tavern})
+        options.append(
+            {
+                "branch": "move_then_talk",
+                "target_location": "tavern",
+                "target_agent_id": target_agent_id,
+                **move_tavern,
+            }
+        )
 
         move_well = self._evaluate_support(
             agent,
@@ -1492,15 +1555,26 @@ class HTNPlanner:
             situational_bonus=0.02,
             extra_metadata={"target_agent_id": target_agent_id},
         )
-        options.append({"branch": "move_then_talk", "target_location": "well", "target_agent_id": target_agent_id, **move_well})
+        options.append(
+            {
+                "branch": "move_then_talk",
+                "target_location": "well",
+                "target_agent_id": target_agent_id,
+                **move_well,
+            }
+        )
 
         best = max(options, key=lambda option: option["score"])
         if (
             best["branch"] != "talk_here"
             and target_agent_id is not None
-            and any(other.agent_id == target_agent_id for other in context.nearby_agents)
+            and any(
+                other.agent_id == target_agent_id for other in context.nearby_agents
+            )
         ):
-            direct = next(option for option in options if option["branch"] == "talk_here")
+            direct = next(
+                option for option in options if option["branch"] == "talk_here"
+            )
             if direct["score"] >= best["score"] - self.SOCIAL_TALK_MARGIN:
                 return direct
         return best
@@ -1598,7 +1672,9 @@ class HTNPlanner:
             "tavern looks like the best information market",
             situational_bonus=0.04,
         )
-        options.append({"branch": "move_then_talk", "target_location": "tavern", **move_tavern})
+        options.append(
+            {"branch": "move_then_talk", "target_location": "tavern", **move_tavern}
+        )
 
         return max(options, key=lambda option: option["score"])
 
@@ -1659,7 +1735,9 @@ class HTNPlanner:
             "forest still offers exploratory value",
             situational_bonus=0.04 if not context.world.is_night else -0.08,
         )
-        options.append({"branch": "move_only", "target_location": "forest", **forest_route})
+        options.append(
+            {"branch": "move_only", "target_location": "forest", **forest_route}
+        )
 
         return max(options, key=lambda option: option["score"])
 
@@ -1673,12 +1751,8 @@ class HTNPlanner:
         if context is not None:
             route = self._choose_food_route(agent, context)
 
-        if (
-            agent.inventory.get("food", 0) > 0
-            and (
-                route is None
-                or not self._should_replenish_before_eating(agent, route)
-            )
+        if agent.inventory.get("food", 0) > 0 and (
+            route is None or not self._should_replenish_before_eating(agent, route)
         ):
             goal.add_subgoal(
                 self._goal_step(
@@ -1745,13 +1819,25 @@ class HTNPlanner:
                 # Level 6-8 Survival Balance: Skip trade if starving
                 is_starving = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
                 if is_starving:
-                     field_loc = self.world.nearest_location(LocationType.FIELD, agent.position)
-                     self._add_sibling_goals(
+                    field_loc = self.world.nearest_location(
+                        LocationType.FIELD, agent.position
+                    )
+                    self._add_sibling_goals(
                         goal,
-                        self._goal_step("op_move", goal.depth + 1, "Starving! Move to field", metadata={"target": field_loc.key}),
-                        self._goal_step("op_gather", goal.depth + 1, "Gather food directly", metadata={"type": "food"})
-                     )
-                     return None
+                        self._goal_step(
+                            "op_move",
+                            goal.depth + 1,
+                            "Starving! Move to field",
+                            metadata={"target": field_loc.key},
+                        ),
+                        self._goal_step(
+                            "op_gather",
+                            goal.depth + 1,
+                            "Gather food directly",
+                            metadata={"type": "food"},
+                        ),
+                    )
+                    return None
 
                 self._add_sibling_goals(
                     goal,
@@ -2090,9 +2176,7 @@ class HTNPlanner:
                     carry_goal_trace=True,
                 ),
             )
-            gather_type = (
-                "food" if route["target_location"] == "field" else "wood"
-            )
+            gather_type = "food" if route["target_location"] == "field" else "wood"
             gather = self._goal_step(
                 "op_gather",
                 goal.depth + 2,
@@ -2126,6 +2210,7 @@ class HTNPlanner:
         )
         goal.add_subgoal(move)
         move.add_subgoal(gather)
+
     def _decompose_seek_knowledge(
         self,
         agent: AgentState,
@@ -2136,26 +2221,45 @@ class HTNPlanner:
         # 1. If at Archive and it has books, read them
         is_at_archive = self.world.location_key_at(agent.position) == "archive"
         if is_at_archive and self.world.shared_manuscripts:
-            goal.add_subgoal(self._goal_step("op_read", goal.depth + 1, "Reading from Public Archive"))
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_read", goal.depth + 1, "Reading from Public Archive"
+                )
+            )
             return None
-        
+
         # 2. If at Archive and we have our own books, DONATE them
         if is_at_archive and agent.artifacts:
-            goal.add_subgoal(self._goal_step("op_write", goal.depth + 1, "Donating work to Archive"))
+            goal.add_subgoal(
+                self._goal_step("op_write", goal.depth + 1, "Donating work to Archive")
+            )
             return None
-        
+
         # 3. If we have own books, read them anywhere
         if agent.artifacts:
-            goal.add_subgoal(self._goal_step("op_read", goal.depth + 1, "Studying personal collection"))
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_read", goal.depth + 1, "Studying personal collection"
+                )
+            )
             return None
-        
+
         # 4. If we are smart but have no books, move to Archive
         if not is_at_archive:
-            goal.add_subgoal(self._goal_step("op_move", goal.depth + 1, "Heading to the Great Archive", metadata={"target": "archive"}))
+            goal.add_subgoal(
+                self._goal_step(
+                    "op_move",
+                    goal.depth + 1,
+                    "Heading to the Great Archive",
+                    metadata={"target": "archive"},
+                )
+            )
             return None
 
         # Fallback: Talk
-        goal.add_subgoal(self._goal_step("op_talk", goal.depth + 1, "Seeking wisdom from others"))
+        goal.add_subgoal(
+            self._goal_step("op_talk", goal.depth + 1, "Seeking wisdom from others")
+        )
         return None
 
     def _decompose_form_family(

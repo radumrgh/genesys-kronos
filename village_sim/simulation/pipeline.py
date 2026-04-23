@@ -9,6 +9,7 @@ from village_sim.cognition.evolution import EvolutionEngine
 from village_sim.cognition.meta_learning import ContextOutcome
 from village_sim.cognition.strategy import StrategyManager
 from village_sim.cognition.tom import TheoryOfMind
+from village_sim.cognition.metacognition import StrategySwitcher
 from village_sim.cognition import ActionProposal
 from village_sim.cognition.perception import SensoryFieldGenerator
 from village_sim.cognition.mbrl_planner import compute_reward, StateEncoder
@@ -64,6 +65,31 @@ class SocialSystemsPhase(SimulationPhase):
 
         # Social Spark
         engine._force_social_interactions()
+
+        # Phase 21: Cultural Evolution — observe interactions for norm emergence
+        if engine.world.tick % 10 == 0:
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                if agent.last_action in {"talk", "trade", "share"}:
+                    engine.emergent_norms_engine.observe_interaction(
+                        agent.last_action, "success", [agent.agent_id]
+                    )
+            active = engine.emergent_norms_engine.get_active_norms()
+            if active:
+                engine.memory_store.record_history_event(
+                    engine.world.tick,
+                    "emergent_norm",
+                    f"Emergent norms: {', '.join(n.rule for n in active[:2])}",
+                    0.3,
+                )
+
+        # Phase 21: Language Drift — record tokens from lexicon usage
+        for agent in engine.agents:
+            if agent.is_alive and agent.lexicon:
+                tokens = list(agent.lexicon.keys())
+                engine.language_drift.record_utterance(tokens)
+
         return lines
 
 
@@ -278,6 +304,60 @@ class AgentCognitionPhase(SimulationPhase):
                 agent.visual_features = vp.encode_view(
                     engine.world, agent.position, engine.agents
                 )
+
+            # Phase 17: Adaptive Voxel Perception (3D CNN on local voxel volume)
+            if engine.world.voxel_world is not None and hasattr(
+                engine, "adaptive_perception_manager"
+            ):
+                from village_sim.cognition.adaptive_perception import (
+                    AdaptiveVoxelCNN,
+                    OnlinePerceptionTrainer,
+                    PerceptionExperienceBuffer,
+                )
+                from village_sim.cognition.voxel_perception import VoxelPerception
+                from village_sim.voxel import BlockType
+
+                # Get or create trainer and buffer for this agent
+                if agent.agent_id not in engine.adaptive_perception_manager:
+                    model = AdaptiveVoxelCNN(
+                        volume_size=8,
+                        feature_dim=32,
+                        num_block_types=len(BlockType),
+                        seed=hash(agent.agent_id) % 2**31,
+                    )
+                    engine.adaptive_perception_manager[agent.agent_id] = {
+                        "trainer": OnlinePerceptionTrainer(model, lr=1e-4),
+                        "buffer": PerceptionExperienceBuffer(capacity=1000),
+                    }
+                ap_entry = engine.adaptive_perception_manager[agent.agent_id]
+                trainer = ap_entry["trainer"]
+                buf = ap_entry["buffer"]
+
+                # Extract local voxel volume
+                vox_perception = VoxelPerception(
+                    engine.world.voxel_world, volume_size=8, output_dim=32
+                )
+                current_volume = vox_perception._extract_volume(agent.position)
+
+                # Push experience if we have a previous volume
+                prev_key = f"_prev_voxel_volume_{agent.agent_id}"
+                prev_volume = getattr(engine, prev_key, None)
+                if prev_volume is not None:
+                    reward = engine.action_handler.last_outcomes.get(
+                        agent.agent_id, 0.0
+                    )
+                    buf.push(
+                        prev_volume, agent.last_action, current_volume, reward, False
+                    )
+                    if len(buf) >= 16 and engine.world.tick % 20 == 0:
+                        batch = buf.sample(16)
+                        if batch is not None:
+                            losses = trainer.train_step(batch)
+                            if losses and engine.world.tick % 50 == 0:
+                                lines.append(
+                                    f"voxel_train -> {agent.name:<8} | loss={losses['total_loss']:.4f}"
+                                )
+                setattr(engine, prev_key, current_volume.clone())
 
             # 3. Social Modeling
             nearby_agents = engine.agent_grid.query_radius(agent.position, radius=2)
@@ -626,6 +706,28 @@ class AgentCognitionPhase(SimulationPhase):
                     agent, context, getattr(agent, "sensory_field", None)
                 )
                 mbrl.record_transition(state_vec, decision.action_type, reward)
+
+            # Phase 20: Metacognition — record outcome and evaluate strategy switching
+            if (
+                hasattr(agent, "metacognitive_monitor")
+                and agent.metacognitive_monitor is not None
+            ):
+                outcome_score = engine.action_handler.last_outcomes.get(
+                    agent.agent_id, 0.0
+                )
+                success = outcome_score > 0.0
+                agent.metacognitive_monitor.record_outcome(
+                    decision.metadata.get("decision_source", agent.controller_type),
+                    success=success,
+                    reward=outcome_score,
+                    tick=engine.world.tick,
+                )
+                if engine.world.tick % 10 == 0:
+                    switch = StrategySwitcher.apply(agent, agent.metacognitive_monitor)
+                    if switch:
+                        lines.append(
+                            f"meta_switch -> {agent.name:<8} | switched to {switch} strategy"
+                        )
 
             # Phase 3: Neural Causal Discovery recording
             if hasattr(engine, "neural_causal_manager"):
