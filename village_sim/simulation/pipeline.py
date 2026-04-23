@@ -375,6 +375,21 @@ class AgentCognitionPhase(SimulationPhase):
                         "success" if agent.energy > 0.3 else "failure",
                     )
 
+            # Phase 7: Tool Use & Knowledge Base Query
+            if hasattr(engine, "tool_executor") and engine.world.tick % 20 == 0:
+                from village_sim.cognition.phase7_tools import ProgramGenerator
+
+                pg = ProgramGenerator()
+                program = pg.generate(agent)
+                for step in program:
+                    result = engine.tool_executor.execute(
+                        agent, step["tool"], step.get("params", {})
+                    )
+                    if result:
+                        lines.append(
+                            f"tool_use    -> {agent.name:<8} | {step['tool']} -> {str(result)[:40]}"
+                        )
+
             # Phase 5: Open-Ended Goal Generation
             if hasattr(engine, "goal_generator_manager"):
                 gen = engine.goal_generator_manager.get_or_create(agent.agent_id)

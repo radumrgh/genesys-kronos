@@ -34,6 +34,11 @@ from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
 from village_sim.cognition.visual_perception import VisualPerceptionManager
 from village_sim.cognition.continuous_actions import ContinuousActionManager
+from village_sim.cognition.phase7_tools import (
+    KnowledgeBase,
+    ToolExecutor,
+    ProgramGenerator,
+)
 from village_sim.config import SimulationConfig
 from village_sim.world.pathfinding import AStarPathfinder
 from village_sim.world.physics import ContinuousMovement
@@ -127,6 +132,10 @@ class SimulationEngine:
         # Phase 6: Visual Perception & Continuous Actions
         self.visual_perception_manager = VisualPerceptionManager()
         self.continuous_action_manager = ContinuousActionManager()
+        # Phase 7: Knowledge Base & Tool Use
+        self.knowledge_base = KnowledgeBase()
+        self.tool_executor = ToolExecutor(self.knowledge_base)
+        self.program_generator = ProgramGenerator()
         # Phase 4: Social Network Graph
         self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding
@@ -457,6 +466,21 @@ class SimulationEngine:
                     current_tick=0,
                 )
         self.logger.info("system      -> Genesis Lore injected into initial agents.")
+
+        # Phase 7: Seed Knowledge Base
+        if hasattr(self, "knowledge_base"):
+            self.knowledge_base.add("survival", "field produces food when gathered")
+            self.knowledge_base.add("survival", "forest contains wood and herbs")
+            self.knowledge_base.add("survival", "well provides water for drinking")
+            self.knowledge_base.add(
+                "survival", "tavern restores energy and social bonds"
+            )
+            self.knowledge_base.add("crafting", "wood and stone combine into tools")
+            self.knowledge_base.add("social", "sharing resources builds trust")
+            self.knowledge_base.add("danger", "quarry edges are dangerous terrain")
+            self.knowledge_base.add(
+                "danger", "nighttime increases fear and reduces visibility"
+            )
 
     def _elect_leader(self) -> list[str]:
         """Elects the oldest living agent as the Elder (Level 8)."""
