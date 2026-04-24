@@ -25,6 +25,52 @@ if TYPE_CHECKING:
     from village_sim.cognition.meta_learning import ContextOutcome
 
 
+def _enrich_state_for_world_model(
+    engine: SimulationEngine, agent: AgentState, state: dict[str, float]
+) -> dict[str, float]:
+    """Phase 36: Add extended state features for ExtendedWorldModel.
+
+    Enriches a biological state snapshot with terrain, resource, and
+    social context features.
+    """
+    # Terrain type from current location
+    loc = engine.world.location_key_at(agent.position) or "unknown"
+    location_codes = {
+        "house": 1,
+        "well": 2,
+        "tavern": 3,
+        "field": 4,
+        "forest": 5,
+        "quarry": 6,
+        "meadow": 7,
+        "archive": 8,
+        "shrine": 9,
+        "unknown": 0,
+    }
+    state["terrain_type"] = float(location_codes.get(loc, 0))
+
+    # Resource density at location
+    state["resource_density"] = _clamp(engine.world.available_resource(loc) / 5.0)
+
+    # Nearby agents
+    nearby = engine.agent_grid.query_radius(agent.position, radius=3)
+    nearby = [a for a in nearby if a.agent_id != agent.agent_id and a.is_alive]
+    state["nearby_agent_count"] = float(len(nearby))
+
+    # Average trust toward nearby agents
+    if nearby:
+        avg_trust = sum(agent.trust_of(a.agent_id) for a in nearby) / len(nearby)
+        state["avg_nearby_trust"] = _clamp(avg_trust)
+    else:
+        state["avg_nearby_trust"] = 0.5
+
+    # Inventory size
+    inventory = getattr(agent, "inventory", [])
+    state["inventory_size"] = float(len(inventory))
+
+    return state
+
+
 class SimulationPhase:
     def run(self, engine: SimulationEngine) -> List[str]:
         raise NotImplementedError
@@ -736,10 +782,11 @@ class AgentCognitionPhase(SimulationPhase):
             if context_tags:
                 decision.metadata.setdefault("context_tags", context_tags)
 
-            # Phase 1: Capture state before action for forward model
+            # Phase 1/36: Capture state before action for forward model
             state_before = engine.action_handler._state_snapshot(agent)
             state_before["age"] = agent.age
             state_before["is_night"] = engine.world.is_night
+            state_before = _enrich_state_for_world_model(engine, agent, state_before)
 
             # Phase 29: Pre-action norm violation check
             if (
@@ -776,11 +823,12 @@ class AgentCognitionPhase(SimulationPhase):
                 action_line = engine.action_handler.execute(agent, decision)
                 lines.append(action_line)
 
-            # Phase 1: Record experience for neural forward model
+            # Phase 1/36: Record experience for extended world model
             if hasattr(engine, "forward_model_manager"):
                 state_after = engine.action_handler._state_snapshot(agent)
                 state_after["age"] = agent.age
                 state_after["is_night"] = engine.world.is_night
+                state_after = _enrich_state_for_world_model(engine, agent, state_after)
                 loc = engine.world.location_key_at(agent.position) or "unknown"
                 fm = engine.forward_model_manager.get_or_create(
                     agent.agent_id, seed=hash(agent.agent_id) % 2**31

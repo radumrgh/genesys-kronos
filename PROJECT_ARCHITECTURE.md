@@ -173,6 +173,7 @@ For each alive agent, in order:
   27. **Belief-conditioned monologue** (Phase 33) — `SelfMonitoringEngine` generates narratives from agent needs, beliefs, goals, social state, and performance trend; pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models`
   28. **Self-modification outcome tracking** (Phase 34) — store perf snapshot before adjustment, update `outcome_delta` after 25 ticks for meta-gradient learning
   29. **Token-based talk** (Phase 35) — speaker generates grounded tokens via `CompositionalTokenGenerator.generate_grounded_token()`; listener parses with `TokenParser` and infers beliefs; lexicons expand bidirectionally
+  30. **Extended world model recording** (Phase 36) — pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, inventory size; `ExtendedWorldModel` trains shared encoder + 4 heads with curriculum auto-advance
 
 ### 5. ReflectionPhase
 - Runs `PatternReflector` for belief dissonance and long-term adaptation

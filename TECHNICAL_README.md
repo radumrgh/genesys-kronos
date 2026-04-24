@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v15.4`: Proto-AGI Phases 28–36 Complete — Adds Extended World Model: `ExtendedWorldModel` with shared encoder + 4 prediction heads (self_delta, terrain_delta, agent_delta, resource_delta). Curriculum training auto-advances through 4 phases as each head converges. `imagine_rollout()` supports 5-10 step prediction with uncertainty accumulation. Pipeline enriches state snapshots with terrain, resource, and social context. Backward-compatible with `NeuralForwardModel` interface via `self_delta_head`. All 442 tests passing.
 - `v15.3`: Proto-AGI Phases 28–35 Complete — Adds Learned Self-Modification (meta-gradient via least-squares on `SelfModificationHistory`, counterfactual NFM check before applying adjustments, causal rule proposals with diverse types: restrict/encourage/conditional/temporal) and Compositional Language + Grounding (type signatures on atoms, type-checked composition, grounding from beliefs/sensory field/social context, `TokenParser` for S/P/O extraction, bidirectional lexicon expansion in `handle_talk()`). All 429 tests passing.
 - `v15.2`: Proto-AGI Phases 28–33 Complete — Adds Belief-Conditioned Inner Monologue: `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by need state, high-confidence beliefs, goal progress, social attachment/trust, and temporal performance trend. Bugfix: restored missing `return` on "Things didn't go as expected". Pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models` to the generator. All 405 tests passing.
 - `v15.1`: Proto-AGI Phases 28–32 Complete — Adds Interventional Causal Reasoning: `CausalEngine` causal DAG built from `NeuralCausalDiscovery` + symbolic links, `do()` operator with NFM simulation, interventional flag (3x evidential weight), simplified backdoor-criterion interventional effect estimation, HTN planner prefers interventional over observational causal bias. All 394 tests passing.
@@ -15,7 +16,7 @@ This document captures the current architecture, execution model, and engineerin
 - `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation, Tool Affordances, Building System, World Wiki, Symbolic NL. All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — 3D Voxel World, Complex Crafting + Tool Invention. All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–35), and three interactive interfaces (TUI, Web UI, CLI).
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–36), and three interactive interfaces (TUI, Web UI, CLI).
 
 ## System Architecture
 
@@ -254,6 +255,19 @@ Two previously disconnected norm systems are now wired into action selection:
 - **TokenParser**: `parse_token()` looks up agent-generated tokens in listener lexicon and extracts S/P/O. `infer_belief_from_token()` converts parsed tokens into belief records for `BeliefRevisionEngine`
 - **NL generation**: `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens using grammar patterns (`simple`, `statement`, `question`)
 - **Talk integration**: `handle_talk()` generates grounded tokens via `token_generator.generate_grounded_token()`, shares them with listener (lexicon expansion), and listener infers beliefs via `TokenParser.infer_belief_from_token()`
+
+### Extended World Model (Phase 36)
+
+`NeuralForwardModel` replaced by `ExtendedWorldModel` with multi-head architecture:
+- **Shared encoder**: `_SharedEncoder(input_dim → hidden_dim=128)` — MLP with two hidden layers, outputs a shared representation used by all prediction heads
+- **Self delta head**: 7 outputs (hunger, energy, fatigue, health, fear, calm, curiosity deltas) — backward-compatible with old `NeuralForwardModel.predict()` interface
+- **Terrain delta head**: 3 outputs — `terrain_change_probability`, `build_progress_delta`, `gather_progress_delta`
+- **Agent delta head**: 2 outputs — `nearby_action_entropy_delta`, `avg_trust_delta`
+- **Resource delta head**: 2 outputs — `resource_level_delta`, `scarcity_probability`
+- **Curriculum training**: 4 phases (0=self only, 1=+terrain, 2=+agent, 3=+resource). Auto-advances when current head loss drops below threshold for `min_steps_per_phase=20`. `_curriculum_phase` gates which heads are active in `forward()`
+- **Extended input features**: pipeline enriches state snapshots with `terrain_type` (location code), `resource_density` (normalized available resources), `nearby_agent_count` (from `agent_grid.query_radius`), `avg_nearby_trust` (average trust toward nearby agents), `inventory_size` (item count)
+- **Imagine rollout**: `imagine_rollout(state, action, location, steps=5)` rolls forward N steps, applying predicted biological deltas to state at each step. Uncertainty grows linearly with depth (`0.05 × step`) to reflect compounding prediction error
+- **Manager**: `ExtendedWorldModelManager` is a drop-in replacement for `ForwardModelManager` — same `get_or_create()`, `get()`, `train_all()`, `state_dict()`, `load_state_dict()` interface
 
 ### Visual Perception (Phase 6)
 

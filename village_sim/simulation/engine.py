@@ -25,7 +25,7 @@ from village_sim.cognition.causal import CausalEngine
 from village_sim.cognition.counterfactual import CounterfactualEngine
 from village_sim.cognition.self_monitoring import SelfMonitoringEngine
 from village_sim.cognition.analogical import AnalogyEngine
-from village_sim.cognition.forward_model import ForwardModelManager
+from village_sim.cognition.extended_world_model import ExtendedWorldModelManager
 from village_sim.cognition.action_invention import AgentActionInvention
 from village_sim.cognition.mbrl_planner import MBRLManager
 from village_sim.cognition.checkpoint_manager import NeuralCheckpointManager
@@ -205,8 +205,8 @@ class SimulationEngine:
         self.counterfactual_engine = CounterfactualEngine(self.rng)
         self.self_monitoring_engine = SelfMonitoringEngine()
         self.analogy_engine = AnalogyEngine()
-        # Phase 1: Neural Forward Model
-        self.forward_model_manager = ForwardModelManager()
+        # Phase 36: Extended World Model (replaces Neural Forward Model)
+        self.forward_model_manager = ExtendedWorldModelManager()
         # Phase 3: Model-Based RL Planner
         self.mbrl_manager = MBRLManager()
         self.deep_meta_manager = DeepMetaLearningManager()
