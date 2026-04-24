@@ -8,51 +8,60 @@ if TYPE_CHECKING:
     from village_sim.agents import AgentState
 
 
+# Phase 35: Type signatures for compositional validation
+TYPE_AGENT = "AGENT"
+TYPE_LOCATION = "LOCATION"
+TYPE_RESOURCE = "RESOURCE"
+TYPE_STATE = "STATE"
+TYPE_ACTION = "ACTION"
+TYPE_RELATION = "RELATION"
+
+# Base atoms with type signatures
 SUBJECT_ATOMS = {
-    "food": "food",
-    "wood": "wood",
-    "coins": "coins",
-    "water": "water",
-    "field": "field",
-    "forest": "forest",
-    "tavern": "tavern",
-    "house": "house",
-    "well": "well",
-    "agent": "agent",
-    "night": "night",
-    "day": "day",
+    "food": ("food", TYPE_RESOURCE),
+    "wood": ("wood", TYPE_RESOURCE),
+    "coins": ("coins", TYPE_RESOURCE),
+    "water": ("water", TYPE_RESOURCE),
+    "field": ("field", TYPE_LOCATION),
+    "forest": ("forest", TYPE_LOCATION),
+    "tavern": ("tavern", TYPE_LOCATION),
+    "house": ("house", TYPE_LOCATION),
+    "well": ("well", TYPE_LOCATION),
+    "agent": ("agent", TYPE_AGENT),
+    "night": ("night", TYPE_STATE),
+    "day": ("day", TYPE_STATE),
 }
 
 PREDICATE_ATOMS = {
-    "is": "is",
-    "has": "has",
-    "causes": "causes",
-    "brings": "brings",
-    "near": "near",
-    "safe": "safe",
-    "dangerous": "dangerous",
-    "abundance": "abundance",
-    "scarcity": "scarcity",
-    "trustworthy": "trustworthy",
-    "untrustworthy": "untrustworthy",
-    "divine": "divine",
-    "damnation": "damnation",
+    "is": ("is", TYPE_RELATION),
+    "has": ("has", TYPE_RELATION),
+    "causes": ("causes", TYPE_RELATION),
+    "brings": ("brings", TYPE_RELATION),
+    "near": ("near", TYPE_RELATION),
+    "safe": ("safe", TYPE_STATE),
+    "dangerous": ("dangerous", TYPE_STATE),
+    "abundance": ("abundance", TYPE_STATE),
+    "scarcity": ("scarcity", TYPE_STATE),
+    "trustworthy": ("trustworthy", TYPE_STATE),
+    "untrustworthy": ("untrustworthy", TYPE_STATE),
+    "divine": ("divine", TYPE_STATE),
+    "damnation": ("damnation", TYPE_STATE),
 }
 
 OBJECT_ATOMS = {
-    "safe": "safe",
-    "dangerous": "dangerous",
-    "abundance": "abundance",
-    "scarcity": "scarcity",
-    "divine": "divine",
-    "damnation": "damnation",
-    "stability": "stability",
-    "hunger": "hunger",
-    "death": "death",
-    "life": "life",
-    "home": "home",
-    "warmth": "warmth",
-    "cold": "cold",
+    "safe": ("safe", TYPE_STATE),
+    "dangerous": ("dangerous", TYPE_STATE),
+    "abundance": ("abundance", TYPE_STATE),
+    "scarcity": ("scarcity", TYPE_STATE),
+    "divine": ("divine", TYPE_STATE),
+    "damnation": ("damnation", TYPE_STATE),
+    "stability": ("stability", TYPE_STATE),
+    "hunger": ("hunger", TYPE_STATE),
+    "death": ("death", TYPE_STATE),
+    "life": ("life", TYPE_STATE),
+    "home": ("home", TYPE_LOCATION),
+    "warmth": ("warmth", TYPE_STATE),
+    "cold": ("cold", TYPE_STATE),
 }
 
 
@@ -65,14 +74,90 @@ class GeneratedToken:
 
 
 class CompositionalTokenGenerator:
-    """Level 5: Semantic token generation for Proto-AGI.
+    """Level 5/35: Semantic token generation for Proto-AGI.
 
     Generates meaningful tokens from agent experience, not hash-based.
     Supports composition, hypothesis formation, and pattern learning.
+
+    Phase 35: Grounded atoms from beliefs + sensory field, type-checked
+    composition, and bidirectional talk integration.
     """
 
     def __init__(self, rng: random.Random) -> None:
         self.rng = rng
+
+    # ------------------------------------------------------------------
+    # Phase 35: Grounding from agent state
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _resolve_grounded_atoms(
+        agent: AgentState,
+    ) -> dict[str, dict[str, tuple[str, str]]]:
+        """Extract candidate atoms from agent beliefs and sensory field.
+
+        Returns dict of {category: {label: (value, type)}}
+        """
+        atoms: dict[str, dict[str, tuple[str, str]]] = {
+            "subjects": dict(SUBJECT_ATOMS),
+            "predicates": dict(PREDICATE_ATOMS),
+            "objects": dict(OBJECT_ATOMS),
+        }
+
+        # Phase 35: Ground subjects from beliefs
+        if hasattr(agent, "beliefs") and agent.beliefs:
+            for (subj, pred, obj), belief in agent.beliefs.items():
+                if hasattr(belief, "confidence") and belief.confidence > 0.3:
+                    atoms["subjects"][subj] = (
+                        subj,
+                        TYPE_LOCATION
+                        if subj
+                        in {"field", "forest", "tavern", "house", "well", "home"}
+                        else TYPE_AGENT
+                        if subj.startswith("agent_")
+                        else TYPE_RESOURCE,
+                    )
+                    atoms["objects"][obj] = (obj, TYPE_STATE)
+
+        # Ground from sensory field
+        sensory = getattr(agent, "sensory_field", None)
+        if sensory is not None and hasattr(sensory, "grid") and sensory.grid:
+            for row in sensory.grid:
+                for cell in row:
+                    if hasattr(cell, "terrain") and cell.terrain:
+                        terrain = str(cell.terrain)
+                        atoms["subjects"][terrain] = (terrain, TYPE_LOCATION)
+                    if hasattr(cell, "resources") and cell.resources:
+                        for res in cell.resources:
+                            atoms["subjects"][res] = (res, TYPE_RESOURCE)
+
+        # Ground nearby agent names from trust/attachment
+        for other_id in set(list(agent.trust.keys()) + list(agent.attachment.keys())):
+            atoms["subjects"][other_id] = (other_id, TYPE_AGENT)
+
+        return atoms
+
+    @staticmethod
+    def _type_check_composition(
+        subject_type: str, predicate_type: str, object_type: str
+    ) -> bool:
+        """Phase 35: Validate type compatibility for composition.
+
+        Simple grammar: subject (AGENT/LOCATION/RESOURCE) + predicate (RELATION)
+        + object (STATE/LOCATION/RESOURCE) is valid.
+        """
+        if predicate_type != TYPE_RELATION:
+            return False
+        # Any entity can have a state
+        if object_type == TYPE_STATE:
+            return True
+        # Locations can relate to locations (near)
+        if subject_type == TYPE_LOCATION and object_type == TYPE_LOCATION:
+            return True
+        # Resources can relate to resources
+        if subject_type == TYPE_RESOURCE and object_type == TYPE_RESOURCE:
+            return True
+        return False
 
     def generate_token(
         self,
@@ -141,7 +226,16 @@ class CompositionalTokenGenerator:
     def _try_compose(
         self, agent: AgentState, subject: str, predicate: str, object_value: str
     ) -> Optional[GeneratedToken]:
-        """Try to compose token from atomic tokens."""
+        """Try to compose token from atomic tokens with type checking."""
+        # Phase 35: Type-check composition
+        grounded = self._resolve_grounded_atoms(agent)
+        sub_info = grounded["subjects"].get(subject, (subject, TYPE_LOCATION))
+        pred_info = grounded["predicates"].get(predicate, (predicate, TYPE_RELATION))
+        obj_info = grounded["objects"].get(object_value, (object_value, TYPE_STATE))
+
+        if not self._type_check_composition(sub_info[1], pred_info[1], obj_info[1]):
+            return None
+
         sub_token, obj_token = self._find_atomic_tokens(agent, subject, object_value)
 
         if sub_token and obj_token:
@@ -216,6 +310,55 @@ class CompositionalTokenGenerator:
             return word[:3]
 
         return word[:2] + "x"
+
+    def generate_grounded_token(
+        self, agent: AgentState, context: str = "talk"
+    ) -> Optional[GeneratedToken]:
+        """Phase 35: Generate a token grounded in agent's current state.
+
+        Instead of fixed dictionaries, atoms come from beliefs, sensory
+        field, and social context.
+        """
+        grounded = self._resolve_grounded_atoms(agent)
+
+        if not grounded["subjects"] or not grounded["predicates"]:
+            return None
+
+        # Pick a subject based on attention focus or top belief
+        subjects = list(grounded["subjects"].keys())
+        if agent.attention_focus:
+            # Prefer subjects matching attention
+            matched = [
+                s
+                for s in subjects
+                if any(
+                    af.lower() in s.lower() or s.lower() in af.lower()
+                    for af in agent.attention_focus
+                )
+            ]
+            if matched:
+                subjects = matched
+
+        subject = self.rng.choice(subjects)
+        predicate = self.rng.choice(list(grounded["predicates"].keys()))
+
+        # Pick an object compatible with type checking
+        objects = list(grounded["objects"].keys())
+        sub_type = grounded["subjects"].get(subject, (subject, TYPE_LOCATION))[1]
+        pred_type = grounded["predicates"].get(predicate, (predicate, TYPE_RELATION))[1]
+        valid_objects = [
+            obj
+            for obj in objects
+            if self._type_check_composition(
+                sub_type, pred_type, grounded["objects"].get(obj, (obj, TYPE_STATE))[1]
+            )
+        ]
+        if valid_objects:
+            object_value = self.rng.choice(valid_objects)
+        else:
+            object_value = self.rng.choice(objects)
+
+        return self.generate_token(agent, subject, predicate, object_value)
 
     def generate_from_pattern(
         self, agent: AgentState, pattern_type: str, context: dict

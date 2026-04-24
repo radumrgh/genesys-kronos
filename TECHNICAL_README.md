@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v15.3`: Proto-AGI Phases 28–35 Complete — Adds Learned Self-Modification (meta-gradient via least-squares on `SelfModificationHistory`, counterfactual NFM check before applying adjustments, causal rule proposals with diverse types: restrict/encourage/conditional/temporal) and Compositional Language + Grounding (type signatures on atoms, type-checked composition, grounding from beliefs/sensory field/social context, `TokenParser` for S/P/O extraction, bidirectional lexicon expansion in `handle_talk()`). All 429 tests passing.
 - `v15.2`: Proto-AGI Phases 28–33 Complete — Adds Belief-Conditioned Inner Monologue: `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by need state, high-confidence beliefs, goal progress, social attachment/trust, and temporal performance trend. Bugfix: restored missing `return` on "Things didn't go as expected". Pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models` to the generator. All 405 tests passing.
 - `v15.1`: Proto-AGI Phases 28–32 Complete — Adds Interventional Causal Reasoning: `CausalEngine` causal DAG built from `NeuralCausalDiscovery` + symbolic links, `do()` operator with NFM simulation, interventional flag (3x evidential weight), simplified backdoor-criterion interventional effect estimation, HTN planner prefers interventional over observational causal bias. All 394 tests passing.
 - `v15.0`: Proto-AGI Phases 28–31 Complete — Counterfactual NFM (NFM-driven counterfactual simulation with state snapshots), Norm Enforcement (HTN compliance bonus, pre-action violation penalties, graduated sanctions, internalization via trust), Learned Attention (per-agent salience weights with relevance feedback, SensoryField integration, NFM surprise signal, softmax selection), Goal-HTN Bridge (composable IntrinsicGoal with AND/THEN/OR, dynamic targets, `to_htn_goal()` bridge into planner with progress feedback). All 384 tests passing.
@@ -14,7 +15,7 @@ This document captures the current architecture, execution model, and engineerin
 - `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation, Tool Affordances, Building System, World Wiki, Symbolic NL. All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — 3D Voxel World, Complex Crafting + Tool Invention. All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–33), and three interactive interfaces (TUI, Web UI, CLI).
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–35), and three interactive interfaces (TUI, Web UI, CLI).
 
 ## System Architecture
 
@@ -232,6 +233,27 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Composition**: up to 3 most salient parts are combined into a single coherent sentence. When no rich context is passed, the engine still uses agent state and history by default
 - **Pipeline integration**: `AgentCognitionPhase` calls `generate_self_commentary(agent, beliefs=memory_store.list_beliefs(...), goal_stack=agent.goal_stack, mental_models=agent.mental_models)` so the monologue is grounded in current cognition
 - **Bugfix**: restored missing `return` on the "Things didn't go as expected." line in the legacy hardcoded fallback
+
+### Learned Self-Modification (Phase 34)
+
+`SelfModifier` upgraded from 3 hardcoded if-then rules to a meta-learning system:
+- **SelfModificationHistory**: per-agent ring buffer of `(metrics, adjustments, outcome_delta)` tuples. Minimum 5 samples for "warm" status, maximum 100
+- **Meta-gradient**: `_fit_meta_model()` uses `numpy.linalg.lstsq` to fit a linear model `(metrics + adjustments) → outcome_delta`. When warm, candidate adjustments are scored by the meta-model; only applied if predicted `outcome_delta > 0`
+- **Counterfactual check**: `_counterfactual_check()` uses NFM to predict outcome with adjusted weights vs. baseline. If predicted outcome is worse, adjustment is rejected before applying
+- **Outcome tracking**: pipeline stores a perf snapshot before adjustment and calls `update_outcome()` 25 ticks later to compute actual `plan_success` delta for meta-learning
+- **Causal rule proposals**: `propose_rule_change()` queries `CausalEngine.infer_probable_cause()` for the root cause of repeated failures. Generates 4 proposal types deterministically per `agent_id` hash: `restrict_X`, `encourage_alt`, `avoid_X_when_cause`, `delay_X`
+- **Backward compatibility**: `adjust_cognitive_weights()` and `propose_rule_change()` remain `@classmethod` callable; a shared `_default_instance()` provides per-agent history storage
+
+### Compositional Language + Grounding (Phase 35)
+
+`CompositionalTokenGenerator` upgraded from fixed dictionaries to grounded, type-checked composition:
+- **Type signatures**: atoms carry types — `AGENT`, `LOCATION`, `RESOURCE`, `STATE`, `ACTION`, `RELATION`. `SUBJECT_ATOMS`, `PREDICATE_ATOMS`, `OBJECT_ATOMS` now map to `(value, type)` tuples
+- **Grounding**: `_resolve_grounded_atoms()` extracts candidate atoms from: (1) agent beliefs (subject/object from high-confidence beliefs), (2) sensory field (terrain/resources), (3) social context (trust/attachment keys as AGENT subjects)
+- **Type checking**: `_type_check_composition(subject_type, predicate_type, object_type)` enforces a simple grammar — predicate must be RELATION, object STATE is always valid, LOCATION↔LOCATION and RESOURCE↔RESOURCE are valid for spatial/resource relations
+- **Grounded generation**: `generate_grounded_token()` picks subject from grounded atoms, preferring attention focus matches. Validates object type compatibility before composing
+- **TokenParser**: `parse_token()` looks up agent-generated tokens in listener lexicon and extracts S/P/O. `infer_belief_from_token()` converts parsed tokens into belief records for `BeliefRevisionEngine`
+- **NL generation**: `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens using grammar patterns (`simple`, `statement`, `question`)
+- **Talk integration**: `handle_talk()` generates grounded tokens via `token_generator.generate_grounded_token()`, shares them with listener (lexicon expansion), and listener infers beliefs via `TokenParser.infer_belief_from_token()`
 
 ### Visual Perception (Phase 6)
 

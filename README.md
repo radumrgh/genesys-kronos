@@ -56,6 +56,8 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Goal-HTN Bridge** (Phase 31): `IntrinsicGoal` gains composable subgoals (`AND`/`THEN`/`OR`) and dynamic target resolution from context. `OpenEndedGoalGenerator.to_htn_goal()` bridges into `HTNPlanner.submit_intrinsic_goal()`, integrating self-generated goals into the hierarchical stack with progress feedback.
 - **Interventional Causal Reasoning** (Phase 32): `CausalEngine` now maintains a `causal_dag` built from `NeuralCausalDiscovery` adjacency + observed links. Supports `do()` operator for intervention simulation (with NFM when warm), interventional flag on observations (3x weight), and simplified backdoor-criterion interventional effect estimation. HTN planner prefers interventional over observational causal bias.
 - **Belief-Conditioned Inner Monologue** (Phase 33): `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by agent state: need state (hunger/fatigue/energy/fear), beliefs (high-confidence world beliefs), goal progress (top of goal_stack), social assessment (attachment/trust), and temporal context (performance trend). Bugfix: missing `return` on "Things didn't go as expected" line.
+- **Learned Self-Modification** (Phase 34): `SelfModifier` gains `SelfModificationHistory` for meta-gradient learning (least-squares linear model), counterfactual NFM check before applying adjustments, and causal rule proposals with diverse types (restrict, encourage, conditional, temporal) using `CausalEngine`.
+- **Compositional Language + Grounding** (Phase 35): `CompositionalTokenGenerator` adds type signatures (AGENT/LOCATION/RESOURCE/STATE/RELATION) and type-checked composition. Atoms are grounded from agent beliefs, sensory field, and social context. `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens. `TokenParser` parses agent-generated tokens into S/P/O for belief inference. `handle_talk()` now generates grounded tokens, shares them with listener, and creates beliefs from parsed semantics.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -87,6 +89,8 @@ village_sim/
 |   |-- attention.py              # Phase 30: learned attention with feedback
 |   |-- self_monitoring.py        # Phase 33: belief-conditioned inner monologue
 |   |-- causal.py                 # Phase 32: causal DAG + do-calculus + interventional inference
+|   |-- language.py               # Phase 35: compositional token generation + grounding
+|   |-- symbolic_nl.py            # Phase 35: token-driven NL generation + TokenParser
 |   |-- visual_perception.py      # Phase 6: CNN on rendered pixel views
 |   |-- continuous_actions.py     # Phase 6: force-vector action space
 |   |-- phase7_tools.py           # Phase 7: knowledge base + tool use + program gen
@@ -107,7 +111,7 @@ village_sim/
 
 plan.md            # Proto-AGI roadmap (Phases 1–42)
 tui.py             # Interactive TUI entry point
-tests/             # unit, integration, and long-running tests (405+ passing)
+tests/             # unit, integration, and long-running tests (429+ passing)
 web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
 godot_ui/          # Godot prototype UI
 ```

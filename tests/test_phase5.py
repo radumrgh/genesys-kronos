@@ -198,7 +198,8 @@ class TestSelfModifier:
         prop = SelfModifier.propose_rule_change(agent, world_tick=100)
         assert prop is not None
         assert prop["type"] == "proposed_rule"
-        assert prop["action"] == "gather"
+        # Phase 34: action may be the failing action or an alternative
+        assert prop["action"] in {"gather", "craft"}
 
     def test_propose_rule_change_too_young(self):
         agent = MockAgentMod()
