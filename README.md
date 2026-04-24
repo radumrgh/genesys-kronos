@@ -64,9 +64,14 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Learned Theory of Mind** (Phase 39): `ToMPredictor` trains a small MLP online to predict another agent's action distribution from relationship state and context. `ToMManager` owns per-target predictors. Recursive ToM falls back to learned predictions when warm. Prediction surprise triggers attention spikes.
 - **Global Workspace** (Phase 40): `GlobalWorkspace` with `CognitiveBid` competition and `CoalitionSelector` arbitrates between cognitive modules (HTN, MBRL, meta-reasoner). Winning coalitions broadcast to all modules; strong ignition triggers eureka moments in inner monologue.
 - **Structural Analogy** (Phase 41): `StructuralAnalogyEngine` replaces Jaccard overlap with Gentner-like structure mapping. `RelationalStructure` builds typed graphs from beliefs; `AlignmentMapper` finds node-to-node mappings preserving relation topology. Cross-domain transfer projects inferences from source to target.
-- **Narrative Identity** (Phase 42a): `NarrativeSelf` maintains a sequence of interpreted events with emotional valence. Derives identity traits (optimist/pessimist, explorer) from recent narrative. `IdentityInfluence` biases HTN goal weights (e.g., explorer → curiosity boost).
-- **Autonomous Experiment Design** (Phase 42b): `ExperimentDesigner` constructs A/B experiments from hypotheses, controls variables, records outcomes per condition, and compares results. Experimental interventions receive 3× causal weight.
-- **Meta-Reasoning** (Phase 42c): `MetaReasoner` classifies situations into problem types (exploitation, exploration, social dilemma, resource allocation, causal discovery) and selects reasoning strategies (HTN, MBRL, ToM, causal+experiment) based on empirical success rates. Submits architecture bids to the Global Workspace.
+- **Narrative Identity** (Phase 43): `NarrativeSelf` maintains interpreted events with emotional valence and derives identity traits (ego_strength, agency, optimism) via a resonance filter that magnifies success and dampens failure.
+- **Causal Attribution** (Phase 44): `CounterfactualEngine` evaluates agent agency vs environmental luck. Agents internalize success (boost ego) and externalize failure (protect ego) based on causal attribution.
+- **Social Taboos** (Phase 45): `NormsEngine` detects violations in others' behavior, forming emotional "Taboos" that heavily penalize actions in the HTN planner. Scandal propagation lowers trust and increases communal fear.
+- **Collective Myths** (Phase 46): `MythEngine` crystallizes shared experiences into "The Legend of..." stories. Rituals (synchronized actions) boost myth resonance and population-wide alignment.
+- **Cognitive Dissonance** (Phase 47): `BeliefRevisionEngine` detects contradictions between observations and resonant myths. Agents experience stress (fear spikes) and high-ego agents "defend" beliefs by discounting contradictory evidence.
+- **Advanced Metacognition** (Phase 48): `MetacognitiveMonitor` is now biased by ego. High-ego agents exhibit "denial bias," requiring significantly more failure to admit a strategy isn't working.
+- **Goal Locking** (Phase 49): `HTNPlanner` implements "Self-Fulfilling Prophecies" where agents with high ego and myth-alignment lock their goals, ignoring minor survival signals to persist in their mission.
+- **Existential Crisis** (Phase 50): Agents experience "Narrative Death" if their ego is shattered by repeated failures and myth debunking. Triggers extreme withdrawal, panic, and permanent loss of agency.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -105,9 +110,11 @@ village_sim/
 |   |-- learned_tom.py            # Phase 39: online learned theory of mind
 |   |-- global_workspace.py       # Phase 40: cognitive bid competition + broadcast
 |   |-- structural_analogy.py     # Phase 41: Gentner-like structure mapping
-|   |-- narrative_identity.py     # Phase 42a: autobiographical narrative + trait derivation
+|   |-- narrative_identity.py     # Phase 43: narrative identity + trait derivation
 |   |-- experiment_designer.py    # Phase 42b: autonomous A/B experiment design
 |   |-- meta_reasoner.py          # Phase 42c: problem classification + strategy selection
+|   |-- cultural_evolution.py     # Phase 21/45: norms & rituals
+|   |-- myth.py                   # Phase 46: collective myth engine
 |   |-- visual_perception.py      # Phase 6: CNN on rendered pixel views
 |   |-- continuous_actions.py     # Phase 6: force-vector action space
 |   |-- phase7_tools.py           # Phase 7: knowledge base + tool use + program gen
@@ -211,7 +218,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **513+ passing** (including 51 new tests for phases 39–42).
+- Standard `pytest` suite is green: **570+ passing** (including new tests for phases 43–50).
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -247,13 +254,25 @@ python -m pytest tests/test_persistence.py -v       # Save/load for cognitive st
 python -m pytest tests/test_integration_long.py -v  # Slow integration tests (100–500 ticks)
 python -m pytest tests/test_tui.py -v               # TUI command tests
 python -m pytest tests/test_web_ui.py -v            # Web UI snapshot tests
+python -m pytest tests/test_phase28.py -v           # Counterfactual NFM
+python -m pytest tests/test_phase29.py -v           # Norm Enforcement
+python -m pytest tests/test_phase30.py -v           # Learned Attention
+python -m pytest tests/test_phase31.py -v           # Goal-HTN Bridge
+python -m pytest tests/test_phase32.py -v           # Interventional Causal Reasoning
+python -m pytest tests/test_phase33.py -v           # Belief-Conditioned Monologue
+python -m pytest tests/test_phase34.py -v           # Learned Self-Modification
+python -m pytest tests/test_phase35.py -v           # Compositional Language
+python -m pytest tests/test_phase36.py -v           # Extended World Model
+python -m pytest tests/test_phase37.py -v           # Abductive Causal Reasoning
+python -m pytest tests/test_phase38.py -v           # Emergent Concept Formation
 python -m pytest tests/test_phase39.py -v           # Learned Theory of Mind
 python -m pytest tests/test_phase40.py -v           # Global Workspace
 python -m pytest tests/test_phase41.py -v           # Structural Analogy
 python -m pytest tests/test_phase42.py -v           # Narrative Identity + Experiment + Meta-Reasoning
+python -m pytest tests/test_phase43_50.py -v        # Ego, Myths, Dissonance, and Crisis
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–42 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–50 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 `tests/test_integration_long.py` contains `@pytest.mark.slow` tests for norm emergence, strategy switching, redstone discovery, and adaptive perception loss trends.
 
@@ -309,6 +328,14 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 40 | Global Workspace: Cognitive coalition arbitration between modules | ✅ Done |
 | 41 | Structural Analogy: Gentner-like structure mapping + cross-domain transfer | ✅ Done |
 | 42 | Narrative Identity + Experiment Design + Meta-Reasoning | ✅ Done |
+| 43 | Narrative Identity: trait derivation (ego, agency, optimism) | ✅ Done |
+| 44 | Causal Attribution: agency vs luck evaluation | ✅ Done |
+| 45 | Social Taboos: emotional penalties for norm violations | ✅ Done |
+| 46 | Collective Myths: shared legend crystallization & rituals | ✅ Done |
+| 47 | Cognitive Dissonance: belief defense & stress spikes | ✅ Done |
+| 48 | Advanced Metacognition: ego-biased strategy switching | ✅ Done |
+| 49 | Goal Locking: self-fulfilling prophecy & mission persistence | ✅ Done |
+| 50 | Existential Crisis: narrative collapse & agency loss | ✅ Done |
 
 ## Known Limitations
 

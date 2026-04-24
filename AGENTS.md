@@ -37,11 +37,15 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 | `lexicon` | dict | Learned word meanings |
 | `controller_type` | str | Decision architecture: `cognitive`, `mbrl`, `random`, `greedy`, `oracle` |
 
-### Phase 20+ Extensions
+### Phase 20-50 Extensions
 | Field | Type | Description |
 |-------|------|-------------|
 | `metacognitive_monitor` | MetacognitiveMonitor | Tracks strategy performance, switches controllers |
 | `redstone_learner` | RedstoneLearner | Observed circuit patterns with confidence |
+| `narrative_self` | NarrativeSelf | Ego identity, success magnification, and resonance filter |
+| `myth_engine` | MythEngine | Subscribed collective legends and ritual history |
+| `is_in_crisis` | bool | True if ego shattered; triggers narrative collapse |
+| `narrative_death` | bool | Final stage of crisis; complete loss of agency |
 
 ---
 
@@ -55,7 +59,7 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 | `greedy` | Baseline | Always address most urgent need |
 | `oracle` | Upper bound | Near-optimal with perfect world knowledge |
 
-Switching: `MetacognitiveMonitor` auto-switches from `cognitive` to `mbrl` when success rate drops.
+Switching: `MetacognitiveMonitor` is biased by `ego_strength`. High-ego agents persist longer in failing strategies (Phase 48).
 
 ---
 
@@ -65,12 +69,13 @@ Switching: `MetacognitiveMonitor` auto-switches from `cognitive` to `mbrl` when 
 Spawn (factory.py)
   → Biological drift (hunger+, energy-)
   → Sensory perception (5×5 grid + 11×11 CNN)
-  → Goal generation (HTN + intrinsic goals)
-  → Planning & action (controller-dependent)
-  → Learning recording (NFM, MBRL, causal, metacognition)
-  → Reflection (belief revision, macro promotion, self-mod)
+  → Goal generation (HTN + intrinsic goals + myth sync)
+  → Planning & action (controller-dependent; goal locking if ego high)
+  → Learning recording (NFM, MBRL, causal, metacognition, narrative)
+  → Reflection (belief revision, myth defense, semantic consolidation, macro promotion)
   → Reproduction (if conditions met)
-  → Death (health ≤ 0 or age ≥ max_age)
+  → Crisis Detection (ego collapse check)
+  → Death (health ≤ 0 or age ≥ max_age or narrative_death)
 ```
 
 ---
@@ -83,12 +88,29 @@ Spawn (factory.py)
 | `agents/factory.py` | `create_initial_agents()` |
 | `agents/social_network.py` | `SocialNetworkGraph` — PageRank, communities |
 | `cognition/metacognition.py` | `MetacognitiveMonitor`, `StrategySwitcher` |
-| `cognition/redstone_learner.py` | `RedstoneLearner` — pattern observation |
+| `cognition/narrative_identity.py`| `NarrativeSelf`, `IdentityInfluence`, Crisis logic |
+| `cognition/cultural_evolution.py`| `MythEngine`, `NormsEngine`, rituals |
 | `cognition/transfer.py` | `AgentCognitiveState` — extract/restore |
 
 ---
 
 ## Common Operations
+
+### Query Identity Traits
+```python
+traits = agent.narrative_self.get_traits()
+ego = traits.get("ego_strength", 0.5)
+if agent.is_in_crisis:
+    print("Agent is paralyzed by existential dread.")
+```
+
+### Check Myth Resonance
+```python
+myth = engine.myth_engine.get_active_myth()
+if myth and agent.narrative_self.is_myth_resonant(myth):
+    # Apply myth-based biases
+    pass
+```
 
 ### Extract agent cognitive state
 ```python

@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v17.0`: Proto-AGI Phases 43–50 Complete (Ego & Narrative Stack) — Adds Narrative Identity (`NarrativeSelf` with ego_strength, resonance filter), Causal Attribution (`CounterfactualEngine` agency vs luck), Social Taboos (`NormsEngine` violation detection), Collective Myths (`MythEngine` legend crystallization, ritual sync), Cognitive Dissonance (`BeliefRevisionEngine` myth defense), Goal Locking (`HTNPlanner` self-fulfilling prophecies), and Existential Crisis (narrative death). Modular pipeline refactored into `SimulationPhase` classes. All 570+ tests passing.
 - `v16.0`: Proto-AGI Phases 39–42 Complete (10.0/10 target reached) — Adds Learned Theory of Mind (`ToMPredictor` MLP trains online per target agent; Recursive ToM fallback; surprise → attention spike). Global Workspace (`CognitiveBid` competition, `CoalitionSelector` top-3 complementary coalition, ignition override with eureka monologue). Structural Analogy (`RelationalStructure` typed graphs from beliefs, `AlignmentMapper` greedy relation-preserving alignment, cross-domain candidate inference transfer). Narrative Identity (`NarrativeSelf` event sequence with valence, trait derivation: optimist/pessimist/explorer, `IdentityInfluence` biases HTN weights). Autonomous Experiment Design (`ExperimentDesigner` A/B hypothesis testing with controlled variables, outcome recording, statistical comparison, conclusion drafting). Meta-Reasoning (`MetaReasoner` problem-type classification, empirical strategy selection, workspace bid submission). All 513 tests passing.
 - `v15.4`: Proto-AGI Phases 28–36 Complete — Adds Extended World Model: `ExtendedWorldModel` with shared encoder + 4 prediction heads (self_delta, terrain_delta, agent_delta, resource_delta). Curriculum training auto-advances through 4 phases as each head converges. `imagine_rollout()` supports 5-10 step prediction with uncertainty accumulation. Pipeline enriches state snapshots with terrain, resource, and social context. Backward-compatible with `NeuralForwardModel` interface via `self_delta_head`. All 442 tests passing.
 - `v15.3`: Proto-AGI Phases 28–35 Complete — Adds Learned Self-Modification (meta-gradient via least-squares on `SelfModificationHistory`, counterfactual NFM check before applying adjustments, causal rule proposals with diverse types: restrict/encourage/conditional/temporal) and Compositional Language + Grounding (type signatures on atoms, type-checked composition, grounding from beliefs/sensory field/social context, `TokenParser` for S/P/O extraction, bidirectional lexicon expansion in `handle_talk()`). All 429 tests passing.
@@ -21,18 +22,28 @@ This document captures the current architecture, execution model, and engineerin
 
 ## System Architecture
 
-The simulation engine coordinates a modular per-tick pipeline.
+The simulation engine coordinates a modular per-tick pipeline using the `SimulationPhase` abstraction.
 
-### Tick Phases
+| Phase | Purpose | Key Sub-Steps |
+|------|---------|---------------|
+| `WorldEventPhase` | Environment evolution | Stimuli generation, world pressure updates |
+| `PoliticalPhase` | Governance logic | Elder elections, status propagation |
+| `SocialSystemsPhase` | Community dynamics | Rumors, trust, norms, redstone projects, rituals |
+| `AgentCognitionPhase` | Individual intelligence | Perception, metacognition, planning, execution, learning |
+| `BiologicalPhase` | Boundary state | Final biological drift (hunger/fatigue++) |
+| `ReflectionPhase` | Background processing | Semantic consolidation, macro-invention, social graph rebuild |
 
-| Phase | Purpose |
-|------|---------|
-| `WorldEventPhase` | Generates environmental stimuli and world pressure |
-| `PoliticalPhase` | Handles elder election and village-level status updates |
-| `SocialSystemsPhase` | Updates rumors, trust, rules, and social exchanges |
-| `AgentCognitionPhase` | Runs planning, decision selection, execution, and learning |
-| `ReflectionPhase` | Processes beliefs, dissonance, semantic consolidation, macro-action promotion |
-| `BiologicalPhase` | Kept as a phase boundary, although most survival logic lives elsewhere |
+### AgentCognitionPhase Pipeline
+
+Each agent in `AgentCognitionPhase` follows a sub-pipeline:
+1. `_step_init`: Context preparation.
+2. `_step_perception`: Adaptive Voxel CNN processing.
+3. `_step_social_modeling`: Trust and rumor updates.
+4. `_step_metacognition`: Strategy switching based on ego-biased performance.
+5. `_step_planning`: HTN planning with goal locking and interventional causal bias.
+6. `_step_action_execution`: Continuous or discrete action integration.
+7. `_step_learning`: Narrative recording, causal discovery, and forward model training.
+8. `_step_advanced_cognition`: Global Workspace arbitration, analogy, and experiment design.
 
 ### Persistence
 

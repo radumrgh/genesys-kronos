@@ -99,9 +99,12 @@ Mutable dataclass representing a single agent:
 - **Phase 31 additions**: `completed_intrinsic_goals` (list of finished intrinsic goal names for progress feedback)
 - **Phase 32 additions**: `causal_dag` (in `CausalEngine` — learned DAG from neural + symbolic links), `_interventional_estimates` (cache for do-calculus estimates)
 - **Phase 39 additions**: `tom_manager` (`ToMManager` instance — per-target learned predictors)
-- **Phase 42a additions**: `narrative_self` (`NarrativeSelf` instance — autobiographical event sequence)
-- **Phase 42b additions**: `experiment_designer` (`ExperimentDesigner` instance — active A/B designs)
-- **Phase 42c additions**: `meta_reasoner` (`MetaReasoner` instance — strategy success tracking)
+- **Phase 43 additions**: `narrative_self` (`NarrativeSelf` instance — ego_strength, agency traits, resonance filter)
+- **Phase 44 additions**: `counterfactual_engine` (`CounterfactualEngine` instance — agency attribution)
+- **Phase 45 additions**: `norms_engine` (`NormsEngine` instance — taboos and scandal propagation)
+- **Phase 46 additions**: `myth_engine` (`MythEngine` instance — collective legends and rituals)
+- **Phase 47-49 additions**: Biased `BeliefRevisionEngine`, `MetacognitiveMonitor` sticks, `HTNPlanner` goal locking
+- **Phase 50 additions**: `is_in_crisis` (bool), `narrative_death` (bool) — existential collapse flags
 - **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`), `visual_features` (attached by `VisualPerception`)
 
 ### MemoryStore
@@ -590,7 +593,15 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 39** ✅: Learned Theory of Mind — online MLP predicts other agents' actions
 - **Phase 40** ✅: Global Workspace — cognitive coalition arbitration between modules
 - **Phase 41** ✅: Structural Analogy — Gentner-like structure mapping + cross-domain transfer
-- **Phase 42** ✅: Narrative Identity + Experiment Design + Meta-Reasoning
+- **Phase 42** ✅: Meta-Reasoning & Experiment Design
+- **Phase 43** ✅: Narrative Resonance & Ego Inflation
+- **Phase 44** ✅: Causal Counterfactual Imagination & Attribution
+- **Phase 45** ✅: Social Norm Propagation & Taboo Formation
+- **Phase 46** ✅: Collective Ritual & Myth-making
+- **Phase 47** ✅: Cognitive Dissonance & Belief Defense
+- **Phase 48** ✅: Metacognitive Strategy Switching (Advanced)
+- **Phase 49** ✅: Self-Fulfilling Prophecy & Goal Locking
+- **Phase 50** ✅: Emergent Existential Crisis & Narrative Death
 
 ### Future Directions
 - **Internet grounding**: query real APIs (Wikipedia, weather) for agent knowledge

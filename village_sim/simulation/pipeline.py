@@ -1300,7 +1300,6 @@ class AgentCognitionPhase(SimulationPhase):
                             lines.append(
                                 f"exp_result  -> {agent.name:<8} | {result['conclusion']}"
                             )
-            # When curiosity generates a hypothesis, also design an experiment
             if (
                 agent.curiosity > 0.5
                 and engine.world.tick % 20 == 0
@@ -1308,14 +1307,22 @@ class AgentCognitionPhase(SimulationPhase):
             ):
                 from village_sim.cognition.curiosity import Hypothesis
 
+                # Create components for hypothesis structure
+                subject = agent.agent_id
+                predicate = "improves"
+                obj = "energy"
+                statement = f"does {agent.last_action} improve energy"
+
                 hyp = Hypothesis(
                     id=f"exp_{agent.agent_id}_{engine.world.tick}",
-                    statement=f"does {agent.last_action} improve energy",
-                    location=ts.context.current_location or "unknown",
+                    statement=statement,
+                    subject=subject,
+                    predicate=predicate,
+                    object_value=obj,
                 )
                 design = agent.experiment_designer.design_from_hypothesis(
                     hyp.statement,
-                    {"location": hyp.location},
+                    {"location": ts.context.current_location or "unknown"},
                 )
                 if design:
                     lines.append(

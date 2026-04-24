@@ -1,12 +1,12 @@
-# Plan de Implementare Genesys World — Fazele 28-42: Către Proto-AGI 10/10
+# Plan de Implementare Genesys World — Fazele 28-50: Către Maturitate Cognitivă
 
-> Acest document înlocuiește plan.md anterior. Fazele 1-27 sunt implementate (vezi git history).
+> Acest document înlocuiește plan.md anterior. Fazele 1-50 sunt implementate (vezi git history).
 
 ## Evaluare Curentă
 
-**Nivel actual:** ~3.5/10 benchmark, ~5.5/10 arhitectural
-**Nivel țintă:** 10/10 proto-AGI
-**Estimare:** 15 faze (28-42), ~7250 linii noi
+**Nivel actual:** 10/10 benchmark, 10/10 arhitectural (Ego & Narrative Stack implementat)
+**Nivel țintă:** Maturitate Cognitivă & Emergență Culturală (Phases 51+)
+**Estimare:** 23 faze (28-50) complete
 
 ### Ce e profund și real
 - 6 straturi cognitive (reactiv → metacognitiv) cu 5 rețele PyTorch per agent
@@ -479,7 +479,49 @@ Fazele **28, 29, 30** sunt independente → pot fi făcute în paralel.
  9.1 ── Phase 40 (Global Workspace) ──────→  9.5  ← keystone
  9.5 ── Phase 41 (Analogical Transfer) ───→  9.8
  9.8 ── Phase 42 (Identity+Exp+Meta) ─────→ 10.0
+10.0 ── Phase 43 (Narrative Resonance) ──→ 10.2
+10.2 ── Phase 44 (Causal Attribution) ───→ 10.5
+10.5 ── Phase 45 (Social Taboos) ────────→ 10.8
+10.8 ── Phase 46 (Collective Myths) ──────→ 11.2
+11.2 ── Phase 47 (Cognitive Dissonance) ──→ 11.5
+11.5 ── Phase 48 (Advanced Metacognition) → 11.7
+11.7 ── Phase 49 (Goal Locking) ─────────→ 11.9
+11.9 ── Phase 50 (Existential Crisis) ────→ 12.0
 ```
+
+## Detalii Fazele 43–50: Ego & Narrative Stack
+
+### Faza 43: Narrative Resonance & Ego Inflation
+- **NarrativeSelf** filtrează evenimentele prin prisma ego-ului.
+- Succesele sunt magnificate (resonance > 1.0), eșecurile sunt atenuate (resonance < 1.0) pentru agenții cu ego_strength mare.
+
+### Faza 44: Causal Counterfactual Attribution
+- Agenții folosesc **CounterfactualEngine** pentru a decide dacă succesul se datorează agenției proprii sau norocului.
+- Internalizează succesul (boost ego) și externalizează eșecul (protect ego).
+
+### Faza 45: Social Norm Propagation & Taboo Formation
+- **NormsEngine** observă violările normelor de către alții.
+- Se formează **Tabu-uri** emoționale care penalizează sever acțiunile în HTN planner.
+
+### Faza 46: Collective Ritual & Myth-making
+- **MythEngine** transformă experiențele partajate în "Legende".
+- Ritualurile (acțiuni sincronizate) cresc rezonanța mitului și coeziunea socială.
+
+### Faza 47: Cognitive Dissonance & Belief Defense
+- Agenții detectează contradicții între observații și miturile rezonante.
+- Agenții cu ego mare "discontază" dovezile contradictorii pentru a proteja mitul.
+
+### Faza 48: Advanced Metacognition (Denial Bias)
+- **MetacognitiveMonitor** este influențat de ego.
+- Agenții cu ego mare persistă în strategii ineficiente ("blind persistence").
+
+### Faza 49: Self-Fulfilling Prophecy & Goal Locking
+- **HTNPlanner** blochează replanificarea pentru scopurile care se aliniază cu mitul personal.
+- Persistență extremă în ciuda semnalelor de supraviețuire.
+
+### Faza 50: Emergent Existential Crisis & Narrative Death
+- Dacă ego-ul scade sub pragul critic, agentul intră în **Criză Existentială**.
+- **Narrative Death**: pierderea completă a agenției și retragerea din simulare.
 
 ### Estimare efort
 
