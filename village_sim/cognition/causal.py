@@ -4,6 +4,7 @@ from collections import defaultdict
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
+    from village_sim.cognition.forward_model import NeuralForwardModel
 
 
 class CausalLink:
@@ -14,46 +15,244 @@ class CausalLink:
         self.effect = effect
         self.strength = strength
         self.evidence_count = 0
+        self.interventional_count = 0
 
-    def strengthen(self) -> None:
+    def strengthen(self, is_interventional: bool = False) -> None:
         self.evidence_count += 1
-        self.strength = min(1.0, 0.3 + (self.evidence_count * 0.1))
+        if is_interventional:
+            self.interventional_count += 1
+        # Interventional evidence counts 3x more
+        effective_count = self.evidence_count + 2 * self.interventional_count
+        self.strength = min(1.0, 0.3 + (effective_count * 0.1))
 
     def weaken(self) -> None:
         self.strength = max(0.0, self.strength - 0.05)
 
 
 class CausalEngine:
-    """Causal reasoning - learns 'why' relationships from experience."""
+    """Causal reasoning with DAG, do-calculus, and interventional inference.
+
+    Phase 32 upgrades:
+    - Causal DAG built from NeuralCausalDiscovery adjacency + observed links
+    - do() operator for simulating interventions with NeuralForwardModel
+    - Interventional flag on observations (3x evidential weight)
+    - Backdoor-criterion-based interventional effect estimation
+    """
 
     def __init__(self):
         self.causal_links: dict[str, dict[str, CausalLink]] = defaultdict(dict)
         self.max_links_per_cause = 10
+        # Phase 32: causal DAG for do-calculus
+        self.causal_dag: dict[str, set[str]] = defaultdict(set)
+        # Phase 32: interventional estimates cache
+        self._interventional_estimates: dict[tuple[str, str], float] = {}
 
-    def observe(self, cause: str, effect: str) -> None:
-        """Record an observed cause-effect relationship."""
+    # ------------------------------------------------------------------
+    # Observation
+    # ------------------------------------------------------------------
+
+    def observe(self, cause: str, effect: str, is_interventional: bool = False) -> None:
+        """Record a cause-effect relationship.
+
+        Interventional observations (from experiments) receive 3x weight.
+        """
         if cause not in self.causal_links:
             self.causal_links[cause] = {}
 
         if effect in self.causal_links[cause]:
-            self.causal_links[cause][effect].strengthen()
+            self.causal_links[cause][effect].strengthen(is_interventional)
         else:
             if len(self.causal_links[cause]) < self.max_links_per_cause:
-                self.causal_links[cause][effect] = CausalLink(cause, effect)
+                link = CausalLink(cause, effect)
+                if is_interventional:
+                    link.interventional_count = 1
+                    link.strengthen(is_interventional=True)
+                self.causal_links[cause][effect] = link
             else:
                 weakest = min(
                     self.causal_links[cause].values(), key=lambda x: x.strength
                 )
                 self.causal_links[cause][weakest.effect] = CausalLink(cause, effect)
 
-    def record_outcome(self, action: str, outcome_score: float) -> None:
+        # Update DAG
+        self.causal_dag[cause].add(effect)
+
+    def record_outcome(
+        self, action: str, outcome_score: float, is_interventional: bool = False
+    ) -> None:
         """Helper to record success or failure of an action."""
         if outcome_score > 0.1:
-            self.observe(action, "success")
-            self.observe(action, f"success_{action}")
+            self.observe(action, "success", is_interventional)
+            self.observe(action, f"success_{action}", is_interventional)
         elif outcome_score < -0.1:
-            self.observe(action, "failure")
-            self.observe(action, f"failure_{action}")
+            self.observe(action, "failure", is_interventional)
+            self.observe(action, f"failure_{action}", is_interventional)
+
+    # ------------------------------------------------------------------
+    # Neural DAG integration
+    # ------------------------------------------------------------------
+
+    def build_dag_from_neural(self, neural_graph: dict[tuple[str, str], float]) -> None:
+        """Populate causal_dag from NeuralCausalDiscovery learned graph.
+
+        Args:
+            neural_graph: mapping of (cause_var, effect_var) -> strength
+        """
+        if neural_graph is None:
+            return
+        for (cause, effect), strength in neural_graph.items():
+            if strength > 0.2:
+                self.causal_dag[cause].add(effect)
+                # Also create/update symbolic link if it doesn't exist
+                if effect not in self.causal_links.get(cause, {}):
+                    self.observe(cause, effect)
+                    # Override strength with neural estimate
+                    self.causal_links[cause][effect].strength = min(1.0, strength)
+
+    # ------------------------------------------------------------------
+    # do-calculus
+    # ------------------------------------------------------------------
+
+    def do(
+        self,
+        cause: str,
+        state: dict[str, float] | None = None,
+        nfm: NeuralForwardModel | None = None,
+        location: str = "unknown",
+    ) -> dict[str, float] | None:
+        """Simulate an intervention: set 'cause' and propagate effects.
+
+        Uses the NeuralForwardModel to predict downstream biological deltas
+        when available. Falls back to symbolic link propagation.
+
+        Args:
+            cause: The action or variable to intervene on.
+            state: Current state dict (for NFM prediction).
+            nfm: NeuralForwardModel for simulation.
+            location: Current location (for NFM).
+
+        Returns:
+            Predicted deltas dict, or None if simulation not possible.
+        """
+        if nfm is not None and state is not None and nfm.is_warm:
+            return nfm.predict(state, cause, location)
+
+        # Fallback: symbolic propagation through DAG
+        if cause not in self.causal_dag:
+            return None
+
+        # Simple heuristic: each effect gets a small delta proportional to link strength
+        predicted = {}
+        for effect in self.causal_dag[cause]:
+            link = self.causal_links.get(cause, {}).get(effect)
+            strength = link.strength if link else 0.3
+            # Map symbolic effects to biological deltas heuristically
+            if effect.startswith("success"):
+                predicted["delta_calm"] = (
+                    predicted.get("delta_calm", 0.0) + 0.1 * strength
+                )
+                predicted["delta_health"] = (
+                    predicted.get("delta_health", 0.0) + 0.05 * strength
+                )
+            elif effect.startswith("failure"):
+                predicted["delta_fear"] = (
+                    predicted.get("delta_fear", 0.0) + 0.1 * strength
+                )
+                predicted["delta_health"] = (
+                    predicted.get("delta_health", 0.0) - 0.05 * strength
+                )
+            else:
+                # Generic effect: small curiosity change
+                predicted["delta_curiosity"] = (
+                    predicted.get("delta_curiosity", 0.0) + 0.02 * strength
+                )
+
+        return predicted if predicted else None
+
+    # ------------------------------------------------------------------
+    # Interventional inference
+    # ------------------------------------------------------------------
+
+    def _has_backdoor_path(self, cause: str, effect: str) -> bool:
+        """Check if there exists a backdoor path from cause to effect.
+
+        A backdoor path is any path from cause to effect that starts with
+        an arrow into cause. We approximate by checking if there's any
+        common ancestor in the DAG.
+        """
+        # Find ancestors of cause
+        cause_ancestors: set[str] = set()
+        queue = [cause]
+        visited = {cause}
+        while queue:
+            node = queue.pop(0)
+            for parent, children in self.causal_dag.items():
+                if node in children and parent not in visited:
+                    visited.add(parent)
+                    cause_ancestors.add(parent)
+                    queue.append(parent)
+
+        # Find ancestors of effect
+        effect_ancestors: set[str] = set()
+        queue = [effect]
+        visited = {effect}
+        while queue:
+            node = queue.pop(0)
+            for parent, children in self.causal_dag.items():
+                if node in children and parent not in visited:
+                    visited.add(parent)
+                    effect_ancestors.add(parent)
+                    queue.append(parent)
+
+        return bool(cause_ancestors & effect_ancestors)
+
+    def infer_interventional_effect(self, cause: str, effect: str) -> float | None:
+        """Estimate P(effect | do(cause)) using simplified do-calculus.
+
+        If there's no backdoor path, observational estimate = interventional.
+        If there is, we adjust by the strength of confounding paths.
+
+        Returns:
+            Estimated probability/strength of effect under intervention,
+            or None if insufficient data.
+        """
+        # Check cache
+        key = (cause, effect)
+        if key in self._interventional_estimates:
+            return self._interventional_estimates[key]
+
+        # Get observational estimate
+        obs = self.causal_links.get(cause, {}).get(effect)
+        if obs is None:
+            return None
+
+        obs_strength = obs.strength
+
+        # Check for backdoor confounding
+        if not self._has_backdoor_path(cause, effect):
+            # No confounding: observational = interventional
+            self._interventional_estimates[key] = obs_strength
+            return obs_strength
+
+        # Adjust for confounding: penalize observational estimate
+        # Heuristic: reduce by 20% if there are confounding paths
+        adjusted = obs_strength * 0.8
+        # Boost if we have interventional evidence
+        if obs.interventional_count > 0:
+            # Weighted average favoring interventional evidence
+            interv_weight = min(0.5, obs.interventional_count / 5.0)
+            adjusted = (1 - interv_weight) * adjusted + interv_weight * obs_strength
+
+        self._interventional_estimates[key] = adjusted
+        return adjusted
+
+    def clear_interventional_cache(self) -> None:
+        """Clear cached interventional estimates (call when DAG changes significantly)."""
+        self._interventional_estimates.clear()
+
+    # ------------------------------------------------------------------
+    # Legacy inference methods
+    # ------------------------------------------------------------------
 
     def infer_probable_cause(self, effect: str) -> list[tuple[str, float]]:
         """Given an effect, find likely causes."""
@@ -103,7 +302,13 @@ class CausalEngine:
                     combined[effect].strength, link.strength
                 )
                 combined[effect].evidence_count += link.evidence_count
+                combined[effect].interventional_count += link.interventional_count
             else:
                 combined[effect] = link
 
         del self.causal_links[cause2]
+        # Update DAG
+        if cause2 in self.causal_dag:
+            self.causal_dag[cause1].update(self.causal_dag[cause2])
+            del self.causal_dag[cause2]
+        self.clear_interventional_cache()

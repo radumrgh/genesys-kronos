@@ -264,6 +264,8 @@ class SimulationEngine:
             counterfactual_engine=self.counterfactual_engine,
             norms_engine=self.norms_engine,
             emergent_norms_engine=self.emergent_norms_engine,
+            neural_causal_manager=self.neural_causal_manager,
+            forward_model_manager=self.forward_model_manager,
         )
 
         self.agent_grid = SpatialGrid[AgentState]()

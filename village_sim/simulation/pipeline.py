@@ -1005,12 +1005,19 @@ class AgentCognitionPhase(SimulationPhase):
                     outcome_score = engine.action_handler.last_outcomes.get(
                         agent.agent_id, 0.0
                     )
+                    # Phase 32: Mark as interventional if agent was pursuing an experiment goal
+                    is_interventional = False
+                    if agent.goal_stack:
+                        top_goal = agent.goal_stack[-1].name if agent.goal_stack else ""
+                        is_interventional = "experiment" in top_goal.lower()
                     engine.causal_engine.record_outcome(
-                        agent.last_action, outcome_score
+                        agent.last_action, outcome_score, is_interventional
                     )
 
                     effect = f"result_{agent.last_action}"
-                    engine.causal_engine.observe(agent.last_action, effect)
+                    engine.causal_engine.observe(
+                        agent.last_action, effect, is_interventional
+                    )
                     causal_explanation = engine.causal_engine.explain_event(effect)
                     if causal_explanation and engine.world.tick % 50 == 0:
                         agent.inner_monologue.append(causal_explanation)

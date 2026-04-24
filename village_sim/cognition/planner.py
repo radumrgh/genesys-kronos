@@ -90,6 +90,8 @@ class HTNPlanner:
         counterfactual_engine: Optional[CounterfactualEngine] = None,
         norms_engine=None,
         emergent_norms_engine=None,
+        neural_causal_manager=None,
+        forward_model_manager=None,
     ):
         self.world = world
         self._experiment_engine = experiment_engine
@@ -97,9 +99,22 @@ class HTNPlanner:
         self._counterfactual_engine = counterfactual_engine
         self._norms_engine = norms_engine
         self._emergent_norms_engine = emergent_norms_engine
+        self._neural_causal_manager = neural_causal_manager
+        self._forward_model_manager = forward_model_manager
         self.rule_engine = ActionRuleEngine()
         # Phase 31: pending intrinsic goals from OpenEndedGoalGenerator
         self._pending_intrinsic_goals: list[tuple[dict[str, Any], float]] = []
+
+    def _sync_neural_dag(self, agent: AgentState) -> None:
+        """Phase 32: Sync NeuralCausalDiscovery graph into CausalEngine DAG."""
+        if self._causal_engine is None or self._neural_causal_manager is None:
+            return
+        neural = self._neural_causal_manager.get(agent.agent_id)
+        if neural is None:
+            return
+        graph = neural.get_causal_graph()
+        if graph is not None:
+            self._causal_engine.build_dag_from_neural(graph)
 
     def get_next_action(
         self,
@@ -901,22 +916,52 @@ class HTNPlanner:
             trace["planner_context_reasons"] = [description]
         return self._merge_metadata(trace, extra)
 
-    def _causal_bias(self, action_type: str) -> float:
-        """Returns a score modifier based on causal history (Phase 1)."""
+    def _causal_bias(self, agent: AgentState, action_type: str) -> float:
+        """Returns a score modifier based on causal history (Phase 1/32).
+
+        Phase 32: Uses interventional effect estimates when available.
+        Falls back to observational correlations if interventional data
+        is insufficient.
+        """
         if self._causal_engine is None:
             return 0.0
 
-        links = self._causal_engine.infer_probable_effect(action_type)
+        # Phase 32: sync neural DAG periodically
+        self._sync_neural_dag(agent)
+
         bias = 0.0
-        for effect, strength in links:
-            if effect == "success":
-                bias += 0.08 * strength
-            elif effect == f"success_{action_type}":
-                bias += 0.12 * strength
-            elif effect == "failure":
-                bias -= 0.15 * strength
-            elif effect == f"failure_{action_type}":
-                bias -= 0.20 * strength
+
+        # Try interventional estimates first for success/failure
+        for effect_template in [
+            "success",
+            "failure",
+            f"success_{action_type}",
+            f"failure_{action_type}",
+        ]:
+            interv_strength = self._causal_engine.infer_interventional_effect(
+                action_type, effect_template
+            )
+            if interv_strength is not None:
+                if effect_template.startswith("success"):
+                    weight = 0.12 if action_type in effect_template else 0.08
+                    bias += weight * interv_strength
+                else:
+                    weight = 0.20 if action_type in effect_template else 0.15
+                    bias -= weight * interv_strength
+            else:
+                # Fallback to observational
+                obs_links = self._causal_engine.infer_probable_effect(action_type)
+                for effect, strength in obs_links:
+                    if effect == "success":
+                        bias += 0.08 * strength
+                    elif effect == f"success_{action_type}":
+                        bias += 0.12 * strength
+                    elif effect == "failure":
+                        bias -= 0.15 * strength
+                    elif effect == f"failure_{action_type}":
+                        bias -= 0.20 * strength
+                break  # Only do fallback once
+
         return round(bias, 4)
 
     def submit_intrinsic_goal(self, goal_data: dict[str, Any], weight: float) -> None:
@@ -1006,7 +1051,7 @@ class HTNPlanner:
                 proposal.target_agent_id,
             )
 
-        causal_modifier = self._causal_bias(proposal.action_type)
+        causal_modifier = self._causal_bias(agent, proposal.action_type)
         cf_modifier = self._counterfactual_bias(agent, proposal.action_type)
         norm_modifier = self._norm_compliance_bias(agent, proposal)
         total = (

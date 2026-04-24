@@ -54,6 +54,7 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Norm Enforcement** (Phase 29): crystallized norms now constrain behavior — HTN planner applies compliance bonuses, pipeline applies pre-action violation penalties, and `handle_enforce()` performs graduated sanctions proportional to norm strength. Agents internalize norms via trust-based adoption.
 - **Learned Attention** (Phase 30): `AttentionEngine` salience weights become per-agent (initialized from `genetic_weights`) and update via relevance feedback. Integrates `SensoryField` for spatial salience, uses NFM prediction error as a surprise signal, and selects focus via softmax with curiosity-driven temperature.
 - **Goal-HTN Bridge** (Phase 31): `IntrinsicGoal` gains composable subgoals (`AND`/`THEN`/`OR`) and dynamic target resolution from context. `OpenEndedGoalGenerator.to_htn_goal()` bridges into `HTNPlanner.submit_intrinsic_goal()`, integrating self-generated goals into the hierarchical stack with progress feedback.
+- **Interventional Causal Reasoning** (Phase 32): `CausalEngine` now maintains a `causal_dag` built from `NeuralCausalDiscovery` adjacency + observed links. Supports `do()` operator for intervention simulation (with NFM when warm), interventional flag on observations (3x weight), and simplified backdoor-criterion interventional effect estimation. HTN planner prefers interventional over observational causal bias.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -83,6 +84,7 @@ village_sim/
 |   |-- counterfactual.py         # Phase 28: NFM-based counterfactual reasoning
 |   |-- norms.py                  # Phase 29: norm detection + compliance
 |   |-- attention.py              # Phase 30: learned attention with feedback
+|   |-- causal.py                 # Phase 32: causal DAG + do-calculus + interventional inference
 |   |-- visual_perception.py      # Phase 6: CNN on rendered pixel views
 |   |-- continuous_actions.py     # Phase 6: force-vector action space
 |   |-- phase7_tools.py           # Phase 7: knowledge base + tool use + program gen
@@ -103,7 +105,7 @@ village_sim/
 
 plan.md            # Proto-AGI roadmap (Phases 1–42)
 tui.py             # Interactive TUI entry point
-tests/             # unit, integration, and long-running tests (390+ passing)
+tests/             # unit, integration, and long-running tests (394+ passing)
 web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
 godot_ui/          # Godot prototype UI
 ```

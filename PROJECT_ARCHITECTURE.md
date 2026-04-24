@@ -97,6 +97,7 @@ Mutable dataclass representing a single agent:
 - **Phase 20 additions**: `metacognitive_monitor` (`MetacognitiveMonitor` instance), `redstone_learner` (`RedstoneLearner` instance)
 - **Phase 29 additions**: `norm_violations` (list of broken norm rules), `internalized_norms` (set of adopted norms)
 - **Phase 31 additions**: `completed_intrinsic_goals` (list of finished intrinsic goal names for progress feedback)
+- **Phase 32 additions**: `causal_dag` (in `CausalEngine` — learned DAG from neural + symbolic links), `_interventional_estimates` (cache for do-calculus estimates)
 - **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`), `visual_features` (attached by `VisualPerception`)
 
 ### MemoryStore
@@ -168,6 +169,7 @@ For each alive agent, in order:
   23. **Norm enforcement** (Phase 29) — pre-action violation check against `EmergentNormsEngine`; apply fear/calm penalties for norm-breaking actions
   24. **Attention feedback** (Phase 30) — apply relevance feedback to per-agent salience weights based on outcome of attended focus
   25. **Intrinsic goal progress** (Phase 31) — read `completed_intrinsic_goals` from agent and update `OpenEndedGoalGenerator` progress
+  26. **Interventional causal recording** (Phase 32) — mark causal observations as interventional when agent pursues "experiment" goals; `CausalEngine` gives 3x weight to interventional evidence
 
 ### 5. ReflectionPhase
 - Runs `PatternReflector` for belief dissonance and long-term adaptation

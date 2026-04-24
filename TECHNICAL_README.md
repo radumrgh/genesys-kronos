@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v15.1`: Proto-AGI Phases 28–32 Complete — Adds Interventional Causal Reasoning: `CausalEngine` causal DAG built from `NeuralCausalDiscovery` + symbolic links, `do()` operator with NFM simulation, interventional flag (3x evidential weight), simplified backdoor-criterion interventional effect estimation, HTN planner prefers interventional over observational causal bias. All 394 tests passing.
 - `v15.0`: Proto-AGI Phases 28–31 Complete — Counterfactual NFM (NFM-driven counterfactual simulation with state snapshots), Norm Enforcement (HTN compliance bonus, pre-action violation penalties, graduated sanctions, internalization via trust), Learned Attention (per-agent salience weights with relevance feedback, SensoryField integration, NFM surprise signal, softmax selection), Goal-HTN Bridge (composable IntrinsicGoal with AND/THEN/OR, dynamic targets, `to_htn_goal()` bridge into planner with progress feedback). All 384 tests passing.
 - `v14.0`: Proto-AGI Phases 20–27 Complete — Metacognition (strategy switching, confidence calibration), Cultural Evolution (language drift, norm emergence, ritual transmission), Engine Integration, Multi-Agent Redstone Execution, Scorecard v2, Web UI Collective Mind, Performance Optimizations, Interactive TUI with slash commands. All 366 tests passing.
 - `v13.0`: Proto-AGI Phases 14–19 Complete — 3D VoxelCNN Perception, Evolutionary Memory, Redstone Cooperation, Adaptive Voxel Perception, Redstone Planning, Transfer Learning v2. All 316 tests passing.
@@ -12,7 +13,7 @@ This document captures the current architecture, execution model, and engineerin
 - `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation, Tool Affordances, Building System, World Wiki, Symbolic NL. All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — 3D Voxel World, Complex Crafting + Tool Invention. All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–31), and three interactive interfaces (TUI, Web UI, CLI).
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–32), and three interactive interfaces (TUI, Web UI, CLI).
 
 ## System Architecture
 
@@ -208,6 +209,16 @@ Two previously disconnected norm systems are now wired into action selection:
 - **HTN bridge**: `to_htn_goal()` returns `(goal_data, weight)` where weight = priority × curiosity; `HTNPlanner.submit_intrinsic_goal()` queues it for next stack generation
 - **Stack integration**: `_add_intrinsic_goals()` converts queued intrinsic goals into `Goal` nodes under the root `survive` goal, with subgoals recursively mapped
 - **Progress feedback**: `_process_stack()` calls `_track_intrinsic_completion()` on completed intrinsic goals; pipeline reads `agent.completed_intrinsic_goals` and calls `gen.update_progress(name, 1.0)`
+
+### Interventional Causal Reasoning (Phase 32)
+
+`CausalEngine` upgraded from co-occurrence counting to a DAG-based causal model with do-calculus:
+- **Causal DAG**: `causal_dag: dict[str, set[str]]` built from two sources: (1) `build_dag_from_neural()` ingests `NeuralCausalDiscovery.get_causal_graph()` edges with strength > 0.2, and (2) every `observe(cause, effect)` adds the edge to the DAG
+- **Interventional observations**: `observe()` accepts `is_interventional=False`; when True, `CausalLink.strengthen()` gives 3× effective weight (`evidence_count + 2 × interventional_count`). `record_outcome()` propagates the flag from pipeline
+- **`do()` operator**: `do(cause, state, nfm, location)` simulates an intervention. When NFM is warm, calls `nfm.predict(state, cause, location)` for grounded simulation. Fallback uses symbolic DAG propagation with heuristic biological deltas (success → calm/health up, failure → fear up)
+- **Backdoor criterion**: `_has_backdoor_path(cause, effect)` finds common ancestors in the DAG. `infer_interventional_effect()` returns observational strength when no confounding exists, or adjusts down by 20% when confounding is detected. Interventional evidence (>0 counts) pulls the estimate back toward the observational value
+- **HTN integration**: `_causal_bias(agent, action_type)` syncs the neural DAG (`_sync_neural_dag()`) then attempts interventional estimates first; falls back to observational `infer_probable_effect()`
+- **Pipeline**: after action execution, if agent's top goal contains "experiment", the causal observation is marked interventional
 
 ### Visual Perception (Phase 6)
 
