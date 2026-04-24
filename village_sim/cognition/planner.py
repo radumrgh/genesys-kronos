@@ -92,6 +92,7 @@ class HTNPlanner:
         emergent_norms_engine=None,
         neural_causal_manager=None,
         forward_model_manager=None,
+        concept_formation_engine=None,
     ):
         self.world = world
         self._experiment_engine = experiment_engine
@@ -101,6 +102,7 @@ class HTNPlanner:
         self._emergent_norms_engine = emergent_norms_engine
         self._neural_causal_manager = neural_causal_manager
         self._forward_model_manager = forward_model_manager
+        self._concept_formation_engine = concept_formation_engine
         self.rule_engine = ActionRuleEngine()
         # Phase 31: pending intrinsic goals from OpenEndedGoalGenerator
         self._pending_intrinsic_goals: list[tuple[dict[str, Any], float]] = []
@@ -1022,6 +1024,32 @@ class HTNPlanner:
 
         return round(bias, 4)
 
+    def _concept_modulation(self, agent: AgentState, proposal: ActionProposal) -> float:
+        """Phase 38: Apply concept-driven bias to action evaluation.
+
+        If active concepts match the proposed action, boost or penalise
+        based on concept confidence and prototype.
+        """
+        if self._concept_formation_engine is None:
+            return 0.0
+        if not self._concept_formation_engine.hierarchy.concepts:
+            return 0.0
+
+        bias = 0.0
+        # Simple heuristic: match action type against concept prototype
+        for name, concept in self._concept_formation_engine.hierarchy.concepts.items():
+            proto = concept.prototype
+            # If concept is about "danger" and action is risky, penalise
+            if proto.get("object") in {"dangerous", "scarcity", "death"}:
+                if proposal.action_type in {"explore", "gather", "investigate"}:
+                    bias -= 0.04 * concept.confidence
+            # If concept is about "safety" and action is cautious, boost
+            if proto.get("object") in {"safe", "abundance", "life"}:
+                if proposal.action_type in {"rest", "eat", "stay"}:
+                    bias += 0.04 * concept.confidence
+            concept.usage_count += 1
+        return round(bias, 4)
+
     def _evaluate_support(
         self,
         agent: AgentState,
@@ -1054,6 +1082,7 @@ class HTNPlanner:
         causal_modifier = self._causal_bias(agent, proposal.action_type)
         cf_modifier = self._counterfactual_bias(agent, proposal.action_type)
         norm_modifier = self._norm_compliance_bias(agent, proposal)
+        concept_modifier = self._concept_modulation(agent, proposal)
         total = (
             evaluation.total_modifier
             + belief_modifier
@@ -1061,6 +1090,7 @@ class HTNPlanner:
             + causal_modifier
             + cf_modifier
             + norm_modifier
+            + concept_modifier
         )
 
         trace = self._support_trace(
@@ -1075,6 +1105,8 @@ class HTNPlanner:
             trace["planner_cf_modifier"] = cf_modifier
         if abs(norm_modifier) > 0.01:
             trace["planner_norm_modifier"] = norm_modifier
+        if abs(concept_modifier) > 0.01:
+            trace["planner_concept_modifier"] = concept_modifier
 
         return {
             "score": total,

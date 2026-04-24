@@ -1140,7 +1140,32 @@ class AgentCognitionPhase(SimulationPhase):
                     if commentary:
                         agent.inner_monologue.append(commentary)
 
-        # Phase 1: Neural Forward Model training step
+        # Phase 38: Concept formation — ingest beliefs every 50 ticks
+        if hasattr(engine, "concept_formation_engine") and engine.world.tick % 50 == 0:
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                if hasattr(engine, "memory_store"):
+                    beliefs = engine.memory_store.list_beliefs(agent.agent_id)
+                    new_concepts = engine.concept_formation_engine.ingest_beliefs(
+                        [
+                            {
+                                "belief_id": b.belief_id,
+                                "subject": b.subject,
+                                "predicate": b.predicate,
+                                "object": b.object,
+                                "confidence": b.confidence,
+                            }
+                            for b in beliefs
+                        ]
+                    )
+                    for concept in new_concepts:
+                        lines.append(
+                            f"concept     -> {agent.name:<8} | formed '{concept.name}' "
+                            f"({len(concept.members)} beliefs, conf={concept.confidence:.2f})"
+                        )
+
+        # Phase 1/36: Extended World Model training step
         if hasattr(engine, "forward_model_manager"):
             losses = engine.forward_model_manager.train_all()
             for aid, loss in losses.items():

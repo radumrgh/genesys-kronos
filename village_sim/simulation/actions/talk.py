@@ -134,6 +134,22 @@ def handle_talk(
             current_tick=handler.world.tick,
         )
 
+    # Phase 38: Concept transmission
+    concepts_shared: list[str] = []
+    if (
+        hasattr(handler, "concept_formation_engine")
+        and handler.concept_formation_engine
+    ):
+        for (
+            name,
+            concept,
+        ) in handler.concept_formation_engine.hierarchy.concepts.items():
+            if concept.confidence > 0.5 and mutual_trust > 0.4:
+                # Share concept with target
+                if name not in target.lexicon:
+                    target.lexicon[name] = concept.prototype
+                concepts_shared.append(name)
+
     rumors_shared = handler._exchange_rumors(agent, target)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
     handler._persist_relationship_pair(agent, target)
@@ -158,6 +174,7 @@ def handle_talk(
                 },
                 "rumors_shared": rumors_shared,
                 "tokens_exchanged": tokens_exchanged,
+                "concepts_shared": concepts_shared,
             },
         )
     )

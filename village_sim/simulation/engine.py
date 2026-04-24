@@ -214,6 +214,10 @@ class SimulationEngine:
         # Phase 5: Open-Ended Goal Generation & Self-Modification
         self.goal_generator_manager = GoalGeneratorManager()
         self.self_modifier = SelfModifier()
+        # Phase 38: Emergent Concept Formation
+        from village_sim.cognition.concept_formation import ConceptFormationEngine
+
+        self.concept_formation_engine = ConceptFormationEngine()
         # Phase 6: Visual Perception & Continuous Actions
         self.visual_perception_manager = VisualPerceptionManager()
         self.continuous_action_manager = ContinuousActionManager()
@@ -266,6 +270,7 @@ class SimulationEngine:
             emergent_norms_engine=self.emergent_norms_engine,
             neural_causal_manager=self.neural_causal_manager,
             forward_model_manager=self.forward_model_manager,
+            concept_formation_engine=self.concept_formation_engine,
         )
 
         self.agent_grid = SpatialGrid[AgentState]()
