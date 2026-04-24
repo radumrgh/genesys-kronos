@@ -170,6 +170,7 @@ For each alive agent, in order:
   24. **Attention feedback** (Phase 30) — apply relevance feedback to per-agent salience weights based on outcome of attended focus
   25. **Intrinsic goal progress** (Phase 31) — read `completed_intrinsic_goals` from agent and update `OpenEndedGoalGenerator` progress
   26. **Interventional causal recording** (Phase 32) — mark causal observations as interventional when agent pursues "experiment" goals; `CausalEngine` gives 3x weight to interventional evidence
+  27. **Belief-conditioned monologue** (Phase 33) — `SelfMonitoringEngine` generates narratives from agent needs, beliefs, goals, social state, and performance trend; pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models`
 
 ### 5. ReflectionPhase
 - Runs `PatternReflector` for belief dissonance and long-term adaptation

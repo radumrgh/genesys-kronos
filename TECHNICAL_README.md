@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v15.2`: Proto-AGI Phases 28–33 Complete — Adds Belief-Conditioned Inner Monologue: `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by need state, high-confidence beliefs, goal progress, social attachment/trust, and temporal performance trend. Bugfix: restored missing `return` on "Things didn't go as expected". Pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models` to the generator. All 405 tests passing.
 - `v15.1`: Proto-AGI Phases 28–32 Complete — Adds Interventional Causal Reasoning: `CausalEngine` causal DAG built from `NeuralCausalDiscovery` + symbolic links, `do()` operator with NFM simulation, interventional flag (3x evidential weight), simplified backdoor-criterion interventional effect estimation, HTN planner prefers interventional over observational causal bias. All 394 tests passing.
 - `v15.0`: Proto-AGI Phases 28–31 Complete — Counterfactual NFM (NFM-driven counterfactual simulation with state snapshots), Norm Enforcement (HTN compliance bonus, pre-action violation penalties, graduated sanctions, internalization via trust), Learned Attention (per-agent salience weights with relevance feedback, SensoryField integration, NFM surprise signal, softmax selection), Goal-HTN Bridge (composable IntrinsicGoal with AND/THEN/OR, dynamic targets, `to_htn_goal()` bridge into planner with progress feedback). All 384 tests passing.
 - `v14.0`: Proto-AGI Phases 20–27 Complete — Metacognition (strategy switching, confidence calibration), Cultural Evolution (language drift, norm emergence, ritual transmission), Engine Integration, Multi-Agent Redstone Execution, Scorecard v2, Web UI Collective Mind, Performance Optimizations, Interactive TUI with slash commands. All 366 tests passing.
@@ -13,7 +14,7 @@ This document captures the current architecture, execution model, and engineerin
 - `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation, Tool Affordances, Building System, World Wiki, Symbolic NL. All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — 3D Voxel World, Complex Crafting + Tool Invention. All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–32), and three interactive interfaces (TUI, Web UI, CLI).
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–33), and three interactive interfaces (TUI, Web UI, CLI).
 
 ## System Architecture
 
@@ -219,6 +220,18 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Backdoor criterion**: `_has_backdoor_path(cause, effect)` finds common ancestors in the DAG. `infer_interventional_effect()` returns observational strength when no confounding exists, or adjusts down by 20% when confounding is detected. Interventional evidence (>0 counts) pulls the estimate back toward the observational value
 - **HTN integration**: `_causal_bias(agent, action_type)` syncs the neural DAG (`_sync_neural_dag()`) then attempts interventional estimates first; falls back to observational `infer_probable_effect()`
 - **Pipeline**: after action execution, if agent's top goal contains "experiment", the causal observation is marked interventional
+
+### Belief-Conditioned Inner Monologue (Phase 33)
+
+`SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with dynamic template-based narratives:
+- **Need state narrative**: `_need_state_narrative()` maps biological thresholds to sentences — `hunger > 0.8` → "My hunger is critical.", `fatigue > 0.8` → "I'm exhausted.", `energy < 0.15` → "I have almost no energy left.", `fear > 0.7` → "I am very afraid.", `calm < 0.2` → "I am deeply stressed."
+- **Belief narrative**: `_belief_narrative()` picks the highest-confidence world belief (confidence ≥ 0.5, subject ≠ agent_id) and generates "I believe that {subject} {predicate} {object}." for confidence > 0.7, or "I suspect that ..." for confidence ≥ 0.5
+- **Goal narrative**: `_goal_narrative()` narrates the top of `goal_stack` — "I'm trying to {goal_name}." or falls back to `agent.goal`
+- **Social narrative**: `_social_narrative()` reports the strongest attachment ("I trust {id} deeply.") or lowest trust ("I am wary of {id}.")
+- **Temporal narrative**: `_temporal_narrative()` uses the last 5 performance entries — ≥3 failures → "Things are getting worse.", ≥4 successes → "Things are improving.", ≥2 unexpected → "The world is unpredictable lately."
+- **Composition**: up to 3 most salient parts are combined into a single coherent sentence. When no rich context is passed, the engine still uses agent state and history by default
+- **Pipeline integration**: `AgentCognitionPhase` calls `generate_self_commentary(agent, beliefs=memory_store.list_beliefs(...), goal_stack=agent.goal_stack, mental_models=agent.mental_models)` so the monologue is grounded in current cognition
+- **Bugfix**: restored missing `return` on the "Things didn't go as expected." line in the legacy hardcoded fallback
 
 ### Visual Perception (Phase 6)
 

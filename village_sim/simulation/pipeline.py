@@ -1058,8 +1058,17 @@ class AgentCognitionPhase(SimulationPhase):
                     engine.self_monitoring_engine.record_action_result(
                         agent, agent.last_action, success, expected
                     )
+                    # Phase 33: Pass rich context for belief-conditioned monologue
+                    agent_beliefs = (
+                        engine.memory_store.list_beliefs(agent.agent_id)
+                        if hasattr(engine, "memory_store")
+                        else None
+                    )
                     commentary = engine.self_monitoring_engine.generate_self_commentary(
-                        agent
+                        agent,
+                        beliefs=agent_beliefs,
+                        goal_stack=agent.goal_stack,
+                        mental_models=agent.mental_models,
                     )
                     if commentary:
                         agent.inner_monologue.append(commentary)
