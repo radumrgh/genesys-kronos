@@ -4,7 +4,18 @@ from collections import defaultdict
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
-    from village_sim.cognition.forward_model import NeuralForwardModel
+
+
+# Phase 37: Protocol for models that support predict() and imagine_rollout()
+class _PredictiveModel:
+    """Minimal protocol for predictive models used by causal engine."""
+
+    @property
+    def is_warm(self) -> bool: ...
+
+    def predict(
+        self, state: dict[str, float], action_type: str, location: str
+    ) -> dict[str, float]: ...
 
 
 class CausalLink:
@@ -117,7 +128,7 @@ class CausalEngine:
         self,
         cause: str,
         state: dict[str, float] | None = None,
-        nfm: NeuralForwardModel | None = None,
+        model: Any = None,
         location: str = "unknown",
     ) -> dict[str, float] | None:
         """Simulate an intervention: set 'cause' and propagate effects.
@@ -134,8 +145,8 @@ class CausalEngine:
         Returns:
             Predicted deltas dict, or None if simulation not possible.
         """
-        if nfm is not None and state is not None and nfm.is_warm:
-            return nfm.predict(state, cause, location)
+        if model is not None and state is not None and getattr(model, "is_warm", False):
+            return model.predict(state, cause, location)
 
         # Fallback: symbolic propagation through DAG
         if cause not in self.causal_dag:
@@ -168,6 +179,142 @@ class CausalEngine:
                 )
 
         return predicted if predicted else None
+
+    # ------------------------------------------------------------------
+    # Phase 37: Abductive causal reasoning (Pearl's rung 3)
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def abduct(
+        observed_state: dict[str, float],
+        predicted_deltas: dict[str, float],
+    ) -> dict[str, float]:
+        """Infer exogenous noise variables from prediction error.
+
+        Given the observed actual state and the model-predicted deltas,
+        compute the residual (noise) for each biological variable.
+
+        noise[variable] = actual_delta - predicted_delta
+
+        These noise terms represent the "exogenous" influence that the
+        model did not account for — luck, hidden variables, or stochastic
+        environment effects.
+        """
+        noise: dict[str, float] = {}
+        for key in observed_state:
+            if key.startswith("delta_"):
+                var = key.replace("delta_", "")
+                actual_delta = observed_state.get(key, 0.0)
+                predicted_delta = predicted_deltas.get(key, 0.0)
+                noise[var] = actual_delta - predicted_delta
+        return noise
+
+    def what_if(
+        self,
+        actual_history: dict[str, float],
+        alternative_action: str,
+        model: Any,
+        location: str = "unknown",
+        steps: int = 3,
+    ) -> dict[str, Any] | None:
+        """Full counterfactual query using abduction + do + prediction.
+
+        Pearl's three steps for counterfactual inference:
+        1. Abduction: infer noise from actual observation vs. prediction
+        2. Action: apply do(alternative_action) to the abducted state
+        3. Prediction: roll forward to see what would have happened
+
+        Args:
+            actual_history: The observed state including actual deltas.
+            alternative_action: The action to counterfactually evaluate.
+            model: Predictive model (NeuralForwardModel or ExtendedWorldModel).
+            location: Current location.
+            steps: Number of steps to roll forward.
+
+        Returns:
+            Dict with counterfactual prediction and confidence, or None.
+        """
+        if model is None or not getattr(model, "is_warm", False):
+            return None
+
+        # Step 1: Abduction — infer noise from actual outcome
+        # Predict what the model would have predicted for the actual action
+        actual_action = actual_history.get("action_type", "move")
+        actual_state = {
+            k: v for k, v in actual_history.items() if not k.startswith("delta_")
+        }
+        predicted_actual = model.predict(actual_state, actual_action, location)
+        noise = self.abduct(actual_history, predicted_actual)
+
+        # Step 2: Action — predict under alternative action
+        predicted_alt = model.predict(actual_state, alternative_action, location)
+
+        # Step 3: Prediction — add inferred noise to alternative prediction
+        counterfactual: dict[str, float] = {}
+        for key, pred_delta in predicted_alt.items():
+            var = key.replace("delta_", "")
+            # Counterfactual = predicted under alternative + noise
+            cf_delta = pred_delta + noise.get(var, 0.0)
+            counterfactual[key] = cf_delta
+
+        # Confidence decreases with the magnitude of inferred noise
+        # (high noise = model poorly understood the situation = low confidence)
+        noise_magnitude = sum(abs(v) for v in noise.values()) / max(1, len(noise))
+        confidence = max(0.1, 1.0 - noise_magnitude * 2.0)
+
+        # If model supports imagine_rollout, use it for multi-step
+        rollout = None
+        if hasattr(model, "imagine_rollout"):
+            rollout = model.imagine_rollout(
+                actual_state, alternative_action, location, steps=steps
+            )
+
+        return {
+            "counterfactual_deltas": counterfactual,
+            "inferred_noise": noise,
+            "confidence": confidence,
+            "alternative_action": alternative_action,
+            "rollout": rollout,
+        }
+
+    def deep_regret(
+        self,
+        actual_history: dict[str, float],
+        alternative_action: str,
+        model: Any,
+        location: str = "unknown",
+    ) -> float | None:
+        """Phase 37: Compute deep regret using abductive counterfactual.
+
+        Returns the utility difference between counterfactual outcome and
+        actual outcome. Positive = alternative would have been better.
+        """
+        result = self.what_if(actual_history, alternative_action, model, location)
+        if result is None:
+            return None
+
+        cf_deltas = result["counterfactual_deltas"]
+        # Score counterfactual outcome
+        cf_score = (
+            -cf_deltas.get("delta_hunger", 0.0)
+            - cf_deltas.get("delta_fatigue", 0.0)
+            - cf_deltas.get("delta_fear", 0.0)
+            + cf_deltas.get("delta_energy", 0.0)
+            + cf_deltas.get("delta_health", 0.0)
+            + cf_deltas.get("delta_calm", 0.0)
+        )
+
+        # Score actual outcome
+        actual_score = (
+            -actual_history.get("delta_hunger", 0.0)
+            - actual_history.get("delta_fatigue", 0.0)
+            - actual_history.get("delta_fear", 0.0)
+            + actual_history.get("delta_energy", 0.0)
+            + actual_history.get("delta_health", 0.0)
+            + actual_history.get("delta_calm", 0.0)
+        )
+
+        return cf_score - actual_score
 
     # ------------------------------------------------------------------
     # Interventional inference

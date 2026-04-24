@@ -1084,6 +1084,23 @@ class AgentCognitionPhase(SimulationPhase):
                         if hasattr(engine, "forward_model_manager"):
                             nfm = engine.forward_model_manager.get(agent.agent_id)
                         loc = engine.world.location_key_at(agent.position) or "unknown"
+                        # Phase 37: Compute actual deltas for abductive counterfactual
+                        actual_deltas = None
+                        if state_before and state_after:
+                            actual_deltas = {
+                                "delta_hunger": state_after["hunger"]
+                                - state_before["hunger"],
+                                "delta_fatigue": state_after["fatigue"]
+                                - state_before["fatigue"],
+                                "delta_energy": state_after["energy"]
+                                - state_before["energy"],
+                                "delta_health": state_after["health"]
+                                - state_before["health"],
+                                "delta_fear": state_after["fear"]
+                                - state_before["fear"],
+                                "delta_calm": state_after["calm"]
+                                - state_before["calm"],
+                            }
                         cf_thought = engine.counterfactual_engine.analyze_failure(
                             agent,
                             agent.last_action,
@@ -1092,6 +1109,8 @@ class AgentCognitionPhase(SimulationPhase):
                             options_list,
                             nfm=nfm,
                             location=loc,
+                            causal_engine=getattr(engine, "causal_engine", None),
+                            actual_deltas=actual_deltas,
                         )
                         if cf_thought and engine.world.tick % 30 == 0:
                             agent.inner_monologue.append(cf_thought)

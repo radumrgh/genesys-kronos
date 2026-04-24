@@ -38,20 +38,65 @@ class CounterfactualEngine:
         actual_score: float,
         state_before: dict[str, float],
         alternatives: list[dict[str, Any]],
-        nfm: "NeuralForwardModel | None" = None,
+        nfm: Any = None,
         location: str = "unknown",
+        causal_engine=None,
+        actual_deltas: dict[str, float] | None = None,
     ) -> Optional[str]:
         """Analyze a failure and suggest what might have been better.
 
-        When a NeuralForwardModel is available and warm, counterfactual
-        evaluation is driven by simulated outcomes instead of utility
-        score proxies.
+        Phase 28: When a NeuralForwardModel is available and warm,
+        counterfactual evaluation is driven by simulated outcomes.
+
+        Phase 37: When a CausalEngine and actual deltas are available,
+        uses abductive counterfactual (Pearl's rung 3) for deep regret.
         """
         if actual_score >= 0.05:
             return None  # Not a failure
 
         nfm_available = nfm is not None and getattr(nfm, "is_warm", False)
 
+        # Phase 37: Try abductive counterfactual first if causal_engine + deltas available
+        if causal_engine is not None and actual_deltas is not None and nfm_available:
+            best_alt = None
+            best_deep_regret = -999.0
+            for alt in alternatives:
+                if alt["action_type"] == actual_action:
+                    continue
+                # Build actual history dict for deep_regret
+                history = dict(state_before)
+                history.update(actual_deltas)
+                history["action_type"] = actual_action
+                deep_regret = causal_engine.deep_regret(
+                    history, alt["action_type"], nfm, location
+                )
+                if deep_regret is not None and deep_regret > best_deep_regret:
+                    best_deep_regret = deep_regret
+                    best_alt = alt
+
+            if best_alt and best_deep_regret > 0.15:
+                alt_action = best_alt["action_type"]
+                scenario = {
+                    "tick": agent.world.tick if hasattr(agent, "world") else 0,
+                    "actual": actual_action,
+                    "better_alt": alt_action,
+                    "regret": best_deep_regret,
+                    "dominant_need": agent.dominant_need(),
+                    "state_before": dict(state_before) if state_before else {},
+                    "nfm_based": True,
+                    "abductive": True,
+                }
+                self.scenarios.append(scenario)
+                if len(self.scenarios) > self.max_scenarios:
+                    self.scenarios.pop(0)
+
+                thought = (
+                    f"If I had chosen {alt_action} instead of {actual_action}, "
+                    f"my situation might be better. (deep regret: {best_deep_regret:.2f})"
+                )
+                return thought
+
+        # Fallback to Phase 28 NFM-based or utility-based counterfactual
         best_alt = None
         best_alt_score = -999.0
 
