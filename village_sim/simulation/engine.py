@@ -28,6 +28,7 @@ from village_sim.cognition.analogical import AnalogyEngine
 from village_sim.cognition.forward_model import ForwardModelManager
 from village_sim.cognition.action_invention import AgentActionInvention
 from village_sim.cognition.mbrl_planner import MBRLManager
+from village_sim.cognition.checkpoint_manager import NeuralCheckpointManager
 from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.neural_causal import NeuralCausalManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
@@ -119,6 +120,35 @@ class SimulationEngine:
                     self.redstone_project_manager.load_state_dict(
                         cognitive_state["redstone_project_manager"]
                     )
+            # Restore neural weights from disk checkpoints
+            if hasattr(self, "checkpoint_manager"):
+                for agent in self.agents:
+                    states = self.checkpoint_manager.load(agent.agent_id)
+                    if not states:
+                        continue
+                    if "forward_model" in states and hasattr(
+                        self, "forward_model_manager"
+                    ):
+                        fm = self.forward_model_manager.get_or_create(
+                            agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                        )
+                        try:
+                            fm.load_state_dict(states["forward_model"])
+                        except Exception:
+                            pass
+                    if "mbrl" in states and hasattr(self, "mbrl_manager"):
+                        fm = self.forward_model_manager.get_or_create(
+                            agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                        )
+                        mbrl = self.mbrl_manager.get_or_create(
+                            agent.agent_id,
+                            forward_model=fm,
+                            seed=hash(agent.agent_id) % 2**31,
+                        )
+                        try:
+                            mbrl.load_state_dict(states["mbrl"])
+                        except Exception:
+                            pass
             was_loaded = True
         else:
             self.world = build_procedural_world(config, self.rng)
@@ -191,6 +221,10 @@ class SimulationEngine:
         self.knowledge_base = KnowledgeBase()
         self.tool_executor = ToolExecutor(self.knowledge_base)
         self.program_generator = ProgramGenerator()
+        # Neural checkpoint manager for persisting model weights
+        self.checkpoint_manager = NeuralCheckpointManager(
+            base_dir=self.config.database_path.parent / "checkpoints"
+        )
         # Phase 8.6: Equipment Manager
         from village_sim.cognition.tool_affordances import EquipmentManager
 
@@ -645,6 +679,42 @@ class SimulationEngine:
             )
         if cognitive_payload:
             self.memory_store.save_engine_cognitive_state(cognitive_payload)
+        # Persist neural weights for all alive agents
+        if hasattr(self, "checkpoint_manager"):
+            for agent in self.agents:
+                if not agent.is_alive:
+                    continue
+                fm = (
+                    self.forward_model_manager.get_or_create(
+                        agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                    )
+                    if hasattr(self, "forward_model_manager")
+                    else None
+                )
+                mbrl = (
+                    self.mbrl_manager.get_or_create(
+                        agent.agent_id,
+                        forward_model=fm,
+                        seed=hash(agent.agent_id) % 2**31,
+                    )
+                    if hasattr(self, "mbrl_manager") and fm is not None
+                    else None
+                )
+                # Adaptive VoxelCNN trainer
+                avc = None
+                if (
+                    hasattr(self, "adaptive_perception_manager")
+                    and agent.agent_id in self.adaptive_perception_manager
+                ):
+                    entry = self.adaptive_perception_manager[agent.agent_id]
+                    avc = entry.get("trainer") if isinstance(entry, dict) else None
+
+                self.checkpoint_manager.save(
+                    agent.agent_id,
+                    forward_model=fm,
+                    mbrl=mbrl,
+                    adaptive_voxel_cnn=avc.model if avc else None,
+                )
 
     def _hydrate_social_state(self) -> None:
         for agent in self.agents:

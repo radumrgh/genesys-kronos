@@ -29,63 +29,54 @@ const collectiveContent = document.getElementById('collective-content');
 
 // State Context
 let isPlaying = false;
-let playInterval = null;
 let currentState = null;
 let selectedAgentId = null;
 let lastRenderedTick = -1;
 
 const GRID_SIZE = 40;
-const CELL_SIZE = 16; 
+const CELL_SIZE = 16;
 let locationsDrawn = false;
 
-const agentTokens = {}; 
+const agentTokens = {};
+
+// WebSocket connection
+const socket = io();
+
+socket.on("connect", () => {
+    console.log("WebSocket connected");
+});
+
+socket.on("state_update", (state) => {
+    handleStateUpdate(state);
+});
+
+socket.on("disconnect", () => {
+    console.log("WebSocket disconnected");
+    pause();
+});
 
 function initBoard() {
     board.style.width = `${GRID_SIZE * CELL_SIZE}px`;
     board.style.height = `${GRID_SIZE * CELL_SIZE}px`;
 }
 
-// Fetch Logic
-async function fetchState() {
-    try {
-        const res = await fetch(`${API_BASE}/state`);
-        const state = await res.json();
-        handleStateUpdate(state);
-    } catch (e) {
-        console.error("Failed to fetch state:", e);
-    }
+// WebSocket Logic
+function requestTick() {
+    socket.emit("tick");
 }
 
-async function requestTick() {
-    try {
-        const res = await fetch(`${API_BASE}/tick`, { method: 'POST' });
-        const state = await res.json();
-        handleStateUpdate(state);
-    } catch (e) {
-        console.error("Failed to step tick:", e);
-        pause();
-    }
-}
+function requestReset() {
+    const scenario = elScenario.value;
+    socket.emit("reset", { scenario: scenario });
 
-async function requestReset() {
-    try {
-        const scenario = elScenario.value;
-        const res = await fetch(`${API_BASE}/reset?scenario=${scenario}`, { method: 'POST' });
-        const state = await res.json();
-        
-        eventLog.innerHTML = ""; 
-        lastRenderedTick = -1;
-        
-        Object.values(agentTokens).forEach(el => el.remove());
-        Object.keys(agentTokens).forEach(k => delete agentTokens[k]);
-        
-        locationsDrawn = false;
-        Array.from(board.querySelectorAll('.world-cell')).forEach(el => el.remove());
+    eventLog.innerHTML = "";
+    lastRenderedTick = -1;
 
-        handleStateUpdate(state);
-    } catch (e) {
-        console.error("Failed to reset:", e);
-    }
+    Object.values(agentTokens).forEach(el => el.remove());
+    Object.keys(agentTokens).forEach(k => delete agentTokens[k]);
+
+    locationsDrawn = false;
+    Array.from(board.querySelectorAll('.world-cell')).forEach(el => el.remove());
 }
 
 // Render Pipeline
@@ -448,7 +439,7 @@ function selectAgent(id) {
     inspectorContent.innerHTML = html;
 }
 
-// Controls
+// Controls (WebSocket streaming)
 function play() {
     isPlaying = true;
     btnPlay.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pause</span>';
@@ -456,8 +447,9 @@ function play() {
     btnPlay.classList.add('btn-secondary');
     btnPlay.style.color = 'var(--warning)';
     btnPlay.style.border = '1px solid var(--warning)';
-    
-    playInterval = setInterval(requestTick, 450); // Slightly slower than transition for ultra smoothness
+
+    // Tell server to start auto-ticking via WebSocket (200ms interval)
+    socket.emit("auto_tick", { enabled: true, interval: 200 });
 }
 
 function pause() {
@@ -468,7 +460,8 @@ function pause() {
     btnPlay.style.color = '';
     btnPlay.style.border = '';
 
-    if(playInterval) clearInterval(playInterval);
+    // Tell server to stop auto-ticking
+    socket.emit("auto_tick", { enabled: false });
 }
 
 btnPlay.addEventListener('click', () => {
@@ -491,6 +484,5 @@ elScenario.addEventListener('change', () => {
     requestReset();
 });
 
-// Init
+// Init — WebSocket will push initial state on connect
 initBoard();
-fetchState();
