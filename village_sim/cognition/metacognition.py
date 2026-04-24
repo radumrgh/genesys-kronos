@@ -97,8 +97,12 @@ class MetacognitiveMonitor:
             return False
         return strat.success_rate >= 0.15
 
-    def should_switch_strategy(self) -> Optional[str]:
-        """Recommend a strategy switch if current is underperforming."""
+    def should_switch_strategy(self, ego_strength: float = 0.5) -> Optional[str]:
+        """Phase 48: Check if we should pivot to a different controller.
+        
+        High ego_strength increases the threshold for switching (blind persistence/denial).
+        Low ego_strength makes the agent more prone to 'panic switching'.
+        """
         if self._switch_cooldown > 0:
             self._switch_cooldown -= 1
             return None
@@ -106,27 +110,34 @@ class MetacognitiveMonitor:
         if self.current_strategy not in self.strategies:
             return None
 
-        current = self.strategies[self.current_strategy]
-        total_trials = current.success_count + current.failure_count
-        if total_trials < self.MIN_TRIALS_BEFORE_SWITCH:
+        strat = self.strategies[self.current_strategy]
+        total_trials = strat.success_count + strat.failure_count
+
+        # Phase 48: Adjust trial requirements based on Ego
+        # High Ego (0.8) needs 8 trials, Low Ego (0.2) needs only 3
+        min_trials = max(3, int(self.MIN_TRIALS_BEFORE_SWITCH * (0.5 + ego_strength)))
+        
+        if total_trials < min_trials:
             return None
 
-        if current.success_rate < self.STRATEGY_SWITCH_THRESHOLD:
-            # Find best alternative
-            best = None
-            best_rate = -1.0
-            for name, strat in self.strategies.items():
-                if name == self.current_strategy:
-                    continue
-                s_total = strat.success_count + strat.failure_count
-                if s_total >= self.MIN_TRIALS_BEFORE_SWITCH:
-                    if strat.success_rate > best_rate:
-                        best_rate = strat.success_rate
-                        best = name
+        # Phase 48: Adjust success threshold based on Ego
+        # High Ego is more 'denying' failure (lower threshold to admit failure)
+        # Wait! Actually High Ego should be STICKIER to their choice.
+        # So we decrease the threshold at which they CONSIDER switching.
+        dynamic_threshold = self.STRATEGY_SWITCH_THRESHOLD * (1.5 - ego_strength)
 
-            if best and best_rate > current.success_rate + 0.1:
-                self._switch_cooldown = 20  # Don't switch too often
-                return best
+        if strat.success_rate < dynamic_threshold:
+            # Underperforming: find better alternative
+            best_alt = None
+            best_rate = -1.0
+            for name, other in self.strategies.items():
+                if name != self.current_strategy and other.success_rate > best_rate:
+                    best_rate = other.success_rate
+                    best_alt = name
+            
+            # If an alternative is clearly better, recommend it
+            if best_alt and best_rate > strat.success_rate + 0.15:
+                return best_alt
 
         # Occasionally explore random strategy
         import random
@@ -186,7 +197,12 @@ class StrategySwitcher:
     @staticmethod
     def apply(agent, monitor: MetacognitiveMonitor) -> Optional[str]:
         """Switch agent's controller_type if monitor recommends it."""
-        recommendation = monitor.should_switch_strategy()
+        # Phase 48: Fetch Ego Strength for metacognitive bias
+        ego = 0.5
+        if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
+            ego = agent.narrative_self.identity_traits.get("ego_strength", 0.5)
+            
+        recommendation = monitor.should_switch_strategy(ego_strength=ego)
         if recommendation is not None:
             agent.controller_type = recommendation
             monitor.current_strategy = recommendation

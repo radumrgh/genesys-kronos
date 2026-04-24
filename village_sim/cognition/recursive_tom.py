@@ -131,6 +131,34 @@ class RecursiveTheoryOfMind:
             if their_interest < 0.3:
                 alliance_value *= 0.5  # They don't want us
 
+        # Phase 39: Fallback to learned ToM predictor if warm
+        if hasattr(agent, "tom_manager") and agent.tom_manager is not None:
+            pred = agent.tom_manager.get(target_id)
+            if pred is not None and pred.is_warm:
+                my_state = {
+                    "energy": getattr(agent, "energy", 0.5),
+                    "hunger": getattr(agent, "hunger", 0.5),
+                    "fear": getattr(agent, "fear", 0.1),
+                }
+                other_state = {
+                    "energy": target_mm.get("perceived_energy", 0.5),
+                    "hunger": target_mm.get("perceived_hunger", 0.5),
+                    "fear": target_mm.get("perceived_fear", 0.1),
+                }
+                rel = {
+                    "trust": agent.trust_of(target_id),
+                    "familiarity": agent.familiarity_of(target_id),
+                    "resentment": agent.resentment_of(target_id),
+                    "attachment": agent.attachment_of(target_id),
+                }
+                ctx = {"is_night": False, "resource_scarcity": 0.5}
+                probs = pred.predict(my_state, other_state, rel, ctx)
+                if probs.get("cooperate", 0.0) > 0.5:
+                    alliance_value = min(1.0, alliance_value + 0.1)
+                elif probs.get("deceive", 0.0) > 0.3:
+                    alliance_value = max(0.0, alliance_value - 0.15)
+                    risk = min(1.0, risk + 0.1)
+
         return {
             "alliance_value": alliance_value,
             "risk": risk,

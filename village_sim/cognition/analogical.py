@@ -138,3 +138,17 @@ class AnalogyEngine:
         total = len(outcomes1 | outcomes2)
 
         return overlap / total if total > 0 else 0.3
+
+    def structural_transfer(
+        self,
+        structural_engine,
+        source_domain: str,
+        target_domain: str,
+        min_score: float = 0.4,
+    ) -> list[dict[str, Any]]:
+        """Phase 41: Fallback to StructuralAnalogyEngine for cross-domain transfer."""
+        if structural_engine is None:
+            return []
+        return structural_engine.cross_domain_transfer(
+            source_domain, target_domain, min_score=min_score
+        )

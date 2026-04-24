@@ -31,6 +31,54 @@ class CounterfactualEngine:
             + predicted.get("delta_calm", 0.0)
         )
 
+    def evaluate_agency(
+        self,
+        agent: "AgentState",
+        actual_action: str,
+        actual_deltas: dict[str, float],
+        state_before: dict[str, float],
+        nfm: Any = None,
+        location: str = "unknown",
+        causal_engine: Any = None
+    ) -> dict[str, float]:
+        """Phase 44: Evaluate the agent's agency by comparing actual outcome with 'do nothing'.
+        
+        Returns attribution scores:
+        - agency: how much the agent's action caused the outcome.
+        - luck: how much external 'noise' influenced the outcome.
+        """
+        if nfm is None or not getattr(nfm, "is_warm", False):
+            return {"agency": 0.5, "luck": 0.5}
+
+        # 1. Predict baseline (if agent had done 'idle' or nothing)
+        baseline_deltas = nfm.predict(state_before, "idle", location)
+        baseline_score = self._predicted_score_from_deltas(baseline_deltas)
+
+        # 2. Predict expected outcome of the chosen action (NFM expectation)
+        expected_deltas = nfm.predict(state_before, actual_action, location)
+        expected_score = self._predicted_score_from_deltas(expected_deltas)
+
+        # 3. Calculate actual score from deltas
+        actual_score = self._predicted_score_from_deltas(actual_deltas)
+
+        # Agency = expected improvement over baseline
+        agency_potential = expected_score - baseline_score
+        
+        # Realized Agency = how much of the actual result matches expectations vs noise
+        noise = actual_score - expected_score
+        
+        # Normalise to 0-1 range (simplified)
+        agency = max(0.0, min(1.0, 0.5 + agency_potential))
+        luck = max(0.0, min(1.0, 0.5 + noise))
+        
+        return {
+            "agency_potential": agency_potential,
+            "noise": noise,
+            "agency": agency,
+            "luck": luck,
+            "actual_vs_expected": actual_score - expected_score
+        }
+
     def analyze_failure(
         self,
         agent: "AgentState",

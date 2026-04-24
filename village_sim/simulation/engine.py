@@ -35,6 +35,12 @@ from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
 from village_sim.cognition.visual_perception import VisualPerceptionManager
 from village_sim.cognition.continuous_actions import ContinuousActionManager
+from village_sim.cognition.learned_tom import ToMManager
+from village_sim.cognition.global_workspace import GlobalWorkspace
+from village_sim.cognition.structural_analogy import StructuralAnalogyEngine
+from village_sim.cognition.narrative_identity import NarrativeSelf
+from village_sim.cognition.experiment_designer import ExperimentDesigner
+from village_sim.cognition.meta_reasoner import MetaReasoner
 from village_sim.cognition.phase7_tools import (
     KnowledgeBase,
     ToolExecutor,
@@ -59,6 +65,8 @@ from village_sim.simulation.pipeline import (
     BiologicalPhase,
     ReflectionPhase,
 )
+from village_sim.cognition.norms import NormsEngine
+from village_sim.cognition.myth import MythEngine
 from village_sim.cognition.metacognition import MetacognitiveMonitor
 from village_sim.cognition.cultural_evolution import (
     LanguageDrift,
@@ -73,6 +81,8 @@ class SimulationEngine:
         self.logger = logging.getLogger("genesys_world")
         self.rng = random.Random(config.seed)
         self.memory_store = MemoryStore(config.database_path)
+        self.norms_engine = NormsEngine(self.memory_store)
+        self.myth_engine = MythEngine()
 
         # Pipeline initialization
         self.pipeline = [
@@ -181,6 +191,18 @@ class SimulationEngine:
                 from village_sim.cognition.redstone_learner import RedstoneLearner
 
                 agent.redstone_learner = RedstoneLearner()
+            # Phase 39: Learned Theory of Mind
+            if getattr(agent, "tom_manager", None) is None:
+                agent.tom_manager = ToMManager(agent.agent_id)
+            # Phase 42a: Narrative Identity
+            if getattr(agent, "narrative_self", None) is None:
+                agent.narrative_self = NarrativeSelf()
+            # Phase 42b: Autonomous Experiment Design
+            if getattr(agent, "experiment_designer", None) is None:
+                agent.experiment_designer = ExperimentDesigner()
+            # Phase 42c: Meta-Reasoning
+            if getattr(agent, "meta_reasoner", None) is None:
+                agent.meta_reasoner = MetaReasoner()
 
         # Engines
         self.decision_engine = UtilityDecisionEngine()
@@ -218,6 +240,10 @@ class SimulationEngine:
         from village_sim.cognition.concept_formation import ConceptFormationEngine
 
         self.concept_formation_engine = ConceptFormationEngine()
+        # Phase 40: Global Workspace
+        self.global_workspace = GlobalWorkspace()
+        # Phase 41: Structural Analogy
+        self.structural_analogy_engine = StructuralAnalogyEngine()
         # Phase 6: Visual Perception & Continuous Actions
         self.visual_perception_manager = VisualPerceptionManager()
         self.continuous_action_manager = ContinuousActionManager()
@@ -271,6 +297,7 @@ class SimulationEngine:
             neural_causal_manager=self.neural_causal_manager,
             forward_model_manager=self.forward_model_manager,
             concept_formation_engine=self.concept_formation_engine,
+            global_workspace=self.global_workspace,
         )
 
         self.agent_grid = SpatialGrid[AgentState]()

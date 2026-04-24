@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v16.0`: Proto-AGI Phases 39–42 Complete (10.0/10 target reached) — Adds Learned Theory of Mind (`ToMPredictor` MLP trains online per target agent; Recursive ToM fallback; surprise → attention spike). Global Workspace (`CognitiveBid` competition, `CoalitionSelector` top-3 complementary coalition, ignition override with eureka monologue). Structural Analogy (`RelationalStructure` typed graphs from beliefs, `AlignmentMapper` greedy relation-preserving alignment, cross-domain candidate inference transfer). Narrative Identity (`NarrativeSelf` event sequence with valence, trait derivation: optimist/pessimist/explorer, `IdentityInfluence` biases HTN weights). Autonomous Experiment Design (`ExperimentDesigner` A/B hypothesis testing with controlled variables, outcome recording, statistical comparison, conclusion drafting). Meta-Reasoning (`MetaReasoner` problem-type classification, empirical strategy selection, workspace bid submission). All 513 tests passing.
 - `v15.4`: Proto-AGI Phases 28–36 Complete — Adds Extended World Model: `ExtendedWorldModel` with shared encoder + 4 prediction heads (self_delta, terrain_delta, agent_delta, resource_delta). Curriculum training auto-advances through 4 phases as each head converges. `imagine_rollout()` supports 5-10 step prediction with uncertainty accumulation. Pipeline enriches state snapshots with terrain, resource, and social context. Backward-compatible with `NeuralForwardModel` interface via `self_delta_head`. All 442 tests passing.
 - `v15.3`: Proto-AGI Phases 28–35 Complete — Adds Learned Self-Modification (meta-gradient via least-squares on `SelfModificationHistory`, counterfactual NFM check before applying adjustments, causal rule proposals with diverse types: restrict/encourage/conditional/temporal) and Compositional Language + Grounding (type signatures on atoms, type-checked composition, grounding from beliefs/sensory field/social context, `TokenParser` for S/P/O extraction, bidirectional lexicon expansion in `handle_talk()`). All 429 tests passing.
 - `v15.2`: Proto-AGI Phases 28–33 Complete — Adds Belief-Conditioned Inner Monologue: `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by need state, high-confidence beliefs, goal progress, social attachment/trust, and temporal performance trend. Bugfix: restored missing `return` on "Things didn't go as expected". Pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models` to the generator. All 405 tests passing.
@@ -256,6 +257,62 @@ Two previously disconnected norm systems are now wired into action selection:
 - **NL generation**: `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens using grammar patterns (`simple`, `statement`, `question`)
 - **Talk integration**: `handle_talk()` generates grounded tokens via `token_generator.generate_grounded_token()`, shares them with listener (lexicon expansion), and listener infers beliefs via `TokenParser.infer_belief_from_token()`
 
+### Learned Theory of Mind (Phase 39)
+
+`ToMPredictor` replaces heuristic Recursive ToM with an online-learned action predictor:
+- **Architecture**: MLP(12 → 32 → 16 → 4) with ReLU activations; 12 inputs = [my_energy, my_hunger, my_fear, other_energy, other_hunger, other_fear, trust, familiarity, resentment, attachment, is_night, resource_scarcity]
+- **Output**: softmax over 4 action classes — cooperate, compete, ignore, deceive
+- **Training**: cross-entropy loss on mini-batches of 16 from a ring buffer (max 256); Adam optimizer at 1e-3; warmup of 5 samples before first training step
+- **Surprise signal**: when predicted best action ≠ actual action, surprise = 1.0 - predicted_prob; if surprise > 0.6, agent receives fear_delta=0.02 and logs a `tom_surprise` event
+- **Recursive ToM integration**: `simulate_alliance_formation()` checks `agent.tom_manager.get(target_id)`; if warm, adjusts alliance_value up for predicted cooperate (>0.5) or down for predicted deceive (>0.3)
+- **Manager**: `ToMManager` owns per-target predictors keyed by `target_agent_id`; supports `state_dict()` / `load_state_dict()` for persistence
+
+### Global Workspace (Phase 40)
+
+`GlobalWorkspace` implements Baars-style cognitive coalition arbitration:
+- **CognitiveBid**: module_name, proposed_action, confidence [0,1], utility_estimate, urgency [0,1], metadata dict
+- **Bid score**: `0.4 * utility + 0.3 * confidence + 0.3 * urgency`
+- **CoalitionSelector.select()**: groups bids by module, picks best per module, sorts by score, returns top-3 as coalition
+- **Ignition**: when best score - second_best > 0.3 AND best.confidence > 0.7, marks as ignition
+- **Pipeline integration**: after decision resolution, workspace clears, receives bid from current decision source + meta-reasoner bid, runs cycle; if ignition and winner differs from current action, overrides with `"workspace_override": True` and appends eureka monologue
+- **Broadcast dict**: winning_action, winner_module, coalition_modules, coalition_scores, ignition flag, tick count
+
+### Structural Analogy (Phase 41)
+
+`StructuralAnalogyEngine` implements Gentner-like structure mapping:
+- **RelationalStructure**: set of nodes + list of typed edges `{source, target, type, label}`; `relations_of(node)` returns incident edges
+- **AlignmentMapper.align(source, target)**: greedy node matching — sort source nodes by degree, for each find best unmatched target by `_relation_match_score()` (Jaccard overlap of edge types); final score = 0.5 * node_coverage + 0.5 * relation_preservation
+- **Candidate inferences**: for each mapped edge in source, if target lacks the corresponding edge, project it as an inference with confidence = alignment_score
+- **Cross-domain transfer**: `cross_domain_transfer(src, tgt, min_score=0.4)` returns list of projected inferences
+- **Pipeline integration**: every 50 ticks, builds `RelationalStructure` from each agent's beliefs, registers domain, then attempts transfer between random domain pairs
+
+### Narrative Identity (Phase 42a)
+
+`NarrativeSelf` maintains an autobiographical event stream:
+- **NarrativeEvent**: tick, event_type, interpretation string, emotional_valence [-1, +1]
+- **Trait derivation** (over last 20 events): optimism = mean valence; explorer = min(1.0, unique_types / 5.0)
+- **Identity summary**: composes "optimist/pessimist" and "explorer" labels; returns "Still finding myself." when no events
+- **HTN influence**: `IdentityInfluence.apply(agent)` returns bias dict — explorer > 0.5 adds curiosity=+0.05; optimism > 0.3 reduces fear by 0.03; pessimism < -0.3 increases fear by 0.03
+- **Pipeline integration**: after each action, records event with valence from outcome_score; every 100 ticks logs identity summary if non-default
+
+### Autonomous Experiment Design (Phase 42b)
+
+`ExperimentDesigner` designs and executes A/B experiments:
+- **ExperimentalDesign**: hypothesis, variable, condition_a/b dicts, control_variables, steps, status, results
+- **Hypothesis parsing**: naive keyword extraction from "X causes Y" → variable = X; conditions = present vs absent
+- **Lifecycle**: pending → running → completed; pipeline starts pending designs, records outcomes every tick (condition alternates by tick parity), completes when both conditions have ≥steps samples
+- **Comparison**: averages scalar outcomes per condition, computes diffs, drafts conclusion naming the variable and direction
+- **Pipeline integration**: triggered by curiosity hypotheses; also auto-generates designs every 20 ticks when curiosity > 0.5
+
+### Meta-Reasoning (Phase 42c)
+
+`MetaReasoner` selects reasoning strategies based on problem classification:
+- **ProblemType enum**: exploitation, exploration, social_dilemma, resource_allocation, causal_discovery, unknown
+- **Classification heuristics**: hunger/fatigue/fear > thresholds → exploitation; nearby_agents ≥ 2 + low fear → social_dilemma; active hypothesis + curiosity > 0.5 → causal_discovery; curiosity > 0.6 → exploration
+- **Strategy selection**: per problem type, prefers ordered strategy list; empirical success rate overrides default priors after ≥1 recorded outcome
+- **Empirical tracking**: `record_outcome(strategy, success)` appends to ring buffer (max 100); `assess_confidence()` returns empirical mean or default prior
+- **Workspace bid**: `make_bid()` returns dict compatible with `CognitiveBid` constructor, including recommended_strategy and problem_type in metadata
+
 ### Extended World Model (Phase 36)
 
 `NeuralForwardModel` replaced by `ExtendedWorldModel` with multi-head architecture:
@@ -464,7 +521,7 @@ results = run_baseline_comparison(base, ticks=200, seeds=[7, 11, 13])
 Current local validation:
 
 - standard suite: `python -m pytest tests -q`
-- result: **366 passed**
+- result: **513 passed**
 - Phase-specific suites:
   - `tests/test_phase1.py` — NFM, Hierarchical Memory, Baselines (12 tests)
   - `tests/test_phase2.py` — Sensory Field, Action Invention, A* Pathfinding (13 tests)
@@ -488,6 +545,10 @@ Current local validation:
   - `tests/test_integration_long.py` — Long integration tests (5 tests, `@pytest.mark.slow`)
   - `tests/test_tui.py` — TUI commands (8 tests)
   - `tests/test_web_ui.py` — Web UI snapshot structure (4 tests)
+  - `tests/test_phase39.py` — Learned Theory of Mind: prediction, training, surprise, recursive fallback (10 tests)
+  - `tests/test_phase40.py` — Global Workspace: bids, coalition selection, ignition, cycle (10 tests)
+  - `tests/test_phase41.py` — Structural Analogy: relational structures, alignment, cross-domain transfer (11 tests)
+  - `tests/test_phase42.py` — Narrative Identity + Experiment Design + Meta-Reasoner: traits, lifecycle, classification (20 tests)
 
 What the tests currently cover:
 
@@ -544,6 +605,12 @@ What the tests currently cover:
 - long-running norm emergence, strategy switching, pattern discovery
 - TUI command handlers and live dashboard
 - Web UI snapshot structure (collective mind, metacognitive status)
+- learned theory of mind prediction accuracy, online training, surprise detection, recursive fallback
+- global workspace bid scoring, coalition selection, ignition detection, broadcast cycle
+- structural analogy alignment quality, relation preservation, cross-domain inference transfer
+- narrative identity trait derivation, event recording, identity influence on HTN weights
+- autonomous experiment design lifecycle, A/B comparison, conclusion drafting
+- meta-reasoning problem classification, strategy selection, empirical success tracking
 
 `tests/test_survival.py` remains part of the standard suite on purpose. It is the project's current long-run regression check for population stability and collapse recovery.
 

@@ -31,7 +31,7 @@ def test_get_food_plan(mock_engine):
 
 def test_htn_hunger_interrupt(mock_engine):
     """Verify that extreme hunger interrupts an active social or exploration plan."""
-    from village_sim.cognition.planner import Goal
+    from village_sim.agents.models import Goal
 
     agent = mock_engine.agents[0]
 

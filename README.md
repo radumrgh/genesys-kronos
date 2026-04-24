@@ -60,6 +60,13 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Compositional Language + Grounding** (Phase 35): `CompositionalTokenGenerator` adds type signatures (AGENT/LOCATION/RESOURCE/STATE/RELATION) and type-checked composition. Atoms are grounded from agent beliefs, sensory field, and social context. `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens. `TokenParser` parses agent-generated tokens into S/P/O for belief inference. `handle_talk()` now generates grounded tokens, shares them with listener, and creates beliefs from parsed semantics.
 - **Extended World Model** (Phase 36): Replaces the `NeuralForwardModel` with `ExtendedWorldModel` — shared encoder + 4 prediction heads (`self_delta`, `terrain_delta`, `agent_delta`, `resource_delta`). Curriculum training auto-advances through phases as each head converges. `imagine_rollout()` supports 5-10 step prediction with uncertainty accumulation. Pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, and inventory size.
 - **Abductive Causal Reasoning** (Phase 37): `CausalEngine` now supports Pearl's rung 3 — `abduct()` infers exogenous noise variables from prediction error, `what_if()` performs full counterfactual queries (abduction → do → prediction), and `deep_regret()` computes utility difference between counterfactual and actual outcomes. `CounterfactualEngine.analyze_failure()` uses deep regret when `CausalEngine` and actual deltas are available.
+- **Emergent Concept Formation** (Phase 38): `ConceptFormationEngine` clusters beliefs by cosine similarity on S/P/O embeddings, crystallizes concepts when coherence exceeds threshold, and maintains a hierarchy (e.g., "pericol" subsumes "agent_periculos"). Concepts modulate HTN action evaluation and can be shared via talk.
+- **Learned Theory of Mind** (Phase 39): `ToMPredictor` trains a small MLP online to predict another agent's action distribution from relationship state and context. `ToMManager` owns per-target predictors. Recursive ToM falls back to learned predictions when warm. Prediction surprise triggers attention spikes.
+- **Global Workspace** (Phase 40): `GlobalWorkspace` with `CognitiveBid` competition and `CoalitionSelector` arbitrates between cognitive modules (HTN, MBRL, meta-reasoner). Winning coalitions broadcast to all modules; strong ignition triggers eureka moments in inner monologue.
+- **Structural Analogy** (Phase 41): `StructuralAnalogyEngine` replaces Jaccard overlap with Gentner-like structure mapping. `RelationalStructure` builds typed graphs from beliefs; `AlignmentMapper` finds node-to-node mappings preserving relation topology. Cross-domain transfer projects inferences from source to target.
+- **Narrative Identity** (Phase 42a): `NarrativeSelf` maintains a sequence of interpreted events with emotional valence. Derives identity traits (optimist/pessimist, explorer) from recent narrative. `IdentityInfluence` biases HTN goal weights (e.g., explorer → curiosity boost).
+- **Autonomous Experiment Design** (Phase 42b): `ExperimentDesigner` constructs A/B experiments from hypotheses, controls variables, records outcomes per condition, and compares results. Experimental interventions receive 3× causal weight.
+- **Meta-Reasoning** (Phase 42c): `MetaReasoner` classifies situations into problem types (exploitation, exploration, social dilemma, resource allocation, causal discovery) and selects reasoning strategies (HTN, MBRL, ToM, causal+experiment) based on empirical success rates. Submits architecture bids to the Global Workspace.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -94,6 +101,13 @@ village_sim/
 |   |-- language.py               # Phase 35: compositional token generation + grounding
 |   |-- symbolic_nl.py            # Phase 35: token-driven NL generation + TokenParser
 |   |-- extended_world_model.py   # Phase 36: multi-head world model with curriculum training
+|   |-- concept_formation.py      # Phase 38: emergent concept clustering + hierarchy
+|   |-- learned_tom.py            # Phase 39: online learned theory of mind
+|   |-- global_workspace.py       # Phase 40: cognitive bid competition + broadcast
+|   |-- structural_analogy.py     # Phase 41: Gentner-like structure mapping
+|   |-- narrative_identity.py     # Phase 42a: autobiographical narrative + trait derivation
+|   |-- experiment_designer.py    # Phase 42b: autonomous A/B experiment design
+|   |-- meta_reasoner.py          # Phase 42c: problem classification + strategy selection
 |   |-- visual_perception.py      # Phase 6: CNN on rendered pixel views
 |   |-- continuous_actions.py     # Phase 6: force-vector action space
 |   |-- phase7_tools.py           # Phase 7: knowledge base + tool use + program gen
@@ -114,7 +128,7 @@ village_sim/
 
 plan.md            # Proto-AGI roadmap (Phases 1–42)
 tui.py             # Interactive TUI entry point
-tests/             # unit, integration, and long-running tests (451+ passing)
+tests/             # unit, integration, and long-running tests (513+ passing)
 web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
 godot_ui/          # Godot prototype UI
 ```
@@ -197,7 +211,7 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **384+ passing** (including 40 new integration, benchmark, and persistence tests).
+- Standard `pytest` suite is green: **513+ passing** (including 51 new tests for phases 39–42).
 - The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
@@ -233,9 +247,13 @@ python -m pytest tests/test_persistence.py -v       # Save/load for cognitive st
 python -m pytest tests/test_integration_long.py -v  # Slow integration tests (100–500 ticks)
 python -m pytest tests/test_tui.py -v               # TUI command tests
 python -m pytest tests/test_web_ui.py -v            # Web UI snapshot tests
+python -m pytest tests/test_phase39.py -v           # Learned Theory of Mind
+python -m pytest tests/test_phase40.py -v           # Global Workspace
+python -m pytest tests/test_phase41.py -v           # Structural Analogy
+python -m pytest tests/test_phase42.py -v           # Narrative Identity + Experiment + Meta-Reasoning
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–26 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–42 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 `tests/test_integration_long.py` contains `@pytest.mark.slow` tests for norm emergence, strategy switching, redstone discovery, and adaptive perception loss trends.
 
@@ -276,6 +294,21 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 25 | Real-Time UI: Collective mind payload (norms, drift, rituals, projects) | ✅ Done |
 | 26 | Performance: Configurable checkpointing interval | ✅ Done |
 | 27 | Interactive TUI: Slash commands, live dashboard, benchmark runner | ✅ Done |
+| 28 | Counterfactual NFM: NFM-driven counterfactual simulation | ✅ Done |
+| 29 | Norm Enforcement: HTN compliance, violation penalties, internalization | ✅ Done |
+| 30 | Learned Attention: Per-agent salience weights with relevance feedback | ✅ Done |
+| 31 | Goal-HTN Bridge: Composable intrinsic goals with dynamic targets | ✅ Done |
+| 32 | Interventional Causal Reasoning: DAG + do-calculus + backdoor criterion | ✅ Done |
+| 33 | Belief-Conditioned Inner Monologue: Template-based self-narrative | ✅ Done |
+| 34 | Learned Self-Modification: Meta-gradient, causal proposals, counterfactual check | ✅ Done |
+| 35 | Compositional Language + Grounding: Type-checked, belief-grounded tokens | ✅ Done |
+| 36 | Extended World Model: Multi-head prediction with curriculum training | ✅ Done |
+| 37 | Abductive Causal Reasoning: Pearl rung 3 counterfactuals | ✅ Done |
+| 38 | Emergent Concept Formation: Clustering, hierarchy, HTN modulation | ✅ Done |
+| 39 | Learned Theory of Mind: Online MLP predicts other agents' actions | ✅ Done |
+| 40 | Global Workspace: Cognitive coalition arbitration between modules | ✅ Done |
+| 41 | Structural Analogy: Gentner-like structure mapping + cross-domain transfer | ✅ Done |
+| 42 | Narrative Identity + Experiment Design + Meta-Reasoning | ✅ Done |
 
 ## Known Limitations
 

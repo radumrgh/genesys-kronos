@@ -16,6 +16,8 @@ class Ritual:
     origin_generation: int = 0
     transmission_count: int = 0
     mutation_count: int = 0
+    linked_myth_id: str | None = None
+    myth_resonance: float = 0.0
 
     def mutate(self, rng: random.Random) -> bool:
         if not self.steps or rng.random() > 0.1:
@@ -163,6 +165,22 @@ class RitualTransmission:
                 ritual.mutate(self.rng)
             transmitted.append(ritual.ritual_id)
         return transmitted
+
+    def synchronize_ritual(self, ritual_id: str, participant_ids: List[str]) -> float:
+        """Phase 46: Synchronize a ritual among multiple agents.
+        
+        Boosts the myth_resonance of the ritual based on the number of participants.
+        Returns the resonance boost value.
+        """
+        if ritual_id not in self.rituals:
+            return 0.0
+        
+        ritual = self.rituals[ritual_id]
+        boost = len(participant_ids) * 0.05
+        ritual.myth_resonance = min(1.0, ritual.myth_resonance + boost)
+        ritual.transmission_count += len(participant_ids)
+        
+        return boost
 
     def state_dict(self) -> dict:
         return {

@@ -98,6 +98,10 @@ Mutable dataclass representing a single agent:
 - **Phase 29 additions**: `norm_violations` (list of broken norm rules), `internalized_norms` (set of adopted norms)
 - **Phase 31 additions**: `completed_intrinsic_goals` (list of finished intrinsic goal names for progress feedback)
 - **Phase 32 additions**: `causal_dag` (in `CausalEngine` — learned DAG from neural + symbolic links), `_interventional_estimates` (cache for do-calculus estimates)
+- **Phase 39 additions**: `tom_manager` (`ToMManager` instance — per-target learned predictors)
+- **Phase 42a additions**: `narrative_self` (`NarrativeSelf` instance — autobiographical event sequence)
+- **Phase 42b additions**: `experiment_designer` (`ExperimentDesigner` instance — active A/B designs)
+- **Phase 42c additions**: `meta_reasoner` (`MetaReasoner` instance — strategy success tracking)
 - **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`), `visual_features` (attached by `VisualPerception`)
 
 ### MemoryStore
@@ -173,7 +177,14 @@ For each alive agent, in order:
   27. **Belief-conditioned monologue** (Phase 33) — `SelfMonitoringEngine` generates narratives from agent needs, beliefs, goals, social state, and performance trend; pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models`
   28. **Self-modification outcome tracking** (Phase 34) — store perf snapshot before adjustment, update `outcome_delta` after 25 ticks for meta-gradient learning
   29. **Token-based talk** (Phase 35) — speaker generates grounded tokens via `CompositionalTokenGenerator.generate_grounded_token()`; listener parses with `TokenParser` and infers beliefs; lexicons expand bidirectionally
-  30. **Extended world model recording** (Phase 36) — pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, inventory size; `ExtendedWorldModel` trains shared encoder + 4 heads with curriculum auto-advance
+   30. **Extended world model recording** (Phase 36) — pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, inventory size; `ExtendedWorldModel` trains shared encoder + 4 heads with curriculum auto-advance
+   31. **Concept formation** (Phase 38) — ingest beliefs into `ConceptFormationEngine` every 50 ticks; formed concepts modulate HTN evaluation
+   32. **Learned ToM** (Phase 39) — predict nearby agents' actions with `ToMPredictor`, record outcomes, train online every 10 ticks; surprise triggers attention spike
+   33. **Global Workspace** (Phase 40) — decision sources and meta-reasoner submit `CognitiveBid`s; `CoalitionSelector` picks winning coalition; ignition overrides action and generates eureka monologue
+   34. **Structural analogy** (Phase 41) — build `RelationalStructure` from beliefs every 50 ticks; attempt cross-domain transfer between agent domains
+   35. **Narrative identity** (Phase 42a) — record interpreted events with valence after each action; derive traits (optimist/pessimist/explorer); bias HTN weights via `IdentityInfluence`
+   36. **Experiment design** (Phase 42b) — `ExperimentDesigner` creates A/B designs from curiosity hypotheses; runs lifecycle (pending → running → completed); compare outcomes and draft conclusions
+   37. **Meta-reasoner bid** (Phase 42c) — `MetaReasoner` classifies problem type, selects strategy, and submits bid to Global Workspace; records strategy outcomes for empirical success rates
 
 ### 5. ReflectionPhase
 - Runs `PatternReflector` for belief dissonance and long-term adaptation
@@ -283,6 +294,47 @@ For each alive agent, in order:
 - `OnlinePerceptionTrainer`: soft target updates, replay buffer
 - Trains every 20 ticks when buffer has ≥16 samples
 - Per-agent instance managed by `engine.adaptive_perception_manager`
+
+### ConceptFormationEngine (Phase 38)
+- Embeds beliefs into deterministic vectors from S/P/O token hashes
+- Clusters beliefs by cosine similarity; crystallizes concepts when coherence ≥ threshold
+- `ConceptHierarchy` supports subsumption links and pattern matching
+- Concepts modulate HTN action evaluation via `_concept_modulation()`
+
+### ToMPredictor / ToMManager (Phase 39)
+- Small MLP (12 → 32 → 16 → 4) predicts action distribution: cooperate, compete, ignore, deceive
+- Trains online via cross-entropy after every social interaction
+- `ToMManager` owns per-target predictors keyed by `target_id`
+- Recursive ToM falls back to learned predictions when warm; surprise > 0.6 triggers attention spike
+
+### GlobalWorkspace / CoalitionSelector (Phase 40)
+- `CognitiveBid`: module_name, proposed_action, confidence, utility_estimate, urgency
+- `CoalitionSelector.select()`: picks top-3 bids from distinct modules with maximal combined score
+- `GlobalWorkspace.run_cycle()`: clears blackboard, selects coalition, returns broadcast dict with ignition flag
+- Integrated into pipeline after decision resolution; ignition can override action type
+
+### StructuralAnalogyEngine / AlignmentMapper (Phase 41)
+- `RelationalStructure`: typed graph of beliefs (nodes = entities, edges = typed relations)
+- `AlignmentMapper.align()`: greedy node matching by relation-pattern overlap; scores node coverage + relation preservation
+- `cross_domain_transfer()`: projects candidate inferences from source to target when alignment score ≥ 0.4
+- Pipeline registers per-agent belief domains and attempts transfers every 50 ticks
+
+### NarrativeSelf / IdentityInfluence (Phase 42a)
+- `NarrativeEvent`: tick, event_type, interpretation, emotional_valence (-1 to +1)
+- Derives traits from recent 20 events: optimism (mean valence), explorer (type diversity)
+- `IdentityInfluence.apply()`: returns curiosity/fear biases based on traits; HTN adds to explore weight
+
+### ExperimentDesigner (Phase 42b)
+- `ExperimentalDesign`: hypothesis, variable, condition_a/b, control_variables, steps, status, results
+- `design_from_hypothesis()`: naive parsing of "X causes Y" into A/B conditions
+- `record_outcome()`: appends scalar dicts per condition; `compare()` averages and computes diffs
+- `complete()`: changes status to completed and drafts a conclusion string
+
+### MetaReasoner (Phase 42c)
+- `ProblemType` enum: exploitation, exploration, social_dilemma, resource_allocation, causal_discovery
+- `classify()`: maps biological + context features to problem type
+- `select_strategy()`: picks best strategy per problem type from empirical success rates (with default priors)
+- `make_bid()`: produces a `CognitiveBid` for the Global Workspace with recommended strategy and confidence
 
 ### LanguageDrift (Phase 21)
 - Records token frequency from agent utterances
@@ -398,9 +450,16 @@ engine.py
 │   ├── redstone_cooperation.py # RedstoneProjectManager (Phase 16)
 │   ├── adaptive_perception.py # AdaptiveVoxelCNN + OnlinePerceptionTrainer (Phase 17)
 │   ├── redstone_planner.py # RedstonePlanner: HTN goal injection (Phase 18)
-│   ├── metacognition.py   # MetacognitiveMonitor + StrategySwitcher (Phase 20)
-│   ├── cultural_evolution.py # LanguageDrift + EmergentNormsEngine + RitualTransmission (Phase 21)
-│   └── transfer.py        # AgentCognitiveState + MultiWorldTransfer (Phase 5/19)
+   │   ├── metacognition.py   # MetacognitiveMonitor + StrategySwitcher (Phase 20)
+   │   ├── cultural_evolution.py # LanguageDrift + EmergentNormsEngine + RitualTransmission (Phase 21)
+   │   ├── concept_formation.py # ConceptFormationEngine + ConceptHierarchy (Phase 38)
+   │   ├── learned_tom.py     # ToMPredictor + ToMManager (Phase 39)
+   │   ├── global_workspace.py # GlobalWorkspace + CognitiveBid + CoalitionSelector (Phase 40)
+   │   ├── structural_analogy.py # StructuralAnalogyEngine + RelationalStructure + AlignmentMapper (Phase 41)
+   │   ├── narrative_identity.py # NarrativeSelf + IdentityInfluence (Phase 42a)
+   │   ├── experiment_designer.py # ExperimentDesigner + ExperimentalDesign (Phase 42b)
+   │   ├── meta_reasoner.py   # MetaReasoner + ProblemTypeClassifier (Phase 42c)
+   │   └── transfer.py        # AgentCognitiveState + MultiWorldTransfer (Phase 5/19)
 ├── voxel/
 │   └── __init__.py        # VoxelWorld + FirstPersonPerception + BlockType (Phase 8)
 ├── crafting/
@@ -455,7 +514,7 @@ engine.py
 - **Unit tests**: isolated module tests for each cognitive component
 - **Integration tests**: full tick-level tests via `SimulationEngine.step()`
 - **Regression tests**: long-run survival (`test_survival.py`) and population stability
-- **Phase tests**: `test_phase1.py` through `test_phase20_22.py`
+- **Phase tests**: `test_phase1.py` through `test_phase42.py`
 - **Benchmark tests**: `test_benchmark_v2.py`, `test_benchmark_metrics.py`
 - **Persistence tests**: `test_persistence.py` (save/load roundtrip)
 - **Long integration tests**: `test_integration_long.py` (100–500 ticks, `@pytest.mark.slow`)
@@ -511,12 +570,27 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 19** ✅: Transfer Learning v2 — full cognitive state extraction
 - **Phase 20** ✅: Metacognition — strategy switching, confidence calibration, self-modeling
 - **Phase 21** ✅: Cultural Evolution — language drift, norm emergence, ritual transmission
-- **Phase 22** ✅: Engine Integration — all modules 16–19 wired into live engine
-- **Phase 23** ✅: Multi-Agent Redstone Execution — auto-form cooperative projects
+- **Phase 22** ✅: Engine Integration — wire modules 16–19 into live engine and pipeline
+- **Phase 23** ✅: Multi-Agent Redstone Execution — auto-form cooperative construction projects
 - **Phase 24** ✅: Proto-AGI Scorecard v2 — self-modeling + cultural transmission targets
 - **Phase 25** ✅: Real-Time UI Extensions — collective mind payload, metacognitive status
 - **Phase 26** ✅: Performance Optimizations — configurable checkpointing interval
 - **Phase 27** ✅: Interactive TUI — slash commands, live dashboard, benchmark runner
+- **Phase 28** ✅: Counterfactual NFM — NFM-driven counterfactual simulation with state snapshots
+- **Phase 29** ✅: Norm Enforcement — HTN compliance, pre-action violation penalties, internalization
+- **Phase 30** ✅: Learned Attention — per-agent salience weights with relevance feedback
+- **Phase 31** ✅: Goal-HTN Bridge — composable intrinsic goals with dynamic targets
+- **Phase 32** ✅: Interventional Causal Reasoning — DAG + do-calculus + backdoor criterion
+- **Phase 33** ✅: Belief-Conditioned Inner Monologue — template-based self-narrative
+- **Phase 34** ✅: Learned Self-Modification — meta-gradient, causal proposals, counterfactual check
+- **Phase 35** ✅: Compositional Language + Grounding — type-checked, belief-grounded tokens
+- **Phase 36** ✅: Extended World Model — multi-head prediction with curriculum training
+- **Phase 37** ✅: Abductive Causal Reasoning — Pearl rung 3 counterfactuals
+- **Phase 38** ✅: Emergent Concept Formation — clustering, hierarchy, HTN modulation
+- **Phase 39** ✅: Learned Theory of Mind — online MLP predicts other agents' actions
+- **Phase 40** ✅: Global Workspace — cognitive coalition arbitration between modules
+- **Phase 41** ✅: Structural Analogy — Gentner-like structure mapping + cross-domain transfer
+- **Phase 42** ✅: Narrative Identity + Experiment Design + Meta-Reasoning
 
 ### Future Directions
 - **Internet grounding**: query real APIs (Wikipedia, weather) for agent knowledge
