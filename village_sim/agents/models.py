@@ -180,6 +180,11 @@ class AgentState:
     metacognitive_monitor: Any | None = None
     # Phase 22: Redstone learning
     redstone_learner: Any | None = None
+    # Phase 29: Norm enforcement
+    norm_violations: list[str] = field(default_factory=list)
+    internalized_norms: set[str] = field(default_factory=set)
+    # Phase 31: Intrinsic goal progress feedback
+    completed_intrinsic_goals: list[str] = field(default_factory=list)
     # Fix 1: Goal lifetime tracking for churn reduction
     goal_lifetime_ticks: int = 0
     current_goal_name: str = ""

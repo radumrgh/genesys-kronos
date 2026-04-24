@@ -88,12 +88,18 @@ class HTNPlanner:
         experiment_engine=None,
         causal_engine: Optional[CausalEngine] = None,
         counterfactual_engine: Optional[CounterfactualEngine] = None,
+        norms_engine=None,
+        emergent_norms_engine=None,
     ):
         self.world = world
         self._experiment_engine = experiment_engine
         self._causal_engine = causal_engine
         self._counterfactual_engine = counterfactual_engine
+        self._norms_engine = norms_engine
+        self._emergent_norms_engine = emergent_norms_engine
         self.rule_engine = ActionRuleEngine()
+        # Phase 31: pending intrinsic goals from OpenEndedGoalGenerator
+        self._pending_intrinsic_goals: list[tuple[dict[str, Any], float]] = []
 
     def get_next_action(
         self,
@@ -204,6 +210,7 @@ class HTNPlanner:
         self._add_reproduction_goal(root, agent, agents)
         self._add_social_and_explore_goals(root, agent, weights, goal_metadata)
         self._add_redstone_goal(root, agent)
+        self._add_intrinsic_goals(root, agent)
 
         agent.goal_stack = [root]
 
@@ -540,6 +547,46 @@ class HTNPlanner:
         if goal is not None:
             root.add_subgoal(goal)
 
+    def _add_intrinsic_goals(self, root: Goal, agent: AgentState) -> None:
+        """Phase 31: Convert pending intrinsic goals into HTN Goal subgoals.
+
+        Each intrinsic goal becomes a Goal node under the root 'survive' goal,
+        with priority scaled by the intrinsic weight and agent curiosity.
+        Subgoals from the intrinsic goal are recursively converted.
+        """
+        pending = self._flush_intrinsic_goals()
+        if not pending:
+            return
+
+        for goal_data, weight in pending:
+            intrinsic_goal = Goal(
+                name=goal_data["name"],
+                priority=goal_data.get("priority", 0.5) * weight,
+                status=GoalStatus.ACTIVE,
+                metadata={
+                    "intrinsic": True,
+                    "motivation_type": goal_data.get("motivation_type", "unknown"),
+                    **goal_data.get("metadata", {}),
+                },
+            )
+            # Convert subgoals recursively
+            for sg_data in goal_data.get("subgoals", []):
+                sg = Goal(
+                    name=sg_data["name"],
+                    priority=sg_data.get("priority", 0.3) * weight,
+                    status=GoalStatus.PENDING,
+                    metadata={"intrinsic_subgoal": True},
+                )
+                intrinsic_goal.add_subgoal(sg)
+
+            root.add_subgoal(intrinsic_goal)
+
+    def _track_intrinsic_completion(self, agent: AgentState, goal: Goal) -> None:
+        """Phase 31: If a completed goal was injected from an intrinsic generator,
+        record its name so the pipeline can update OpenEndedGoalGenerator progress."""
+        if goal.metadata.get("intrinsic") or goal.metadata.get("intrinsic_subgoal"):
+            agent.completed_intrinsic_goals.append(goal.name)
+
     def _process_stack(
         self,
         agent: AgentState,
@@ -561,6 +608,7 @@ class HTNPlanner:
                 if self._check_operator_completion(agent, current, agents):
                     current.status = GoalStatus.COMPLETED
                     self._update_performance(agent, current)
+                    self._track_intrinsic_completion(agent, current)
                     agent.goal_stack.pop()
                     continue
                 else:
@@ -595,6 +643,7 @@ class HTNPlanner:
                 # All subgoals finished
                 current.status = GoalStatus.COMPLETED
                 self._update_performance(agent, current)
+                self._track_intrinsic_completion(agent, current)
                 agent.goal_stack.pop()
 
         return None
@@ -870,11 +919,63 @@ class HTNPlanner:
                 bias -= 0.20 * strength
         return round(bias, 4)
 
+    def submit_intrinsic_goal(self, goal_data: dict[str, Any], weight: float) -> None:
+        """Phase 31: Accept an intrinsic goal from OpenEndedGoalGenerator.
+
+        The goal will be incorporated into the next goal-stack generation.
+        """
+        self._pending_intrinsic_goals.append((goal_data, weight))
+
+    def _flush_intrinsic_goals(self) -> list[tuple[dict[str, Any], float]]:
+        """Return and clear pending intrinsic goals."""
+        goals = list(self._pending_intrinsic_goals)
+        self._pending_intrinsic_goals.clear()
+        return goals
+
     def _counterfactual_bias(self, agent: AgentState, action_type: str) -> float:
         """Returns a bias based on learned counterfactuals (Phase 2)."""
         if self._counterfactual_engine is None:
             return 0.0
         return self._counterfactual_engine.get_bias_for_action(agent, action_type)
+
+    def _norm_compliance_bias(
+        self, agent: AgentState, proposal: ActionProposal
+    ) -> float:
+        """Returns a bonus/penalty based on compliance with active norms (Phase 29)."""
+        bias = 0.0
+        # Internalized norms give a strong intrinsic bonus
+        if agent.internalized_norms:
+            # Map action types to rough norm categories
+            action_norm_map = {
+                "talk": "social",
+                "trade": "economic",
+                "enforce": "order",
+                "welfare": "care",
+                "tax": "economic",
+                "pray": "spiritual",
+                "gather": "resource",
+                "eat": "survival",
+                "rest": "survival",
+            }
+            category = action_norm_map.get(proposal.action_type, "general")
+            # Simple heuristic: internalized norms boost prosocial actions
+            if category in {"social", "economic", "order", "care"}:
+                bias += 0.05 * len(agent.internalized_norms)
+
+        # Emergent norms compliance bonus
+        if self._emergent_norms_engine is not None:
+            for norm in self._emergent_norms_engine.get_active_norms():
+                # Simple keyword match between norm rule and action type
+                if proposal.action_type in norm.rule:
+                    bias += 0.08 * norm.strength
+
+        # Legacy norms engine compliance
+        if self._norms_engine is not None and proposal.applied_rules:
+            bias += self._norms_engine.get_norm_compliance_bonus(
+                agent.agent_id, proposal.applied_rules
+            )
+
+        return round(bias, 4)
 
     def _evaluate_support(
         self,
@@ -907,12 +1008,14 @@ class HTNPlanner:
 
         causal_modifier = self._causal_bias(proposal.action_type)
         cf_modifier = self._counterfactual_bias(agent, proposal.action_type)
+        norm_modifier = self._norm_compliance_bias(agent, proposal)
         total = (
             evaluation.total_modifier
             + belief_modifier
             + situational_bonus
             + causal_modifier
             + cf_modifier
+            + norm_modifier
         )
 
         trace = self._support_trace(
@@ -925,6 +1028,8 @@ class HTNPlanner:
             trace["planner_causal_modifier"] = causal_modifier
         if abs(cf_modifier) > 0.01:
             trace["planner_cf_modifier"] = cf_modifier
+        if abs(norm_modifier) > 0.01:
+            trace["planner_norm_modifier"] = norm_modifier
 
         return {
             "score": total,

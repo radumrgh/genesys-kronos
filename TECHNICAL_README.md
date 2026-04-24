@@ -4,6 +4,7 @@ This document captures the current architecture, execution model, and engineerin
 
 ## Version Context
 
+- `v15.0`: Proto-AGI Phases 28–31 Complete — Counterfactual NFM (NFM-driven counterfactual simulation with state snapshots), Norm Enforcement (HTN compliance bonus, pre-action violation penalties, graduated sanctions, internalization via trust), Learned Attention (per-agent salience weights with relevance feedback, SensoryField integration, NFM surprise signal, softmax selection), Goal-HTN Bridge (composable IntrinsicGoal with AND/THEN/OR, dynamic targets, `to_htn_goal()` bridge into planner with progress feedback). All 384 tests passing.
 - `v14.0`: Proto-AGI Phases 20–27 Complete — Metacognition (strategy switching, confidence calibration), Cultural Evolution (language drift, norm emergence, ritual transmission), Engine Integration, Multi-Agent Redstone Execution, Scorecard v2, Web UI Collective Mind, Performance Optimizations, Interactive TUI with slash commands. All 366 tests passing.
 - `v13.0`: Proto-AGI Phases 14–19 Complete — 3D VoxelCNN Perception, Evolutionary Memory, Redstone Cooperation, Adaptive Voxel Perception, Redstone Planning, Transfer Learning v2. All 316 tests passing.
 - `v12.0`: Proto-AGI Phases 12–13 Complete — Redstone Learning (causal pattern observation), Evolutionary Pressure (finite resources, fitness selection, genetic mutation). All 276 tests passing.
@@ -11,7 +12,7 @@ This document captures the current architecture, execution model, and engineerin
 - `v10.9`: Proto-AGI Phases 8.5–9.5 Complete — 3D Foundation, Tool Affordances, Building System, World Wiki, Symbolic NL. All 235 tests passing.
 - `v10.8`: Proto-AGI Phase 8 Complete — 3D Voxel World, Complex Crafting + Tool Invention. All 173 tests passing.
 - `v10.7`: Proto-AGI Phases 1–7 Complete — Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Model-Based RL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer, Visual Perception, Continuous Actions, Physics Engine, Knowledge Base, Tool Use, Program Generation.
-- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–27), and three interactive interfaces (TUI, Web UI, CLI).
+- Current stability pass: survival-first reproduction gating, guaranteed core POIs on compact procedural maps, full cognitive stack integration (phases 1–31), and three interactive interfaces (TUI, Web UI, CLI).
 
 ## System Architecture
 
@@ -171,6 +172,42 @@ The grid is flattened to a 100-dim vector and consumed by the MBRL state encoder
 - `AgentCognitiveState`: serializable snapshot of all neural models, beliefs, rules, mental models
 - Extract/restore pipeline preserves learned knowledge across world types (village, island, mountain)
 - Evaluation framework measures survival rate in first 500 ticks post-transfer
+
+### Counterfactual NFM (Phase 28)
+
+`CounterfactualEngine` now grounds counterfactual reasoning in the `NeuralForwardModel`:
+- **State snapshots**: `pipeline.py` captures full biological state + location before every action, passes it to `analyze_failure()`
+- **NFM simulation**: for each alternative action, calls `nfm.predict(state, action, location)` to get predicted deltas; converts deltas to a unified outcome score (`_predicted_score_from_deltas`)
+- **NFM regret**: `regret_nfm = best_predicted - actual_predicted`, used when NFM is warm; falls back to utility-score regret when cold
+- **Bias weighting**: NFM-based scenarios receive weight 0.08 vs. 0.05 for utility-based scenarios in `get_bias_for_action()`
+- **HTN integration**: `_counterfactual_bias()` adds the learned regret-based modifier to action evaluation scores
+
+### Norm Enforcement (Phase 29)
+
+Two previously disconnected norm systems are now wired into action selection:
+- **HTN compliance**: `HTNPlanner._norm_compliance_bias()` adds bonuses for actions matching `internalized_norms` (+0.05 per norm for prosocial categories) and `EmergentNormsEngine` active norms (+0.08 × norm.strength)
+- **Pre-action check**: `AgentCognitionPhase` checks if the selected action violates any crystallized norm; applies `fear += 0.10 × strength`, `calm -= penalty`, records violation
+- **Smart enforcement**: `handle_enforce()` scans nearby citizens for norm violations; applies graduated sanctions proportional to `norm.strength`; increments `norm.enforcement_count`
+- **Internalization**: citizens with `trust > 0.6` toward the enforcer adopt active norms into `agent.internalized_norms`
+- **AgentState extensions**: `norm_violations: list[str]`, `internalized_norms: set[str]`
+
+### Learned Attention (Phase 30)
+
+`AttentionEngine` upgraded from static shared weights to per-agent learned attention:
+- **Per-agent weights**: initialized from `agent.genetic_weights` (hunger, fatigue, fear, social/altruism, curiosity); each agent has its own attention profile
+- **Relevance feedback**: `apply_relevance_feedback(attended, outcome_score)` nudges the corresponding weight up/down by `LR × (1 - w)` or `LR × w`; clamped to [0.1, 2.0]
+- **SensoryField integration**: `_compute_spatial_salience()` scans the 5×5 grid for food/agent/danger cells and produces `spatial_food`, `spatial_agents`, `spatial_danger` signals
+- **NFM surprise**: pipeline passes `nfm_surprise` (last prediction error) into `compute_salience()`; high error → high `surprise_*` salience
+- **Softmax selection**: `update_attention_focus()` uses `temperature = max(0.1, 1.0 - curiosity)`; sharper selection when curiosity is low, more exploratory when high
+
+### Goal-HTN Bridge (Phase 31)
+
+`OpenEndedGoalGenerator` no longer bypasses the HTN planner with string overrides; it composes into the goal stack:
+- **Composable IntrinsicGoal**: `subgoals: list[IntrinsicGoal]`, `composition: "AND"|"THEN"|"OR"`; high-priority goals (>0.7) auto-generate subgoals (e.g., investigate → verify)
+- **Dynamic targets**: `_resolve_target()` maps motivation type to context-specific action: info_gain → investigate/explore, competence → experiment/recent_action, social → talk/socialize
+- **HTN bridge**: `to_htn_goal()` returns `(goal_data, weight)` where weight = priority × curiosity; `HTNPlanner.submit_intrinsic_goal()` queues it for next stack generation
+- **Stack integration**: `_add_intrinsic_goals()` converts queued intrinsic goals into `Goal` nodes under the root `survive` goal, with subgoals recursively mapped
+- **Progress feedback**: `_process_stack()` calls `_track_intrinsic_completion()` on completed intrinsic goals; pipeline reads `agent.completed_intrinsic_goals` and calls `gen.update_progress(name, 1.0)`
 
 ### Visual Perception (Phase 6)
 

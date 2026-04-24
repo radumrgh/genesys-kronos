@@ -262,6 +262,8 @@ class SimulationEngine:
             self.experiment_engine,
             causal_engine=self.causal_engine,
             counterfactual_engine=self.counterfactual_engine,
+            norms_engine=self.norms_engine,
+            emergent_norms_engine=self.emergent_norms_engine,
         )
 
         self.agent_grid = SpatialGrid[AgentState]()
@@ -277,6 +279,7 @@ class SimulationEngine:
             agent_grid=self.agent_grid,
             experiment_engine=self.experiment_engine,
             pathfinder=self.pathfinder,
+            emergent_norms_engine=self.emergent_norms_engine,
         )
 
         if not was_loaded:

@@ -5,6 +5,7 @@ import random
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
+    from village_sim.cognition.forward_model import NeuralForwardModel
 
 
 class CounterfactualEngine:
@@ -15,49 +16,91 @@ class CounterfactualEngine:
         self.scenarios: list[dict[str, Any]] = []
         self.max_scenarios = 50
 
-    def analyze_failure(
-        self, 
-        agent: "AgentState", 
-        actual_action: str, 
-        actual_score: float, 
-        state_before: dict[str, float],
-        alternatives: list[dict[str, Any]]
-    ) -> Optional[str]:
-        """Analyze a failure and suggest what might have been better."""
-        if actual_score >= 0.05:
-            return None # Not a failure
+    def _predicted_score_from_deltas(self, predicted: dict[str, float]) -> float:
+        """Convert NFM predicted deltas into a single outcome score.
 
-        # Find if any alternative would have had a better predicted outcome
-        # (This is a simplification: we use the utility score as a proxy for outcome)
+        Positive deltas for energy/health/calm are good;
+        positive deltas for hunger/fatigue/fear are bad.
+        """
+        return (
+            -predicted.get("delta_hunger", 0.0)
+            - predicted.get("delta_fatigue", 0.0)
+            - predicted.get("delta_fear", 0.0)
+            + predicted.get("delta_energy", 0.0)
+            + predicted.get("delta_health", 0.0)
+            + predicted.get("delta_calm", 0.0)
+        )
+
+    def analyze_failure(
+        self,
+        agent: "AgentState",
+        actual_action: str,
+        actual_score: float,
+        state_before: dict[str, float],
+        alternatives: list[dict[str, Any]],
+        nfm: "NeuralForwardModel | None" = None,
+        location: str = "unknown",
+    ) -> Optional[str]:
+        """Analyze a failure and suggest what might have been better.
+
+        When a NeuralForwardModel is available and warm, counterfactual
+        evaluation is driven by simulated outcomes instead of utility
+        score proxies.
+        """
+        if actual_score >= 0.05:
+            return None  # Not a failure
+
+        nfm_available = nfm is not None and getattr(nfm, "is_warm", False)
+
         best_alt = None
         best_alt_score = -999.0
 
         for alt in alternatives:
             if alt["action_type"] == actual_action:
                 continue
-            
-            score = alt.get("score", 0.0)
-            if score > best_alt_score:
-                best_alt_score = score
+
+            if nfm_available and state_before:
+                predicted = nfm.predict(state_before, alt["action_type"], location)
+                predicted_score = self._predicted_score_from_deltas(predicted)
+            else:
+                predicted_score = alt.get("score", 0.0)
+
+            if predicted_score > best_alt_score:
+                best_alt_score = predicted_score
                 best_alt = alt
 
-        if best_alt and best_alt_score > actual_score + 0.15:
+        if not best_alt:
+            return None
+
+        # Compute regret in a consistent currency
+        if nfm_available and state_before:
+            predicted_actual = nfm.predict(state_before, actual_action, location)
+            actual_predicted_score = self._predicted_score_from_deltas(predicted_actual)
+            regret = best_alt_score - actual_predicted_score
+        else:
             regret = best_alt_score - actual_score
+
+        if regret > 0.15:
             alt_action = best_alt["action_type"]
-            
-            # Record the regret
+
             scenario = {
                 "tick": agent.world.tick if hasattr(agent, "world") else 0,
                 "actual": actual_action,
                 "better_alt": alt_action,
                 "regret": regret,
-                "dominant_need": agent.dominant_need()
+                "dominant_need": agent.dominant_need(),
+                "state_before": dict(state_before) if state_before else {},
+                "nfm_based": nfm_available,
             }
             self.scenarios.append(scenario)
             if len(self.scenarios) > self.max_scenarios:
                 self.scenarios.pop(0)
 
-            thought = f"If I had chosen {alt_action} instead of {actual_action}, my situation might be better. (Regret: {regret:.2f})"
+            source = "NFM" if nfm_available else "utility"
+            thought = (
+                f"If I had chosen {alt_action} instead of {actual_action}, "
+                f"my situation might be better. ({source} regret: {regret:.2f})"
+            )
             return thought
 
         return None
@@ -65,15 +108,20 @@ class CounterfactualEngine:
     def get_bias_for_action(self, agent: "AgentState", action_type: str) -> float:
         """Returns a bias based on learned counterfactuals."""
         # Level 10: Learn from past regret
-        recent = [s for s in self.scenarios if s.get("dominant_need") == agent.dominant_need()]
+        recent = [
+            s for s in self.scenarios if s.get("dominant_need") == agent.dominant_need()
+        ]
         if not recent:
             return 0.0
 
         bias = 0.0
         for s in recent[-10:]:
+            # NFM-based counterfactuals receive higher weight because they
+            # are grounded in a learned world model rather than utility proxies.
+            weight = 0.08 if s.get("nfm_based") else 0.05
             if s["better_alt"] == action_type:
-                bias += 0.05 * s["regret"]
+                bias += weight * s["regret"]
             if s["actual"] == action_type:
-                bias -= 0.03 * s["regret"]
-        
+                bias -= weight * 0.6 * s["regret"]
+
         return round(bias, 4)

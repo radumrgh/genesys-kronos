@@ -50,6 +50,10 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Real-Time UI Extensions** (Phase 25): `build_snapshot()` exposes per-agent metacognitive status, redstone patterns, and collective mind state (norms, language drift, rituals, projects). Web UI now shows strategy badges, emergent norms, and proto-AGI readiness bar.
 - **Performance Optimizations** (Phase 26): configurable `persist_interval` (default 1, can be raised to N) to reduce per-tick SQLite write overhead.
 - **Interactive TUI** (Phase 27): terminal UI with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`). Live dashboard updates during simulation.
+- **Counterfactual NFM** (Phase 28): `CounterfactualEngine` uses the `NeuralForwardModel` to simulate alternative actions instead of utility proxies. State snapshots are captured before every action and fed into NFM-based regret computation.
+- **Norm Enforcement** (Phase 29): crystallized norms now constrain behavior — HTN planner applies compliance bonuses, pipeline applies pre-action violation penalties, and `handle_enforce()` performs graduated sanctions proportional to norm strength. Agents internalize norms via trust-based adoption.
+- **Learned Attention** (Phase 30): `AttentionEngine` salience weights become per-agent (initialized from `genetic_weights`) and update via relevance feedback. Integrates `SensoryField` for spatial salience, uses NFM prediction error as a surprise signal, and selects focus via softmax with curiosity-driven temperature.
+- **Goal-HTN Bridge** (Phase 31): `IntrinsicGoal` gains composable subgoals (`AND`/`THEN`/`OR`) and dynamic target resolution from context. `OpenEndedGoalGenerator.to_htn_goal()` bridges into `HTNPlanner.submit_intrinsic_goal()`, integrating self-generated goals into the hierarchical stack with progress feedback.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -73,9 +77,12 @@ village_sim/
 |   |-- deep_meta_learning.py     # Phase 3: contextual weight modulation
 |   |-- neural_causal.py          # Phase 3: GNN causal discovery
 |   |-- recursive_tom.py          # Phase 4: recursive theory of mind
-|   |-- goal_generation.py        # Phase 5: intrinsic motivation goals
+|   |-- goal_generation.py        # Phase 5/31: intrinsic motivation goals + HTN bridge
 |   |-- self_modification.py      # Phase 5: cognitive weight adjustment + voting
 |   |-- transfer.py               # Phase 5: multi-world cognitive state transfer
+|   |-- counterfactual.py         # Phase 28: NFM-based counterfactual reasoning
+|   |-- norms.py                  # Phase 29: norm detection + compliance
+|   |-- attention.py              # Phase 30: learned attention with feedback
 |   |-- visual_perception.py      # Phase 6: CNN on rendered pixel views
 |   |-- continuous_actions.py     # Phase 6: force-vector action space
 |   |-- phase7_tools.py           # Phase 7: knowledge base + tool use + program gen
@@ -94,9 +101,9 @@ village_sim/
 |-- crafting/      # Complex crafting system and tool invention
     |-- __init__.py             # Phase 8: RecipeDatabase, ToolInventionEngine, CraftingRecipe
 
-plan.md            # Proto-AGI roadmap (Phases 1–27, all implemented)
+plan.md            # Proto-AGI roadmap (Phases 1–42)
 tui.py             # Interactive TUI entry point
-tests/             # unit, integration, and long-running tests (384+ passing)
+tests/             # unit, integration, and long-running tests (390+ passing)
 web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
 godot_ui/          # Godot prototype UI
 ```

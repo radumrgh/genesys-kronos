@@ -95,6 +95,8 @@ Mutable dataclass representing a single agent:
 - **Phase 4–5 additions**: `intrinsic_goals` (self-generated), `cognitive_state_archive` (for transfer)
 - **Phase 6 additions**: `use_continuous_movement` (physics-based locomotion), `physics_body` (`PhysicsBody` instance), `visual_features` (64-dim CNN output)
 - **Phase 20 additions**: `metacognitive_monitor` (`MetacognitiveMonitor` instance), `redstone_learner` (`RedstoneLearner` instance)
+- **Phase 29 additions**: `norm_violations` (list of broken norm rules), `internalized_norms` (set of adopted norms)
+- **Phase 31 additions**: `completed_intrinsic_goals` (list of finished intrinsic goal names for progress feedback)
 - **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`), `visual_features` (attached by `VisualPerception`)
 
 ### MemoryStore
@@ -138,7 +140,7 @@ For each alive agent, in order:
 6. **Meta-cognition** — strategy evaluation (every 5 ticks)
 7. **Deep Meta-Learning** (Phase 3) — modulate genetic weights from context (every 10 ticks)
 8. **Recursive ToM** (Phase 4) — simulate alliances and update mental models (every 15 ticks)
-9. **Open-Ended Goal Generation** (Phase 5) — spawn intrinsic goals from info/competence/social signals
+  9. **Open-Ended Goal Generation** (Phase 5/31) — spawn intrinsic goals from info/competence/social signals; bridge composable intrinsic goals into HTN stack with dynamic targets
   10. **Tool Use** (Phase 7) — generate and execute tool-call sequences (every 20 ticks)
   11. **Reputation update** (every 10 ticks)
   12. **Adaptive Voxel Perception** (Phase 17) — extract local `8³` volume, train `AdaptiveVoxelCNN` (every 20 ticks when buffer ≥16)
@@ -160,9 +162,12 @@ For each alive agent, in order:
   17. **Evolution** — `EvolutionEngine.reflect_and_evolve()`
   18. **Meta-learning** (legacy) — `SGDClassifier` weight adjustment
   19. **Curiosity** — hypothesis testing every 10 ticks if curiosity > 0.5
-  20. **Causal/Counterfactual** — record outcomes and generate explanations
+  20. **Causal/Counterfactual** (Phase 28) — record outcomes; `CounterfactualEngine` uses NFM predictions for regret when model is warm
   21. **Self-monitoring** — record action success and generate inner commentary
   22. **Strategy Switching** (Phase 20) — evaluate and switch `controller_type` if underperforming (every 10 ticks)
+  23. **Norm enforcement** (Phase 29) — pre-action violation check against `EmergentNormsEngine`; apply fear/calm penalties for norm-breaking actions
+  24. **Attention feedback** (Phase 30) — apply relevance feedback to per-agent salience weights based on outcome of attended focus
+  25. **Intrinsic goal progress** (Phase 31) — read `completed_intrinsic_goals` from agent and update `OpenEndedGoalGenerator` progress
 
 ### 5. ReflectionPhase
 - Runs `PatternReflector` for belief dissonance and long-term adaptation

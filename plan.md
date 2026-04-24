@@ -1,487 +1,499 @@
-# Plan de Implementare Genesys World — Către Proto-AGI
+# Plan de Implementare Genesys World — Fazele 28-42: Către Proto-AGI 10/10
 
-> Acest document înlocuiește orice planuri, handoff-uri sau roadmap-uri anterioare.
+> Acest document înlocuiește plan.md anterior. Fazele 1-27 sunt implementate (vezi git history).
 
-## Evaluare de Start
+## Evaluare Curentă
 
-**Nivel actual:** Simulare multi-agent symbolică avansată (HTN, utility, belief revision, ToM, meta-learning slab, curiosity, causal/counterfactual stubs).
-**Nivel țintă:** Proto-AGI — autonomie în generarea de scopuri, generalizare cross-domain, raționament profund și comunicare complexă.
-**Estimare:** 5 faze, ~12–18 luni (solo sau echipă mică).
+**Nivel actual:** ~3.5/10 benchmark, ~5.5/10 arhitectural
+**Nivel țintă:** 10/10 proto-AGI
+**Estimare:** 15 faze (28-42), ~7250 linii noi
+
+### Ce e profund și real
+- 6 straturi cognitive (reactiv → metacognitiv) cu 5 rețele PyTorch per agent
+- HTN planning cu belief-adapted scoring, învățare MBRL cu imagination rollout
+- Lume 3D voxel cu redstone, crafting, building, fizică — embodiment real
+- Evoluție culturală măsurabilă (norme, drift lingvistic, ritualuri)
+- Transfer cross-world al stării cognitive complete
+- 366 teste, 27 faze implementate, ~100 module
+
+### Ce e superficial/stub (gap-urile 28-42)
+- **Limbaj**: template-based, nu compozițional — doar 6 regex patterns
+- **Cauzalitate simbolică**: co-occurrence, nu intervenție (do-calculus)
+- **Counterfactual**: compară scoruri utility, nu simulează cu NFM; `state_before={}` mereu gol
+- **Inner monologue**: 3 string-uri hardcodate + bug (missing return)
+- **Norme**: se cristalizează dar nu constrâng acțiunile; două sisteme deconectate
+- **Self-modification**: reguli fixe, nu învățate
+- **Attention**: 5 weights statice shared de toți agenții
+- **Goals**: 3 categorii fixe → 3 ținte fixe, bypass HTN
+- **World model**: NFM predicte doar 7 delta-uri biologice
+- **ToM**: heuristic, nu learned din prediction error
+- **Analogie**: Jaccard overlap, nu structural alignment
+- **Concepte**: agenții au beliefs dar nu concepte abstracte emergente
 
 ---
 
-## Faza 1: Fundație Predictivă (luni 1–2)
+## Dependencă între faze
 
-**Scop:** Înlocuim logica hardcodată cu modele predictive, astfel încât agenții să învețe dinamic cum funcționează lumea.
+```
+Phase 28 (Counterfactual NFM) ──→ Phase 32 (Causal Interventional)
+         ↓                                ↓
+Phase 29 (Norm Enforcement)          Phase 34 (Learned Self-Mod)
+         ↓
+Phase 30 (Learned Attention)
+         ↓
+Phase 31 (Goal-HTN Bridge) ────→ Phase 33 (Inner Monologue)
+                                       ↓
+                                  Phase 35 (Compositional Language)
+
+Phase 36 (Extended World Model) ──→ Phase 37 (Abductive Causal)
+         ↓
+Phase 38 (Concept Formation) ──→ Phase 39 (Learned ToM)
+         ↓
+Phase 40 (Global Workspace) ──→ Phase 41 (Analogical Transfer)
+         ↓
+Phase 42 (Identity + Experiment + Meta-Reasoning)
+```
+
+Fazele **28, 29, 30** sunt independente → pot fi făcute în paralel.
+
+---
+
+## Faza 28: Counterfactual NFM Integration
+
+**Scop:** CounterfactualEngine primește `state_before={}` și nu folosește NFM-ul. Îl conectăm.
 
 ### Livrabile
-1. **Neural Forward Model (NFM)** — MLP online care prezice `delta_hunger`, `delta_energy`, `delta_health`, `reward` dat fiind `(state, action)`.
-2. **Hierarchical Memory** — Refactorizare SQLite event log în:
-   - *Episodic:* evenimente brute (ultimele 100).
-   - *Semantic:* fapte abstracte extrase prin clustering.
-   - *Procedural:* reguli validate și consolidate.
-3. **Advanced Benchmarking** — Agenți-baseline (random, greedy, optimal-oracle) pentru măsurare obiectivă.
+1. **State snapshot în pipeline** — Capturez 7 biological vars + location + tick înainte de acțiune, pasat la `analyze_failure()`.
+2. **NFM-based counterfactual** — Loop over alternatives, apelez `nfm.predict(state, alt_action, location)` pentru fiecare, compar deltas reale vs. predicții.
+3. **NFM regret** — Generez `regret_nfm` (diferența dintre best-predicted și actual outcome) în loc de hardcoded regret string.
+4. **HTN bias upgrade** — `_counterfactual_bias()` folosește NFM-based bias în loc de score-proxy.
+5. **Bug fix** — `state_before` era mereu `{}`, acum e populat corect.
+
+### Fișiere modificate
+- `village_sim/simulation/pipeline.py` — state snapshot pre-action, pasat la counterfactual
+- `village_sim/cognition/counterfactual.py` — NFM simulation loop, NFM-based regret, `state_before` populat
 
 ### Metrici de succes
-- NFM atinge MAE < 0.05 pe predicția de energie/hunger după 500 tick-uri.
-- Agenții cu memorie ierarhică au `plan_success_rate` cu >15% mai mare decât greedy în scenariul "shortage".
+- `counterfactual_accuracy` — cât de bine NFM-ul prezice alternativele (target ≥ 0.6)
+- `nfm_regret_alignment` — corelare regret NFM vs. regret real (target ≥ 0.5)
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/forward_model.py` — MLP online per-agent (PyTorch), manager central, replay buffer, antrenare mini-batch.
-- `village_sim/memory/hierarchical_memory.py` — `SemanticConsolidator` (extrage fapte din evenimente), `HierarchicalMemory` (fațadă unificată episodic/semantic/procedural).
-- `village_sim/simulation/baselines.py` — Controllere Random, Greedy, Oracle.
-- `tests/test_phase1.py` — 12 teste unitare pentru NFM, memorie ierarhică și baseline-uri.
-
-**Fișiere modificate:**
-- `village_sim/simulation/engine.py` — adăugat `ForwardModelManager`.
-- `village_sim/simulation/pipeline.py` — înregistrare experiențe NFM înainte/după acțiune, training step per tick, consolidare semantică în ReflectionPhase, suport pentru `controller_type` baseline.
-- `village_sim/agents/models.py` — adăugat `controller_type` și `health` în `_state_snapshot`.
-- `village_sim/memory/store.py` — expus `HierarchicalMemory` ca proprietate.
-- `village_sim/simulation/benchmark.py` — adăugat `run_baseline_comparison()`.
-
-**Testare:** 73 teste trec (61 existente + 12 noi).
+### Impact proto-AGI: +0.5 → **4.0**
 
 ---
 
-## Faza 2: Percepție și Acțiune Extinsă (luni 2–4)
+## Faza 29: Norm Enforcement Wiring
 
-**Scop:** Agenții percep raw spatial patterns și pot inventa acțiuni noi.
+**Scop:** Normele se cristalizează dar nu constrâng nimic. Două sisteme deconectate. `handle_enforce()` nu știe de norme.
+
+### Livrable
+1. **HTN norm compliance** — `_evaluate_support()` apelează `NormsEngine.get_norm_compliance_bonus(plan_rules)`.
+2. **Pre-action norm check** — În pipeline, verific dacă acțiunea violează o normă cristalizată → penalty la `fear`, `calm` scade.
+3. **Smart enforcement** — `handle_enforce()` verifică `EmergentNormsEngine.get_active_norms()`, aplică sancțiuni proporționale cu `norm.strength`.
+4. **Internalizare** — Agenții cu `trust > 0.6` față de enforcer adoptă automat norma; HTN dă bonus compliance pentru norme internalizate.
+5. **AgentState extins** — `norm_violations: list[str]`, `internalized_norms: set[str]`.
+
+### Fișiere modificate
+- `village_sim/cognition/planner.py` — norm compliance bonus în `_evaluate_support()`
+- `village_sim/simulation/pipeline.py` — pre-action norm check, internalizare
+- `village_sim/simulation/actions/enforce.py` — smart enforcement cu norm awareness
+- `village_sim/agents/models.py` — `norm_violations`, `internalized_norms`
+
+### Metrici de succes
+- `norm_violation_rate` — target ≤ 0.3
+- `norm_enforcement_rate` — target ≥ 0.1
+- `norm_internalization_rate` — target ≥ 0.15
+
+### Impact proto-AGI: +0.5 → **4.5**
+
+---
+
+## Faza 30: Learned Attention + Sensory Integration
+
+**Scop:** Attention engine are 5 weights statice shared de toți. Nu integrează sensory field.
+
+### Livrable
+1. **Per-agent weights** — Salience weights devin per-agent (inițializate din `agent.genetic_weights`).
+2. **Relevance feedback learning** — Dacă atennen la "food" duce la food, weight-ul crește cu `LR * (1 - current_weight)`.
+3. **SensoryField integration** — Compute salience over 5×5 grid cells, nu doar pe need-uri abstracte.
+4. **Attention gates perception** — Celulele cu salience scăzută sunt mascate înainte de `visual_perception`.
+5. **NFM surprise signal** — Prediction error din NFM ca "surprise" = attention magnet.
+6. **Softmax selection** — Top-3 devine softmax cu temperatură din `agent.curiosity`.
+
+### Fișiere modificate
+- `village_sim/cognition/attention.py` — per-agent weights, relevance feedback, sensory integration, surprise signal, softmax
+- `village_sim/simulation/pipeline.py` — attention gating pe perception feed
+
+### Metrici de succes
+- `attention_relevance_score` — cât de des atennen la X duce la obținerea X (target ≥ 0.4)
+- `attention_switch_rate` — target 0.05–0.15
+
+### Impact proto-AGI: +0.3 → **4.8**
+
+---
+
+## Faza 31: Goal-HTN Bridge + Composable Goals
+
+**Scop:** OpenEndedGoalGenerator generează 3 ținte fixe și setează `agent.goal` ca string, bypassând HTN-ul.
+
+### Livrable
+1. **Composable IntrinsicGoal** — `subgoals: list[IntrinsicGoal]`, composition operator (`AND`, `THEN`, `OR`).
+2. **Dynamic targets** — În loc de `"investigate"` fix, target generat din context (`investigate_{novel_block_type}`, `experiment_{failed_action}`).
+3. **HTN bridge** — `IntrinsicGoal` se convertește la `HTNGoal` și se push-ează pe `agent.goal_stack` cu prioritate din `motivation * curiosity`.
+4. **HTN integration** — `_generate_high_level_goals()` incorporate intrinsic goals ca source cu weight proporțional cu priority.
+5. **Progress feedback** — HTN raportează înapoi la `IntrinsicGoal.update_progress()` când subgoal e atins.
+
+### Fișiere modificate
+- `village_sim/cognition/goal_generation.py` — composable goals, dynamic targets, HTN bridge
+- `village_sim/cognition/planner.py` — intrinsic goal source în `_generate_high_level_goals()`
+
+### Metrici de succes
+- `intrinsic_goal_achievement_rate` — target ≥ 0.3
+- `goal_hierarchy_depth` — target ≥ 2
+- `novel_goal_rate` — goals cu target-uri noi, nu cele 3 fixe (target ≥ 0.5)
+
+### Impact proto-AGI: +0.6 → **5.4**
+
+---
+
+## Faza 32: Interventional Causal Reasoning
+
+**Scop:** CausalEngine e co-occurrence. NeuralCausalDiscovery învață adjacency matrix dar nu folosește. Nu există `do()`.
 
 ### Livrabile
-1. **Sensory Field** — Matrice locală `5x5` sau `7x7` cu tipuri de teren, prezență agenți, stimuli, resurse. Agenții procesează grid, nu primesc liste pre-digerate.
-2. **Action Invention** — Sistem de compunere a primitivelor (`move`, `gather`, `talk`) în macro-acțiuni secvențiale. O secvență de 3+ primitive cu succes repetat devine acțiune de nivel înalt în planner.
-3. **A* Pathfinding** — Înlocuim `step_toward()` Manhattan cu A* și obstacle avoidance, folosind beliefs despre pericole ca cost pe muchii.
+1. **Causal DAG** — `CausalEngine` primește DAG intern (`dict[str, set[str]]`), populat din `NeuralCausalDiscovery` adjacency + `CausalEngine.observe()` links.
+2. **`do()` operator** — Clamp variable, propagate prin DAG cu NFM pentru predicție la fiecare step.
+3. **Interventional flag** — `observe()` primește `is_interventional=False`; intervențiile au evidential weight mai mare.
+4. **Interventional inference** — `infer_interventional_effect(cause, effect)` folosește do-calculus simplificat (backdoor criterion pe DAG) vs. observational estimate.
+5. **HTN upgrade** — `_causal_bias()` folosește interventional estimates când disponibile.
+6. **Pipeline** — După acțiuni cu "experiment" goal, observația e marcată ca interventională.
+
+### Fișiere modificate
+- `village_sim/cognition/causal.py` — DAG, `do()`, interventional flag, interventional inference
+- `village_sim/cognition/planner.py` — interventional bias în HTN
+- `village_sim/simulation/pipeline.py` — interventional flag pe experiment actions
 
 ### Metrici de succes
-- Agenții navighează eficient într-un mediu cu obstacole dinamice folosind A*.
-- Cel puțin 3 macro-acțiuni noi sunt descoperite spontan într-o rulare de 2000 tick-uri.
+- `causal_intervention_count` — target ≥ 5 per 500 tick-uri
+- `causal_graph_density` — edges/nodes, target ≥ 0.3
+- `interventional_vs_observational_gap` — diferența dintre predicții (target ≥ 0.1)
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/perception.py` — `SensoryFieldGenerator` care construiește grid local `5x5` cu terrain codes, prezență agenți, stimuli, resource levels. Metodă `flatten()` pentru rețele neuronale.
-- `village_sim/cognition/action_invention.py` — `ActionInventionTracker` care înregistrează primitive, scanează secvențe non-overlapping și promovează macro-acțiuni după 3+ repetiții cu succes. `AgentActionInvention` manager central.
-- `village_sim/world/pathfinding.py` — `AStarPathfinder` cu costuri de teren bazate pe beliefs de pericol, obstacle avoidance (quarry borders), și suport pentru goal-in-obstacle.
-- `tests/test_phase2.py` — 13 teste unitare pentru percepție, inventare acțiuni și A*.
-
-**Fișiere modificate:**
-- `village_sim/agents/models.py` — adăugat `discovered_macros` și `recent_primitive_actions` în `AgentState` (cu serializare).
-- `village_sim/simulation/engine.py` — adăugat `pathfinder` (AStarPathfinder) și `action_invention` (AgentActionInvention).
-- `village_sim/simulation/pipeline.py` — generare `SensoryField` per agent înainte de planificare, înregistrare primitive pentru action invention, promovare macro-uri în ReflectionPhase.
-- `village_sim/simulation/actions/move.py` — folosește `pathfinder.next_step()` cu danger beliefs în loc de `step_toward()` Manhattan.
-- `village_sim/simulation/action_handler.py` — acceptă `pathfinder` opțional.
-
-**Testare:** 86 teste trec (73 existente + 13 noi). Zero regresii.
+### Impact proto-AGI: +0.7 → **6.1**
 
 ---
 
-## Faza 3: Planificare și Învățare Generală (luni 4–8)
+## Faza 33: Belief-Conditioned Inner Monologue
 
-**Scop:** Planificarea devine learned, nu hardcodată. Agenții adaptează strategii la scenarii noi.
+**Scop:** 3 string-uri hardcodate + bug (missing return). Nici o conexiune cu beliefs, goals, mental models.
+
+### Livrable
+1. **Template parametrizat** — `{need_state} + {belief_about_world} + {goal_progress} + {social_assessment}`.
+2. **Need state** — `"My hunger is critical"` (hunger > 0.8), `"I'm exhausted"` (fatigue > 0.7).
+3. **Belief content** — `"I believe the field is dangerous"` (din beliefs cu confidence > 0.5).
+4. **Goal narration** — `"I'm trying to find food"` (din goal_stack top).
+5. **Social assessment** — `"I trust Alice"` (din attachment/trust top entries).
+6. **Temporal context** — Comparare cu `performance_history` recent — `"Things are getting worse"` (declining) vs. `"I'm improving"`.
+7. **Bug fix** — Adaug `return` pe linia "Things didn't go as expected".
+8. **Structured monologue** — `{tick, type, content, related_beliefs}`, nu doar `list[str]`.
+
+### Fișiere modificate
+- `village_sim/cognition/self_monitoring.py` — belief/goal/mental-model access, template parametrizat, bug fix, structured output
+- `village_sim/agents/models.py` — `inner_monologue` devine structured (dacă nu break compatibilitate)
+
+### Metrici de succes
+- `monologue_diversity` — unique templates folosite (target ≥ 8)
+- `monologue_belief_alignment` — cât de des monologue reflectă beliefs actuale (target ≥ 0.6)
+
+### Impact proto-AGI: +0.4 → **6.5**
+
+---
+
+## Faza 34: Learned Self-Modification
+
+**Scop:** SelfModifier are 3 reguli if-then hardcodate. Rule proposals sunt doar failure counts.
+
+### Livrable
+1. **SelfModificationHistory** — Track `(state, adjustment, outcome)` tuples.
+2. **Meta-gradient** — După N ajustări (min 5), fit linear model `(metrics, weights) -> outcome_delta` prin least-squares pe history.
+3. **Learned adjustment** — `adjust_cognitive_weights()` folosește meta-model predictions când e warm (≥ 5 samples), altfel fallback la reguli existente.
+4. **Causal rule proposals** — Folosește `CausalEngine` pentru cauzele eșecurilor, nu doar failure count. Propune `"avoid_{action}_when_{cause_condition}"`.
+5. **Counterfactual self-mod** — Înainte de ajustare, NFM predict cu weights noi — dacă predicția e worse, nu aplica.
+6. **Diverse proposals** — Restrict, encourage, conditional, temporal — nu doar `"restrict_{action}"`.
+
+### Fișiere modificate
+- `village_sim/cognition/self_modification.py` — history, meta-gradient, causal proposals, counterfactual check, diverse proposals
+- `village_sim/simulation/pipeline.py` — wire counterfactual self-mod check
+
+### Metrici de succes
+- `self_mod_success_rate` — ajustări duc la improvement (target ≥ 0.55)
+- `meta_model_warmth` — când devine learned vs. hardcoded (target: warm after 200 tick-uri)
+
+### Impact proto-AGI: +0.5 → **7.0**
+
+---
+
+## Faza 35: Compositional Language + Grounding
+
+**Scop:** 3 sisteme deconectate (tokens, NL generator, parser) + talk.py le bypass-ează.
+
+### Livrable
+1. **Type signatures** — Atoms primesc types (AGENT/LOCATION/RESOURCE, STATE/ACTION/RELATION). Composition verifică type compatibility.
+2. **Grounding** — Atom-urile vin din agent beliefs + sensory field, nu din dictionare fixe. `"tok-{nearby_agent_name}-{is}-{dangerous}"` generat din `trust < 0.3`.
+3. **Token-driven NL** — `SymbolicNLGenerator` folosește lexicon tokens + grammar patterns, nu doar templates.
+4. **TokenParser** — Înlocuiește `SimpleNLParser` cu parser pentru agent-generated tokens. Lookup în `agent.lexicon`, extrage S/P/O.
+5. **Talk wiring** — `handle_talk()` folosește `CompositionalTokenGenerator`; listener folosește `TokenParser` → belief update → lexicon expansion.
+6. **Bidirectional flow** — Talk produce tokens → listener parse → belief update → lexicon expansion la ambele părți.
+
+### Fișiere modificate
+- `village_sim/cognition/language.py` — type signatures, grounding, composition logic
+- `village_sim/cognition/symbolic_nl.py` — token-driven generation, TokenParser
+- `village_sim/simulation/actions/talk.py` — wiring prin generator/parser
+
+### Metrici de succes
+- `language_composition_rate` — tokens composiționale vs. simple (target ≥ 0.3)
+- `communication_grounding_accuracy` — belief din talk reflectă realitatea (target ≥ 0.5)
+
+### Impact proto-AGI: +0.3 → **7.3**
+
+---
+
+## Faza 36: Extended World Model ← PUNCT DE INFLEXIUNE
+
+**Scop:** NFM predicte doar 7 delta-uri biologice. Nu prezice teren, resurse, comportamentul altor agenți, rezultate crafting. Fără world model complet, contrafactualele și planificarea sunt oarbe la consecințele din lume.
+
+### Livrable
+1. **ExtendedWorldModel** (PyTorch) — Input: full state (7 bio + terrain features + resource density + nearby agent states + inventory). Output: full state prediction.
+2. **Separate heads** — `self_delta_head` (biological), `terrain_delta_head`, `agent_delta_head` (ce vor face alții), `resource_delta_head`.
+3. **Curriculum training** — Start cu self deltas (ce face NFM-ul acum), apoi terrain, apoi other agents.
+4. **Backward compatible** — `self_delta_head` replace NFM-ul curent.
+5. **Extended imagine rollout** — 5-10 steps în loc de 3, cu uncertainty accumulation (variance crește cu fiecare step).
+
+### Fișiere noi
+- `village_sim/cognition/extended_world_model.py` — `ExtendedWorldModel`, curriculum trainer
+
+### Fișiere modificate
+- `village_sim/simulation/engine.py` — replace NFM cu ExtendedWorldModel
+- `village_sim/simulation/pipeline.py` — extended rollout, curriculum training
+- `village_sim/cognition/mbrl_planner.py` — use extended rollout
+
+### Metrici de succes
+- `world_model_terrain_accuracy` — target ≥ 0.5
+- `world_model_agent_accuracy` — target ≥ 0.4
+- `world_model_self_accuracy` — target ≥ 0.8 (nu mai mic decât NFM curent)
+
+### Impact proto-AGI: +0.5 → **7.8**
+
+---
+
+## Faza 37: Abductive Causal Reasoning
+
+**Scop:** Pearl's causal ladder rung 3: "ținând cont ce s-a întâmplat efectiv, ce-ar fi fost dacă..." — necesită exogenous variable inference.
 
 ### Livrabile
-1. **Model-Based RL Planner** — Policy network (sau tree search cu NFM, gen MuZero-light) care înlocuiește treptat HTN hardcodat. HTN rămâne fallback.
-   - Input: state vector (needs, beliefs, sensory field).
-   - Output: acțiune primitivă sau macro-acțiune.
-   - Antrenare: PPO sau Dreamer-style latent world model.
-2. **Deep Meta-Learning** — Înlocuim SGD-ul superficial cu un sistem care învață o reprezentare a contextului și ajustează *arhitectura de decizie* (ex: cât de mult să asculte de ToM vs. utility) în funcție de mediu.
-3. **Neural Causal Discovery** — Înlocuim co-occurrence counting cu un model care învață structuri cauzale (ex: GNN pe variabile de stare) și poate răspunde la intervenții.
+1. **Abduction** — După observație reală, infer exogenous noise variables din `ExtendedWorldModel` — ajustează latent state-ul ca să se potrivească cu observația.
+2. **Action** — Apply `do(alternative)` pe abducted state.
+3. **Prediction** — Roll forward cu ExtendedWorldModel.
+4. **Full counterfactual query** — `what_if(actual_history, alternative_action, steps=3)` → predicție cu confidence.
+5. **Deep regret** — HTN primește nu doar "am pierdut 0.15 utility" ci "dacă aș fi făcut X, hunger ar fi fost 0.3 mai mic la tick+3".
+
+### Fișiere modificate
+- `village_sim/cognition/causal.py` — abduction, full counterfactual query
+- `village_sim/cognition/counterfactual.py` — abductive counterfactual cu ExtendedWorldModel
+- `village_sim/cognition/planner.py` — deep regret în HTN
 
 ### Metrici de succes
-- Agent MBRL atinge survival rate >80% într-un scenariu never-before-seen fără ajustare manuală.
-- Causal engine prezice corect efectul unei intervenții noi în >70% din cazuri.
+- `abductive_counterfactual_accuracy` — target ≥ 0.5
+- `deep_regret_utility` — câte decizii sunt schimbate de deep regret info (target ≥ 0.15)
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/mbrl_planner.py` — `MBRLPlanner` (Actor-Critic + Imagination), `StateEncoder` (124-dim), `MBRLManager`. Policy network alege acțiunea prin simulare cu NFM (când e warm) sau prin sampling (când e cold). Antrenare online cu Actor-Critic.
-- `village_sim/cognition/deep_meta_learning.py` — `DeepMetaLearner` cu `_ContextEmbeddingNet` care mapează contextul mondial (6 features) în 7 modulation weights pentru genetic traits. Manager central.
-- `village_sim/cognition/neural_causal.py` — `NeuralCausalDiscovery` cu GNN vectorizat care învață soft adjacency matrix între 7 variabile de stare. Message passing pentru predicția deltas. Manager central.
-- `tests/test_phase3.py` — 14 teste pentru MBRL (state encoder, networks, planner, reward, manager).
-- `tests/test_phase3_meta_causal.py` — 12 teste pentru Deep Meta-Learning și Neural Causal Discovery.
-
-**Fișiere modificate:**
-- `village_sim/simulation/engine.py` — adăugat `mbrl_manager`, `deep_meta_manager`, `neural_causal_manager`.
-- `village_sim/simulation/pipeline.py` — 
-  - Suport pentru `controller_type == "mbrl"` care folosește `MBRLPlanner.choose_action()` în loc de HTNPlanner.
-  - Înregistrare tranziții pentru MBRL training (toți agenții, inclusiv cei cognitive).
-  - Înregistrare tranziții state→delta pentru Neural Causal Discovery.
-  - Deep Meta-Learning aplică modulation weights asupra `genetic_weights` la fiecare 10 tick-uri.
-  - Training steps pentru toate cele 3 modele la finalul fiecărui tick.
-- `village_sim/agents/models.py` — `controller_type` acceptă acum și `"mbrl"`.
-
-**Testare:** 112 teste trec (86 existente + 26 noi). Zero regresii. Notă: testele de integrare sunt mai lente (~100s total) din cauza antrenării GNN per tick.
+### Impact proto-AGI: +0.4 → **8.2**
 
 ---
 
-## Faza 4: Limbaj, Social și ToM Recursiv (luni 8–12)
+## Faza 38: Emergent Concept Formation
 
-**Scop:** Comunicare complexă, societate emergentă, raționament strategic profund.
+**Scop:** Agenții au beliefs (triplets S/P/O) și rules dar nu concepte abstracte. Nu pot generaliza "acest agent m-a înșelat" → "agenții cu trust < 0.2 sunt periculoși" → concept "trădare".
+
+### Livrable
+1. **ConceptFormationEngine** — Clustering de beliefs/rules similare (cosine similarity pe embedding-uri din S/P/O tokens).
+2. **Concept crystallization** — Când N beliefs cluster-uiesc cu coherence > threshold → concept: `{name, members, prototype}`.
+3. **Concept hierarchy** — "pericol" subsumează "agent_periculos", "locație_periculoasă", "resursă_periculoasă".
+4. **Concept-driven generalization** — Phenomen nou match-uiește concept existent → aplică knowledge-ul conceptului.
+5. **Shareable concepts** — `talk` poate transmite concepte, nu doar facts.
+6. **HTN modulation** — Concepturi active modulate `_evaluate_support()` — concept "pericol" activ → acțiuni riscante penalty.
+
+### Fișiere noi
+- `village_sim/cognition/concept_formation.py` — `ConceptFormationEngine`, `Concept`, `ConceptHierarchy`
+
+### Fișiere modificate
+- `village_sim/cognition/planner.py` — concept modulation pe HTN
+- `village_sim/simulation/actions/talk.py` — concept transmission
+- `village_sim/simulation/pipeline.py` — concept formation tick
+
+### Metrici de succes
+- `concept_count` — target ≥ 5 per agent la 500 tick-uri
+- `concept_generalization_rate` — cât de des conceptul predicte corect (target ≥ 0.4)
+
+### Impact proto-AGI: +0.5 → **8.7**
+
+---
+
+## Faza 39: Learned Theory of Mind
+
+**Scop:** RecursiveToM estimează heuristically. Nu se îmbunătățește din prediction error.
 
 ### Livrabile
-1. ~~LLM Gateway (opțional)** — *Respins de utilizator; rămânem la ML simplu și sisteme simbolice.*~~
-2. **Social Network Graph** — Reprezentare grafică a relațiilor (nod = agent, muchie = tip + putere). Propagare reputație (PageRank-like) și detectare comunități.
-3. **Recursive ToM** — Agenții mențin modele despre ce cred alții despre ei, și pot rula simulări mentale de adâncime 2–3 pentru strategii de negociere sau dezinformare.
+1. **ToMPredictor** (PyTorch) — Input: `(my_state, other_state, relationship, context)`. Output: `other_action_distribution`.
+2. **Online training** — După fiecare interacțiune, compare predicția cu acțiunea reală → backprop.
+3. **Recursive depth-2** — Agent folosește own ToMPredictor să simuleze "ce crede celălalt că voi face" → injectează în decizie.
+4. **ToM surprise** — Când prediction error > threshold → surpriză → attention spike (Phase 30) → hypothesis generation.
+5. **Learned deception detection** — Din pattern "am prezis cooperare, am primit trădare", nu heuristică.
+
+### Fișiere noi
+- `village_sim/cognition/learned_tom.py` — `ToMPredictor`, `ToMManager`
+
+### Fișiere modificate
+- `village_sim/cognition/recursive_tom.py` — fallback la learned predictor când e warm
+- `village_sim/simulation/pipeline.py` — ToM training, surprise → attention
+- `village_sim/cognition/attention.py` — ToM surprise ca attention cue
 
 ### Metrici de succes
-- Doi agenți negociază un trade complex (>2 resurse) folosind ToM recursiv.
-- Comunități/clanuri emergente se formează spontan pe baza graficului social.
+- `tom_prediction_accuracy` — target ≥ 0.6
+- `tom_surprise_rate` — target 0.05–0.15
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/agents/social_network.py` — `SocialNetworkGraph` cu PageRank reputation propagation (damping 0.85), label propagation community detection, clustering coefficient, degree centrality.
-- `village_sim/agents/social_network_builder.py` — `SocialNetworkBuilder` reconstruiește graful din relațiile agenților (trust, attachment, resentment, family).
-- `village_sim/cognition/recursive_tom.py` — `RecursiveTheoryOfMind` cu simulări mentale de adâncime 2–3: negociere (predict accept/counter), dezinformare (detect/adopt prob), alianțe (value/risk/net). Update recursive model: "I believe that you believe that I..."
-- `tests/test_phase4.py` — 14 teste pentru Social Network Graph, Builder și Recursive ToM.
-
-**Fișiere modificate:**
-- `village_sim/simulation/engine.py` — adăugat `social_network` (SocialNetworkGraph).
-- `village_sim/simulation/pipeline.py` — 
-  - Rebuild Social Network la fiecare 20 tick-uri în ReflectionPhase.
-  - Logare top reputation + număr de comunități.
-  - Recursive ToM: simulare alianță și update model recursiv la fiecare 15 tick-uri.
-- `plan.md` — marcat LLM Gateway ca respins (ML simplu only).
-
-**Testare:** 126 teste trec (112 existente + 14 noi). Zero regresii.
+### Impact proto-AGI: +0.4 → **9.1**
 
 ---
 
-## Faza 5: Autonomie și Auto-Modificare (luni 12–18+)
+## Faza 40: Global Workspace + Cognitive Coalitions ← KEYSTONE
 
-**Scop:** Sistemul devine autonom în scopuri, arhitectură și evoluție.
+**Scop:** Modulele cognitive rulează secvențial în pipeline. Nu există competiție sau integrare dinamică. La 10/10, modulele trebuie să "negocieze" pentru control.
 
 ### Livrabile
-1. **Open-Ended Goal Generation** — Modul de "intrinsic motivation" care generează scopuri noi pe baza:
-   - Information gain (curiozitate epistemică).
-   - Competence gain (stăpânire de noi macro-acțiuni).
-   - Social connection (formarea de alianțe).
-2. **Self-Modification** — Agenții ajustează propriile ponderi cognitive și pot propune modificări ale regulilor mondiale (ex: vot pentru noi legi).
-3. **Multi-World Transfer** — Agenții antrenați într-un sat pot fi "mutați" într-un mediu cu topologie diferită (insulă, munte) și își păstrează competențele de bază fără reantrenare completă.
+1. **GlobalWorkspace** — Blackboard unde fiecare modul publicează un "bid" (proposed action + confidence + utility estimate).
+2. **Bid competition** — Selectează winning coaliție — set de bids complementare cu combined utility maxim.
+3. **Broadcast** — Câștigătorul se broadcast-ează la toate modulele → fiecare updatează state intern consistent.
+4. **Attention gateway** — Attention (Phase 30) determină ce informație intră în workspace.
+5. **Conflict resolution** — Când HTN zice "mănâncă" și MBRL zice "explorează", workspace decide pe baza confidence + urgency + meta-reasoning.
+6. **Ignition** — Când coaliție câștigă cu margin mare → "eureka" → inner monologue reflectă decizia.
+
+### Fișiere noi
+- `village_sim/cognition/global_workspace.py` — `GlobalWorkspace`, `CognitiveBid`, `CoalitionSelector`
+
+### Fișiere modificate
+- `village_sim/simulation/pipeline.py` — workspace execution loop
+- `village_sim/cognition/planner.py` — HTN submit bid la workspace
+- `village_sim/cognition/mbrl_planner.py` — MBRL submit bid la workspace
+- `village_sim/cognition/self_monitoring.py` — eureka detection și monologue
 
 ### Metrici de succes
-- Într-o simulare de 5000 tick-uri, >30% din scopurile urmărite de agenți sunt generate intern, nu hardcodate.
-- Transfer de agenți într-o lume nouă: survival rate >60% în primele 500 tick-uri.
+- `workspace_coalition_diversity` — câte module diferite participă la coaliții (target ≥ 3)
+- `workspace_conflict_resolution_rate` — câte conflicte sunt rezolvate (target ≥ 0.8)
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/goal_generation.py` — `OpenEndedGoalGenerator` cu 3 surse de motivație intrinsecă: information gain (novelty + sensory entropy), competence gain (macro-action discovery + plan success), social connection (PageRank + community belonging). Generează `IntrinsicGoal`-uri care pot override HTN stack când prioritatea > 0.5. Timeout 200 tick-uri, max 5 scopuri active.
-- `village_sim/cognition/self_modification.py` — `SelfModifier`: ajustează `genetic_weights` pe baza performanței recente (plan success, survival, efficiency). Sistem democratic de propuneri și votare a regulilor mondiale la fiecare 100 tick-uri.
-- `village_sim/cognition/transfer.py` — `AgentCognitiveState` extrage și restaurează starea învățată (forward model, MBRL, meta-learning, causal GNN, beliefs, mental models). `MultiWorldTransfer` evaluează transferul în topologii noi (island, mountain).
-- `tests/test_phase5.py` — 14 teste pentru goal generation, self-modification, transfer.
-
-**Fișiere modificate:**
-- `village_sim/simulation/engine.py` — adăugat `goal_generator_manager` și `self_modifier`.
-- `village_sim/simulation/pipeline.py` — 
-  - Generare scopuri intrinseci la fiecare tick în AgentCognitionPhase.
-  - Override HTN stack cu acțiunea intrinsecă când prioritatea este ridicată.
-  - Self-modification la fiecare 25 tick-uri în ReflectionPhase.
-  - Propuneri și vot democratic de reguli la fiecare 100 tick-uri.
-
-**Testare:** 140 teste trec (126 existente + 14 noi). Zero regresii.
+### Impact proto-AGI: +0.4 → **9.5**
 
 ---
 
-## Sumar: Scara către Proto-AGI
+## Faza 41: Analogical Transfer + Structural Alignment
 
-| Fază | Capabilitate nouă | Evaluare |
-|------|-------------------|----------|
-| 1 | Predicție + memorie ierarhică | Animal-like learning |
-| 2 | Percepție raw + inventare acțiuni | Primată cognitivă |
-| 3 | Planificare learned + cauzalitate | Copil uman (4–6 ani) în mediu restrâns |
-| 4 | Limbaj + societate + ToM recursiv | Copil uman (8–10 ani) |
-| 5 | Autonomie + transfer cross-domain | **Proto-AGI** — generalizare limitată, dar reală |
-| 6 | Percepție vizuală + acțiuni continue + fizică | **Proto-AGI++** — grounding senzorial-motor real |
+**Scop:** Agenții învață redstone dar nu pot transfera "feedback loop" la social interactions. AnalogyEngine e Jaccard overlap.
+
+### Livrable
+1. **StructuralAnalogyEngine** — Înlocuiește Jaccard cu Gentner's Structure-Mapping Theory.
+2. **Relational representation** — Map beliefs/rules la relational structure (graph cu typed edges).
+3. **Structural alignment** — Caută consistent mapping între source și domain — relational similarity, nu surface.
+4. **Candidate inference transfer** — Predicții din source se projejtează pe target cu confidence proporțional cu alignment quality.
+5. **Cross-domain transfer** — "Redstone torch inverts signal" ↔ "Angry agent inverts cooperation offer" → transfer "inversion" pattern.
+6. **Hypothesis generation** — Candidate inferences → curiosity engine → noi goals.
+
+### Fișiere noi
+- `village_sim/cognition/structural_analogy.py` — `StructuralAnalogyEngine`, `RelationalStructure`, `AlignmentMapper`
+
+### Fișiere modificate
+- `village_sim/cognition/analogy.py` — replace cu structural engine
+- `village_sim/cognition/goal_generation.py` — analogy-driven hypothesis goals
 
 ### Metrici de succes
-- Agenții percep lumea printr-un CNN pe pixeli renderați (nu mai primesc feature-uri pre-digerate).
-- Agenții cu `use_continuous_movement=True` navighează folosind forțe continue, nu pași discreți.
-- Fizica include inerție, frecare și coliziuni cu marginile lumii.
+- `analogy_alignment_quality` — target ≥ 0.4
+- `cross_domain_transfer_count` — target ≥ 2 per 1000 tick-uri
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/visual_perception.py` — `VisualRenderer` (6 canale: RGB terrain, agenți, stimuli, resurse) și `VisualPerception` (CNN per-agent pe view local 11×11, output 64-dim).
-- `village_sim/world/physics.py` — `PhysicsBody` (poziție continuă, viteză, accelerație, frecare, integrare Euler, coliziuni marginale) și `ContinuousMovement` (locomoție bazată pe forță).
-- `village_sim/cognition/continuous_actions.py` — `ContinuousActionSpace` (policy network cu output [fx, fy, interact_gate, rest_gate]).
-- `tests/test_phase6.py` — 5 teste pentru fizică și acțiuni continue.
-
-**Fișiere modificate:**
-- `village_sim/agents/models.py` — adăugat `use_continuous_movement` și `physics_body`.
-- `village_sim/simulation/engine.py` — adăugat `visual_perception_manager` și `continuous_action_manager`.
-- `village_sim/simulation/pipeline.py` — generare feature-uri vizuale per tick, suport execuție acțiuni continue.
-
-**Testare:** 145 teste trec (140 existente + 5 noi). Zero regresii.
+### Impact proto-AGI: +0.3 → **9.8**
 
 ---
 
-## Faza 7: Acces la Cunoștințe și Tool Use
+## Faza 42: Narrative Identity + Autonomous Experimentation + Meta-Reasoning
 
-**Scop:** Agenții accesează baze de cunoștințe externe și compun unelte.
+**Scop:** Ultimii 0.2 puncte — trei capacități care completează cercul.
+
+### 42a. Narrative Identity
+1. **NarrativeSelf** — Secvență de `{event, interpretation, emotional_valence}`.
+2. **Identity formation** — "Am fost trădat de Alice la tick 200" → "Învăț că încrederea e riscantă" → parte din identity.
+3. **Identity influence** — Agent cu "istoric de explorator" are curiosity boost, "istoric de trădat" are trust penalty.
+4. **Cross-generational** — Narrative identity se transmite la offspring prin `EvolutionaryMemory`.
+
+### 42b. Autonomous Experimentation
+1. **ExperimentDesigner** — Când agent are hypothesis (din curiosity sau analogy), desenează experiment.
+2. **A/B design** — Choose conditions, control variables, execute, compare outcomes.
+3. **Causal boost** — Intervenții experimentale au weight 3x în `CausalEngine` vs. observații pasive.
+4. **Experiment execution** — Ca explicit "experiment" goal (Phase 31).
+
+### 42c. Meta-Reasoning
+1. **MetaReasoner** — Recunoaște tipuri de probleme (exploitation, exploration, social dilemma, resource allocation, causal discovery).
+2. **Strategy selection** — Per problem type, select reasoning strategy (HTN, MBRL, ToM, Causal+Experiment).
+3. **Workspace integration** — MetaReasoner propune "arhitectura de reasoning" ca bid în GlobalWorkspace (Phase 40).
+4. **Self-assessment** — "Pentru acest tip de problemă, strategy X are success rate 0.7" → informare decizie.
+
+### Fișiere noi
+- `village_sim/cognition/narrative_identity.py` — `NarrativeSelf`, `IdentityInfluence`
+- `village_sim/cognition/experiment_designer.py` — `ExperimentDesigner`, `ExperimentalDesign`
+- `village_sim/cognition/meta_reasoner.py` — `MetaReasoner`, `ProblemTypeClassifier`
+
+### Fișiere modificate
+- `village_sim/cognition/evolutionary_memory.py` — narrative identity transmission
+- `village_sim/cognition/goal_generation.py` — experiment goals
+- `village_sim/cognition/causal.py` — experimental weight boost
+- `village_sim/cognition/global_workspace.py` — meta-reasoner bid
 
 ### Metrici de succes
-- Agenții interoghează o bază de cunoștințe pentru a lua decizii informate.
-- Agenții compun secvențe de tool-call-uri (query, inspect, check).
+- `narrative_coherence` — target ≥ 0.6
+- `experiment_success_rate` — target ≥ 0.4
+- `meta_reasoner_accuracy` — target ≥ 0.55
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/phase7_tools.py` — `KnowledgeBase` (căutare bag-of-words), `ToolExecutor` (execuție tool-uri), `ProgramGenerator` (generare secvențe tool-call).
-- `tests/test_phase7.py` — 9 teste pentru KB, tool-uri și generare programe.
-
-**Fișiere modificate:**
-- `village_sim/simulation/engine.py` — adăugat `knowledge_base`, `tool_executor`, `program_generator`; seed KB cu fapte despre supraviețuire/crafting/social/pericol.
-- `village_sim/simulation/pipeline.py` — execuție tool-uri la fiecare 20 tick-uri.
-
-**Testare:** 154 teste trec (145 existente + 9 noi). Zero regresii.
+### Impact proto-AGI: +0.2 → **10.0**
 
 ---
 
-## Faza 8: Lume 3D Voxel + Crafting Complex + Invenție Unelte
+## Sumar: Scara completă 3.5 → 10
 
-**Scop:** Extindem mediul la o lume 3D bazată pe blocuri (voxel) și adăugăm un sistem de crafting deschis cu mecanici de descoperire.
+```
+ 3.5 ── Phase 28 (Counterfactual NFM) ────→  4.0
+ 4.0 ── Phase 29 (Norm Enforcement) ───────→  4.5
+ 4.5 ── Phase 30 (Learned Attention) ──────→  4.8
+ 4.8 ── Phase 31 (Goal-HTN Bridge) ───────→  5.4
+ 5.4 ── Phase 32 (Causal Interventional) ─→  6.1
+ 6.1 ── Phase 33 (Inner Monologue) ───────→  6.5
+ 6.5 ── Phase 34 (Learned Self-Mod) ──────→  7.0
+ 7.0 ── Phase 35 (Compositional Language) ─→  7.3
+ 7.3 ── Phase 36 (Extended World Model) ───→  7.8  ← inflexiune
+ 7.8 ── Phase 37 (Abductive Causal) ──────→  8.2
+ 8.2 ── Phase 38 (Concept Formation) ─────→  8.7
+ 8.7 ── Phase 39 (Learned ToM) ───────────→  9.1
+ 9.1 ── Phase 40 (Global Workspace) ──────→  9.5  ← keystone
+ 9.5 ── Phase 41 (Analogical Transfer) ───→  9.8
+ 9.8 ── Phase 42 (Identity+Exp+Meta) ─────→ 10.0
+```
 
-### Metrici de succes
-- Mediu 3D voxel funcțional cu generare procedurală de teren și 19 tipuri de blocuri.
-- Percepție first-person prin raycasting și rețea neurală mică (MLP).
-- Bază de date cu 120+ rețete de crafting, toate nedescoperite la început.
-- Motor de invenție care permite agenților să descopere rețete noi prin experimentare.
+### Estimare efort
 
-### Status: ✅ IMPLEMENTAT (2026-04-23)
+| Interval | Faze | Linii noi | Dificultate | Nivel proto-AGI |
+|----------|------|-----------|-------------|-----------------|
+| Wire-first | 28-30 | ~600 | Moderată | 3.5 → 4.8 |
+| Deep wiring | 31-35 | ~1650 | Moderată-Înaltă | 4.8 → 7.3 |
+| New capabilities | 36-39 | ~2000 | Înaltă-Foarte Înaltă | 7.3 → 9.1 |
+| Integration | 40-42 | ~2000 | Foarte Înaltă | 9.1 → 10.0 |
+| **Total** | **28-42** | **~7250** | | **3.5 → 10.0** |
 
-**Fișiere noi:**
-- `village_sim/voxel/__init__.py` — `VoxelWorld` (chunk-uri 16³, raycasting, generare procedurală), `FirstPersonPerception` (8×6 raze, FOV 90°, MLP → 32-dim), `BlockType` (19 blocuri), `VoxelPos`, `VoxelChunk`.
-- `village_sim/crafting/__init__.py` — `RecipeDatabase` (120+ rețete: unelte, armură, utilități, mâncare, redstone, decorațiuni), `ToolInventionEngine` (descoperire prin combinare + sugestii experimentale), `CraftingRecipe`.
-- `tests/test_voxel_crafting.py` — 19 teste pentru voxel world și crafting.
-
-**Testare:** 173 teste trec (154 existente + 19 noi). Zero regresii.
-
----
-
-## Faza 8.5: Fundație 3D (GridPosition z, PhysicsBody gravitație, acțiuni 5D)
-
-**Scop:** Toate tipurile spațiale de bază devin 3D-aware cu backward compatibility.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere modificate:**
-- `village_sim/world/models.py` — `GridPosition` cu `z=0` default, `WorldState` cu `voxel_world` opțional și helperi `block_at`, `harvest_block`, `is_solid`.
-- `village_sim/world/grid.py` — `SpatialGrid` cu chei `(x, y, z)`.
-- `village_sim/world/physics.py` — `PhysicsBody` 3D cu gravitație, ground collision, jump impulse. `ContinuousMovement` acceptă `force_z`.
-- `village_sim/cognition/continuous_actions.py` — `ACTION_DIM = 5` (`[fx, fy, fz, interact, rest]`).
-
-**Fișiere noi:**
-- `tests/test_phase8_5.py` — 19 teste pentru GridPosition 3D, SpatialGrid 3D, PhysicsBody gravitație, ContinuousMovement jump, WorldState voxel helpers.
-
-**Testare:** 192 teste trec (173 existente + 19 noi). Zero regresii.
+### Notă importantă
+10/10 nu înseamnă AGI. Înseamnă proto-AGI — un sistem care demonstrează toate capacitățile precursor: world model, raționament causal complet, concepte emergente, ToM învățat, workspace integrativ, analogie, identitate, experimentare, meta-reasoning. De aici la AGI mai e saltul la generalizare out-of-distribution și open-ended capability growth.
 
 ---
 
-## Faza 8.6: Afordanțe Unelte + Construcții
-
-**Scop:** Uneltele craftate modifică capacitățile agenților; agenții pot construi structuri cu efecte reale.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/tool_affordances.py` — `AgentEquipment` (main hand + 4 sloturi armură), `EquipmentManager`, `TOOL_PROPERTIES` (40+ unelte/armuri cu durabilitate, multiplicatori harvest, bonusuri defense).
-- `village_sim/world/building.py` — `BuildingEngine` (detectare structuri din blocuri conectate), `PlacementValidator` (plasare blocuri în reach ≤ 2), `StructureBlueprint` (house, farm, furnace_room, crafting_room, tower).
-
-**Fișiere noi:**
-- `tests/test_phase8_6.py` — 16 teste pentru echipare unelte, durabilitate, multiplicatori harvest, armură, detectare casă, efecte structuri, plasare blocuri.
-
-**Testare:** 208 teste trec (192 existente + 16 noi). Zero regresii.
-
----
-
-## Faza 9: World Wiki (Enciclopedie Curată)
-
-**Scop:** Agenții accesează o bază de cunoștințe locale, structurate, curate — fără internet.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/world_wiki.py` — `WorldWiki` cu 20+ intrări în categoriile `biomes`, `blocks`, `recipes`, `survival`, `weather`. Căutare prin Jaccard similarity pe text + tags.
-
-**Fișiere noi:**
-- `tests/test_phase9.py` — 10 teste pentru query, categorii, roundtrip state.
-
-**Testare:** 218 teste trec (208 existente + 10 noi). Zero regresii.
-
----
-
-## Faza 9.5: Limbaj Natural Simbolic
-
-**Scop:** Agenții comunică în engleză prin template-uri simbolice — fără LLM.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/symbolic_nl.py` — `SymbolicNLGenerator` (template-uri pentru observații, intenții, trade, alianțe, greeting, question), `SimpleNLParser` (regex patterns pentru extragere intenții), `ParsedIntent`.
-
-**Fișiere noi:**
-- `tests/test_phase9_5.py` — 17 teste pentru generare, parsing, roundtrip trade/alliance.
-
-**Testare:** 235 teste trec (218 existente + 17 noi). Zero regresii.
-
----
-
-## Faza 10: Întrupare Adevărată în Voxel World
-
-**Scop:** Agenții sunt întrupați fizic în lumea voxel — se spawnează pe suprafața terenului, strâng blocuri reale cu unelte, și plasează blocuri.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/voxel_embodiment.py` — `VoxelEmbodiment` (spawn pe teren, harvest cu tool multipliers, place blocuri din inventory).
-- `village_sim/simulation/actions/place.py` — `handle_place` pentru acțiunea de plasare blocuri.
-
-**Fișiere modificate:**
-- `village_sim/simulation/actions/gather.py` — `_handle_voxel_gather` pentru harvest fizic de blocuri când `voxel_world` este prezent.
-- `village_sim/simulation/engine.py` — creare `VoxelWorld` când `use_voxel_world=True`, respawn agenți pe suprafață, integrare `RedstoneEngine` per tick.
-- `village_sim/simulation/action_handler.py` — rutare acțiune `place`.
-- `village_sim/config.py` — adăugat `use_voxel_world`, `voxel_seed`, `voxel_depth`.
-
-**Fișiere noi:**
-- `tests/test_phase10_11.py` — 9 teste pentru spawn pe teren, harvest dirt/stone cu pickaxe, place blocuri, footing solid.
-
-**Testare:** 244 teste trec (235 existente + 9 noi). Zero regresii.
-
----
-
-## Faza 10.5: Mobilitate Avansată (Înot, Cățărare, Planare)
-
-**Scop:** Agenții se deplasează avansat în lumea 3D — înoată, se cățără, planarează cu elytra.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/mobility.py` — `MobilityEngine` (swimming buoyancy, climbing adjacent ladder/vine, elytra glide cu gravity redus), `ElytraEquipment` (durabilitate 432 ticks).
-
-**Fișiere modificate:**
-- `village_sim/voxel/__init__.py` — adăugat `LADDER`, `VINE` la `BlockType` și `BLOCK_PROPERTIES`.
-
-**Testare:** 250 teste trec (244 existente + 6 noi). Zero regresii.
-
----
-
-## Faza 11: Logică Redstone + Automatizare
-
-**Scop:** Agenții construiesc circuite redstone simple și sisteme automate.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/redstone_engine.py` — `RedstoneEngine` (two-pass tick, power propagation, torch inversion, repeater delay, observer change detection), `AutomationSystem` (hopper item transfer, dispenser ejection).
-
-**Fișiere modificate:**
-- `village_sim/voxel/__init__.py` — adăugat 12 blocuri redstone (REDSTONE_DUST, REDSTONE_TORCH, REPEATER, COMPARATOR, OBSERVER, PISTON, DISPENSER, HOPPER, LEVER, BUTTON, PRESSURE_PLATE).
-
-**Testare:** 259 teste trec (250 existente + 9 noi). Zero regresii.
-
----
-
-## Faza 12: Învățare Redstone (Descoperire Pattern-uri Cauzale)
-
-**Scop:** Agenții observă circuitele redstone și învață pattern-uri cauzale pentru a-și proiecta propriile circuite.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/redstone_learner.py` — `RedstoneLearner` (observă tranziții de putere, extrage pattern-uri cauzale: "lever ON → piston extends", "torch inverts input"). Confidence crește cu repetiția. `query(output)` returnează componentele necesare.
-
-**Testare:** 266 teste trec (259 existente + 7 noi). Zero regresii.
-
----
-
-## Faza 13: Presiune Evoluționistă (Self-Play + Resurse Finite)
-
-**Scop:** Agenții concurează și cooperează pentru resurse limitate; selecție naturală + mutații genetice.
-
-### Status: ✅ IMPLEMENTAT (2026-04-23)
-
-**Fișiere noi:**
-- `village_sim/cognition/evolutionary_pressure.py` — `EvolutionaryPressure` (fitness composite: survival × resources × structures × social × offspring), selecție fitness-based pentru reproducere, mutație `genetic_weights` la offspring (rate 15%, strength 0.1). `ResourceDepletion` pentru regenerare lentă a blocurilor.
-
-**Testare:** 276 teste trec (266 existente + 10 noi). Zero regresii.
-
----
-
-## Status Final: Toate fazele implementate ✅
-
-| Fază | Status | Teste | Fișiere noi / modificate |
-|------|--------|-------|--------------------------|
-| 1 | ✅ Done | 12 | `forward_model.py`, `hierarchical_memory.py`, `baselines.py` |
-| 2 | ✅ Done | 13 | `perception.py`, `action_invention.py`, `pathfinding.py` |
-| 3 | ✅ Done | 26 | `mbrl_planner.py`, `deep_meta_learning.py`, `neural_causal.py` |
-| 4 | ✅ Done | 14 | `social_network.py`, `social_network_builder.py`, `recursive_tom.py` |
-| 5 | ✅ Done | 14 | `goal_generation.py`, `self_modification.py`, `transfer.py` |
-| 6 | ✅ Done | 5 | `visual_perception.py`, `continuous_actions.py`, `physics.py` |
-| 7 | ✅ Done | 9 | `phase7_tools.py` |
-| 8 | ✅ Done | 19 | `village_sim/voxel/__init__.py`, `village_sim/crafting/__init__.py` |
-| 8.5 | ✅ Done | 19 | `world/models.py`, `world/grid.py`, `world/physics.py`, `continuous_actions.py` |
-| 8.6 | ✅ Done | 16 | `tool_affordances.py`, `world/building.py` |
-| 9 | ✅ Done | 10 | `world_wiki.py` |
-| 9.5 | ✅ Done | 17 | `symbolic_nl.py` |
-| 10 | ✅ Done | 9 | `voxel_embodiment.py`, `actions/place.py`, `engine.py`, `config.py` |
-| 10.5 | ✅ Done | 6 | `mobility.py`, `voxel/__init__.py` |
-| 11 | ✅ Done | 9 | `redstone_engine.py`, `voxel/__init__.py` |
-| 12 | ✅ Done | 7 | `redstone_learner.py` |
-| 13 | ✅ Done | 10 | `evolutionary_pressure.py` |
-| 14 | 3D VoxelCNN Perception | ✅ Done | 8 | `voxel_perception.py` |
-| 15 | Evolutionary Memory | ✅ Done | 6 | `evolutionary_memory.py` |
-| 16 | Redstone Cooperation | ✅ Done | 9 | `redstone_cooperation.py` |
-| 17 | Adaptive Voxel Perception | ✅ Done | 11 | `adaptive_perception.py` |
-| 18 | Redstone Planning | ✅ Done | 7 | `redstone_planner.py` |
-| 19 | Transfer Learning v2 | ✅ Done | 6 | `transfer.py` (extensions) |
-| 20 | Metacognition | ✅ Done | 9 | `metacognition.py` |
-| 21 | Cultural Evolution | ✅ Done | 10 | `cultural_evolution.py` |
-| 22 | Engine Integration | ✅ Done | 29 | `engine.py`, `pipeline.py` (wiring) |
-| 23 | Multi-Agent Redstone Execution | ✅ Done | 5 | `pipeline.py` (project formation) |
-| 24 | Proto-AGI Scorecard v2 | ✅ Done | 2 | `evaluation.py`, `metrics.py` |
-| 25 | Real-Time UI Extensions | ✅ Done | — | `snapshot.py`, `web_ui/*` |
-| 26 | Performance Optimizations | ✅ Done | — | `config.py`, `engine.py` |
-| 27 | Interactive TUI | ✅ Done | 8 | `tui_app.py`, `tui.py` |
-| **Total** | **31/31** | **392+** | **58+ fișiere noi** |
-
-## Rezultate Benchmark (2026-04-23)
-
-Rulare rapidă (150 tick-uri, 2 seeds, scenariile C și G):
-- **Scenariul C** (Scarcity & Conflict): readiness = **2/10** (20%)
-- **Scenariul G** (Stable Resource): readiness = **1/10** (10%)
-
-Rulare extinsă (500 tick-uri, 1 seed, scenariul C):
-- **Scenariul C**: readiness = **3/10** (30%)
-
-Observație: scorul proto-AGI crește cu numărul de tick-uri. Țintele pentru `active_rules`, `direct_experience_rules_created`, `norm_crystallization_count` și `metacognitive_calibration_score` necesită rulări de 1000+ tick-uri pentru a se manifesta. `strategy_switch_rate` trece ușor (≥ 0.05) chiar și la 150 tick-uri.
-
-## Interfețe Disponibile
-
-1. **TUI (Terminal UI)** — `genesys-world-tui` sau `python tui.py`
-   - Comenzi: `/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`
-   - Dashboard live cu status, resurse, populație, evenimente, norme, proiecte redstone
-   - Benchmark runner integrat
-
-2. **Web UI** — `python server.py` + browser la `http://127.0.0.1:5000`
-   - Hartă spațială live cu token-uri animate și badge-uri de strategie
-   - Inspector per-agent (vitale, beliefs, metacogniție, pattern-uri redstone)
-   - Panou Collective Mind (norme, drift lingvistic, ritualuri, proiecte)
-   - Proto-AGI readiness bar
-   - Auto-play / Step / Reset
-
-3. **CLI Clasic** — `genesys-world-cli` sau `python cli.py`
-   - Dashboard auto-rulare simplu
-
-## Note de Implementare
-
-- **Stack recomandat:** Python + PyTorch (pentru NFM, MBRL, GNN, VoxelCNN). LLM-urile au fost respinse; toate componentele folosesc ML simbolic și rețele simple.
-- **Punct critic:** Faza 3 este cel mai mare salt calitativ. Fără ea, proiectul rămâne o simulare simbolică sofisticată.
-- **Testare:** Fiecare fază trebuie validată împotriva benchmark-urilor din Faza 1 înainte de a trece mai departe.
-- **Documentație:** La finalul fiecărei faze, actualizăm `README.md` și `plan.md`.
-
----
-
-*Ultima actualizare: 2026-04-23*
+*Ultima actualizare: 2026-04-24*

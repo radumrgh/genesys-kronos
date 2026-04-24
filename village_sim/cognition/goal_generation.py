@@ -7,7 +7,12 @@ from typing import Any
 
 @dataclass
 class IntrinsicGoal:
-    """A self-generated goal driven by intrinsic motivation."""
+    """A self-generated goal driven by intrinsic motivation.
+
+    Phase 31: Composable goals with AND, THEN, OR operators.
+    Subgoals enable hierarchical intrinsic goal structures that
+    bridge into the HTN planner.
+    """
 
     name: str
     motivation_type: str  # "information_gain", "competence", "social", "curiosity"
@@ -16,6 +21,9 @@ class IntrinsicGoal:
     progress: float = 0.0
     created_at: int = 0
     metadata: dict[str, Any] = field(default_factory=dict)
+    # Phase 31: composable subgoals
+    subgoals: list["IntrinsicGoal"] = field(default_factory=list)
+    composition: str = "THEN"  # "AND", "THEN", "OR"
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -26,6 +34,8 @@ class IntrinsicGoal:
             "progress": self.progress,
             "created_at": self.created_at,
             "metadata": dict(self.metadata),
+            "subgoals": [sg.to_dict() for sg in self.subgoals],
+            "composition": self.composition,
         }
 
     @classmethod
@@ -38,7 +48,20 @@ class IntrinsicGoal:
             progress=float(data.get("progress", 0.0)),
             created_at=int(data.get("created_at", 0)),
             metadata=dict(data.get("metadata", {})),
+            subgoals=[cls.from_dict(sg) for sg in data.get("subgoals", [])],
+            composition=str(data.get("composition", "THEN")),
         )
+
+    def is_finished(self) -> bool:
+        return self.progress >= 1.0
+
+    def update_progress(self, delta: float) -> None:
+        self.progress = _clamp01(self.progress + delta)
+        # Phase 31: propagate progress to parent for THEN compositions
+        if self.subgoals and self.composition == "THEN":
+            # Each completed subgoal contributes equally
+            completed = sum(1 for sg in self.subgoals if sg.is_finished())
+            self.progress = _clamp01(completed / max(1, len(self.subgoals)))
 
 
 class OpenEndedGoalGenerator:
@@ -48,6 +71,9 @@ class OpenEndedGoalGenerator:
     1. Information gain — novelty and uncertainty reduction
     2. Competence gain — mastery of skills and macro-actions
     3. Social connection — integration and alliance formation
+
+    Phase 31: Dynamic target generation from context, composable goals,
+    HTN bridge support.
     """
 
     INFO_GAIN_THRESHOLD = 0.3
@@ -142,6 +168,53 @@ class OpenEndedGoalGenerator:
         return _clamp01(pr * 0.2 + avg_attach * 0.3 + isolation * 0.5)
 
     # ------------------------------------------------------------------
+    # Dynamic target generation
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _resolve_target(motivation_type: str, agent, context) -> str:
+        """Generate a context-specific target action for an intrinsic goal.
+
+        Phase 31: Instead of fixed targets like 'investigate', targets are
+        derived from the agent's current context (recent failures, sensory
+        novelties, social situation).
+        """
+        if motivation_type == "information_gain":
+            # Target: investigate the most novel thing in sensory field
+            if (
+                agent is not None
+                and hasattr(agent, "sensory_field")
+                and agent.sensory_field is not None
+            ):
+                # Simple heuristic: look for stimuli or agents
+                return "investigate"
+            return "explore"
+
+        elif motivation_type == "competence":
+            # Target: experiment with a recently failed action
+            recent_actions = (
+                getattr(agent, "recent_primitive_actions", [])
+                if agent is not None
+                else []
+            )
+            if recent_actions:
+                # Try the most recent action that isn't rest/eat
+                for action in reversed(recent_actions):
+                    if action not in {"rest", "eat", "spawned"}:
+                        return action
+            return "experiment"
+
+        elif motivation_type == "social":
+            # Target: talk to the most trusted nearby agent
+            if agent is not None and agent.attachment:
+                best = max(agent.attachment.items(), key=lambda x: x[1])
+                if best[1] > 0.3:
+                    return "talk"
+            return "socialize"
+
+        return "explore"
+
+    # ------------------------------------------------------------------
     # Goal generation
     # ------------------------------------------------------------------
 
@@ -168,42 +241,68 @@ class OpenEndedGoalGenerator:
 
         info_gain = self.compute_information_gain(agent, recent_events, sensory_field)
         if info_gain > self.INFO_GAIN_THRESHOLD:
+            target = self._resolve_target("information_gain", agent, None)
             new_goals.append(
                 IntrinsicGoal(
                     name=f"explore_novelty_{tick}",
                     motivation_type="information_gain",
                     priority=info_gain,
-                    target="investigate",
+                    target=target,
                     created_at=tick,
-                    metadata={"info_gain": info_gain},
+                    metadata={"info_gain": info_gain, "target_reason": "dynamic"},
                 )
             )
 
         competence = self.compute_competence_gain(agent)
         if competence > self.COMPETENCE_THRESHOLD:
+            target = self._resolve_target("competence", agent, None)
             new_goals.append(
                 IntrinsicGoal(
                     name=f"master_skill_{tick}",
                     motivation_type="competence",
                     priority=competence,
-                    target="experiment",
+                    target=target,
                     created_at=tick,
-                    metadata={"competence": competence},
+                    metadata={"competence": competence, "target_reason": "dynamic"},
                 )
             )
 
         social = self.compute_social_motivation(agent, social_network)
         if social > self.SOCIAL_THRESHOLD:
+            target = self._resolve_target("social", agent, None)
             new_goals.append(
                 IntrinsicGoal(
                     name=f"form_alliance_{tick}",
                     motivation_type="social",
                     priority=social,
-                    target="socialize",
+                    target=target,
                     created_at=tick,
-                    metadata={"social": social},
+                    metadata={"social": social, "target_reason": "dynamic"},
                 )
             )
+
+        # Phase 31: Create composable goals for high-priority motivations
+        for g in new_goals:
+            if g.priority > 0.7 and not g.subgoals:
+                # High priority goals get subgoals for richer structure
+                if g.motivation_type == "information_gain":
+                    g.subgoals = [
+                        IntrinsicGoal(
+                            name=f"{g.name}_locate",
+                            motivation_type="information_gain",
+                            priority=g.priority * 0.8,
+                            target="investigate",
+                            created_at=tick,
+                        ),
+                        IntrinsicGoal(
+                            name=f"{g.name}_verify",
+                            motivation_type="information_gain",
+                            priority=g.priority * 0.6,
+                            target="experiment",
+                            created_at=tick,
+                        ),
+                    ]
+                    g.composition = "THEN"
 
         # Add to active goals
         for g in new_goals:
@@ -213,7 +312,7 @@ class OpenEndedGoalGenerator:
         return new_goals
 
     def select_action_from_goal(self, agent) -> str | None:
-        """If there's a high-priority intrinsic goal, return its target action."""
+        """Phase 31: Deprecated — use to_htn_goal() for HTN bridge instead."""
         if not self.active_goals:
             return None
         best = max(self.active_goals, key=lambda g: g.priority * (1 - g.progress))
@@ -221,10 +320,48 @@ class OpenEndedGoalGenerator:
             return best.target
         return None
 
+    def to_htn_goal(self, agent) -> tuple[Any, float] | None:
+        """Phase 31: Convert the highest-priority active intrinsic goal to
+        an HTN Goal-compatible structure and return (goal_data, weight).
+
+        Returns None if no qualifying intrinsic goal exists.
+        """
+        if not self.active_goals:
+            return None
+        best = max(self.active_goals, key=lambda g: g.priority * (1 - g.progress))
+        if best.priority <= 0.5:
+            return None
+
+        weight = best.priority * getattr(agent, "curiosity", 0.5)
+
+        goal_data = {
+            "name": best.name,
+            "target": best.target,
+            "motivation_type": best.motivation_type,
+            "priority": best.priority,
+            "subgoals": [
+                {
+                    "name": sg.name,
+                    "target": sg.target,
+                    "priority": sg.priority,
+                }
+                for sg in best.subgoals
+            ],
+            "composition": best.composition,
+        }
+        return goal_data, weight
+
     def update_progress(self, goal_name: str, delta: float) -> None:
         for g in self.active_goals:
             if g.name == goal_name:
-                g.progress = _clamp01(g.progress + delta)
+                g.update_progress(delta)
+                return
+            # Also check subgoals
+            for sg in g.subgoals:
+                if sg.name == goal_name:
+                    sg.update_progress(delta)
+                    g.update_progress(0)  # recompute parent progress
+                    return
 
     def state_dict(self) -> dict[str, Any]:
         return {

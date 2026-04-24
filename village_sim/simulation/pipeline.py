@@ -17,6 +17,7 @@ from village_sim.world.physics import ContinuousMovement
 from village_sim.memory import MemoryEvent
 from village_sim.simulation.baselines import get_controller
 from village_sim.simulation.coefficients import COEFFICIENTS
+from village_sim.simulation.constants import _clamp
 
 if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
@@ -310,6 +311,9 @@ class AgentCognitionPhase(SimulationPhase):
             if not agent.is_alive:
                 continue
 
+            # Phase 28: Initialise state snapshot for counterfactual NFM
+            state_before: dict[str, float] = {}
+
             # Fix 1: Track goal lifetime to reduce churn
             current_root_goal = (
                 agent.goal_stack[0].name if agent.goal_stack else agent.goal
@@ -555,11 +559,12 @@ class AgentCognitionPhase(SimulationPhase):
                     lines.append(
                         f"goal_gen    -> {agent.name:<8} | new goal: {goal.name} ({goal.motivation_type}, p={goal.priority:.2f})"
                     )
-                # If a high-priority intrinsic goal exists, let it influence action selection
-                intrinsic_action = gen.select_action_from_goal(agent)
-                if intrinsic_action and agent.controller_type == "cognitive":
-                    # Fix 1: Add intrinsic goal on top of stack instead of clearing
-                    agent.goal = f"intrinsic:{intrinsic_action}"
+                # Phase 31: Bridge intrinsic goals into HTN planner
+                if agent.controller_type == "cognitive":
+                    htn_bridge = gen.to_htn_goal(agent)
+                    if htn_bridge is not None:
+                        goal_data, weight = htn_bridge
+                        engine.planner.submit_intrinsic_goal(goal_data, weight)
 
             # 5. Reputation
             if engine.world.tick % 10 == 0:
@@ -736,6 +741,23 @@ class AgentCognitionPhase(SimulationPhase):
             state_before["age"] = agent.age
             state_before["is_night"] = engine.world.is_night
 
+            # Phase 29: Pre-action norm violation check
+            if (
+                hasattr(engine, "emergent_norms_engine")
+                and engine.emergent_norms_engine
+            ):
+                for norm in engine.emergent_norms_engine.get_active_norms():
+                    if (
+                        decision.action_type in norm.rule
+                        and norm.rule not in agent.internalized_norms
+                    ):
+                        # Violation penalty
+                        penalty = 0.10 * norm.strength
+                        agent.update_emotions(fear_delta=penalty)
+                        agent.calm = _clamp(agent.calm - penalty * 0.5)
+                        agent.norm_violations.append(norm.rule)
+                        norm.violation_count += 1
+
             # Phase 6: Execute continuous action or discrete action
             if (
                 getattr(agent, "use_continuous_movement", False)
@@ -808,6 +830,24 @@ class AgentCognitionPhase(SimulationPhase):
                         lines.append(
                             f"meta_switch -> {agent.name:<8} | switched to {switch} strategy"
                         )
+
+            # Phase 30: Attention relevance feedback
+            if hasattr(engine, "attention_engine") and agent.attention_focus:
+                outcome_score = engine.action_handler.last_outcomes.get(
+                    agent.agent_id, 0.0
+                )
+                for focus in agent.attention_focus:
+                    engine.attention_engine.apply_relevance_feedback(
+                        agent, focus, outcome_score
+                    )
+
+            # Phase 31: Intrinsic goal progress feedback
+            if hasattr(engine, "goal_generator_manager"):
+                gen = engine.goal_generator_manager.get(agent.agent_id)
+                if gen is not None and agent.completed_intrinsic_goals:
+                    for goal_name in agent.completed_intrinsic_goals:
+                        gen.update_progress(goal_name, 1.0)
+                    agent.completed_intrinsic_goals.clear()
 
             # Phase 3: Neural Causal Discovery recording
             if hasattr(engine, "neural_causal_manager"):
@@ -938,7 +978,21 @@ class AgentCognitionPhase(SimulationPhase):
 
             # 9. Level 11: Advanced Cognition (Causal, Counterfactual, etc.)
             if hasattr(engine, "attention_engine"):
-                salience = engine.attention_engine.compute_salience(agent, engine.world)
+                # Phase 30: Pass sensory field and NFM surprise to attention
+                nfm_surprise = None
+                if hasattr(engine, "forward_model_manager"):
+                    nfm = engine.forward_model_manager.get(agent.agent_id)
+                    if nfm is not None and nfm.is_warm:
+                        # Use last prediction error as surprise signal
+                        nfm_surprise = {
+                            "general": getattr(nfm, "_last_prediction_error", 0.0),
+                        }
+                salience = engine.attention_engine.compute_salience(
+                    agent,
+                    engine.world,
+                    sensory_field=getattr(agent, "sensory_field", None),
+                    nfm_surprise=nfm_surprise,
+                )
                 engine.attention_engine.update_attention_focus(agent, salience)
 
             if hasattr(engine, "working_memory_engine"):
@@ -971,8 +1025,18 @@ class AgentCognitionPhase(SimulationPhase):
                             {"action_type": o.action_type, "score": o.score}
                             for o in all_options
                         ]
+                        nfm = None
+                        if hasattr(engine, "forward_model_manager"):
+                            nfm = engine.forward_model_manager.get(agent.agent_id)
+                        loc = engine.world.location_key_at(agent.position) or "unknown"
                         cf_thought = engine.counterfactual_engine.analyze_failure(
-                            agent, agent.last_action, outcome_score, {}, options_list
+                            agent,
+                            agent.last_action,
+                            outcome_score,
+                            state_before,
+                            options_list,
+                            nfm=nfm,
+                            location=loc,
                         )
                         if cf_thought and engine.world.tick % 30 == 0:
                             agent.inner_monologue.append(cf_thought)
