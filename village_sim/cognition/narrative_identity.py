@@ -9,8 +9,9 @@ class NarrativeEvent:
     tick: int
     event_type: str
     interpretation: str
-    emotional_valence: float  # -1 (bad) to +1 (good)
-    resonance: float = 1.0  # Subjective intensity multiplier
+    emotional_valence: float
+    resonance: float = 1.0
+    attribution: dict[str, float] | None = None
 
 
 class NarrativeSelf:
@@ -64,9 +65,14 @@ class NarrativeSelf:
         # Calculate resonance intensity
         resonance = 1.0 + (abs(res_valence) * self.identity_traits["ego_strength"])
 
-        ev = NarrativeEvent(tick, event_type, interpretation, res_valence, resonance)
-        # Store attribution in metadata for trait updates
-        ev.__dict__["attribution"] = attribution
+        ev = NarrativeEvent(
+            tick,
+            event_type,
+            interpretation,
+            res_valence,
+            resonance,
+            attribution=attribution,
+        )
 
         self.events.append(ev)
 

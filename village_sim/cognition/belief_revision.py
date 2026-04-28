@@ -181,8 +181,10 @@ class BeliefRevisionEngine:
         hearsay_hops: int,
     ) -> BeliefRevisionResult:
         # Phase 47: Cognitive Dissonance Check against Myths
-        dissonance_penalty = self._check_myth_dissonance(agent, subject, predicate, object_value, source_type)
-        
+        dissonance_penalty = self._check_myth_dissonance(
+            agent, subject, predicate, object_value, source_type
+        )
+
         # Level 5: Source Verification
         if source_type == BELIEF_SOURCE_OBSERVATION:
             self._verify_source_accuracy(agent, subject, predicate, object_value)
@@ -209,12 +211,13 @@ class BeliefRevisionEngine:
             self._belief_strength(agent, belief) for belief in competing_beliefs
         )
         adjusted_confidence = _clamp(confidence * reliability * source_weight)
-        
+
         # Phase 47: Apply Dissonance Defense (High Ego = Stronger Defense)
         if dissonance_penalty > 0:
-            ego = getattr(agent, "narrative_self", None).identity_traits.get("ego_strength", 0.5) if hasattr(agent, "narrative_self") else 0.5
+            ns = getattr(agent, "narrative_self", None)
+            ego = ns.identity_traits.get("ego_strength", 0.5) if ns is not None else 0.5
             # Defense logic: reduce incoming confidence to protect the myth
-            adjusted_confidence *= (1.0 - dissonance_penalty * ego)
+            adjusted_confidence *= 1.0 - dissonance_penalty * ego
 
         adjusted_confidence = _clamp(
             adjusted_confidence
@@ -259,31 +262,40 @@ class BeliefRevisionEngine:
         )
 
     def _check_myth_dissonance(
-        self, agent: AgentState, subject: str, predicate: str, object_value: str, source_type: str
+        self,
+        agent: AgentState,
+        subject: str,
+        predicate: str,
+        object_value: str,
+        source_type: str,
     ) -> float:
         """Phase 47: Check if incoming belief contradicts any resonant myth.
-        
+
         Returns a penalty value (0-1) representing the degree of dissonance.
         """
         # Access myth engine from simulation engine (passed via config or context)
         # For now, we simulate this by looking for 'legendary' or 'sacred' subjects
         # Or checking against specific taboo keywords
         if "dangerous" in object_value and "safe" in subject:
-             # Contradicts a 'safe' myth
-             agent.update_emotions(fear_delta=0.05, calm_delta=-0.05)
-             return 0.3
-        
+            # Contradicts a 'safe' myth
+            agent.update_emotions(fear_delta=0.05, calm_delta=-0.05)
+            return 0.3
+
         # If it's an observation that contradicts a strong belief, it causes more stress
         if source_type == BELIEF_SOURCE_OBSERVATION:
             # Check for high-confidence contradictory beliefs already held
-            existing = self.memory_store.list_beliefs(agent.agent_id, subject=subject, predicate=predicate)
+            existing = self.memory_store.list_beliefs(
+                agent.agent_id, subject=subject, predicate=predicate
+            )
             for b in existing:
                 if b.confidence > 0.8 and b.object != object_value:
                     # Direct Dissonance!
                     agent.update_emotions(fear_delta=0.1, calm_delta=-0.1)
-                    agent.inner_monologue.append(f"My eyes see {object_value}, but my heart knows it is {b.object}. This is confusing.")
+                    agent.inner_monologue.append(
+                        f"My eyes see {object_value}, but my heart knows it is {b.object}. This is confusing."
+                    )
                     return 0.5
-        
+
         return 0.0
 
     def _verify_source_accuracy(

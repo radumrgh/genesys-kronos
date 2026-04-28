@@ -366,5 +366,39 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 - Long runs are still expensive because the hottest path spends substantial time in cognition, neural training steps, event recording, and memory queries.
 - Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
 - Neural components (NFM, MBRL, GNN) add per-tick compute cost that scales with agent count.
+- `pipeline_debug.py` has inconsistent indentation in `_step_*` methods (12-space body vs 8-space expected). This is a pre-existing issue and does not affect runtime since the file is a standalone debug tool.
+
+### Bug Fix Sweep (April 2026)
+
+A comprehensive code audit fixed **48 issues** across the entire codebase:
+
+**Critical fixes (crash prevention):**
+- `AgentState.to_dict()` / `to_persisted_dict()` / `from_dict()` now persist all 50+ fields (previously 14+ fields were silently lost on save/load, including `experiences`, `working_memory`, `inner_monologue`, `norm_violations`, `internalized_norms`, `completed_intrinsic_goals`, caravan state, and more)
+- `Goal.add_subgoal()` now correctly sets `depth = parent.depth + 1` (was always 0)
+- `Goal.to_dict()` / `from_dict()` now serialize `depth` and `chain_reasoning`
+- `apply_passive_drift()` accepts `tick` parameter (starvation events no longer record tick=0)
+- `from_dict()` inventory default now matches dataclass default (`wood: 15`, includes `stone` and `herb`)
+- `to_persisted_dict()` makes defensive deep-copies of mutable fields (prevents reference mutation)
+
+**Logic fixes:**
+- `SocialNetworkGraph.compute_pagerank()` filters out resentment edges (resentment no longer boosts reputation)
+- `SocialNetworkGraph.add_edge()` prevents duplicate entries in adjacency lists
+- `SocialNetworkBuilder.rebuild()` adds isolated agents as nodes
+- `CausalEngine.observe()` fixes dict key when replacing weakest link
+- `CoalitionNegotiator.distribute_benefits()` returns independent dict copies per member
+- `RitualTransmission.transmit()` no longer increments `transmission_count` for all rituals
+- `CuriosityEngine.prioritize_hypotheses()` sorts by info gain without overwriting hypothesis confidence
+- `MetacognitiveMonitor._switch_cooldown` is now set to 5 after strategy switch
+- `ExperimentDesigner.get_replicable_findings()` handles empty `p_values` dict
+- `EvolutionEngine` weight bounds unified to `[0.1, 2.0]`
+- `SemanticConsolidator` no longer double-counts `gather_success` events at field locations
+- `MemoryStore.reset()` clears `semantic_facts` and `engine_cognitive_state` tables
+- Crafting discovery no longer has circular dependency (`can_craft` accepts `allow_undiscovered`)
+
+**Dependency & config fixes:**
+- `pyproject.toml`: added `torch`, `flask`, `flask-socketio` as dependencies
+- `tui_app.py`: added missing `SimulationConfig` import
+- `sdk.py`: fixed `BenchmarkRunner.run` parameter name (`scenario_names` not `scenarios`)
+- `pipeline_debug.py`: `original_action` saved before overwrite; `ts.all_options` check fixed
 
 Genesys World is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.

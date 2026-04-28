@@ -10,8 +10,8 @@ if TYPE_CHECKING:
 
 class DreamEngine:
     """Phase 50+: Dreaming & Memory Consolidation.
-    
-    Generates counterfactual dream sequences during sleep and consolidates 
+
+    Generates counterfactual dream sequences during sleep and consolidates
     high-resonance episodic memories to reduce emotional load (PTSD).
     """
 
@@ -23,30 +23,31 @@ class DreamEngine:
         self, agent: "AgentState", engine: "SimulationEngine"
     ) -> str | None:
         """Process dreams for a resting agent during the night.
-        
+
         Returns a dream insight string if a significant dream occurred.
         """
         # Fetch recent experiences that haven't been heavily consolidated
         if not hasattr(engine, "memory_store"):
             return None
-            
+
         recent = engine.memory_store.recent_events_for_agent(agent.agent_id, limit=30)
         if not recent:
             return None
 
         # Filter for actions
         experiences = [
-            e for e in agent.experiences 
+            e
+            for e in agent.experiences
             if e.get("type") == "action" and "action_type" in e
         ][-10:]
-        
+
         if not experiences:
             return None
 
         # Pick a random recent experience to dream about, biased towards failures or high emotion
         exp = self.rng.choice(experiences)
         actual_action = exp.get("action_type")
-        
+
         if not actual_action:
             return None
 
@@ -59,12 +60,26 @@ class DreamEngine:
         if nfm is not None and getattr(nfm, "is_warm", False):
             # Imagine an alternative
             all_actions = [
-                "move", "eat", "rest", "talk", "investigate", "gather",
-                "trade", "reproduce", "write", "read", "tax", "enforce",
-                "welfare", "craft", "build", "experiment", "pray"
+                "move",
+                "eat",
+                "rest",
+                "talk",
+                "investigate",
+                "gather",
+                "trade",
+                "reproduce",
+                "write",
+                "read",
+                "tax",
+                "enforce",
+                "welfare",
+                "craft",
+                "build",
+                "experiment",
+                "pray",
             ]
             alt_action = self.rng.choice([a for a in all_actions if a != actual_action])
-            
+
             # Simple simulation using current state as a proxy for the past state
             # A true implementation would store the pre-action state in the experience
             state_proxy = {
@@ -76,36 +91,38 @@ class DreamEngine:
                 "calm": agent.calm,
                 "curiosity": agent.curiosity,
             }
-            
+
             loc = engine.world.location_key_at(agent.position) or "unknown"
             pred_alt = nfm.predict(state_proxy, alt_action, loc)
-            
+
             # Evaluate alternative
             alt_score = (
-                pred_alt.get("delta_energy", 0) + pred_alt.get("delta_health", 0) + pred_alt.get("delta_calm", 0)
-                - pred_alt.get("delta_hunger", 0) - pred_alt.get("delta_fatigue", 0) - pred_alt.get("delta_fear", 0)
+                pred_alt.get("delta_energy", 0)
+                + pred_alt.get("delta_health", 0)
+                + pred_alt.get("delta_calm", 0)
+                - pred_alt.get("delta_hunger", 0)
+                - pred_alt.get("delta_fatigue", 0)
+                - pred_alt.get("delta_fear", 0)
             )
-            
+
             if alt_score > 0.2:
                 insight = f"I dreamt that instead of {actual_action}, I should have tried {alt_action}."
                 agent.inner_monologue.append(insight)
-                
+
                 # Track recurring theme globally
                 theme = f"regret_{actual_action}_try_{alt_action}"
                 self.recurring_themes[theme] = self.recurring_themes.get(theme, 0) + 1
-                
+
                 # Optionally generate an intrinsic goal
                 if self.rng.random() < 0.1 and hasattr(engine, "planner"):
-                    # Generate a goal to try the alternative action
                     goal_data = {
                         "name": f"explore_{alt_action}",
                         "type": alt_action,
                         "priority": 0.5 + self.rng.random() * 0.3,
-                        "metadata": {"source": "dream_insight"}
+                        "metadata": {"source": "dream_insight"},
                     }
-                    if hasattr(engine, "planner"):
-                        engine.planner.submit_intrinsic_goal(goal_data, weight=1.5)
-                        insight += " It gave me a new purpose."
+                    engine.planner.submit_intrinsic_goal(goal_data, weight=1.5)
+                    insight += " It gave me a new purpose."
 
         # 2. Emotional Memory Consolidation
         # If the agent is in high despair or fear, dreaming can process this
@@ -113,8 +130,10 @@ class DreamEngine:
             agent.fear = max(0.0, agent.fear - 0.1)
             agent.despair = max(0.0, agent.despair - 0.1)
             agent.calm = min(1.0, agent.calm + 0.1)
-            
-            consolidation_msg = f"I dreamt of my fears and woke up feeling slightly more at peace."
+
+            consolidation_msg = (
+                f"I dreamt of my fears and woke up feeling slightly more at peace."
+            )
             agent.inner_monologue.append(consolidation_msg)
             if not insight:
                 insight = consolidation_msg
@@ -128,14 +147,14 @@ class DreamEngine:
                     tick=engine.world.tick,
                     event_type="dream",
                     interpretation="I dreamt of my own greatness.",
-                    emotional_valence=0.3
+                    emotional_valence=0.3,
                 )
             elif ego < 0.3:
                 ns.add_event(
                     tick=engine.world.tick,
                     event_type="nightmare",
                     interpretation="I was paralyzed by my own inadequacy.",
-                    emotional_valence=-0.3
+                    emotional_valence=-0.3,
                 )
 
         if insight:
@@ -157,7 +176,7 @@ class DreamEngine:
         alive_count = len([a for a in engine.agents if a.is_alive])
         if alive_count == 0:
             return lines
-            
+
         threshold = max(3, alive_count * 0.3)
         themes_to_clear = []
 
@@ -169,7 +188,9 @@ class DreamEngine:
                     resonance=0.8,
                     generation=engine.world.tick // 1000,
                 )
-                lines.append(f"myth_born   -> Dream theme '{theme}' manifested as {myth.name}")
+                lines.append(
+                    f"myth_born   -> Dream theme '{theme}' manifested as {myth.name}"
+                )
                 themes_to_clear.append(theme)
 
                 # Global boost to calm and curiosity for all living agents
@@ -177,7 +198,9 @@ class DreamEngine:
                     if agent.is_alive:
                         agent.calm = min(1.0, agent.calm + 0.1)
                         agent.curiosity = min(1.0, agent.curiosity + 0.1)
-                        agent.inner_monologue.append(f"The collective dream of {theme} brings us together.")
+                        agent.inner_monologue.append(
+                            f"The collective dream of {theme} brings us together."
+                        )
 
         for theme in themes_to_clear:
             del self.recurring_themes[theme]
@@ -185,9 +208,7 @@ class DreamEngine:
         return lines
 
     def state_dict(self) -> dict[str, Any]:
-        return {
-            "recurring_themes": dict(self.recurring_themes)
-        }
+        return {"recurring_themes": dict(self.recurring_themes)}
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
         self.recurring_themes = state.get("recurring_themes", {})

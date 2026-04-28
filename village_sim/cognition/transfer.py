@@ -106,9 +106,15 @@ class AgentCognitiveState:
                 if p.confidence >= 0.3
             ]
         # Phase 53c: metacognition, curriculum, and grammar
-        if hasattr(agent, "metacognitive_monitor") and agent.metacognitive_monitor is not None:
+        if (
+            hasattr(agent, "metacognitive_monitor")
+            and agent.metacognitive_monitor is not None
+        ):
             cs.metacognition_state = agent.metacognitive_monitor.state_dict()
-        if hasattr(agent, "autonomous_curriculum") and agent.autonomous_curriculum is not None:
+        if (
+            hasattr(agent, "autonomous_curriculum")
+            and agent.autonomous_curriculum is not None
+        ):
             cs.curriculum_state = agent.autonomous_curriculum.state_dict()
         if hasattr(agent, "emergent_grammar") and agent.emergent_grammar is not None:
             cs.grammar_state = agent.emergent_grammar.state_dict()
@@ -184,11 +190,23 @@ class AgentCognitiveState:
                 "plan_success_rate", agent.plan_success_rate
             )
         # Phase 53c: restore metacognition, curriculum, and grammar
-        if self.metacognition_state and hasattr(agent, "metacognitive_monitor") and agent.metacognitive_monitor is not None:
+        if (
+            self.metacognition_state
+            and hasattr(agent, "metacognitive_monitor")
+            and agent.metacognitive_monitor is not None
+        ):
             agent.metacognitive_monitor.load_state_dict(self.metacognition_state)
-        if self.curriculum_state and hasattr(agent, "autonomous_curriculum") and agent.autonomous_curriculum is not None:
+        if (
+            self.curriculum_state
+            and hasattr(agent, "autonomous_curriculum")
+            and agent.autonomous_curriculum is not None
+        ):
             agent.autonomous_curriculum.load_state_dict(self.curriculum_state)
-        if self.grammar_state and hasattr(agent, "emergent_grammar") and agent.emergent_grammar is not None:
+        if (
+            self.grammar_state
+            and hasattr(agent, "emergent_grammar")
+            and agent.emergent_grammar is not None
+        ):
             agent.emergent_grammar.load_state_dict(self.grammar_state)
 
         # Mark as transplanted
@@ -268,16 +286,20 @@ class MultiWorldTransfer:
             f"data/transfer_{target_topology}_{cognitive_state.agent_id}.db"
         )
 
-        engine = SimulationEngine(config=config, reset=True)
-
-        # Replace one agent with the transplanted cognitive state
-        if engine.agents:
-            target_agent = engine.agents[0]
-            cognitive_state.apply_to_agent(target_agent, engine)
-
         try:
-            engine.run(ticks)
-            alive = target_agent.is_alive
+            engine = SimulationEngine(config=config, reset=True)
+
+            # Replace one agent with the transplanted cognitive state
+            target_agent = None
+            if engine.agents:
+                target_agent = engine.agents[0]
+                cognitive_state.apply_to_agent(target_agent, engine)
+
+            try:
+                engine.run(ticks)
+            finally:
+                pass
+            alive = target_agent.is_alive if target_agent else False
             survival_rate = 1.0 if alive else 0.0
             avg_energy = target_agent.energy if alive else 0.0
             avg_health = target_agent.health if alive else 0.0

@@ -83,7 +83,8 @@ class CausalEngine:
                 weakest = min(
                     self.causal_links[cause].values(), key=lambda x: x.strength
                 )
-                self.causal_links[cause][weakest.effect] = CausalLink(cause, effect)
+                del self.causal_links[cause][weakest.effect]
+                self.causal_links[cause][effect] = CausalLink(cause, effect)
 
         # Update DAG
         self.causal_dag[cause].add(effect)

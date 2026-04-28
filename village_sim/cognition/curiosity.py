@@ -196,10 +196,8 @@ class CuriosityEngine:
         if not hypotheses:
             return []
 
-        for h in hypotheses:
-            h.confidence = self._calculate_information_gain(h, agent)
-
-        return sorted(hypotheses, key=lambda h: h.confidence, reverse=True)
+        scored = [(self._calculate_information_gain(h, agent), h) for h in hypotheses]
+        return [h for _, h in sorted(scored, key=lambda x: x[0], reverse=True)]
 
 
 class InformationValueCalculator:

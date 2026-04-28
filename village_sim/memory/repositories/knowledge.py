@@ -12,6 +12,7 @@ from village_sim.memory.models import (
 )
 from village_sim.memory.repositories.base import BaseRepository
 
+
 class KnowledgeRepository(BaseRepository):
     def __init__(self, connection: sqlite3.Connection) -> None:
         super().__init__(connection)
@@ -73,7 +74,9 @@ class KnowledgeRepository(BaseRepository):
             rule.last_validated_at,
         )
 
-    def _store_rule_cache(self, agent_id: str, rules: list[RuleRecord]) -> list[RuleRecord]:
+    def _store_rule_cache(
+        self, agent_id: str, rules: list[RuleRecord]
+    ) -> list[RuleRecord]:
         ordered = sorted(rules, key=self._rule_sort_key, reverse=True)
         self._rules_cache[agent_id] = ordered
         return ordered
@@ -81,7 +84,11 @@ class KnowledgeRepository(BaseRepository):
     def _upsert_cached_rule(self, rule: RuleRecord) -> None:
         if rule.agent_id not in self._rules_cache:
             return
-        cached_rules = [cached for cached in self._rules_cache[rule.agent_id] if cached.rule_text != rule.rule_text]
+        cached_rules = [
+            cached
+            for cached in self._rules_cache[rule.agent_id]
+            if cached.rule_text != rule.rule_text
+        ]
         cached_rules.append(rule)
         self._store_rule_cache(rule.agent_id, cached_rules)
 
@@ -111,7 +118,15 @@ class KnowledgeRepository(BaseRepository):
                 attachment = excluded.attachment,
                 updated_tick = excluded.updated_tick
             """,
-            (agent_id, target_id, trust, familiarity, resentment, attachment, updated_tick),
+            (
+                agent_id,
+                target_id,
+                trust,
+                familiarity,
+                resentment,
+                attachment,
+                updated_tick,
+            ),
         )
         if commit:
             self.connection.commit()
@@ -222,7 +237,11 @@ class KnowledgeRepository(BaseRepository):
             self._upsert_cached_belief(record)
             return record
 
-        new_confidence = max(existing.confidence, confidence) if source_type == existing.source_type else (existing.confidence + confidence) / 2
+        new_confidence = (
+            max(existing.confidence, confidence)
+            if source_type == existing.source_type
+            else (existing.confidence + confidence) / 2
+        )
         new_evidence_count = existing.evidence_count + max(1, evidence_increment)
         self.connection.execute(
             """
@@ -341,9 +360,9 @@ class KnowledgeRepository(BaseRepository):
         supporting_evidence_increment: int = 0,
         contradicting_evidence_increment: int = 0,
         append_failure_context: dict[str, Any] | None = None,
-        priority: int = 0,
+        priority: int | None = None,
         specificity_score: float = 0.0,
-        origin_type: str = "reflection",
+        origin_type: str | None = None,
         parent_rule_id: int | None = None,
         last_success_at: int | None = None,
         last_failure_at: int | None = None,
@@ -358,7 +377,9 @@ class KnowledgeRepository(BaseRepository):
         ).fetchone()
 
         if row is None:
-            failure_contexts = [append_failure_context] if append_failure_context is not None else []
+            failure_contexts = (
+                [append_failure_context] if append_failure_context is not None else []
+            )
             cursor = self.connection.execute(
                 """
                 INSERT INTO rules (
@@ -429,8 +450,12 @@ class KnowledgeRepository(BaseRepository):
         tested_count = int(row["tested_count"]) + max(0, tested_increment)
         success_count = int(row["success_count"]) + max(0, success_increment)
         failure_count = int(row["failure_count"]) + max(0, failure_increment)
-        supporting_evidence_count = int(row["supporting_evidence_count"]) + max(0, supporting_evidence_increment)
-        contradicting_evidence_count = int(row["contradicting_evidence_count"]) + max(0, contradicting_evidence_increment)
+        supporting_evidence_count = int(row["supporting_evidence_count"]) + max(
+            0, supporting_evidence_increment
+        )
+        contradicting_evidence_count = int(row["contradicting_evidence_count"]) + max(
+            0, contradicting_evidence_increment
+        )
         failure_contexts = json.loads(row["failure_contexts_json"] or "[]")
         if append_failure_context is not None:
             failure_contexts.append(append_failure_context)
@@ -459,12 +484,18 @@ class KnowledgeRepository(BaseRepository):
                 supporting_evidence_count,
                 contradicting_evidence_count,
                 json.dumps(failure_contexts),
-                priority if priority != 0 else int(row["priority"]),
-                specificity_score if specificity_score != 0.0 else float(row["specificity_score"]),
-                origin_type if origin_type != "reflection" else str(row["origin_type"]),
+                priority if priority is not None else int(row["priority"]),
+                specificity_score
+                if specificity_score != 0.0
+                else float(row["specificity_score"]),
+                origin_type if origin_type is not None else str(row["origin_type"]),
                 parent_rule_id if parent_rule_id is not None else row["parent_rule_id"],
-                last_success_at if last_success_at is not None else row["last_success_at"],
-                last_failure_at if last_failure_at is not None else row["last_failure_at"],
+                last_success_at
+                if last_success_at is not None
+                else row["last_success_at"],
+                last_failure_at
+                if last_failure_at is not None
+                else row["last_failure_at"],
                 agent_id,
                 rule_text,
             ),
@@ -483,17 +514,29 @@ class KnowledgeRepository(BaseRepository):
             tested_count=tested_count,
             success_count=success_count,
             failure_count=failure_count,
-            last_used_at=last_used_at if last_used_at is not None else row["last_used_at"],
+            last_used_at=last_used_at
+            if last_used_at is not None
+            else row["last_used_at"],
             status=status,
             supporting_evidence_count=supporting_evidence_count,
             contradicting_evidence_count=contradicting_evidence_count,
             failure_contexts_json=failure_contexts,
-            priority=priority if priority != 0 else int(row["priority"]),
-            specificity_score=specificity_score if specificity_score != 0.0 else float(row["specificity_score"]),
-            origin_type=origin_type if origin_type != "reflection" else str(row["origin_type"]),
-            parent_rule_id=parent_rule_id if parent_rule_id is not None else row["parent_rule_id"],
-            last_success_at=last_success_at if last_success_at is not None else row["last_success_at"],
-            last_failure_at=last_failure_at if last_failure_at is not None else row["last_failure_at"],
+            priority=priority if priority is not None else int(row["priority"]),
+            specificity_score=specificity_score
+            if specificity_score != 0.0
+            else float(row["specificity_score"]),
+            origin_type=origin_type
+            if origin_type is not None
+            else str(row["origin_type"]),
+            parent_rule_id=parent_rule_id
+            if parent_rule_id is not None
+            else row["parent_rule_id"],
+            last_success_at=last_success_at
+            if last_success_at is not None
+            else row["last_success_at"],
+            last_failure_at=last_failure_at
+            if last_failure_at is not None
+            else row["last_failure_at"],
         )
         self._upsert_cached_rule(record)
         return record
@@ -539,11 +582,12 @@ class KnowledgeRepository(BaseRepository):
             SELECT * FROM rules
             WHERE agent_id = ?
             ORDER BY status = 'active' DESC, priority DESC, specificity_score DESC, confidence DESC, usage_count DESC, last_validated_at DESC
-            """
-            ,
+            """,
             (agent_id,),
         ).fetchall()
-        return self._store_rule_cache(agent_id, [self._row_to_rule(row) for row in rows])[:limit]
+        return self._store_rule_cache(
+            agent_id, [self._row_to_rule(row) for row in rows]
+        )[:limit]
 
     # --- Rule Candidates ---
     def upsert_rule_candidate(
@@ -646,7 +690,9 @@ class KnowledgeRepository(BaseRepository):
             updated_at=updated_at,
         )
 
-    def list_rule_candidates(self, agent_id: str, limit: int = 20) -> list[RuleCandidateRecord]:
+    def list_rule_candidates(
+        self, agent_id: str, limit: int = 20
+    ) -> list[RuleCandidateRecord]:
         rows = self.connection.execute(
             """
             SELECT * FROM rule_candidates
@@ -689,7 +735,9 @@ class KnowledgeRepository(BaseRepository):
             tested_count=int(row["tested_count"]),
             success_count=int(row["success_count"]),
             failure_count=int(row["failure_count"]),
-            last_used_at=int(row["last_used_at"]) if row["last_used_at"] is not None else None,
+            last_used_at=int(row["last_used_at"])
+            if row["last_used_at"] is not None
+            else None,
             status=str(row["status"]),
             supporting_evidence_count=int(row["supporting_evidence_count"]),
             contradicting_evidence_count=int(row["contradicting_evidence_count"]),
@@ -697,9 +745,15 @@ class KnowledgeRepository(BaseRepository):
             priority=int(row["priority"]),
             specificity_score=float(row["specificity_score"]),
             origin_type=str(row["origin_type"]),
-            parent_rule_id=int(row["parent_rule_id"]) if row["parent_rule_id"] is not None else None,
-            last_success_at=int(row["last_success_at"]) if row["last_success_at"] is not None else None,
-            last_failure_at=int(row["last_failure_at"]) if row["last_failure_at"] is not None else None,
+            parent_rule_id=int(row["parent_rule_id"])
+            if row["parent_rule_id"] is not None
+            else None,
+            last_success_at=int(row["last_success_at"])
+            if row["last_success_at"] is not None
+            else None,
+            last_failure_at=int(row["last_failure_at"])
+            if row["last_failure_at"] is not None
+            else None,
         )
 
     @staticmethod

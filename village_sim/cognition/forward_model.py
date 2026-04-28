@@ -26,7 +26,7 @@ ACTION_TYPES = [
     "craft",
     "build",
     "experiment",
-    "pray",
+    "rest_action",
 ]
 
 LOCATION_TYPES = [
@@ -122,7 +122,9 @@ class NeuralForwardModel:
     ) -> torch.Tensor:
         """Build a feature vector from state, action, and location."""
         action_onehot = [0.0] * len(ACTION_TYPES)
-        action_idx = self._action_to_idx.get(action_type, len(ACTION_TYPES) - 1)
+        action_idx = self._action_to_idx.get(
+            action_type, self._action_to_idx.get("rest", 0)
+        )
         action_onehot[action_idx] = 1.0
 
         loc_onehot = [0.0] * len(LOCATION_TYPES)

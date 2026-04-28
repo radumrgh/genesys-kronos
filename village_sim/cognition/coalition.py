@@ -95,7 +95,7 @@ class CoalitionNegotiator:
         if n == 0:
             return {}
         share = {k: v / n for k, v in benefit.items() if isinstance(v, (int, float))}
-        return {member: share for member in alliance.members}
+        return {member: dict(share) for member in alliance.members}
 
     def _record_negotiation(self, a: str, b: str, outcome: str, terms: dict) -> None:
         entry = {"with": b, "outcome": outcome, "terms": terms}

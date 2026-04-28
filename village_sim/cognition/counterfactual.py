@@ -39,10 +39,10 @@ class CounterfactualEngine:
         state_before: dict[str, float],
         nfm: Any = None,
         location: str = "unknown",
-        causal_engine: Any = None
+        causal_engine: Any = None,
     ) -> dict[str, float]:
         """Phase 44: Evaluate the agent's agency by comparing actual outcome with 'do nothing'.
-        
+
         Returns attribution scores:
         - agency: how much the agent's action caused the outcome.
         - luck: how much external 'noise' influenced the outcome.
@@ -63,20 +63,20 @@ class CounterfactualEngine:
 
         # Agency = expected improvement over baseline
         agency_potential = expected_score - baseline_score
-        
+
         # Realized Agency = how much of the actual result matches expectations vs noise
         noise = actual_score - expected_score
-        
+
         # Normalise to 0-1 range (simplified)
         agency = max(0.0, min(1.0, 0.5 + agency_potential))
         luck = max(0.0, min(1.0, 0.5 + noise))
-        
+
         return {
             "agency_potential": agency_potential,
             "noise": noise,
             "agency": agency,
             "luck": luck,
-            "actual_vs_expected": actual_score - expected_score
+            "actual_vs_expected": actual_score - expected_score,
         }
 
     def analyze_failure(
@@ -125,7 +125,9 @@ class CounterfactualEngine:
             if best_alt and best_deep_regret > 0.15:
                 alt_action = best_alt["action_type"]
                 scenario = {
-                    "tick": agent.world.tick if hasattr(agent, "world") else 0,
+                    "tick": agent.world.tick
+                    if hasattr(agent, "world") and hasattr(agent.world, "tick")
+                    else 0,
                     "actual": actual_action,
                     "better_alt": alt_action,
                     "regret": best_deep_regret,
@@ -177,7 +179,9 @@ class CounterfactualEngine:
             alt_action = best_alt["action_type"]
 
             scenario = {
-                "tick": agent.world.tick if hasattr(agent, "world") else 0,
+                "tick": agent.world.tick
+                if hasattr(agent, "world") and hasattr(agent.world, "tick")
+                else 0,
                 "actual": actual_action,
                 "better_alt": alt_action,
                 "regret": regret,

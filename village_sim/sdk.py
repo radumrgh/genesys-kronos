@@ -503,7 +503,7 @@ class BenchmarkRunner:
             config=config,
             ticks=ticks,
             seeds=seeds,
-            scenarios=scenarios,
+            scenario_names=scenarios,
         )
 
 

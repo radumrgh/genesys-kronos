@@ -117,13 +117,10 @@ class SemanticConsolidator:
         for event in events:
             if event.event_type in pattern_counts:
                 pattern_counts[event.event_type].append(event)
-            # Special case: gather success in forest vs field
             if event.event_type == "gather_success":
                 loc = event.location
                 if loc == "forest":
                     pattern_counts.setdefault("gather_success_forest", []).append(event)
-                elif loc == "field":
-                    pattern_counts.setdefault("gather_success", []).append(event)
 
         new_or_updated: list[SemanticFact] = []
         for event_type, (subject, predicate, object_val) in self.PATTERNS.items():

@@ -63,12 +63,19 @@ class TestGenderDimorphism:
         assert len(females) > 0
         assert len(males) + len(females) == 10
 
-    def test_child_inherits_gender_and_tendencies(self):
+    def test_child_inherits_gender_with_parents(self):
         world = WorldState(
-            width=10, height=10, tick=0, day_length=24, locations={}, resource_levels={}
+            width=10,
+            height=10,
+            tick=0,
+            day_length=24,
+            locations={
+                "house1": LocationArea(
+                    "house1", LocationType.HOUSE, "House 1", [GridPosition(1, 1)]
+                ),
+            },
+            resource_levels={},
         )
-        world.locations["house1"] = LocationType.HOUSE
-        world.locations["house1"].cells = [GridPosition(1, 1)]
         rng = random.Random(42)
         p1 = AgentState(
             agent_id="p1",

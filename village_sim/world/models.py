@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 if TYPE_CHECKING:
     from village_sim.world.grid import SpatialGrid
@@ -96,6 +96,8 @@ class LocationArea:
 
     @property
     def center(self) -> GridPosition:
+        if not self.cells:
+            return GridPosition(0, 0, 0)
         if self._center is None:
             x = round(sum(cell.x for cell in self.cells) / len(self.cells))
             y = round(sum(cell.y for cell in self.cells) / len(self.cells))

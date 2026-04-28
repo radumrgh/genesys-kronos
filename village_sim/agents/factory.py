@@ -102,8 +102,6 @@ def create_child_agent(
     current_tick: int,
     agents: list[AgentState],
 ) -> AgentState:
-    from village_sim.agents.roles import DEFAULT_ROLE_CYCLE
-
     # Simple inheritance
     new_id = f"child_{current_tick}_{rng.randint(0, 1000)}"
 
@@ -117,7 +115,9 @@ def create_child_agent(
     else:
         base_name = rng.choice([p1_base, p2_base])
 
-    related_count = sum(1 for a in agents if a.name.startswith(base_name))
+    related_count = sum(
+        1 for a in agents if a.name == base_name or a.name.startswith(base_name + " ")
+    )
 
     suffixes = ["", "Jr.", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
     suffix = (
@@ -145,7 +145,7 @@ def create_child_agent(
         calm=(parent1.calm + parent2.calm) / 2,
         max_age=rng.randint(600, 1200),
         ambition=rng.choice([parent1.ambition, parent2.ambition, "survive"]),
-        inventory={"food": 2, "wood": 0, "coins": 0},
+        inventory={"food": 2, "wood": 0, "coins": 0, "stone": 0, "herb": 0},
         gender=rng.choice(["male", "female"]),
         combat_skill=(parent1.combat_skill + parent2.combat_skill) / 2,
         violence_tendency=(parent1.violence_tendency + parent2.violence_tendency) / 2,

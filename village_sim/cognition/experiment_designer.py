@@ -211,11 +211,13 @@ class ExperimentDesigner:
 
     def get_replicable_findings(self, p_threshold: float = 0.1) -> list[dict[str, Any]]:
         """Return past results worth replicating."""
-        return [
-            r
-            for r in self.completed_results
-            if min(r.get("p_values", {"": 1.0}).values()) < p_threshold
-        ]
+        results = []
+        for r in self.completed_results:
+            p_vals = r.get("p_values", {"": 1.0})
+            min_p = min(p_vals.values()) if p_vals else 1.0
+            if min_p < p_threshold:
+                results.append(r)
+        return results
 
     def state_dict(self) -> dict[str, Any]:
         return {

@@ -16,6 +16,7 @@ from rich.columns import Columns
 from rich import box
 
 from village_sim.sdk import Simulation, ConfigBuilder
+from village_sim.config import SimulationConfig
 from village_sim.simulation.snapshot import write_snapshot
 from village_sim.simulation.benchmark import run_benchmarks, run_protoagi_comparison
 

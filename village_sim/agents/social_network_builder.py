@@ -24,6 +24,10 @@ class SocialNetworkBuilder:
         graph._communities = {}
 
         for agent in agents:
+            if agent.is_alive:
+                graph._nodes.add(agent.agent_id)
+
+        for agent in agents:
             if not agent.is_alive:
                 continue
             # Trust edges (directed, positive)

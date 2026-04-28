@@ -320,8 +320,13 @@ class RecipeDatabase:
             self.recipes.append(CraftingRecipe(name=out, inputs=inputs, output=out))
             idx += 1
 
-    def can_craft(self, recipe: CraftingRecipe, inventory: Dict[str, int]) -> bool:
-        if not recipe.discovered:
+    def can_craft(
+        self,
+        recipe: CraftingRecipe,
+        inventory: Dict[str, int],
+        allow_undiscovered: bool = False,
+    ) -> bool:
+        if not recipe.discovered and not allow_undiscovered:
             return False
         for item, needed in recipe.inputs.items():
             if inventory.get(item, 0) < needed:
@@ -375,7 +380,11 @@ class ToolInventionEngine:
             return None
 
         # Check if inventory has enough for any candidate
-        valid = [r for r in candidates if self.recipe_db.can_craft(r, inventory)]
+        valid = [
+            r
+            for r in candidates
+            if self.recipe_db.can_craft(r, inventory, allow_undiscovered=True)
+        ]
         if not valid:
             return None
 

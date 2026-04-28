@@ -205,8 +205,8 @@ class RedstoneProjectManager:
                     # Mutual trust boost
                     for other_m in project.members:
                         if other_m != m:
-                            current = agent.trust.get(other_m, 0.5)
-                            agent.trust[other_m] = min(1.0, current + reward_trust)
+                            reward_trust = 0.1
+                            agent.update_trust(other_m, reward_trust)
                     logs.append(
                         f"project_reward -> {agent.name} gained trust and joy from {project_id}"
                     )

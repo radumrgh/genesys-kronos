@@ -19,6 +19,9 @@ class AStarPathfinder:
         self.world = world
         self._obstacle_cache: set[tuple[int, int]] | None = None
 
+    def clear_cache(self) -> None:
+        self._obstacle_cache = None
+
     def _build_obstacles(self) -> set[tuple[int, int]]:
         if self._obstacle_cache is not None:
             return self._obstacle_cache
@@ -86,7 +89,7 @@ class AStarPathfinder:
                     current = came_from[current]
                 path.append(start_t)
                 path.reverse()
-                return [GridPosition(x, y) for x, y in path]
+                return [GridPosition(x, y, start.z) for x, y in path]
 
             if current in closed:
                 continue

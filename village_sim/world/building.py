@@ -110,6 +110,8 @@ class BuildingEngine:
         positions: Set[GridPosition] = set()
 
         for pos, block in local_blocks:
+            if isinstance(pos, tuple):
+                pos = GridPosition(*pos)
             if block in blueprint.required_block_types:
                 required_count += 1
                 positions.add(pos)

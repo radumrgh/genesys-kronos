@@ -56,8 +56,10 @@ class SocialNetworkGraph:
             weight=weight,
             metadata=metadata or {},
         )
-        self._outgoing.setdefault(source, []).append(target)
-        self._incoming.setdefault(target, []).append(source)
+        if target not in self._outgoing.setdefault(source, []):
+            self._outgoing[source].append(target)
+        if source not in self._incoming.setdefault(target, []):
+            self._incoming[target].append(source)
         # Invalidate caches
         self._pagerank = {}
         self._communities = {}
@@ -111,6 +113,8 @@ class SocialNetworkGraph:
                 for src in self._incoming.get(node, []):
                     edge = self._edges.get((src, node))
                     if edge is None:
+                        continue
+                    if edge.edge_type == "resentment":
                         continue
                     out_degree = len(self._outgoing.get(src, []))
                     if out_degree == 0:

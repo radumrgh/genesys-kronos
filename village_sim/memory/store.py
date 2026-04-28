@@ -262,6 +262,8 @@ class MemoryStore:
                 "world_state",
                 "agent_state",
                 "village_history",
+                "semantic_facts",
+                "engine_cognitive_state",
             ]:
                 self.connection.execute(f"DELETE FROM {table}")
         self.events.clear_recent_cache()

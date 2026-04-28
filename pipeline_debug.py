@@ -937,9 +937,9 @@ class AgentCognitionPhase(SimulationPhase):
                         lines.append(
                             f"workspace   -> {agent.name:<8} | ignition: {ts.decision.action_type} -> {winner}"
                         )
+                        ts.decision.metadata["original_action"] = ts.decision.action_type
                         ts.decision.action_type = winner
                         ts.decision.metadata["workspace_override"] = True
-                        ts.decision.metadata["original_action"] = ts.decision.action_type
                         # Phase 40: Eureka → inner monologue
                         agent.inner_monologue.append(
                             f"Eureka! Workspace decided I should {winner} instead."
@@ -1323,7 +1323,7 @@ class AgentCognitionPhase(SimulationPhase):
                     outcome_score = engine.action_handler.last_outcomes.get(
                         agent.agent_id, 0.0
                     )
-                    if "ts.all_options" in locals():
+                    if hasattr(ts, "all_options") and ts.all_options:
                         options_list = [
                             {"action_type": o.action_type, "score": o.score}
                             for o in ts.all_options

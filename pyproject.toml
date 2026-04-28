@@ -12,6 +12,9 @@ dependencies = [
     "numpy",
     "rich",
     "scikit-learn",
+    "torch",
+    "flask",
+    "flask-socketio",
 ]
 
 [project.optional-dependencies]

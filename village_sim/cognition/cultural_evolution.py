@@ -159,11 +159,12 @@ class RitualTransmission:
 
     def transmit(self, parent_id: str, child_id: str) -> List[str]:
         transmitted = []
-        for ritual in self.rituals.values():
-            ritual.transmission_count += 1
-            if self.rng.random() < 0.1:
-                ritual.mutate(self.rng)
-            transmitted.append(ritual.ritual_id)
+        for rid, ritual in list(self.rituals.items()):
+            if self.rng.random() < 0.5:
+                ritual.transmission_count += 1
+                if self.rng.random() < 0.1:
+                    ritual.mutate(self.rng)
+                transmitted.append(ritual.ritual_id)
         return transmitted
 
     def synchronize_ritual(self, ritual_id: str, participant_ids: List[str]) -> float:
@@ -295,7 +296,8 @@ class CulturalRevolutionEngine:
         )
 
         # Synthesis: conditional norm combining both
-        new_rule = f"Conditional: {na} unless {nb.replace("don't ", '').replace('avoid ', '')} is unsafe"
+        nb_clean = nb.replace("don't ", "").replace("avoid ", "")
+        new_rule = f"Conditional: {na} unless {nb_clean} is unsafe"
 
         # Add to norms engine as a high-strength crystallized norm
         key = f"synthesized->{new_rule}"

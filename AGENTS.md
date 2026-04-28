@@ -16,7 +16,20 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 | `fear` | 0.0–1.0 | Threat response from stimuli |
 | `calm` | 0.0–1.0 | Inverse of stress |
 | `curiosity` | 0.0–1.0 | Drive to explore and experiment |
+| `grief` | 0.0–1.0 | Loss of attachment targets |
+| `joy` | 0.0–1.0 | Positive emotional state |
+| `despair` | 0.0–1.0 | Hopelessness; reduces agency |
+| `anger` | 0.0–1.0 | Aggression drive; triggers combat |
 | `age` | 0–max_age | Increments every tick |
+
+### Combat & Corruption
+| Field | Range | Description |
+|-------|-------|-------------|
+| `combat_skill` | 0.0–1.0 | Fighting proficiency |
+| `violence_tendency` | 0.0–1.0 | Likelihood of initiating combat |
+| `corruption_tendency` | 0.0–1.0 | Likelihood of rule-breaking |
+| `combat_wins` | int | Number of fights won |
+| `combat_losses` | int | Number of fights lost |
 
 ### Social (per-agent maps)
 | Map | Key | Value | Meaning |

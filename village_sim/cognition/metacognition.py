@@ -139,6 +139,7 @@ class MetacognitiveMonitor:
 
             # If an alternative is clearly better, recommend it
             if best_alt and best_rate > strat.success_rate + 0.15:
+                self._switch_cooldown = 5
                 return best_alt
 
         # Occasionally explore random strategy
@@ -148,6 +149,7 @@ class MetacognitiveMonitor:
         if rng.random() < self.EXPLORATION_CHANCE:
             alternatives = [n for n in self.strategies if n != self.current_strategy]
             if alternatives:
+                self._switch_cooldown = 5
                 return rng.choice(alternatives)
 
         return None

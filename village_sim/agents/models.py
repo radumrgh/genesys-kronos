@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Any, Optional
 
 from village_sim.world.models import GridPosition
 from enum import Enum
@@ -33,6 +34,7 @@ class Goal:
 
     def add_subgoal(self, goal: Goal):
         goal.parent = self
+        goal.depth = self.depth + 1
         self.subgoals.append(goal)
 
     def to_dict(self) -> dict[str, Any]:
@@ -47,6 +49,8 @@ class Goal:
             "status": status_value,
             "subgoals": [g.to_dict() for g in self.subgoals],
             "metadata": self.metadata,
+            "depth": self.depth,
+            "chain_reasoning": self.chain_reasoning,
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
@@ -61,6 +65,8 @@ class Goal:
             "status": status_value,
             "subgoals": [goal.to_persisted_dict() for goal in self.subgoals],
             "metadata": self.metadata,
+            "depth": self.depth,
+            "chain_reasoning": self.chain_reasoning,
         }
 
     @classmethod
@@ -70,6 +76,8 @@ class Goal:
             priority=data.get("priority", 1.0),
             status=GoalStatus(data.get("status", "pending")),
             metadata=data.get("metadata", {}),
+            depth=data.get("depth", 0),
+            chain_reasoning=data.get("chain_reasoning", []),
         )
         goal.parent = parent
         for sg_data in data.get("subgoals", []):
@@ -211,7 +219,7 @@ class AgentState:
     caravan_target_village_id: str | None = None
     caravan_inventory_delta: dict[str, int] = field(default_factory=dict)
 
-    def apply_passive_drift(self, is_night: bool) -> None:
+    def apply_passive_drift(self, is_night: bool, tick: int = 0) -> None:
         if not self.is_alive:
             return
 
@@ -258,7 +266,7 @@ class AgentState:
                 self.experiences.append(
                     {
                         "type": "starvation",
-                        "tick": 0,
+                        "tick": tick,
                     }
                 )
 
@@ -468,6 +476,22 @@ class AgentState:
             "recent_primitive_actions": list(self.recent_primitive_actions[-20:]),
             "recurring_dreams": list(self.recurring_dreams),
             "last_dream_insight": self.last_dream_insight,
+            "experiences": [dict(e) for e in self.experiences],
+            "working_memory": [dict(m) for m in self.working_memory]
+            if self.working_memory
+            else [],
+            "attention_focus": list(self.attention_focus),
+            "inner_monologue": list(self.inner_monologue),
+            "norm_violations": list(self.norm_violations),
+            "internalized_norms": list(self.internalized_norms),
+            "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
+            "goal_lifetime_ticks": self.goal_lifetime_ticks,
+            "current_goal_name": self.current_goal_name,
+            "use_continuous_movement": self.use_continuous_movement,
+            "source_village_id": self.source_village_id,
+            "is_caravan": self.is_caravan,
+            "caravan_target_village_id": self.caravan_target_village_id,
+            "caravan_inventory_delta": dict(self.caravan_inventory_delta),
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
@@ -487,7 +511,7 @@ class AgentState:
             "joy": self.joy,
             "despair": self.despair,
             "anger": self.anger,
-            "ego_identity": self.ego_identity,
+            "ego_identity": dict(self.ego_identity),
             "cognitive_dissonance": self.cognitive_dissonance,
             "gender": self.gender,
             "offspring_count": self.offspring_count,
@@ -496,12 +520,12 @@ class AgentState:
             "corruption_tendency": self.corruption_tendency,
             "combat_wins": self.combat_wins,
             "combat_losses": self.combat_losses,
-            "detected_corruptions": self.detected_corruptions,
+            "detected_corruptions": list(self.detected_corruptions),
             "suicidal_ideation": self.suicidal_ideation,
             "suicidal_ideation_start_tick": self.suicidal_ideation_start_tick,
-            "trust": self.trust,
-            "familiarity": self.familiarity,
-            "resentment": self.resentment,
+            "trust": dict(self.trust),
+            "familiarity": dict(self.familiarity),
+            "resentment": dict(self.resentment),
             "attachment": self.attachment,
             "health": self.health,
             "age": self.age,
@@ -511,23 +535,39 @@ class AgentState:
             "inventory": self.inventory,
             "artifacts": self.artifacts,
             "goal_stack": [goal.to_persisted_dict() for goal in self.goal_stack],
-            "mental_models": self.mental_models,
+            "mental_models": {k: dict(v) for k, v in self.mental_models.items()},
             "strategy": self.strategy,
-            "genetic_weights": self.genetic_weights,
-            "lexicon": self.lexicon,
+            "genetic_weights": dict(self.genetic_weights),
+            "lexicon": {k: dict(v) for k, v in self.lexicon.items()},
             "plan_success_rate": self.plan_success_rate,
-            "efficiency_history": self.efficiency_history[-20:],
+            "efficiency_history": list(self.efficiency_history[-20:]),
             "goal": self.goal,
             "last_action": self.last_action,
             "ambition": self.ambition,
             "ambition_progress": self.ambition_progress,
             "planning_depth": self.planning_depth,
-            "planning_chain": self.planning_chain,
+            "planning_chain": list(self.planning_chain),
             "controller_type": self.controller_type,
-            "discovered_macros": self.discovered_macros,
-            "recent_primitive_actions": self.recent_primitive_actions[-20:],
-            "recurring_dreams": self.recurring_dreams,
+            "discovered_macros": [dict(m) for m in self.discovered_macros],
+            "recent_primitive_actions": list(self.recent_primitive_actions[-20:]),
+            "recurring_dreams": list(self.recurring_dreams),
             "last_dream_insight": self.last_dream_insight,
+            "experiences": [dict(e) for e in self.experiences],
+            "working_memory": [dict(m) for m in self.working_memory]
+            if self.working_memory
+            else [],
+            "attention_focus": list(self.attention_focus),
+            "inner_monologue": list(self.inner_monologue),
+            "norm_violations": list(self.norm_violations),
+            "internalized_norms": list(self.internalized_norms),
+            "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
+            "goal_lifetime_ticks": self.goal_lifetime_ticks,
+            "current_goal_name": self.current_goal_name,
+            "use_continuous_movement": self.use_continuous_movement,
+            "source_village_id": self.source_village_id,
+            "is_caravan": self.is_caravan,
+            "caravan_target_village_id": self.caravan_target_village_id,
+            "caravan_inventory_delta": dict(self.caravan_inventory_delta),
             # Phase 20-22 persistence
             "metacognitive_monitor": (
                 self.metacognitive_monitor.state_dict()
@@ -619,7 +659,10 @@ class AgentState:
             max_age=int(payload.get("max_age", 1000)),
             is_alive=bool(payload.get("is_alive", True)),
             last_reproduction_tick=int(payload.get("last_reproduction_tick", -100)),
-            inventory=payload.get("inventory", {"food": 10, "wood": 5, "coins": 20}),  # type: ignore[arg-type]
+            inventory=payload.get(
+                "inventory",
+                {"food": 10, "wood": 15, "coins": 20, "stone": 10, "herb": 2},
+            ),  # type: ignore[arg-type]
             artifacts=payload.get("artifacts", []),  # type: ignore[arg-type]
             goal_stack=[Goal.from_dict(g) for g in payload.get("goal_stack", [])],  # type: ignore[arg-type]
             mental_models={
@@ -642,7 +685,27 @@ class AgentState:
             discovered_macros=list(payload.get("discovered_macros", [])),  # type: ignore[arg-type]
             recent_primitive_actions=list(payload.get("recent_primitive_actions", [])),  # type: ignore[arg-type]
             recurring_dreams=list(payload.get("recurring_dreams", [])),  # type: ignore[arg-type]
-            last_dream_insight=str(payload.get("last_dream_insight")) if payload.get("last_dream_insight") is not None else None,
+            last_dream_insight=(
+                str(payload["last_dream_insight"])
+                if payload.get("last_dream_insight") is not None
+                else None
+            ),
+            experiences=list(payload.get("experiences", [])),  # type: ignore[arg-type]
+            working_memory=list(payload.get("working_memory", [])),  # type: ignore[arg-type]
+            attention_focus=list(payload.get("attention_focus", [])),  # type: ignore[arg-type]
+            inner_monologue=list(payload.get("inner_monologue", [])),  # type: ignore[arg-type]
+            norm_violations=list(payload.get("norm_violations", [])),  # type: ignore[arg-type]
+            internalized_norms=set(payload.get("internalized_norms", [])),  # type: ignore[arg-type]
+            completed_intrinsic_goals=list(
+                payload.get("completed_intrinsic_goals", [])
+            ),  # type: ignore[arg-type]
+            goal_lifetime_ticks=int(payload.get("goal_lifetime_ticks", 0)),
+            current_goal_name=str(payload.get("current_goal_name", "")),
+            use_continuous_movement=bool(payload.get("use_continuous_movement", False)),
+            source_village_id=payload.get("source_village_id"),
+            is_caravan=bool(payload.get("is_caravan", False)),
+            caravan_target_village_id=payload.get("caravan_target_village_id"),
+            caravan_inventory_delta=dict(payload.get("caravan_inventory_delta", {})),
             metacognitive_monitor=None,
             redstone_learner=None,
         )
@@ -673,11 +736,14 @@ class AgentState:
         if payload.get("meta_reasoner"):
             agent.meta_reasoner = MetaReasoner()
             agent.meta_reasoner.load_state_dict(payload["meta_reasoner"])
-            
+
         from village_sim.cognition.grammar import EmergentGrammar
         import random
+
         if payload.get("emergent_grammar"):
-            agent.emergent_grammar = EmergentGrammar(random.Random(hash(agent.agent_id)))
+            agent.emergent_grammar = EmergentGrammar(
+                random.Random(hash(agent.agent_id))
+            )
             agent.emergent_grammar.load_state_dict(payload["emergent_grammar"])
-            
+
         return agent

@@ -34,12 +34,9 @@ class GenderDimorphismConfig:
     )
 
     def __post_init__(self):
-        # Frozen dataclass workaround — we won't mutate, just use class defaults
-        pass
+        # Frozen dataclass workaround — we set ROLE_PRESTIGE via object.__setattr__
+        object.__setattr__(self, "ROLE_PRESTIGE", GENDER_ROLE_PRESTIGE)
 
-
-# Module-level default config
-GENDER_CONFIG = GenderDimorphismConfig()
 
 GENDER_ROLE_PRESTIGE: dict[str, float] = {
     "elder": 1.0,
@@ -57,6 +54,9 @@ GENDER_ROLE_PRESTIGE: dict[str, float] = {
     "social_glue": 0.50,
     "conformist": 0.40,
 }
+
+# Module-level default config
+GENDER_CONFIG = GenderDimorphismConfig()
 
 
 def get_role_prestige(role: str) -> float:
