@@ -852,3 +852,102 @@ When adding a new capability:
 3. Add focused tests under `tests/`.
 4. Update docs only after the behavior and tests agree.
 5. Update `plan.md` if the change advances the proto-AGI roadmap.
+
+---
+
+## Tier 2 & 3 Enhancements (Post-Phase 50)
+
+### Myth Evolution (`MythEngine`)
+- **Mutation**: successful myths (`prevalence > 0.5`) spawn child myths with mutated narratives at 8% rate.
+- **Death**: myths with `prevalence < 0.05` are forgotten (removed from engine).
+- **Conflict**: opposing-theme myths (danger vs. safety) reduce each other's prevalence.
+- Triggered every 30 ticks in `SocialSystemsPhase`.
+
+### Multi-Variable Experiment Design (`ExperimentDesigner`)
+- Extracts up to 3 independent variables from hypothesis strings.
+- Computes **Cohen's d** effect size and **Welch t-test** approximation.
+- Completed results are stored in `completed_results[]`; agents can `attempt_replication()`.
+
+### Forgetting Curves (`SemanticConsolidator`)
+- Episodic memories decay exponentially: `survival_prob = exp(-0.02 * age * emotional_rescue)`.
+- `emotional_intensity > 0.6` halves decay rate.
+- Semantic consolidation adds `+0.15` confidence boost to rescued facts.
+
+### Self-Modification Safety (`SelfModificationSafety`)
+- **Rate limit**: max 3 modifications per 100 ticks per agent.
+- **Rollback**: if `plan_success` drops by >0.15 since last adjustment, restore previous weights.
+- **Constitutional rules**: `hunger`, `health`, `survival` traits cannot be self-modified.
+
+### Cross-Modal Attention Binding (`AttentionEngine`)
+- `_cross_modal_binding()` fuses visual, spatial, and social salience.
+- When two or more modalities agree on a stimulus, the primary key gets multiplicative gain (1.2–1.3×).
+- Creates `unified_threat` / `unified_opportunity` bound keys when all three modalities align.
+
+### Plan Repair (`HTNPlanner`)
+- When decomposition fails, `_attempt_plan_repair()` tries alternative methods before clearing the goal stack.
+- Repair strategies per goal:
+  - `get_food` → craft tool or fallback forage
+  - `rest` → move to tavern instead of home
+  - `explore` → safer nearby target
+  - `socialize` → next-best social target
+
+### Causal Abstraction & Transfer (`CausalEngine`)
+- `abstract_subgraph(causes)` extracts a schema with inferred type (`threat_model`, `opportunity_model`, etc.).
+- `transfer_to_domain(schema, mapping)` projects abstract edges into a new domain at 70% strength.
+- `find_analogous_causes()` finds structurally similar causes via Jaccard overlap of downstream effects.
+
+### Coalition Negotiation (`CoalitionNegotiator`)
+- `Alliance` dataclass with negotiated terms (`no_attack_members`, `share_food`), trust pool, and violation log.
+- `evaluate_defection()` checks actions against alliance terms; repeated violations dissolve the alliance.
+- `distribute_benefits()` splits scalar benefits equally among members.
+
+### Autonomous Curriculum (`AutonomousCurriculum`)
+- `assess_gaps()` scans recent failures and missing rules to identify learning needs.
+- `generate_curriculum()` builds a prerequisite graph (e.g., `gather_efficiency` → `crafting_basics`).
+- Tracks progress per item; prerequisites must be completed before advancing.
+
+### Cultural Revolution (`CulturalRevolutionEngine`)
+- `detect_norm_conflict()` finds opposing norms (e.g., "do X" vs "don't X").
+- `trigger_upheaval()` starts a 50-tick upheaval period.
+- `tick_upheaval()` advances the revolution; upon resolution, synthesizes a new conditional norm.
+
+---
+
+## Public SDK (`village_sim.sdk`)
+
+All external consumers (CLI, TUI, Web UI, benchmarks, tests) should import from the SDK rather than reaching into internal modules.
+
+### Usage Example
+
+```python
+from village_sim.sdk import Simulation, ConfigBuilder
+
+sim = Simulation.create(ConfigBuilder().agents(10).seed(42).build())
+sim.run(ticks=100)
+
+for handle in sim.agents.list():
+    print(handle.name, handle.controller_type, handle.goal)
+
+print(sim.metrics.compute())
+sim.snapshot.write("snapshot.json")
+sim.close()
+```
+
+### SDK Surface
+
+| Class | Purpose |
+|-------|---------|
+| `Simulation` | Lifecycle (`create`, `step`, `run`, `reset`, `close`), event hooks (`on_tick`, `on_agent_death`) |
+| `AgentHandle` | Read-only properties (`name`, `hunger`, `energy`, `beliefs`, `narrative_traits`) + controlled mutations (`set_controller`) |
+| `AgentCollection` | `list()`, `get(id)`, `count()` |
+| `WorldView` | `tick`, `hour_of_day`, `locations()`, `resources()` |
+| `Metrics` | `compute()` → survival_rate, stability_score, conflict_rate, etc. |
+| `Snapshot` | `build()` → dict; `write(path)` → JSON file |
+| `ConfigBuilder` | Fluent builder: `.agents(n)`, `.seed(s)`, `.scenario(name)`, `.database(path)`, etc. |
+| `BenchmarkRunner` | `run(config, ticks, seeds, scenarios)` |
+
+### Why SDK?
+- **Stability**: internal refactoring does not break consumers.
+- **Testability**: tests mock `Simulation` instead of `SimulationEngine` internals.
+- **Discoverability**: new contributors understand the surface in 5 minutes.
+- **Multi-tenancy**: supports remote deployment via REST/WebSocket without direct Python imports.
