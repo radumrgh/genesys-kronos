@@ -485,8 +485,23 @@ class ActionHandler:
                         )
                     else:
                         shared.append(summary)
-                else:
                     shared.append(summary)
+                    
+            # Phase 52a: Grammar rule exchange
+            if getattr(speaker, "emergent_grammar", None) is not None and getattr(listener, "emergent_grammar", None) is not None:
+                if speaker.trust_of(listener.agent_id) > 0.3 and speaker.emergent_grammar.rules:
+                    rule_name = self.rng.choice(list(speaker.emergent_grammar.rules.keys()))
+                    rule = speaker.emergent_grammar.rules[rule_name]
+                    if rule.confidence > 0.4 and rule_name not in listener.emergent_grammar.rules:
+                        from village_sim.cognition.grammar import GrammarRule
+                        listener.emergent_grammar.rules[rule_name] = GrammarRule(
+                            pattern_type=rule.pattern_type,
+                            template=rule.template,
+                            usage_count=1,
+                            confidence=0.3
+                        )
+                        shared.append(f"{speaker.name} shared a grammar rule '{rule_name}' with {listener.name}")
+                        
         return shared
 
     def _share_top_belief_as_rumor(

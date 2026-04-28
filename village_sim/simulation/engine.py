@@ -80,8 +80,9 @@ from village_sim.cognition.dreaming import DreamEngine
 
 
 class SimulationEngine:
-    def __init__(self, config: SimulationConfig, reset: bool = False) -> None:
+    def __init__(self, config: SimulationConfig, reset: bool = False, village_id: str = "village_0") -> None:
         self.config = config
+        self.village_id = village_id
         self.logger = logging.getLogger("genesys_world")
         self.rng = random.Random(config.seed)
         self.memory_store = MemoryStore(config.database_path)
@@ -211,6 +212,10 @@ class SimulationEngine:
             # Phase 42c: Meta-Reasoning
             if getattr(agent, "meta_reasoner", None) is None:
                 agent.meta_reasoner = MetaReasoner()
+            # Phase 52a: Emergent Grammar
+            if getattr(agent, "emergent_grammar", None) is None:
+                from village_sim.cognition.grammar import EmergentGrammar
+                agent.emergent_grammar = EmergentGrammar(self.rng)
 
         # Engines
         self.decision_engine = UtilityDecisionEngine()
@@ -262,9 +267,17 @@ class SimulationEngine:
         self.tool_executor = ToolExecutor(self.knowledge_base)
         self.program_generator = ProgramGenerator()
         # Neural checkpoint manager for persisting model weights
+        from pathlib import Path
         self.checkpoint_manager = NeuralCheckpointManager(
-            base_dir=self.config.database_path.parent / "checkpoints"
+            base_dir=Path(self.config.database_path).parent / "checkpoints"
         )
+        
+        # Phase 52d: Parallel Task Executor
+        if self.config.enable_parallel_tasks:
+            from village_sim.simulation.parallel import ParallelTaskExecutor
+            self.parallel_executor = ParallelTaskExecutor.get_instance()
+        else:
+            self.parallel_executor = None
         # Phase 8.6: Equipment Manager
         from village_sim.cognition.tool_affordances import EquipmentManager
 
@@ -334,6 +347,14 @@ class SimulationEngine:
             self._inject_genesis_lore()
             self._seed_social_state()
             self._persist_state()
+
+        # Phase 52b: Federation registration
+        if self.config.federation_enabled:
+            from village_sim.simulation.federation import FederationBus
+            self.federation = FederationBus.get_instance()
+            self.federation.register_village(self.village_id, self)
+        else:
+            self.federation = None
 
     def run(self, ticks: int) -> None:
         for _ in range(ticks):
@@ -764,12 +785,21 @@ class SimulationEngine:
                     entry = self.adaptive_perception_manager[agent.agent_id]
                     avc = entry.get("trainer") if isinstance(entry, dict) else None
 
-                self.checkpoint_manager.save(
-                    agent.agent_id,
-                    forward_model=fm,
-                    mbrl=mbrl,
-                    adaptive_voxel_cnn=avc.model if avc else None,
-                )
+                if getattr(self, "parallel_executor", None):
+                    self.parallel_executor.submit_task(
+                        self.checkpoint_manager.save,
+                        agent.agent_id,
+                        forward_model=fm,
+                        mbrl=mbrl,
+                        adaptive_voxel_cnn=avc.model if avc else None,
+                    )
+                else:
+                    self.checkpoint_manager.save(
+                        agent.agent_id,
+                        forward_model=fm,
+                        mbrl=mbrl,
+                        adaptive_voxel_cnn=avc.model if avc else None,
+                    )
 
     def _hydrate_social_state(self) -> None:
         for agent in self.agents:

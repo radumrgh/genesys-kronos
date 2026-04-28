@@ -9,6 +9,7 @@ const tickDisplay = document.getElementById('tick-display');
 const btnPlay = document.getElementById('btn-play');
 const btnStep = document.getElementById('btn-step');
 const btnReset = document.getElementById('btn-reset');
+const speedSlider = document.getElementById('speed-slider');
 const elScenario = document.getElementById('scenario');
 const eventLog = document.getElementById('event-log');
 const daynightIcon = document.getElementById('daynight-icon');
@@ -48,6 +49,15 @@ socket.on("connect", () => {
 
 socket.on("state_update", (state) => {
     handleStateUpdate(state);
+});
+
+socket.on("federation_update", (data) => {
+    const vids = Object.keys(data.villages);
+    if (vids.length > 0) {
+        // Just render the first village for now, or the aggregate
+        const state = data.villages[vids[0]];
+        handleStateUpdate(state);
+    }
 });
 
 socket.on("disconnect", () => {
@@ -448,8 +458,9 @@ function play() {
     btnPlay.style.color = 'var(--warning)';
     btnPlay.style.border = '1px solid var(--warning)';
 
-    // Tell server to start auto-ticking via WebSocket (200ms interval)
-    socket.emit("auto_tick", { enabled: true, interval: 200 });
+    // Tell server to start auto-ticking via WebSocket (interval based on slider)
+    const interval = speedSlider ? parseInt(speedSlider.value) : 200;
+    socket.emit("auto_tick", { enabled: true, interval: interval });
 }
 
 function pause() {
@@ -483,6 +494,14 @@ elScenario.addEventListener('change', () => {
     if (isPlaying) pause();
     requestReset();
 });
+
+if (speedSlider) {
+    speedSlider.addEventListener('change', (e) => {
+        if (isPlaying) {
+            socket.emit("auto_tick", { enabled: true, interval: parseInt(e.target.value) });
+        }
+    });
+}
 
 // Init — WebSocket will push initial state on connect
 initBoard();

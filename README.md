@@ -356,12 +356,12 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 49 | Goal Locking: self-fulfilling prophecy & mission persistence | ✅ Done |
 | 50 | Existential Crisis: narrative collapse & agency loss | ✅ Done |
 | 51 | Dreaming & Memory Consolidation: Counterfactual replay, emotional healing, dream sharing, and collective unconscious | ✅ Done |
+| 52 | Federation & Scalability: Multi-village discovery, emergent grammar, WebSocket streaming, multi-threading | ✅ Done |
 
 ## Known Limitations
 
 - Long runs are still expensive because the hottest path spends substantial time in cognition, neural training steps, event recording, and memory queries.
 - Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
 - Neural components (NFM, MBRL, GNN) add per-tick compute cost that scales with agent count.
-- Web UI polls HTTP every 450ms; WebSocket streaming would be smoother for high-frequency tick rates.
 
 Genesys World is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.

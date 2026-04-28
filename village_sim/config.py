@@ -58,3 +58,10 @@ class SimulationConfig:
 
     # Fix 4: Rule induction frequency
     rule_induction_interval: int = 10  # Run rule induction every N ticks
+
+    # Phase 52b: Multi-Village Federation
+    federation_enabled: bool = False
+    migration_despair_threshold: float = 0.8
+    
+    # Phase 52d: Multi-threading
+    enable_parallel_tasks: bool = True

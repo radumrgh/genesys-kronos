@@ -1910,6 +1910,15 @@ class ReflectionPhase(SimulationPhase):
         if hasattr(engine, "dream_engine") and engine.world.tick % max(1, engine.config.day_length) == 0:
             lines.extend(engine.dream_engine.process_collective_unconscious(engine))
 
+        # Phase 52a: Emergent Grammar Pattern Discovery
+        if engine.world.tick % max(1, engine.config.reflection_interval * 2) == 0:
+            for agent in engine.agents:
+                if not agent.is_alive or not getattr(agent, "emergent_grammar", None):
+                    continue
+                discovered_rules = agent.emergent_grammar.discover_patterns()
+                for rule in discovered_rules:
+                    lines.append(f"grammar     -> {agent.name:<8} | discovered pattern: {rule.pattern_type} ('{rule.template}')")
+
         # Phase 1: Episodic -> Semantic consolidation
         if engine.world.tick % max(1, engine.config.reflection_interval // 2) == 0:
             for agent in engine.agents:

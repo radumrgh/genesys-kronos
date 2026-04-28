@@ -203,6 +203,8 @@ class AgentState:
     current_goal_name: str = ""
     recurring_dreams: list[str] = field(default_factory=list)
     last_dream_insight: str | None = None
+    # Phase 52a: Emergent Grammar
+    emergent_grammar: Any | None = None
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:
@@ -550,6 +552,11 @@ class AgentState:
                 if getattr(self, "meta_reasoner", None) is not None
                 else None
             ),
+            "emergent_grammar": (
+                self.emergent_grammar.state_dict()
+                if getattr(self, "emergent_grammar", None) is not None
+                else None
+            ),
         }
 
     @classmethod
@@ -661,4 +668,11 @@ class AgentState:
         if payload.get("meta_reasoner"):
             agent.meta_reasoner = MetaReasoner()
             agent.meta_reasoner.load_state_dict(payload["meta_reasoner"])
+            
+        from village_sim.cognition.grammar import EmergentGrammar
+        import random
+        if payload.get("emergent_grammar"):
+            agent.emergent_grammar = EmergentGrammar(random.Random(hash(agent.agent_id)))
+            agent.emergent_grammar.load_state_dict(payload["emergent_grammar"])
+            
         return agent

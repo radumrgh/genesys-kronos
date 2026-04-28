@@ -81,9 +81,20 @@ def handle_connect():
 
 @socketio.on("tick")
 def handle_ws_tick():
+    import time
+    start = time.time()
     sim = get_simulation()
-    sim.step()
-    socketio.emit("state_update", build_snapshot(sim._engine))
+    
+    if getattr(sim._engine, "federation", None):
+        sim._engine.federation.step_all()
+        snapshot = sim._engine.federation.get_federation_snapshot()
+        snapshot["tick_duration_ms"] = int((time.time() - start) * 1000)
+        socketio.emit("federation_update", snapshot)
+    else:
+        sim.step()
+        snapshot = build_snapshot(sim._engine)
+        snapshot["tick_duration_ms"] = int((time.time() - start) * 1000)
+        socketio.emit("state_update", snapshot)
 
 
 @socketio.on("reset")
@@ -104,11 +115,25 @@ def handle_auto_tick(data):
 
         def _loop():
             global _auto_tick_running
+            import time
             while _auto_tick_running:
+                start = time.time()
                 sim = get_simulation()
-                sim.step()
-                socketio.emit("state_update", build_snapshot(sim._engine))
-                socketio.sleep(interval / 1000.0)
+                if getattr(sim._engine, "federation", None):
+                    sim._engine.federation.step_all()
+                    snapshot = sim._engine.federation.get_federation_snapshot()
+                    snapshot["tick_duration_ms"] = int((time.time() - start) * 1000)
+                    socketio.emit("federation_update", snapshot)
+                else:
+                    sim.step()
+                    snapshot = build_snapshot(sim._engine)
+                    snapshot["tick_duration_ms"] = int((time.time() - start) * 1000)
+                    socketio.emit("state_update", snapshot)
+                    
+                # Dynamically sleep to maintain interval
+                elapsed = (time.time() - start) * 1000
+                sleep_time = max(0, (interval - elapsed) / 1000.0)
+                socketio.sleep(sleep_time)
 
         _auto_tick_thread = socketio.start_background_task(_loop)
     elif not enabled:

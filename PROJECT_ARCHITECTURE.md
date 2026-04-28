@@ -603,12 +603,12 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 49** ✅: Self-Fulfilling Prophecy & Goal Locking
 - **Phase 50** ✅: Emergent Existential Crisis & Narrative Death
 - **Phase 51** ✅: Dreaming & Memory Consolidation (Counterfactual replay, emotional healing, dream sharing, and collective unconscious)
+- **Phase 52** ✅: Multi-Village Federation, Emergent Grammar, WebSocket Streaming, Multi-threading
 
 ### Future Directions
 - **Internet grounding**: query real APIs (Wikipedia, weather) for agent knowledge
 - **Multi-modal perception**: audio + text + image together
-- **WebSocket streaming**: replace HTTP polling in Web UI for lower latency
-- **Distributed simulation**: run agents across multiple processes/nodes
+- **Advanced Grammar**: full recursive CFG for complex proto-AGI communication
 
 ---
 
