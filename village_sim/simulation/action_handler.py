@@ -456,6 +456,20 @@ class ActionHandler:
             return []
         shared: list[str] = []
         for speaker, listener in ((first, second), (second, first)):
+            # Tier 2: Dream Sharing
+            if getattr(speaker, "last_dream_insight", None) is not None:
+                # Share dream if they trust the listener or are very curious
+                if speaker.trust_of(listener.agent_id) > 0.4 or self.rng.random() < 0.2:
+                    dream = speaker.last_dream_insight
+                    shared.append(f"{speaker.name} shared a dream with {listener.name}: '{dream}'")
+                    listener.inner_monologue.append(f"I heard {speaker.name} dreamt: {dream}")
+                    
+                    # Sharing dreams increases trust and lowers fear
+                    speaker.trust[listener.agent_id] = _clamp(speaker.trust_of(listener.agent_id) + 0.05)
+                    listener.trust[speaker.agent_id] = _clamp(listener.trust_of(speaker.agent_id) + 0.05)
+                    listener.fear = max(0.0, listener.fear - 0.05)
+                    # We don't consume it completely so they can share it with others, but maybe we could. Let's keep it.
+
             # Level 5: Emergent Language exchange
             shared_info = self._share_top_belief_as_rumor(speaker, listener)
             if shared_info is not None:

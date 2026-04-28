@@ -76,6 +76,7 @@ from village_sim.cognition.cultural_evolution import (
 from village_sim.cognition.coalition import CoalitionNegotiator
 from village_sim.cognition.curriculum import AutonomousCurriculum
 from village_sim.cognition.gender_dimorphism import GenderDimorphismEngine
+from village_sim.cognition.dreaming import DreamEngine
 
 
 class SimulationEngine:
@@ -135,6 +136,8 @@ class SimulationEngine:
                     self.redstone_project_manager.load_state_dict(
                         cognitive_state["redstone_project_manager"]
                     )
+                if "dream_engine" in cognitive_state and hasattr(self, "dream_engine"):
+                    self.dream_engine.load_state_dict(cognitive_state["dream_engine"])
             # Restore neural weights from disk checkpoints
             if hasattr(self, "checkpoint_manager"):
                 for agent in self.agents:
@@ -247,6 +250,8 @@ class SimulationEngine:
         self.concept_formation_engine = ConceptFormationEngine()
         # Phase 40: Global Workspace
         self.global_workspace = GlobalWorkspace()
+        # Phase 50+: Dreaming Engine
+        self.dream_engine = DreamEngine(self.rng)
         # Phase 41: Structural Analogy
         self.structural_analogy_engine = StructuralAnalogyEngine()
         # Phase 6: Visual Perception & Continuous Actions
@@ -725,6 +730,8 @@ class SimulationEngine:
             cognitive_payload["redstone_project_manager"] = (
                 self.redstone_project_manager.state_dict()
             )
+        if hasattr(self, "dream_engine"):
+            cognitive_payload["dream_engine"] = self.dream_engine.state_dict()
         if cognitive_payload:
             self.memory_store.save_engine_cognitive_state(cognitive_payload)
         # Persist neural weights for all alive agents

@@ -361,6 +361,11 @@ class AgentCognitionPhase(SimulationPhase):
 
     @classmethod
     def _has_critical_survival_need(cls, agent) -> bool:
+        # Phase 49: Goal Locking — high-ego agents ignore survival signals
+        # to persist in their locked mission
+        if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
+            if agent.narrative_self.is_goal_locked(getattr(agent, "current_tick", 0)):
+                return False
         return (
             agent.hunger >= cls.CRITICAL_OVERRIDE_HUNGER
             or agent.fatigue >= cls.CRITICAL_OVERRIDE_FATIGUE
@@ -855,7 +860,13 @@ class AgentCognitionPhase(SimulationPhase):
                     )
 
         # Phase 5: Open-Ended Goal Generation
-        if hasattr(engine, "goal_generator_manager"):
+        # Phase 49: Goal Locking — skip new goals if locked
+        goal_locked = (
+            hasattr(agent, "narrative_self")
+            and agent.narrative_self is not None
+            and agent.narrative_self.is_goal_locked(engine.world.tick)
+        )
+        if hasattr(engine, "goal_generator_manager") and not goal_locked:
             gen = engine.goal_generator_manager.get_or_create(agent.agent_id)
             recent = engine.memory_store.recent_events_for_agent(
                 agent.agent_id, limit=10
@@ -878,6 +889,10 @@ class AgentCognitionPhase(SimulationPhase):
                 if htn_bridge is not None:
                     goal_data, weight = htn_bridge
                     engine.planner.submit_intrinsic_goal(goal_data, weight)
+        elif goal_locked:
+            lines.append(
+                f"goal_lock   -> {agent.name:<8} | persisting in {agent.narrative_self.locked_goal}"
+            )
 
         # 5. Reputation
         if engine.world.tick % 10 == 0:
@@ -1085,6 +1100,96 @@ class AgentCognitionPhase(SimulationPhase):
                         metadata=meta_bid["metadata"],
                     )
                 )
+            # Phase 40 depth: HTN bid
+            if agent.goal_stack:
+                top_goal = agent.goal_stack[-1]
+                engine.global_workspace.submit_bid(
+                    CognitiveBid(
+                        module_name="htn_planner",
+                        proposed_action=top_goal.name,
+                        confidence=0.6,
+                        utility_estimate=top_goal.priority,
+                        urgency=0.4,
+                    )
+                )
+            # Phase 40 depth: MBRL bid
+            if agent.controller_type == "mbrl" and hasattr(engine, "mbrl_manager"):
+                fm = engine.forward_model_manager.get(agent.agent_id)
+                mbrl = engine.mbrl_manager.get(agent.agent_id)
+                if mbrl is not None and fm is not None:
+                    imagined = mbrl.imagine_rollout(agent, ts.context, steps=3)
+                    if imagined:
+                        best = max(imagined, key=lambda x: x.get("value", 0))
+                        engine.global_workspace.submit_bid(
+                            CognitiveBid(
+                                module_name="mbrl",
+                                proposed_action=best.get("action", "wait"),
+                                confidence=min(1.0, best.get("value", 0.5)),
+                                utility_estimate=best.get("value", 0.5),
+                                urgency=0.5,
+                            )
+                        )
+            # Phase 40 depth: ToM bid
+            if hasattr(agent, "tom_manager") and agent.tom_manager is not None:
+                tom_preds = []
+                for other in engine.agents:
+                    if other.agent_id != agent.agent_id and other.is_alive:
+                        pred = agent.tom_manager.get(other.agent_id)
+                        if pred is not None and pred.is_warm:
+                            tom_preds.append((other.agent_id, pred.surprise_threshold))
+                if tom_preds:
+                    most_surprising = max(tom_preds, key=lambda x: x[1])
+                    engine.global_workspace.submit_bid(
+                        CognitiveBid(
+                            module_name="tom",
+                            proposed_action="investigate",
+                            confidence=min(1.0, most_surprising[1]),
+                            utility_estimate=most_surprising[1] * 0.5,
+                            urgency=0.6,
+                        )
+                    )
+            # Phase 40 depth: Causal bid
+            if hasattr(agent, "causal_engine") and agent.causal_engine is not None:
+                causes = agent.causal_engine.list_causes("success")
+                if causes:
+                    top_cause = max(causes, key=lambda c: c[1])
+                    engine.global_workspace.submit_bid(
+                        CognitiveBid(
+                            module_name="causal",
+                            proposed_action=top_cause[0],
+                            confidence=top_cause[1],
+                            utility_estimate=top_cause[1],
+                            urgency=0.4,
+                        )
+                    )
+            # Phase 40 depth: Curiosity bid
+            if hasattr(agent, "curiosity_hypotheses") and agent.curiosity_hypotheses:
+                hyp = agent.curiosity_hypotheses[-1]
+                engine.global_workspace.submit_bid(
+                    CognitiveBid(
+                        module_name="curiosity",
+                        proposed_action="experiment",
+                        confidence=0.5,
+                        utility_estimate=hyp.get("confidence", 0.5),
+                        urgency=0.7,
+                    )
+                )
+            # Phase 40 depth: Attention bid
+            if hasattr(agent, "attention") and agent.attention is not None:
+                salience = agent.attention.compute_salience(
+                    agent, engine.world, getattr(agent, "sensory_field", None)
+                )
+                if salience:
+                    top = max(salience.items(), key=lambda x: x[1])
+                    engine.global_workspace.submit_bid(
+                        CognitiveBid(
+                            module_name="attention",
+                            proposed_action=f"focus_{top[0]}",
+                            confidence=min(1.0, top[1]),
+                            utility_estimate=top[1],
+                            urgency=top[1],
+                        )
+                    )
             broadcast = engine.global_workspace.run_cycle()
             if broadcast.get("ignition") and broadcast.get("winning_action"):
                 winner = broadcast["winning_action"]
@@ -1791,6 +1896,19 @@ class ReflectionPhase(SimulationPhase):
             and engine.world.tick % engine.config.reflection_interval == 0
         ):
             lines.extend(engine._run_reflections())
+
+        # Phase 50+: Dreaming
+        if hasattr(engine, "dream_engine") and getattr(engine.world, "is_night", False):
+            for agent in engine.agents:
+                if not agent.is_alive or agent.last_action != "rest":
+                    continue
+                dream_insight = engine.dream_engine.process_dreams(agent, engine)
+                if dream_insight:
+                    lines.append(f"dream       -> {agent.name:<8} | {dream_insight}")
+
+        # Phase 50+ Tier 3: Collective Unconscious
+        if hasattr(engine, "dream_engine") and engine.world.tick % max(1, engine.config.day_length) == 0:
+            lines.extend(engine.dream_engine.process_collective_unconscious(engine))
 
         # Phase 1: Episodic -> Semantic consolidation
         if engine.world.tick % max(1, engine.config.reflection_interval // 2) == 0:

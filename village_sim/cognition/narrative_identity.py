@@ -30,6 +30,10 @@ class NarrativeSelf:
             "is_in_crisis": 0.0,
             "narrative_death": 0.0,
         }
+        # Phase 49: Goal Locking (Self-Fulfilling Prophecy)
+        self.locked_goal: str | None = None
+        self.locked_at_tick: int = 0
+        self.lock_duration: int = 50  # ticks
 
     def add_event(
         self,
@@ -145,6 +149,38 @@ class NarrativeSelf:
             self.identity_traits["agency"] = 0.0
             self.identity_traits["optimism"] = -1.0
 
+    def lock_goal(self, goal_name: str, tick: int, myth_resonant: bool = False) -> bool:
+        """Phase 49: Lock a goal if ego is high enough.
+
+        High-ego agents with myth resonance lock their goals and ignore
+        minor survival signals to persist in their mission.
+        """
+        ego = self.identity_traits.get("ego_strength", 0.5)
+        if ego < 0.6:
+            return False
+        # Require higher ego if no myth resonance
+        threshold = 0.65 if myth_resonant else 0.75
+        if ego >= threshold:
+            self.locked_goal = goal_name
+            self.locked_at_tick = tick
+            return True
+        return False
+
+    def unlock_goal(self) -> None:
+        """Release the locked goal."""
+        self.locked_goal = None
+        self.locked_at_tick = 0
+
+    def is_goal_locked(self, current_tick: int) -> bool:
+        """Check if a goal is currently locked and not expired."""
+        if self.locked_goal is None:
+            return False
+        elapsed = current_tick - self.locked_at_tick
+        if elapsed > self.lock_duration:
+            self.unlock_goal()
+            return False
+        return True
+
     def get_identity_summary(self) -> str:
         if not self.events:
             return "No story yet."
@@ -185,6 +221,9 @@ class NarrativeSelf:
                 for e in self.events
             ],
             "traits": dict(self.identity_traits),
+            "locked_goal": self.locked_goal,
+            "locked_at_tick": self.locked_at_tick,
+            "lock_duration": self.lock_duration,
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
@@ -197,9 +236,19 @@ class NarrativeSelf:
         self.identity_traits = dict(
             state.get(
                 "traits",
-                {"optimism": 0.0, "explorer": 0.0, "ego_strength": 0.5, "agency": 0.5},
+                {
+                    "optimism": 0.0,
+                    "explorer": 0.0,
+                    "ego_strength": 0.5,
+                    "agency": 0.5,
+                    "is_in_crisis": 0.0,
+                    "narrative_death": 0.0,
+                },
             )
         )
+        self.locked_goal = state.get("locked_goal")
+        self.locked_at_tick = state.get("locked_at_tick", 0)
+        self.lock_duration = state.get("lock_duration", 50)
 
 
 class IdentityInfluence:

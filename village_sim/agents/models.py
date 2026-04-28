@@ -201,6 +201,8 @@ class AgentState:
     # Fix 1: Goal lifetime tracking for churn reduction
     goal_lifetime_ticks: int = 0
     current_goal_name: str = ""
+    recurring_dreams: list[str] = field(default_factory=list)
+    last_dream_insight: str | None = None
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:
@@ -457,6 +459,8 @@ class AgentState:
             "controller_type": self.controller_type,
             "discovered_macros": [dict(m) for m in self.discovered_macros],
             "recent_primitive_actions": list(self.recent_primitive_actions[-20:]),
+            "recurring_dreams": list(self.recurring_dreams),
+            "last_dream_insight": self.last_dream_insight,
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
@@ -515,6 +519,8 @@ class AgentState:
             "controller_type": self.controller_type,
             "discovered_macros": self.discovered_macros,
             "recent_primitive_actions": self.recent_primitive_actions[-20:],
+            "recurring_dreams": self.recurring_dreams,
+            "last_dream_insight": self.last_dream_insight,
             # Phase 20-22 persistence
             "metacognitive_monitor": (
                 self.metacognitive_monitor.state_dict()
@@ -531,6 +537,7 @@ class AgentState:
                 if getattr(self, "narrative_self", None) is not None
                 else None
             ),
+            "current_tick": 0,
             # NOTE: tom_manager contains PyTorch tensors (not JSON serializable)
             # so we do not persist its weights. It is re-initialised on load.
             "experiment_designer": (
@@ -622,6 +629,8 @@ class AgentState:
             controller_type=str(payload.get("controller_type", "cognitive")),
             discovered_macros=list(payload.get("discovered_macros", [])),  # type: ignore[arg-type]
             recent_primitive_actions=list(payload.get("recent_primitive_actions", [])),  # type: ignore[arg-type]
+            recurring_dreams=list(payload.get("recurring_dreams", [])),  # type: ignore[arg-type]
+            last_dream_insight=str(payload.get("last_dream_insight")) if payload.get("last_dream_insight") is not None else None,
             metacognitive_monitor=None,
             redstone_learner=None,
         )

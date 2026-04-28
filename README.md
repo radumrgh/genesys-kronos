@@ -72,6 +72,7 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Advanced Metacognition** (Phase 48): `MetacognitiveMonitor` is now biased by ego. High-ego agents exhibit "denial bias," requiring significantly more failure to admit a strategy isn't working.
 - **Goal Locking** (Phase 49): `HTNPlanner` implements "Self-Fulfilling Prophecies" where agents with high ego and myth-alignment lock their goals, ignoring minor survival signals to persist in their mission.
 - **Existential Crisis** (Phase 50): Agents experience "Narrative Death" if their ego is shattered by repeated failures and myth debunking. Triggers extreme withdrawal, panic, and permanent loss of agency.
+- **Dreaming & Memory Consolidation** (Phase 51): Agents imagine counterfactual alternative actions using NFM during sleep. Generates intrinsic goals, consolidates emotional trauma (fear/despair reduction), enables morning dream sharing (social bonding), and triggers collective myths from recurring population themes.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.
@@ -287,6 +288,7 @@ python -m pytest tests/test_phase40.py -v           # Global Workspace
 python -m pytest tests/test_phase41.py -v           # Structural Analogy
 python -m pytest tests/test_phase42.py -v           # Narrative Identity + Experiment + Meta-Reasoning
 python -m pytest tests/test_phase43_50.py -v        # Ego, Myths, Dissonance, and Crisis
+python -m pytest tests/test_dreaming.py -v          # Phase 51: Dreaming & Memory Consolidation
 ```
 
 The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–50 modules.
@@ -353,6 +355,7 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 48 | Advanced Metacognition: ego-biased strategy switching | ✅ Done |
 | 49 | Goal Locking: self-fulfilling prophecy & mission persistence | ✅ Done |
 | 50 | Existential Crisis: narrative collapse & agency loss | ✅ Done |
+| 51 | Dreaming & Memory Consolidation: Counterfactual replay, emotional healing, dream sharing, and collective unconscious | ✅ Done |
 
 ## Known Limitations
 
