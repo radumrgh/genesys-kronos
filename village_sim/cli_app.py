@@ -9,17 +9,16 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from village_sim.config import SimulationConfig
-from village_sim.simulation.engine import SimulationEngine
+from village_sim.sdk import Simulation, ConfigBuilder
 
 
 console = Console(force_terminal=True)
 
 
-def print_dashboard(engine: SimulationEngine, tick: int) -> None:
+def print_dashboard(sim: Simulation, tick: int) -> None:
     """Render the current simulation summary to the terminal."""
-    alive = [agent for agent in engine.agents if agent.is_alive]
-    dead = [agent for agent in engine.agents if not agent.is_alive]
+    alive = [h for h in sim.agents.list(alive_only=True)]
+    dead_count = sim.agents.count(alive_only=False) - len(alive)
 
     console.clear()
     console.print(
@@ -27,7 +26,7 @@ def print_dashboard(engine: SimulationEngine, tick: int) -> None:
             f"[bold purple]GENESYS WORLD[/bold purple]\n"
             f"[dim]Tick: {tick:,}[/dim] | "
             f"[green]Alive: {len(alive)}[/green] | "
-            f"[red]Dead: {len(dead)}[/red]",
+            f"[red]Dead: {dead_count}[/red]",
             border_style="purple",
         )
     )
@@ -53,11 +52,21 @@ def print_dashboard(engine: SimulationEngine, tick: int) -> None:
     resources.add_column("Qty", justify="right", style="green")
 
     if alive:
-        resources.add_row("Food", str(sum(agent.inventory.get("food", 0) for agent in alive)))
-        resources.add_row("Wood", str(sum(agent.inventory.get("wood", 0) for agent in alive)))
-        resources.add_row("Coins", str(sum(agent.inventory.get("coins", 0) for agent in alive)))
-        resources.add_row("Stone", str(sum(agent.inventory.get("stone", 0) for agent in alive)))
-        resources.add_row("Herb", str(sum(agent.inventory.get("herb", 0) for agent in alive)))
+        resources.add_row(
+            "Food", str(sum(agent.inventory.get("food", 0) for agent in alive))
+        )
+        resources.add_row(
+            "Wood", str(sum(agent.inventory.get("wood", 0) for agent in alive))
+        )
+        resources.add_row(
+            "Coins", str(sum(agent.inventory.get("coins", 0) for agent in alive))
+        )
+        resources.add_row(
+            "Stone", str(sum(agent.inventory.get("stone", 0) for agent in alive))
+        )
+        resources.add_row(
+            "Herb", str(sum(agent.inventory.get("herb", 0) for agent in alive))
+        )
 
     console.print(resources)
     console.print()
@@ -82,42 +91,48 @@ def print_dashboard(engine: SimulationEngine, tick: int) -> None:
     console.print(agents_table)
     console.print()
 
-    recent = "\n".join(f"T{tick}: {agent.name} {agent.last_action}" for agent in alive[-5:])
-    console.print(Panel(recent or "No recent activity", title="Recent", border_style="dim"))
+    recent = "\n".join(
+        f"T{tick}: {agent.name} {agent.last_action}" for agent in alive[-5:]
+    )
+    console.print(
+        Panel(recent or "No recent activity", title="Recent", border_style="dim")
+    )
 
 
-def save_results(filename: Path, engine: SimulationEngine, tick: int) -> None:
+def save_results(filename: Path, sim: Simulation, tick: int) -> None:
     """Persist a compact simulation summary to JSON."""
-    alive = [agent for agent in engine.agents if agent.is_alive]
-    dead = [agent for agent in engine.agents if not agent.is_alive]
+    alive = [h for h in sim.agents.list(alive_only=True)]
+    dead_count = sim.agents.count(alive_only=False) - len(alive)
 
     results = {
         "tick": tick,
         "summary": {
             "alive": len(alive),
-            "dead": len(dead),
+            "dead": dead_count,
             "total_reproduced": sum(
-                1 for agent in engine.agents if agent.last_reproduction_tick > 0
+                1
+                for h in sim.agents.list(alive_only=False)
+                if h.last_reproduction_tick > 0
             ),
         },
         "resources": {
-            "food": sum(agent.inventory.get("food", 0) for agent in alive),
-            "wood": sum(agent.inventory.get("wood", 0) for agent in alive),
-            "coins": sum(agent.inventory.get("coins", 0) for agent in alive),
-            "stone": sum(agent.inventory.get("stone", 0) for agent in alive),
-            "herb": sum(agent.inventory.get("herb", 0) for agent in alive),
+            "food": sum(h.inventory.get("food", 0) for h in alive),
+            "wood": sum(h.inventory.get("wood", 0) for h in alive),
+            "coins": sum(h.inventory.get("coins", 0) for h in alive),
+            "stone": sum(h.inventory.get("stone", 0) for h in alive),
+            "herb": sum(h.inventory.get("herb", 0) for h in alive),
         }
         if alive
         else {},
         "agents": [
             {
-                "name": agent.name,
-                "age": agent.age,
-                "health": agent.health,
-                "role": agent.role,
-                "inventory": agent.inventory,
+                "name": h.name,
+                "age": h.age,
+                "health": h.health,
+                "role": h.role,
+                "inventory": h.inventory,
             }
-            for agent in alive
+            for h in alive
         ],
     }
 
@@ -136,28 +151,28 @@ def main() -> None:
     args = parse_args()
 
     console.print("[yellow]Starting simulation...[/yellow]")
-    engine = SimulationEngine(SimulationConfig(), reset=True)
+    sim = Simulation.create(ConfigBuilder().build())
     tick = 0
     max_ticks = args.ticks if args.ticks is not None else float("inf")
 
     try:
         while tick < max_ticks:
-            engine.step()
-            tick += 1
+            sim.step()
+            tick = sim.world.tick
 
             if tick % 5 == 0:
-                print_dashboard(engine, tick)
+                print_dashboard(sim, tick)
                 time.sleep(0.1)
 
-            if not any(agent.is_alive for agent in engine.agents):
+            if sim.agents.count(alive_only=True) == 0:
                 break
     except KeyboardInterrupt:
         pass
     finally:
         console.print(f"\n[yellow]Simulation ended at tick {tick}[/yellow]")
         if args.output is not None:
-            save_results(args.output, engine, tick)
-        engine.close()
+            save_results(args.output, sim, tick)
+        sim.close()
 
 
 __all__ = ["main", "parse_args", "print_dashboard", "save_results"]

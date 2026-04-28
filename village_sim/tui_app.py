@@ -15,8 +15,7 @@ from rich.text import Text
 from rich.columns import Columns
 from rich import box
 
-from village_sim.config import SimulationConfig
-from village_sim.simulation.engine import SimulationEngine
+from village_sim.sdk import Simulation, ConfigBuilder
 from village_sim.simulation.snapshot import write_snapshot
 from village_sim.simulation.benchmark import run_benchmarks, run_protoagi_comparison
 
@@ -28,10 +27,15 @@ class TUIApp:
     """Interactive Terminal UI for Genesys World with slash commands."""
 
     def __init__(self) -> None:
-        self.engine: Optional[SimulationEngine] = None
-        self.config = SimulationConfig()
+        self.sim: Optional[Simulation] = None
+        self.config = ConfigBuilder().build()
         self.command_history: list[str] = []
         self.last_benchmark_result: Optional[dict] = None
+
+    @property
+    def engine(self):
+        """Backward-compat accessor for internal engine details."""
+        return self.sim._engine if self.sim is not None else None
 
     # ------------------------------------------------------------------
     # Dashboard rendering
@@ -164,18 +168,17 @@ class TUIApp:
                 console.print("[red]Usage: /run [ticks][/red]")
                 return
 
-        if self.engine is None:
-            console.print("[yellow]No engine. Starting with default config...[/yellow]")
+        if self.sim is None:
+            console.print(
+                "[yellow]No simulation. Starting with default config...[/yellow]"
+            )
             self.cmd_reset([])
-            if self.engine is None:
+            if self.sim is None:
                 return
 
-        engine = self.engine
-        for _ in range(ticks):
-            engine.step()
-
+        self.sim.run(ticks)
         console.print(
-            f"[green]Advanced {ticks} tick(s). Now at T{engine.world.tick}.[/green]"
+            f"[green]Advanced {ticks} tick(s). Now at T{self.sim.world.tick}.[/green]"
         )
         self._render_dashboard()
 
@@ -194,26 +197,27 @@ class TUIApp:
             console.print("[red]Usage: /runlive [ticks] [interval] [delay_sec][/red]")
             return
 
-        if self.engine is None:
-            console.print("[yellow]No engine. Starting with default config...[/yellow]")
+        if self.sim is None:
+            console.print(
+                "[yellow]No simulation. Starting with default config...[/yellow]"
+            )
             self.cmd_reset([])
-            if self.engine is None:
+            if self.sim is None:
                 return
 
-        engine = self.engine
         console.print(
             f"[cyan]Running live: {ticks} ticks, refresh every {interval} ticks, "
             f"delay {delay}s. Press Ctrl+C to stop.[/cyan]"
         )
         try:
             for i in range(ticks):
-                engine.step()
+                self.sim.step()
                 if (i + 1) % interval == 0:
                     self._render_dashboard()
                     time.sleep(delay)
         except KeyboardInterrupt:
             console.print("[yellow]Live run interrupted.[/yellow]")
-        console.print(f"[green]Live run ended at T{engine.world.tick}.[/green]")
+        console.print(f"[green]Live run ended at T{self.sim.world.tick}.[/green]")
         self._render_dashboard()
 
     def cmd_test(self, args: list[str]) -> None:
@@ -253,7 +257,7 @@ class TUIApp:
             from dataclasses import replace
 
             base_config = replace(
-                SimulationConfig(),
+                self.config,
                 database_path=Path(tempfile.gettempdir()) / "tui_benchmark.db",
             )
             result = run_benchmarks(
@@ -280,34 +284,34 @@ class TUIApp:
 
     def cmd_reset(self, args: list[str]) -> None:
         scenario = args[0] if args else "baseline"
-        if self.engine is not None:
-            self.engine.close()
+        if self.sim is not None:
+            self.sim.close()
 
         from dataclasses import replace as dc_replace
         from village_sim.simulation.scenarios import apply_scenario_config
 
-        self.config = apply_scenario_config(SimulationConfig(), scenario)
+        self.config = apply_scenario_config(ConfigBuilder().build(), scenario)
         # Use a temp DB to avoid cluttering the project directory
         self.config = dc_replace(
             self.config,
             database_path=Path(tempfile.gettempdir()) / f"genesys_tui_{scenario}.db",
         )
-        self.engine = SimulationEngine(self.config, reset=True)
-        console.print(f"[green]Engine reset with scenario '{scenario}'.[/green]")
+        self.sim = Simulation.create(self.config, reset=True)
+        console.print(f"[green]Simulation reset with scenario '{scenario}'.[/green]")
         self._render_dashboard()
 
     def cmd_status(self, args: list[str]) -> None:
-        if self.engine is None:
-            console.print("[red]No engine loaded.[/red]")
+        if self.sim is None:
+            console.print("[red]No simulation loaded.[/red]")
             return
         self._render_dashboard()
 
     def cmd_snapshot(self, args: list[str]) -> None:
-        if self.engine is None:
-            console.print("[red]No engine loaded.[/red]")
+        if self.sim is None:
+            console.print("[red]No simulation loaded.[/red]")
             return
         path = Path(args[0]) if args else Path("data/snapshot.json")
-        write_snapshot(self.engine, path)
+        write_snapshot(self.sim._engine, path)
         console.print(f"[green]Snapshot written to {path}[/green]")
 
     def cmd_config(self, args: list[str]) -> None:
@@ -317,6 +321,12 @@ class TUIApp:
         for key, value in vars(self.config).items():
             table.add_row(key, str(value))
         console.print(table)
+
+    def cmd_quit(self, args: list[str]) -> bool:
+        console.print("[yellow]Shutting down...[/yellow]")
+        if self.sim is not None:
+            self.sim.close()
+        return True
 
     def cmd_help(self, args: list[str]) -> None:
         help_text = """
@@ -357,12 +367,6 @@ class TUIApp:
     Exit the TUI.
         """
         console.print(help_text)
-
-    def cmd_quit(self, args: list[str]) -> bool:
-        console.print("[yellow]Shutting down...[/yellow]")
-        if self.engine is not None:
-            self.engine.close()
-        return True
 
     # ------------------------------------------------------------------
     # Main loop

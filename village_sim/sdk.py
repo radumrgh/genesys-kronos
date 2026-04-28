@@ -179,6 +179,14 @@ class AgentHandle:
         return [g.to_dict() for g in self._state().goal_stack]
 
     @property
+    def last_action(self) -> str:
+        return getattr(self._state(), "last_action", "")
+
+    @property
+    def last_reproduction_tick(self) -> int:
+        return getattr(self._state(), "last_reproduction_tick", 0)
+
+    @property
     def beliefs(self) -> list[dict[str, Any]]:
         records = list(
             self._sim._engine.memory_store.load_beliefs(self._agent_id).values()

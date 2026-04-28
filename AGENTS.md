@@ -46,6 +46,9 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 | `myth_engine` | MythEngine | Subscribed collective legends and ritual history |
 | `is_in_crisis` | bool | True if ego shattered; triggers narrative collapse |
 | `narrative_death` | bool | Final stage of crisis; complete loss of agency |
+| `autonomous_curriculum` | AutonomousCurriculum | Self-assessed knowledge gaps and learning sequences |
+| `coalition_negotiator` | CoalitionNegotiator | (Engine-level) Alliance negotiation and defection detection |
+| `cultural_revolution` | CulturalRevolutionEngine | (Engine-level) Norm conflict → upheaval → new norm synthesis |
 
 ---
 
@@ -89,7 +92,9 @@ Spawn (factory.py)
 | `agents/social_network.py` | `SocialNetworkGraph` — PageRank, communities |
 | `cognition/metacognition.py` | `MetacognitiveMonitor`, `StrategySwitcher` |
 | `cognition/narrative_identity.py`| `NarrativeSelf`, `IdentityInfluence`, Crisis logic |
-| `cognition/cultural_evolution.py`| `MythEngine`, `NormsEngine`, rituals |
+| `cognition/cultural_evolution.py`| `MythEngine`, `NormsEngine`, `CulturalRevolutionEngine`, rituals |
+| `cognition/coalition.py` | `CoalitionNegotiator` — alliance negotiation, defection detection |
+| `cognition/curriculum.py` | `AutonomousCurriculum` — gap assessment, learning plans |
 | `cognition/transfer.py` | `AgentCognitiveState` — extract/restore |
 
 ---
@@ -138,6 +143,21 @@ agent.metacognitive_monitor.is_well_calibrated  # bool
 ```python
 agent.redstone_learner.patterns  # dict[str, RedstonePattern]
 agent.redstone_learner.query("piston extends")  # list[components]
+```
+
+### Access autonomous curriculum
+```python
+if hasattr(agent, "autonomous_curriculum"):
+    objective = agent.autonomous_curriculum.get_next_learning_objective()
+    if objective:
+        print(f"Next learning goal: {objective.topic} (difficulty={objective.estimated_difficulty})")
+```
+
+### Query active alliances
+```python
+alliances = engine.coalition_negotiator.get_active_alliances_for(agent.agent_id)
+for a in alliances:
+    print(f"Alliance with {a.members}: trust_pool={a.trust_pool:.2f}")
 ```
 
 ---

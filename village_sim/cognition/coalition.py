@@ -70,6 +70,8 @@ class CoalitionNegotiator:
             if target in alliance.members and target != agent_id:
                 alliance.violations.append(f"{agent_id} attacked member {target}")
                 alliance.trust_pool -= 0.2
+                if alliance.trust_pool < self.DEFECTION_DETECTION_THRESHOLD:
+                    alliance.active = False
                 return True
 
         if terms.get("share_food") and action == "eat" and context.get("food") == 0:
