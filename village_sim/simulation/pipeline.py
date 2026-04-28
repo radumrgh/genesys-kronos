@@ -19,6 +19,8 @@ from village_sim.cognition.global_workspace import CognitiveBid
 from village_sim.simulation.baselines import get_controller
 from village_sim.simulation.coefficients import COEFFICIENTS
 from village_sim.simulation.constants import _clamp
+from village_sim.cognition.gender_dimorphism import apply_gender_dimorphism_passive
+from village_sim.cognition.suicide import SuicideEngine
 
 if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
@@ -195,6 +197,54 @@ class SocialSystemsPhase(SimulationPhase):
                 lines.append(
                     f"rs_project  -> {leader.name:<8} | formed project {project.project_id} with {len(members)} members"
                 )
+
+        # Tier 3: Cultural revolution — detect norm conflicts
+        if engine.world.tick % 25 == 0 and hasattr(engine, "cultural_revolution"):
+            active_norms = engine.emergent_norms_engine.get_active_norms()
+            conflict = engine.cultural_revolution.detect_norm_conflict(active_norms)
+            if conflict:
+                if not engine.cultural_revolution.upheaval_active:
+                    msg = engine.cultural_revolution.trigger_upheaval(
+                        conflict, engine.world.tick, location="village_center"
+                    )
+                    lines.append(f"revolution  -> {msg}")
+                else:
+                    resolution = engine.cultural_revolution.tick_upheaval(
+                        engine.world.tick, engine.emergent_norms_engine
+                    )
+                    if resolution:
+                        lines.append(f"revolution  -> {resolution}")
+
+        # Tier 3: Coalition negotiation at social interactions
+        if engine.world.tick % 15 == 0 and hasattr(engine, "coalition_negotiator"):
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                for other in engine.agents:
+                    if other.agent_id == agent.agent_id or not other.is_alive:
+                        continue
+                    trust = agent.trust_of(other.agent_id)
+                    if trust > 0.6:
+                        existing = engine.coalition_negotiator.get_active_alliances_for(
+                            agent.agent_id
+                        )
+                        if not any(other.agent_id in a.members for a in existing):
+                            terms = {
+                                "no_attack_members": True,
+                                "share_food": trust > 0.8,
+                            }
+                            alliance = engine.coalition_negotiator.propose_alliance(
+                                agent.agent_id, other.agent_id, terms, trust
+                            )
+                            if alliance:
+                                lines.append(
+                                    f"coalition   -> {agent.name} forms alliance with {other.name}"
+                                )
+
+        # Tier 2: Myth evolution
+        if engine.world.tick % 30 == 0 and hasattr(engine, "myth_engine"):
+            myth_logs = engine.myth_engine.evolve_myths(engine.world.tick)
+            lines.extend(myth_logs)
 
         return lines
 
@@ -396,11 +446,18 @@ class AgentCognitionPhase(SimulationPhase):
             self._step_action_execution(engine, agent, ts, lines)
             self._step_learning(engine, agent, ts, lines)
             self._step_advanced_cognition(engine, agent, ts, lines)
+            self._step_curriculum(engine, agent, lines)
         self._step_population_training(engine, lines)
         self._step_self_modification(engine, lines)
         return lines
 
-    def _step_init(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> bool:
+    def _step_init(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> bool:
         """Biology, goal lifetime, belief decay. Returns True if agent died this tick."""
         if not agent.is_alive:
             return True  # agent died
@@ -409,9 +466,7 @@ class AgentCognitionPhase(SimulationPhase):
         ts.state_before: dict[str, float] = {}
 
         # Fix 1: Track goal lifetime to reduce churn
-        current_root_goal = (
-            agent.goal_stack[0].name if agent.goal_stack else agent.goal
-        )
+        current_root_goal = agent.goal_stack[0].name if agent.goal_stack else agent.goal
         if agent.current_goal_name != current_root_goal:
             agent.current_goal_name = current_root_goal
             agent.goal_lifetime_ticks = 0
@@ -420,6 +475,8 @@ class AgentCognitionPhase(SimulationPhase):
         # 1. Biology & Drift
         previous_alive = agent.is_alive
         agent.apply_passive_drift(engine.world.is_night)
+        # Gender dimorphism: subtle baseline behavioral differences
+        apply_gender_dimorphism_passive(agent)
         if not agent.is_alive and previous_alive:
             lines.append(
                 f"death       -> {agent.name:<8} | passed away due to age or health"
@@ -453,12 +510,58 @@ class AgentCognitionPhase(SimulationPhase):
                         )
             return True  # agent died
 
+        # Suicide system: evaluate ideation and execution
+        if agent.is_alive:
+            if SuicideEngine.should_enter_ideation(agent):
+                SuicideEngine.enter_ideation(agent, engine.world.tick)
+                lines.append(
+                    f"suicide_warn-> {agent.name:<8} | entered suicidal ideation"
+                )
+            elif agent.suicidal_ideation:
+                # Check for intervention from nearby agents
+                nearby = engine.agent_grid.query_radius(agent.position, radius=2)
+                intervened = False
+                for other in nearby:
+                    if other.agent_id != agent.agent_id and other.is_alive:
+                        if SuicideEngine.attempt_intervention(other, agent):
+                            lines.append(
+                                f"suicide_save-> {other.name:<8} | intervened to save {agent.name}"
+                            )
+                            intervened = True
+                            break
+                if not intervened and SuicideEngine.tick_ideation(
+                    agent, engine.world.tick
+                ):
+                    suicide_lines = SuicideEngine.execute_suicide(
+                        agent, engine.agents, engine.world.tick
+                    )
+                    lines.extend(suicide_lines)
+                    engine.memory_store.record_event(
+                        MemoryEvent(
+                            tick=engine.world.tick,
+                            location=engine.world.location_key_at(agent.position)
+                            or agent.home_key,
+                            agents_involved=[agent.agent_id],
+                            event_type="agent_death",
+                            emotional_intensity=1.0,
+                            summary=f"{agent.name} died by suicide.",
+                            metadata={"age": agent.age, "cause": "suicide"},
+                        )
+                    )
+                    return True  # agent died
+
         # 2. Belief Decay
         engine.belief_engine.decay_agent_beliefs(agent, engine.world.tick)
 
         return False
 
-    def _step_perception(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_perception(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # Phase 2: Sensory Field Generation
         agent.sensory_field = SensoryFieldGenerator.generate(
             agent, engine.world, engine.agents, size=5
@@ -511,12 +614,8 @@ class AgentCognitionPhase(SimulationPhase):
             prev_key = f"_prev_voxel_volume_{agent.agent_id}"
             prev_volume = getattr(engine, prev_key, None)
             if prev_volume is not None:
-                reward = engine.action_handler.last_outcomes.get(
-                    agent.agent_id, 0.0
-                )
-                buf.push(
-                    prev_volume, agent.last_action, current_volume, reward, False
-                )
+                reward = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
+                buf.push(prev_volume, agent.last_action, current_volume, reward, False)
                 if len(buf) >= 16 and engine.world.tick % 20 == 0:
                     batch = buf.sample(16)
                     if batch is not None:
@@ -527,8 +626,13 @@ class AgentCognitionPhase(SimulationPhase):
                             )
             setattr(engine, prev_key, current_volume.clone())
 
-
-    def _step_social_modeling(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_social_modeling(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # 3. Social Modeling
         nearby_agents = engine.agent_grid.query_radius(agent.position, radius=2)
         for other in nearby_agents:
@@ -540,7 +644,7 @@ class AgentCognitionPhase(SimulationPhase):
             TheoryOfMind.update_mental_model(
                 agent, other.agent_id, recent_social_events
             )
-            
+
             # Phase 45: Norm Violation Observation
             if hasattr(engine, "norms_engine"):
                 violation_log = engine.norms_engine.observe_violation(
@@ -549,27 +653,50 @@ class AgentCognitionPhase(SimulationPhase):
                 if violation_log:
                     lines.append(f"scandal     -> {agent.name:<8} | {violation_log}")
                     # Phase 45: Inner Monologue reaction to taboo
-                    agent.inner_monologue.append(f"I can't believe {other.name} did that! It's against our ways.")
-            
+                    agent.inner_monologue.append(
+                        f"I can't believe {other.name} did that! It's against our ways."
+                    )
+
             # Phase 46: Collective Ritual Synchronization
-            if hasattr(engine, "ritual_transmission") and other.last_action in ["pray", "dance", "chant"]:
+            if hasattr(engine, "ritual_transmission") and other.last_action in [
+                "pray",
+                "dance",
+                "chant",
+            ]:
                 # If they are performing a ritualistic action, try to synchronize
                 attachment = agent.attachment_of(other.agent_id)
                 if attachment > 0.5 and engine.rng.random() < attachment:
                     # Sync rituals - pick the first one from other's rituals or global
                     ritual_ids = list(engine.ritual_transmission.rituals.keys())
                     if ritual_ids:
-                        rid = ritual_ids[0] # Simplified for now
-                        boost = engine.ritual_transmission.synchronize_ritual(rid, [agent.agent_id, other.agent_id])
+                        rid = ritual_ids[0]  # Simplified for now
+                        boost = engine.ritual_transmission.synchronize_ritual(
+                            rid, [agent.agent_id, other.agent_id]
+                        )
                         if boost > 0.01:
-                            lines.append(f"ritual_sync -> {agent.name:<8} | joined {other.name} in ritual ({rid})")
+                            lines.append(
+                                f"ritual_sync -> {agent.name:<8} | joined {other.name} in ritual ({rid})"
+                            )
                             agent.update_emotions(calm_delta=0.05, social_delta=0.05)
                             # Phase 46: Collective ego boost
                             if hasattr(agent, "narrative_self"):
-                                agent.narrative_self.identity_traits["ego_strength"] = min(1.0, agent.narrative_self.identity_traits["ego_strength"] + 0.02)
+                                agent.narrative_self.identity_traits["ego_strength"] = (
+                                    min(
+                                        1.0,
+                                        agent.narrative_self.identity_traits[
+                                            "ego_strength"
+                                        ]
+                                        + 0.02,
+                                    )
+                                )
 
-
-    def _step_metacognition(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_metacognition(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # 4. Meta-Cognition & Strategy
         if engine.world.tick % 5 == 0:
             pivot_log = StrategyManager.evaluate_strategy(agent, engine.rng)
@@ -632,9 +759,7 @@ class AgentCognitionPhase(SimulationPhase):
 
             # Pick a random other agent to simulate
             others = [
-                a
-                for a in engine.agents
-                if a.is_alive and a.agent_id != agent.agent_id
+                a for a in engine.agents if a.is_alive and a.agent_id != agent.agent_id
             ]
             if others:
                 target = engine.rng.choice(others)
@@ -657,9 +782,7 @@ class AgentCognitionPhase(SimulationPhase):
         # Phase 39: Learned Theory of Mind — online training & prediction
         if engine.world.tick % 10 == 0:
             others = [
-                a
-                for a in engine.agents
-                if a.is_alive and a.agent_id != agent.agent_id
+                a for a in engine.agents if a.is_alive and a.agent_id != agent.agent_id
             ]
             if (
                 others
@@ -758,12 +881,15 @@ class AgentCognitionPhase(SimulationPhase):
 
         # 5. Reputation
         if engine.world.tick % 10 == 0:
-            ReputationManager.update_agent_reputation_view(
-                agent, engine.memory_store
-            )
+            ReputationManager.update_agent_reputation_view(agent, engine.memory_store)
 
-
-    def _step_planning(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_planning(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # 6. Planning & Action
         ts.previous_goal = self._semantic_goal_name(agent.goal_stack, agent.goal)
         ts.context = engine._build_context(agent)
@@ -903,8 +1029,7 @@ class AgentCognitionPhase(SimulationPhase):
                     reactive_decision.rule_modifier
                     >= self.REACTIVE_RULE_OVERRIDE_THRESHOLD
                     and reactive_decision.score >= self.REACTIVE_RULE_OVERRIDE_SCORE
-                    and reactive_decision.action_type
-                    != planned_decision.action_type
+                    and reactive_decision.action_type != planned_decision.action_type
                 ):
                     reactive_decision.metadata["override_reason"] = (
                         "reactive rule-backed option outscored the plan"
@@ -920,10 +1045,7 @@ class AgentCognitionPhase(SimulationPhase):
                 ts.decision.metadata.setdefault("decision_source", "reactive")
 
         # Phase 40: Global Workspace — cognitive coalition arbitration
-        if (
-            hasattr(engine, "global_workspace")
-            and engine.global_workspace is not None
-        ):
+        if hasattr(engine, "global_workspace") and engine.global_workspace is not None:
             engine.global_workspace.clear()
             # Bid from current ts.decision source
             engine.global_workspace.submit_bid(
@@ -970,9 +1092,9 @@ class AgentCognitionPhase(SimulationPhase):
                     lines.append(
                         f"workspace   -> {agent.name:<8} | ignition: {ts.decision.action_type} -> {winner}"
                     )
+                    ts.decision.metadata["original_action"] = ts.decision.action_type
                     ts.decision.action_type = winner
                     ts.decision.metadata["workspace_override"] = True
-                    ts.decision.metadata["original_action"] = ts.decision.action_type
                     # Phase 40: Eureka → inner monologue
                     agent.inner_monologue.append(
                         f"Eureka! Workspace decided I should {winner} instead."
@@ -987,8 +1109,13 @@ class AgentCognitionPhase(SimulationPhase):
         if ts.context_tags:
             ts.decision.metadata.setdefault("ts.context_tags", ts.context_tags)
 
-
-    def _step_action_execution(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_action_execution(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # Phase 1/36: Capture state before action for forward model
         ts.state_before = engine.action_handler._state_snapshot(agent)
         ts.state_before["age"] = agent.age
@@ -996,10 +1123,7 @@ class AgentCognitionPhase(SimulationPhase):
         ts.state_before = _enrich_state_for_world_model(engine, agent, ts.state_before)
 
         # Phase 29: Pre-action norm violation check
-        if (
-            hasattr(engine, "emergent_norms_engine")
-            and engine.emergent_norms_engine
-        ):
+        if hasattr(engine, "emergent_norms_engine") and engine.emergent_norms_engine:
             for norm in engine.emergent_norms_engine.get_active_norms():
                 if (
                     ts.decision.action_type in norm.rule
@@ -1035,7 +1159,9 @@ class AgentCognitionPhase(SimulationPhase):
             ts.state_after = engine.action_handler._state_snapshot(agent)
             ts.state_after["age"] = agent.age
             ts.state_after["is_night"] = engine.world.is_night
-            ts.state_after = _enrich_state_for_world_model(engine, agent, ts.state_after)
+            ts.state_after = _enrich_state_for_world_model(
+                engine, agent, ts.state_after
+            )
             loc = engine.world.location_key_at(agent.position) or "unknown"
             fm = engine.forward_model_manager.get_or_create(
                 agent.agent_id, seed=hash(agent.agent_id) % 2**31
@@ -1045,9 +1171,7 @@ class AgentCognitionPhase(SimulationPhase):
             )
 
         # Phase 3: MBRL transition recording (all agents learn in background)
-        if hasattr(engine, "mbrl_manager") and hasattr(
-            engine, "forward_model_manager"
-        ):
+        if hasattr(engine, "mbrl_manager") and hasattr(engine, "forward_model_manager"):
             fm = engine.forward_model_manager.get_or_create(
                 agent.agent_id, seed=hash(agent.agent_id) % 2**31
             )
@@ -1066,9 +1190,7 @@ class AgentCognitionPhase(SimulationPhase):
             hasattr(agent, "metacognitive_monitor")
             and agent.metacognitive_monitor is not None
         ):
-            outcome_score = engine.action_handler.last_outcomes.get(
-                agent.agent_id, 0.0
-            )
+            outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
             success = outcome_score > 0.0
             # Fix 3: Record under controller_type for consistent strategy tracking
             # Use lenient success threshold (-0.2) for harsh scenarios
@@ -1086,37 +1208,42 @@ class AgentCognitionPhase(SimulationPhase):
                         f"meta_switch -> {agent.name:<8} | switched to {switch} strategy"
                     )
 
-
-    def _step_learning(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_learning(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # Phase 42a/44: Narrative identity — record significant events with causal attribution
         if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
-            outcome_score = engine.action_handler.last_outcomes.get(
-                agent.agent_id, 0.0
-            )
+            outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
             event_type = agent.last_action or "idle"
-            
+
             # Phase 44: Calculate Causal Attribution
             attribution = None
-            if hasattr(engine, "counterfactual_engine") and hasattr(engine, "forward_model_manager"):
+            if hasattr(engine, "counterfactual_engine") and hasattr(
+                engine, "forward_model_manager"
+            ):
                 nfm = engine.forward_model_manager.get(agent.agent_id)
                 attribution = engine.counterfactual_engine.evaluate_agency(
                     agent,
                     event_type,
-                    ts.state_after if hasattr(ts, "state_after") else {}, # Actual deltas captured here
+                    ts.state_after
+                    if hasattr(ts, "state_after")
+                    else {},  # Actual deltas captured here
                     ts.state_before,
                     nfm=nfm,
-                    location=engine.world.location_key_at(agent.position) or "unknown"
+                    location=engine.world.location_key_at(agent.position) or "unknown",
                 )
-            
-            interp = f"I {event_type} and it felt {'good' if outcome_score > 0 else 'bad'}"
+
+            interp = (
+                f"I {event_type} and it felt {'good' if outcome_score > 0 else 'bad'}"
+            )
             valence = max(-1.0, min(1.0, outcome_score))
-            
+
             agent.narrative_self.add_event(
-                engine.world.tick, 
-                event_type, 
-                interp, 
-                valence,
-                attribution=attribution
+                engine.world.tick, event_type, interp, valence, attribution=attribution
             )
             if engine.world.tick % 100 == 0:
                 summary = agent.narrative_self.get_identity_summary()
@@ -1125,9 +1252,7 @@ class AgentCognitionPhase(SimulationPhase):
 
         # Phase 30: Attention relevance feedback
         if hasattr(engine, "attention_engine") and agent.attention_focus:
-            outcome_score = engine.action_handler.last_outcomes.get(
-                agent.agent_id, 0.0
-            )
+            outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
             for focus in agent.attention_focus:
                 engine.attention_engine.apply_relevance_feedback(
                     agent, focus, outcome_score
@@ -1176,9 +1301,7 @@ class AgentCognitionPhase(SimulationPhase):
         # Phase 2: Action Invention tracking
         if hasattr(engine, "action_invention"):
             tracker = engine.action_invention.get_or_create(agent.agent_id)
-            outcome_score = engine.action_handler.last_outcomes.get(
-                agent.agent_id, 0.0
-            )
+            outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
             tracker.record_primitive(agent.last_action, outcome_score)
             agent.recent_primitive_actions.append(agent.last_action)
             if len(agent.recent_primitive_actions) > 20:
@@ -1186,8 +1309,7 @@ class AgentCognitionPhase(SimulationPhase):
 
         # Fix 4: Extra rule induction in AgentCognitionPhase every N ticks
         if (
-            engine.world.tick
-            % getattr(engine.config, "rule_induction_interval", 10)
+            engine.world.tick % getattr(engine.config, "rule_induction_interval", 10)
             == 0
         ):
             induction = engine.rule_inducer.process_agent(
@@ -1228,10 +1350,8 @@ class AgentCognitionPhase(SimulationPhase):
                 energy_before=agent.energy,
                 location=engine.world.location_key_at(agent.position) or "unknown",
             )
-            weight_adj = (
-                engine.meta_learning_engine.compute_inverse_weight_adjustment(
-                    agent, outcome
-                )
+            weight_adj = engine.meta_learning_engine.compute_inverse_weight_adjustment(
+                agent, outcome
             )
             if weight_adj:
                 engine.meta_learning_engine.apply_weight_gradients(
@@ -1288,9 +1408,7 @@ class AgentCognitionPhase(SimulationPhase):
                         "health": agent.health,
                     }
                     condition = "a" if engine.world.tick % 2 == 0 else "b"
-                    agent.experiment_designer.record_outcome(
-                        design, condition, outcome
-                    )
+                    agent.experiment_designer.record_outcome(design, condition, outcome)
                     if (
                         len(design.results.get(f"outcome_{condition}", []))
                         >= design.steps
@@ -1329,8 +1447,13 @@ class AgentCognitionPhase(SimulationPhase):
                         f"exp_design  -> {agent.name:<8} | designed experiment for: {design.hypothesis}"
                     )
 
-
-    def _step_advanced_cognition(self, engine: SimulationEngine, agent: "AgentState", ts: _AgentTickState, lines: list) -> None:
+    def _step_advanced_cognition(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        ts: _AgentTickState,
+        lines: list,
+    ) -> None:
         # 9. Level 11: Advanced Cognition (Causal, Counterfactual, etc.)
         if hasattr(engine, "attention_engine"):
             # Phase 30: Pass sensory field and NFM surprise to attention
@@ -1351,9 +1474,7 @@ class AgentCognitionPhase(SimulationPhase):
             engine.attention_engine.update_attention_focus(agent, salience)
 
         if hasattr(engine, "working_memory_engine"):
-            engine.working_memory_engine.clear_expired_tasks(
-                agent, engine.world.tick
-            )
+            engine.working_memory_engine.clear_expired_tasks(agent, engine.world.tick)
 
         if hasattr(engine, "causal_engine"):
             if agent.last_action and agent.last_action != "spawned":
@@ -1382,7 +1503,7 @@ class AgentCognitionPhase(SimulationPhase):
                 outcome_score = engine.action_handler.last_outcomes.get(
                     agent.agent_id, 0.0
                 )
-                if "ts.all_options" in locals():
+                if hasattr(ts, "all_options") and ts.all_options:
                     options_list = [
                         {"action_type": o.action_type, "score": o.score}
                         for o in ts.all_options
@@ -1421,9 +1542,7 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     if cf_thought and engine.world.tick % 30 == 0:
                         agent.inner_monologue.append(cf_thought)
-                        lines.append(
-                            f"regret      -> {agent.name:<8} | {cf_thought}"
-                        )
+                        lines.append(f"regret      -> {agent.name:<8} | {cf_thought}")
 
         if hasattr(engine, "self_monitoring_engine"):
             if agent.last_action and agent.last_action != "spawned":
@@ -1446,7 +1565,6 @@ class AgentCognitionPhase(SimulationPhase):
                 )
                 if commentary:
                     agent.inner_monologue.append(commentary)
-
 
     def _step_population_training(self, engine: SimulationEngine, lines: list) -> None:
         # Phase 38: Concept formation — ingest beliefs every 50 ticks
@@ -1509,8 +1627,8 @@ class AgentCognitionPhase(SimulationPhase):
                             f"analogy     -> {src:<8} | -> {tgt} | inf={inf['source_edge']} (conf={inf['confidence']:.2f})"
                         )
 
-        # Phase 1/36: Extended World Model training step
-        if hasattr(engine, "forward_model_manager"):
+        # Phase 1/36: Extended World Model training step (staggered: every 2 ticks)
+        if hasattr(engine, "forward_model_manager") and engine.world.tick % 2 == 0:
             losses = engine.forward_model_manager.train_all()
             for aid, loss in losses.items():
                 if loss is not None and loss > 0.0:
@@ -1519,8 +1637,8 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     lines.append(f"nfm_train   -> {agent_name:<8} | loss={loss:.4f}")
 
-        # Phase 3: MBRL training step
-        if hasattr(engine, "mbrl_manager"):
+        # Phase 3: MBRL training step (staggered: every 3 ticks)
+        if hasattr(engine, "mbrl_manager") and engine.world.tick % 3 == 0:
             mbrl_losses = engine.mbrl_manager.train_all()
             for aid, loss in mbrl_losses.items():
                 if loss is not None and loss > 0.0:
@@ -1529,8 +1647,8 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     lines.append(f"mbrl_train  -> {agent_name:<8} | loss={loss:.4f}")
 
-        # Phase 3: Deep Meta-Learning training step
-        if hasattr(engine, "deep_meta_manager"):
+        # Phase 3: Deep Meta-Learning training step (staggered: every 5 ticks)
+        if hasattr(engine, "deep_meta_manager") and engine.world.tick % 5 == 0:
             meta_losses = engine.deep_meta_manager.train_all()
             for aid, loss in meta_losses.items():
                 if loss is not None and loss > 0.0:
@@ -1539,8 +1657,8 @@ class AgentCognitionPhase(SimulationPhase):
                     )
                     lines.append(f"meta_train  -> {agent_name:<8} | loss={loss:.4f}")
 
-        # Phase 3: Neural Causal Discovery training step
-        if hasattr(engine, "neural_causal_manager"):
+        # Phase 3: Neural Causal Discovery training step (staggered: every 7 ticks)
+        if hasattr(engine, "neural_causal_manager") and engine.world.tick % 7 == 0:
             causal_losses = engine.neural_causal_manager.train_all()
             for aid, loss in causal_losses.items():
                 if loss is not None and loss > 0.0:
@@ -1558,6 +1676,34 @@ class AgentCognitionPhase(SimulationPhase):
                                 f"causal_edge -> {agent_name:<8} | {top_edge[0][0]} -> {top_edge[0][1]} ({top_edge[1]:.2f})"
                             )
 
+    def _step_curriculum(
+        self,
+        engine: SimulationEngine,
+        agent: "AgentState",
+        lines: list,
+    ) -> None:
+        """Tier 3: Autonomous curriculum generation per agent."""
+        if not hasattr(agent, "autonomous_curriculum"):
+            from village_sim.cognition.curriculum import AutonomousCurriculum
+
+            agent.autonomous_curriculum = AutonomousCurriculum()
+
+        if engine.world.tick % 50 == 0:
+            recent_fails = [
+                e for e in agent.experiences[-20:] if e.get("outcome") == "failure"
+            ]
+            rules = [
+                r.rule_text
+                for r in engine.memory_store.list_rules(agent.agent_id, limit=20)
+            ]
+            gaps = agent.autonomous_curriculum.assess_gaps(recent_fails, rules)
+            if gaps:
+                agent.autonomous_curriculum.generate_curriculum(gaps)
+                next_obj = agent.autonomous_curriculum.get_next_learning_objective()
+                if next_obj:
+                    lines.append(
+                        f"curriculum  -> {agent.name:<8} | learning: {next_obj.topic} (diff={next_obj.estimated_difficulty:.2f})"
+                    )
 
     def _step_self_modification(self, engine: SimulationEngine, lines: list) -> None:
         # Phase 5/34: Self-Modification — agents adjust cognitive weights
@@ -1587,12 +1733,17 @@ class AgentCognitionPhase(SimulationPhase):
                         nfm = engine.forward_model_manager.get(agent.agent_id)
                     loc = engine.world.location_key_at(agent.position) or "unknown"
                     adj = engine.self_modifier.adjust_cognitive_weights(
-                        agent, nfm=nfm, location=loc
+                        agent, nfm=nfm, location=loc, tick=engine.world.tick
                     )
                     if adj:
-                        lines.append(
-                            f"self_mod    -> {agent.name:<8} | adjusted: {', '.join(f'{k}={v:+.3f}' for k, v in adj.items())}"
-                        )
+                        if adj.get("__rollback__"):
+                            lines.append(
+                                f"self_mod    -> {agent.name:<8} | ROLLBACK due to degradation"
+                            )
+                        else:
+                            lines.append(
+                                f"self_mod    -> {agent.name:<8} | adjusted: {', '.join(f'{k}={v:+.3f}' for k, v in adj.items())}"
+                            )
                         # Phase 34: Store perf snapshot for future outcome update
                         agent._last_self_mod_perf = (
                             engine.self_modifier.evaluate_recent_performance(agent)
@@ -1619,8 +1770,6 @@ class AgentCognitionPhase(SimulationPhase):
                     lines.append(
                         f"vote_pass   -> rule '{p['proposal']}' by {p['proposer']} ({p['votes_for']} vs {p['votes_against']})"
                     )
-
-
 
 
 class BiologicalPhase(SimulationPhase):
@@ -1676,6 +1825,17 @@ class ReflectionPhase(SimulationPhase):
                 )
 
                 SocialNetworkBuilder.rebuild(engine.agents, engine.social_network)
+                # Add mate edges from gender engine
+                if hasattr(engine, "gender_engine"):
+                    for a1_id, a2_id, tick in engine.gender_engine.mate_edges:
+                        if engine.social_network.get_edge(a1_id, a2_id) is None:
+                            engine.social_network.add_edge(
+                                a1_id,
+                                a2_id,
+                                edge_type="mate",
+                                weight=0.8,
+                                metadata={"tick": tick},
+                            )
                 pr = engine.social_network.compute_pagerank()
                 communities = engine.social_network.detect_communities()
                 if pr:

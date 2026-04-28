@@ -51,6 +51,7 @@ class AttentionEngine:
         world: "World",
         sensory_field=None,
         nfm_surprise: dict[str, float] | None = None,
+        social_context: dict[str, Any] | None = None,
     ) -> dict[str, float]:
         """Compute salience scores for different stimuli.
 
@@ -59,6 +60,7 @@ class AttentionEngine:
             world: The world state.
             sensory_field: Optional SensoryField for spatial salience.
             nfm_surprise: Optional dict of prediction errors per category.
+            social_context: Optional social context for cross-modal binding.
         """
         weights = self._get_weights(agent)
         salience = {}
@@ -97,6 +99,68 @@ class AttentionEngine:
             for key, error in nfm_surprise.items():
                 surprise_key = f"surprise_{key}"
                 salience[surprise_key] = abs(error) * 0.5
+
+        # Tier 2: Cross-modal attention binding
+        salience = self._cross_modal_binding(salience, agent, social_context)
+
+        return salience
+
+    def _cross_modal_binding(
+        self,
+        salience: dict[str, float],
+        agent: AgentState,
+        social_context: dict[str, Any] | None,
+    ) -> dict[str, float]:
+        """Tier 2: Integrate visual, spatial, and social attention into unified saliency.
+
+        Uses multiplicative gain when modalities agree (e.g. food detected visually
+        AND socially AND spatially gets boosted; conflicting signals are dampened).
+        """
+        if social_context is None:
+            return salience
+
+        # Extract modality-specific signals
+        visual_keys = {"food", "rest", "safety"}
+        spatial_keys = {k for k in salience if k.startswith("spatial_")}
+        social_keys = {"social"}
+
+        visual_score = max((salience.get(k, 0.0) for k in visual_keys), default=0.0)
+        spatial_score = max((salience.get(k, 0.0) for k in spatial_keys), default=0.0)
+        social_score = max((salience.get(k, 0.0) for k in social_keys), default=0.0)
+
+        # Check for cross-modal agreement (conjunctive enhancement)
+        # If multiple modalities signal the same need, boost the primary key
+        if visual_score > 0.3 and spatial_score > 0.3:
+            # Visual + spatial agreement → boost the strongest visual key
+            primary = max(visual_keys, key=lambda k: salience.get(k, 0.0))
+            salience[primary] = min(2.0, salience.get(primary, 0.0) * 1.3)
+
+        if visual_score > 0.3 and social_score > 0.3:
+            # Social cue reinforces visual → boost
+            primary = max(visual_keys, key=lambda k: salience.get(k, 0.0))
+            salience[primary] = min(2.0, salience.get(primary, 0.0) * 1.2)
+            # Also boost social
+            salience["social"] = min(2.0, salience.get("social", 0.0) * 1.15)
+
+        if spatial_score > 0.3 and social_score > 0.3:
+            # Social + spatial agreement
+            if spatial_keys:
+                primary = max(spatial_keys, key=lambda k: salience.get(k, 0.0))
+                salience[primary] = min(2.0, salience.get(primary, 0.0) * 1.2)
+
+        # Create unified "bound" salience entries for high-conjunction items
+        bound_keys = []
+        if visual_score > 0.3 and spatial_score > 0.3 and social_score > 0.3:
+            bound_keys.append(
+                "unified_threat"
+                if salience.get("safety", 0) > salience.get("food", 0)
+                else "unified_opportunity"
+            )
+
+        for bk in bound_keys:
+            salience[bk] = min(
+                2.0, (visual_score + spatial_score + social_score) / 3.0 * 1.5
+            )
 
         return salience
 

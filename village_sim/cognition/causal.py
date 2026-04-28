@@ -459,3 +459,111 @@ class CausalEngine:
             self.causal_dag[cause1].update(self.causal_dag[cause2])
             del self.causal_dag[cause2]
         self.clear_interventional_cache()
+
+    # ------------------------------------------------------------------
+    # Tier 3: Causal Abstraction & Transfer
+    # ------------------------------------------------------------------
+
+    def abstract_subgraph(self, causes: list[str]) -> dict[str, Any]:
+        """Abstract a set of causes into a higher-level causal schema.
+
+        Returns a dict with abstract_nodes and abstract_edges.
+        """
+        abstract_nodes = set()
+        abstract_edges = []
+        for cause in causes:
+            if cause in self.causal_dag:
+                abstract_nodes.add(cause)
+                for effect in self.causal_dag[cause]:
+                    if effect in causes or any(
+                        effect in self.causal_dag.get(c, set()) for c in causes
+                    ):
+                        abstract_nodes.add(effect)
+                        link = self.causal_links.get(cause, {}).get(effect)
+                        strength = link.strength if link else 0.3
+                        abstract_edges.append((cause, effect, strength))
+        return {
+            "nodes": list(abstract_nodes),
+            "edges": abstract_edges,
+            "schema_type": self._infer_schema_type(abstract_edges),
+        }
+
+    @staticmethod
+    def _infer_schema_type(edges: list[tuple[str, str, float]]) -> str:
+        """Infer the abstract schema type from edge patterns."""
+        causes = {e[0] for e in edges}
+        effects = {e[1] for e in edges}
+        if "success" in effects and "failure" in effects:
+            return "outcome_prediction"
+        if any("danger" in e[1] for e in edges):
+            return "threat_model"
+        if any("safe" in e[1] or "abundance" in e[1] for e in edges):
+            return "opportunity_model"
+        return "generic_causal"
+
+    def transfer_to_domain(
+        self,
+        abstract_schema: dict[str, Any],
+        target_domain: dict[str, str],
+    ) -> list[tuple[str, str, float]]:
+        """Transfer an abstract causal schema to a novel domain.
+
+        Args:
+            abstract_schema: Output of abstract_subgraph().
+            target_domain: Mapping from abstract node names to domain-specific names.
+
+        Returns:
+            List of (cause, effect, strength) tuples in the target domain.
+        """
+        transferred = []
+        for cause, effect, strength in abstract_schema.get("edges", []):
+            mapped_cause = target_domain.get(cause, cause)
+            mapped_effect = target_domain.get(effect, effect)
+            transferred.append((mapped_cause, mapped_effect, strength))
+            # Seed the engine with transferred knowledge at reduced strength
+            self.observe(mapped_cause, mapped_effect)
+            if (
+                mapped_cause in self.causal_links
+                and mapped_effect in self.causal_links[mapped_cause]
+            ):
+                self.causal_links[mapped_cause][mapped_effect].strength = strength * 0.7
+        return transferred
+
+    def find_analogous_causes(
+        self, effect: str, similarity_threshold: float = 0.3
+    ) -> list[tuple[str, float]]:
+        """Find causes in other domains that are analogous to the given effect.
+
+        Uses structural similarity: causes that produce structurally similar
+        effects (e.g., both lead to "success_X" and "failure_X" patterns).
+        """
+        target_structure = set()
+        if effect in self.causal_dag:
+            target_structure = set(self.causal_dag[effect])
+
+        analogies = []
+        for cause, effects in self.causal_dag.items():
+            if cause == effect:
+                continue
+            # Jaccard similarity of downstream effects
+            union = target_structure | effects
+            intersection = target_structure & effects
+            sim = len(intersection) / len(union) if union else 0.0
+            if sim >= similarity_threshold:
+                # Average strength of shared links
+                shared_strengths = [
+                    self.causal_links[cause].get(e).strength
+                    for e in intersection
+                    if cause in self.causal_links
+                    and e in self.causal_links[cause]
+                    and self.causal_links[cause].get(e)
+                ]
+                avg_strength = (
+                    sum(shared_strengths) / len(shared_strengths)
+                    if shared_strengths
+                    else 0.0
+                )
+                analogies.append((cause, avg_strength * sim))
+
+        analogies.sort(key=lambda x: x[1], reverse=True)
+        return analogies[:5]

@@ -80,6 +80,23 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Technocracy v10**: Public works (house building), formalized science via manuscript sharing, and recipe-based crafting.
 - **Population collapse recovery** introduces migrants when the village drops below a viable threshold.
 
+### Tier 2 & 3 Enhancements (Post-Phase 50)
+
+- **Myth Evolution** (`MythEngine`): myths mutate over generations, die when prevalence drops to zero, and compete with conflicting myths for population mindshare.
+- **Multi-Variable Experiments** (`ExperimentDesigner`): factorial A/B designs with effect-size (Cohen's d) and Welch t-test approximations. Agents remember completed results and can attempt replication.
+- **Forgetting Curves** (`SemanticConsolidator`): episodic memories decay exponentially over time; high emotional intensity rescues important events, and semantic consolidation boosts rescued facts.
+- **Self-Modification Safety** (`SelfModificationSafety`): rate limits per window, automatic rollback when performance degrades beyond threshold, and constitutional rules that protect core survival traits.
+- **Cross-Modal Attention Binding** (`AttentionEngine`): visual, spatial, and social salience signals are fused into a unified saliency map via multiplicative gain when modalities agree.
+- **Plan Repair** (`HTNPlanner`): when a plan step fails, the planner attempts targeted repair (alternative routes, fallback locations, substitute actions) instead of regenerating the entire goal stack.
+- **Causal Abstraction & Transfer** (`CausalEngine`): agents abstract causal subgraphs into schemas and transfer them to novel domains via structural mapping.
+- **Coalition Negotiation** (`CoalitionNegotiator`): agents form explicit alliances with negotiated terms (mutual defense, resource sharing), detect defection, and distribute benefits.
+- **Autonomous Curriculum** (`AutonomousCurriculum`): agents identify knowledge gaps from failure patterns, generate structured learning sequences, and track progress toward mastery.
+- **Cultural Revolution** (`CulturalRevolutionEngine`): detects norm conflicts, triggers upheaval periods, and synthesizes new conditional norms from the ashes of old ones.
+
+### Public SDK
+
+- **`village_sim.sdk`** provides a stable, versioned API for all external consumers (CLI, TUI, Web UI, benchmarks, tests). Includes `Simulation`, `AgentHandle`, `ConfigBuilder`, `WorldView`, `Metrics`, `Snapshot`, and `BenchmarkRunner`.
+
 ## Repository Layout
 
 ```text
@@ -343,9 +360,5 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 - Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
 - Neural components (NFM, MBRL, GNN) add per-tick compute cost that scales with agent count.
 - Web UI polls HTTP every 450ms; WebSocket streaming would be smoother for high-frequency tick rates.
-
-## License
-
-MIT
 
 Genesys World is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.

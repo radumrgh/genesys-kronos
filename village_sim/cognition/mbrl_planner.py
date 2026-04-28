@@ -393,8 +393,9 @@ class MBRLManager:
     def load_state_dict(self, state: dict[str, dict[str, Any]]) -> None:
         # Requires forward models to be re-linked externally
         for aid, sub in state.items():
-            # Planners are re-created on-demand; state is loaded later
-            pass
+            planner = self._planners.get(aid)
+            if planner is not None:
+                planner.load_state_dict(sub)
 
 
 def _clamp01(value: float) -> float:

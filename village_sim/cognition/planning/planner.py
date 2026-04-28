@@ -145,13 +145,13 @@ class HTNPlanner:
             ego = 0.5
             if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
                 ego = agent.narrative_self.identity_traits.get("ego_strength", 0.5)
-            
+
             # Lock multiplier: High ego (0.9) triples the required goal lifetime
             lock_multiplier = 1.0 + (ego * 2.0)
             min_lifetime = getattr(context, "min_goal_lifetime", 0) * lock_multiplier
-            
+
             can_replan = agent.goal_lifetime_ticks >= min_lifetime
-            
+
             active_high_goal = next(
                 (
                     goal.name
@@ -164,10 +164,10 @@ class HTNPlanner:
             is_survival_goal = active_high_goal in {"survive", "get_food", "rest"}
             # Survival-critical: ALWAYS replan regardless of min_goal_lifetime
             if (critical_hunger or critical_fatigue) and not is_survival_goal:
-                # Phase 49: Even in critical hunger, high-ego agents might resist 
+                # Phase 49: Even in critical hunger, high-ego agents might resist
                 # unless health is actually dropping.
                 if agent.health > 0.4 and ego > 0.8:
-                    can_replan = False # Locked in!
+                    can_replan = False  # Locked in!
                 else:
                     agent.goal_stack = []
                     agent.goal_lifetime_ticks = 0
@@ -214,42 +214,73 @@ class HTNPlanner:
         forced_goal_name: str | None = None,
         forced_goal_metadata: dict[str, Any] | None = None,
     ):
-        from village_sim.cognition.planning.goal_builder import generate_high_level_goals as generate_high_level_goals_func
-        return generate_high_level_goals_func(self, agent, agents, context, forced_goal_name=forced_goal_name, forced_goal_metadata=forced_goal_metadata)
+        from village_sim.cognition.planning.goal_builder import (
+            generate_high_level_goals as generate_high_level_goals_func,
+        )
+
+        return generate_high_level_goals_func(
+            self,
+            agent,
+            agents,
+            context,
+            forced_goal_name=forced_goal_name,
+            forced_goal_metadata=forced_goal_metadata,
+        )
 
     def _build_goal_weights(self, agent: AgentState) -> dict[str, float]:
-        from village_sim.cognition.planning.goal_builder import build_goal_weights as build_goal_weights_func
+        from village_sim.cognition.planning.goal_builder import (
+            build_goal_weights as build_goal_weights_func,
+        )
+
         return build_goal_weights_func(self, agent)
 
     def _survival_weight(self, value: float, weight: float, threshold: float) -> float:
-        from village_sim.cognition.planning.goal_builder import survival_weight as survival_weight_func
+        from village_sim.cognition.planning.goal_builder import (
+            survival_weight as survival_weight_func,
+        )
+
         return survival_weight_func(self, value, weight, threshold)
 
     def _apply_ambition_weights(
         self, agent: AgentState, weights: dict[str, float]
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import apply_ambition_weights as apply_ambition_weights_func
+        from village_sim.cognition.planning.goal_builder import (
+            apply_ambition_weights as apply_ambition_weights_func,
+        )
+
         return apply_ambition_weights_func(self, agent, weights)
 
     def _apply_despair_override(
         self, agent: AgentState, weights: dict[str, float]
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import apply_despair_override as apply_despair_override_func
+        from village_sim.cognition.planning.goal_builder import (
+            apply_despair_override as apply_despair_override_func,
+        )
+
         return apply_despair_override_func(self, agent, weights)
 
     def _add_role_goals(self, root: Goal, agent: AgentState) -> None:
-        from village_sim.cognition.planning.goal_builder import add_role_goals as add_role_goals_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_role_goals as add_role_goals_func,
+        )
+
         return add_role_goals_func(self, root, agent)
 
-    def _add_weighted_goal(self, 
+    def _add_weighted_goal(
+        self,
         root: Goal,
         goal_name: str,
         priority: float,
         threshold: float = 0.0,
         metadata: Optional[dict] = None,
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import add_weighted_goal as add_weighted_goal_func
-        return add_weighted_goal_func(self, root, goal_name, priority, threshold, metadata)
+        from village_sim.cognition.planning.goal_builder import (
+            add_weighted_goal as add_weighted_goal_func,
+        )
+
+        return add_weighted_goal_func(
+            self, root, goal_name, priority, threshold, metadata
+        )
 
     def _add_weighted_survival_goals(
         self,
@@ -257,15 +288,24 @@ class HTNPlanner:
         weights: dict[str, float],
         goal_metadata: dict[str, dict[str, Any]] | None = None,
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import add_weighted_survival_goals as add_weighted_survival_goals_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_weighted_survival_goals as add_weighted_survival_goals_func,
+        )
+
         return add_weighted_survival_goals_func(self, root, weights, goal_metadata)
 
     def _can_experiment(self, agent: AgentState) -> bool:
-        from village_sim.cognition.planning.goal_builder import can_experiment as can_experiment_func
+        from village_sim.cognition.planning.goal_builder import (
+            can_experiment as can_experiment_func,
+        )
+
         return can_experiment_func(self, agent)
 
     def _has_salient_signal_nearby(self, agent: AgentState) -> bool:
-        from village_sim.cognition.planning.goal_builder import has_salient_signal_nearby as has_salient_signal_nearby_func
+        from village_sim.cognition.planning.goal_builder import (
+            has_salient_signal_nearby as has_salient_signal_nearby_func,
+        )
+
         return has_salient_signal_nearby_func(self, agent)
 
     def _add_experiment_goal(
@@ -274,7 +314,10 @@ class HTNPlanner:
         agent: AgentState,
         metadata: dict[str, Any] | None = None,
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import add_experiment_goal as add_experiment_goal_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_experiment_goal as add_experiment_goal_func,
+        )
+
         return add_experiment_goal_func(self, root, agent, metadata)
 
     def _add_prayer_goal(
@@ -283,21 +326,33 @@ class HTNPlanner:
         agent: AgentState,
         metadata: dict[str, Any] | None = None,
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import add_prayer_goal as add_prayer_goal_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_prayer_goal as add_prayer_goal_func,
+        )
+
         return add_prayer_goal_func(self, root, agent, metadata)
 
     def _add_reproduction_goal(
         self, root: Goal, agent: AgentState, agents: list[AgentState]
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import add_reproduction_goal as add_reproduction_goal_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_reproduction_goal as add_reproduction_goal_func,
+        )
+
         return add_reproduction_goal_func(self, root, agent, agents)
 
     def _population_pressure_priority(self, alive_count: int) -> float:
-        from village_sim.cognition.planning.goal_builder import population_pressure_priority as population_pressure_priority_func
+        from village_sim.cognition.planning.goal_builder import (
+            population_pressure_priority as population_pressure_priority_func,
+        )
+
         return population_pressure_priority_func(self, alive_count)
 
     def _best_social_target(self, agent: AgentState) -> str | None:
-        from village_sim.cognition.planning.goal_builder import best_social_target as best_social_target_func
+        from village_sim.cognition.planning.goal_builder import (
+            best_social_target as best_social_target_func,
+        )
+
         return best_social_target_func(self, agent)
 
     def _add_social_and_explore_goals(
@@ -307,15 +362,33 @@ class HTNPlanner:
         weights: dict[str, float],
         goal_metadata: dict[str, dict[str, Any]] | None = None,
     ) -> None:
-        from village_sim.cognition.planning.goal_builder import add_social_and_explore_goals as add_social_and_explore_goals_func
-        return add_social_and_explore_goals_func(self, root, agent, weights, goal_metadata)
+        from village_sim.cognition.planning.goal_builder import (
+            add_social_and_explore_goals as add_social_and_explore_goals_func,
+        )
+
+        return add_social_and_explore_goals_func(
+            self, root, agent, weights, goal_metadata
+        )
 
     def _add_redstone_goal(self, root: Goal, agent: AgentState) -> None:
-        from village_sim.cognition.planning.goal_builder import add_redstone_goal as add_redstone_goal_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_redstone_goal as add_redstone_goal_func,
+        )
+
         return add_redstone_goal_func(self, root, agent)
 
+    def _add_attack_goal(self, root: Goal, agent: AgentState) -> None:
+        from village_sim.cognition.planning.goal_builder import (
+            add_attack_goal as add_attack_goal_func,
+        )
+
+        return add_attack_goal_func(self, root, agent)
+
     def _add_intrinsic_goals(self, root: Goal, agent: AgentState) -> None:
-        from village_sim.cognition.planning.goal_builder import add_intrinsic_goals as add_intrinsic_goals_func
+        from village_sim.cognition.planning.goal_builder import (
+            add_intrinsic_goals as add_intrinsic_goals_func,
+        )
+
         return add_intrinsic_goals_func(self, root, agent)
 
     def _track_intrinsic_completion(self, agent: AgentState, goal: Goal) -> None:
@@ -363,6 +436,13 @@ class HTNPlanner:
 
                 # If decomposition added subgoals, continue to process them
                 if current.subgoals:
+                    continue
+
+                # Tier 3: Plan repair — try to fix the plan before failing
+                repaired = self._attempt_plan_repair(agent, current, context)
+                if repaired:
+                    current.status = GoalStatus.PENDING
+                    # Continue processing the new subgoals
                     continue
 
                 # If no operator and no subgoals, this goal cannot be satisfied
@@ -486,24 +566,35 @@ class HTNPlanner:
 
         return None
 
-    def _goal_step(self, 
+    def _goal_step(
+        self,
         name: str,
         depth: int,
         reasoning: str,
         metadata: Optional[dict] = None,
     ) -> Goal:
-        from village_sim.cognition.planning.support_engine import goal_step as goal_step_func
+        from village_sim.cognition.planning.support_engine import (
+            goal_step as goal_step_func,
+        )
+
         return goal_step_func(self, name, depth, reasoning, metadata)
 
     def _add_sibling_goals(self, parent: Goal, *children: Goal) -> None:
-        from village_sim.cognition.planning.support_engine import add_sibling_goals as add_sibling_goals_func
+        from village_sim.cognition.planning.support_engine import (
+            add_sibling_goals as add_sibling_goals_func,
+        )
+
         return add_sibling_goals_func(self, parent, *children)
 
-    def _merge_metadata(self, 
+    def _merge_metadata(
+        self,
         base: dict[str, Any] | None,
         extra: dict[str, Any] | None,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.support_engine import merge_metadata as merge_metadata_func
+        from village_sim.cognition.planning.support_engine import (
+            merge_metadata as merge_metadata_func,
+        )
+
         return merge_metadata_func(self, base, extra)
 
     def _step_metadata(
@@ -513,15 +604,23 @@ class HTNPlanner:
         *,
         carry_goal_trace: bool = False,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.support_engine import step_metadata as step_metadata_func
-        return step_metadata_func(self, goal, metadata, carry_goal_trace=carry_goal_trace)
+        from village_sim.cognition.planning.support_engine import (
+            step_metadata as step_metadata_func,
+        )
+
+        return step_metadata_func(
+            self, goal, metadata, carry_goal_trace=carry_goal_trace
+        )
 
     def _route_trace(
         self,
         goal: Goal,
         route_trace: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.support_engine import route_trace as route_trace_func
+        from village_sim.cognition.planning.support_engine import (
+            route_trace as route_trace_func,
+        )
+
         return route_trace_func(self, goal, route_trace)
 
     def _belief_signal(
@@ -532,8 +631,13 @@ class HTNPlanner:
         predicate: str,
         object_value: str,
     ) -> float:
-        from village_sim.cognition.planning.support_engine import belief_signal as belief_signal_func
-        return belief_signal_func(self, agent, context, subject, predicate, object_value)
+        from village_sim.cognition.planning.support_engine import (
+            belief_signal as belief_signal_func,
+        )
+
+        return belief_signal_func(
+            self, agent, context, subject, predicate, object_value
+        )
 
     def _location_support_modifier(
         self,
@@ -543,8 +647,13 @@ class HTNPlanner:
         *,
         resource_sensitive: bool = False,
     ) -> float:
-        from village_sim.cognition.planning.support_engine import location_support_modifier as location_support_modifier_func
-        return location_support_modifier_func(self, agent, context, location_key, resource_sensitive=resource_sensitive)
+        from village_sim.cognition.planning.support_engine import (
+            location_support_modifier as location_support_modifier_func,
+        )
+
+        return location_support_modifier_func(
+            self, agent, context, location_key, resource_sensitive=resource_sensitive
+        )
 
     def _target_support_modifier(
         self,
@@ -552,7 +661,10 @@ class HTNPlanner:
         context: DecisionContext,
         target_agent_id: str,
     ) -> float:
-        from village_sim.cognition.planning.support_engine import target_support_modifier as target_support_modifier_func
+        from village_sim.cognition.planning.support_engine import (
+            target_support_modifier as target_support_modifier_func,
+        )
+
         return target_support_modifier_func(self, agent, context, target_agent_id)
 
     def _support_trace(
@@ -562,11 +674,17 @@ class HTNPlanner:
         belief_modifier: float,
         extra: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.support_engine import support_trace as support_trace_func
+        from village_sim.cognition.planning.support_engine import (
+            support_trace as support_trace_func,
+        )
+
         return support_trace_func(self, description, evaluation, belief_modifier, extra)
 
     def _causal_bias(self, agent: AgentState, action_type: str) -> float:
-        from village_sim.cognition.planning.support_engine import causal_bias as causal_bias_func
+        from village_sim.cognition.planning.support_engine import (
+            causal_bias as causal_bias_func,
+        )
+
         return causal_bias_func(self, agent, action_type)
 
     def submit_intrinsic_goal(self, goal_data: dict[str, Any], weight: float) -> None:
@@ -583,17 +701,26 @@ class HTNPlanner:
         return goals
 
     def _counterfactual_bias(self, agent: AgentState, action_type: str) -> float:
-        from village_sim.cognition.planning.support_engine import counterfactual_bias as counterfactual_bias_func
+        from village_sim.cognition.planning.support_engine import (
+            counterfactual_bias as counterfactual_bias_func,
+        )
+
         return counterfactual_bias_func(self, agent, action_type)
 
     def _norm_compliance_bias(
         self, agent: AgentState, proposal: ActionProposal
     ) -> float:
-        from village_sim.cognition.planning.support_engine import norm_compliance_bias as norm_compliance_bias_func
+        from village_sim.cognition.planning.support_engine import (
+            norm_compliance_bias as norm_compliance_bias_func,
+        )
+
         return norm_compliance_bias_func(self, agent, proposal)
 
     def _concept_modulation(self, agent: AgentState, proposal: ActionProposal) -> float:
-        from village_sim.cognition.planning.support_engine import concept_modulation as concept_modulation_func
+        from village_sim.cognition.planning.support_engine import (
+            concept_modulation as concept_modulation_func,
+        )
+
         return concept_modulation_func(self, agent, proposal)
 
     def _evaluate_support(
@@ -608,11 +735,27 @@ class HTNPlanner:
         situational_bonus: float = 0.0,
         extra_metadata: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.support_engine import evaluate_support as evaluate_support_func
-        return evaluate_support_func(self, agent, context, proposal, description, resource_sensitive=resource_sensitive, social_target=social_target, situational_bonus=situational_bonus, extra_metadata=extra_metadata)
+        from village_sim.cognition.planning.support_engine import (
+            evaluate_support as evaluate_support_func,
+        )
+
+        return evaluate_support_func(
+            self,
+            agent,
+            context,
+            proposal,
+            description,
+            resource_sensitive=resource_sensitive,
+            social_target=social_target,
+            situational_bonus=situational_bonus,
+            extra_metadata=extra_metadata,
+        )
 
     def _strongest_signal(self, context: DecisionContext):
-        from village_sim.cognition.planning.support_engine import strongest_signal as strongest_signal_func
+        from village_sim.cognition.planning.support_engine import (
+            strongest_signal as strongest_signal_func,
+        )
+
         return strongest_signal_func(self, context)
 
     def _best_nearby_social_target(
@@ -620,7 +763,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> str | None:
-        from village_sim.cognition.planning.support_engine import best_nearby_social_target as best_nearby_social_target_func
+        from village_sim.cognition.planning.support_engine import (
+            best_nearby_social_target as best_nearby_social_target_func,
+        )
+
         return best_nearby_social_target_func(self, agent, context)
 
     def _best_goal_support(
@@ -629,7 +775,10 @@ class HTNPlanner:
         context: DecisionContext,
         goal_name: str,
     ) -> dict[str, Any] | None:
-        from village_sim.cognition.planning.support_engine import best_goal_support as best_goal_support_func
+        from village_sim.cognition.planning.support_engine import (
+            best_goal_support as best_goal_support_func,
+        )
+
         return best_goal_support_func(self, agent, context, goal_name)
 
     def _preferred_survival_replan(
@@ -638,7 +787,10 @@ class HTNPlanner:
         context: DecisionContext,
         active_high_goal: str,
     ) -> dict[str, Any] | None:
-        from village_sim.cognition.planning.support_engine import preferred_survival_replan as preferred_survival_replan_func
+        from village_sim.cognition.planning.support_engine import (
+            preferred_survival_replan as preferred_survival_replan_func,
+        )
+
         return preferred_survival_replan_func(self, agent, context, active_high_goal)
 
     def _should_proactively_replenish_food(
@@ -646,7 +798,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> bool:
-        from village_sim.cognition.planning.support_engine import should_proactively_replenish_food as should_proactively_replenish_food_func
+        from village_sim.cognition.planning.support_engine import (
+            should_proactively_replenish_food as should_proactively_replenish_food_func,
+        )
+
         return should_proactively_replenish_food_func(self, agent, context)
 
     def _should_replenish_before_eating(
@@ -654,7 +809,10 @@ class HTNPlanner:
         agent: AgentState,
         route: dict[str, Any],
     ) -> bool:
-        from village_sim.cognition.planning.support_engine import should_replenish_before_eating as should_replenish_before_eating_func
+        from village_sim.cognition.planning.support_engine import (
+            should_replenish_before_eating as should_replenish_before_eating_func,
+        )
+
         return should_replenish_before_eating_func(self, agent, route)
 
     def _goal_support_candidates(
@@ -663,7 +821,10 @@ class HTNPlanner:
         context: DecisionContext,
         goal_name: str,
     ) -> list[dict[str, Any]]:
-        from village_sim.cognition.planning.support_engine import goal_support_candidates as goal_support_candidates_func
+        from village_sim.cognition.planning.support_engine import (
+            goal_support_candidates as goal_support_candidates_func,
+        )
+
         return goal_support_candidates_func(self, agent, context, goal_name)
 
     def _apply_contextual_goal_biases(
@@ -672,7 +833,10 @@ class HTNPlanner:
         context: DecisionContext,
         weights: dict[str, float],
     ) -> dict[str, dict[str, Any]]:
-        from village_sim.cognition.planning.goal_builder import apply_contextual_goal_biases as apply_contextual_goal_biases_func
+        from village_sim.cognition.planning.goal_builder import (
+            apply_contextual_goal_biases as apply_contextual_goal_biases_func,
+        )
+
         return apply_contextual_goal_biases_func(self, agent, context, weights)
 
     def _choose_food_route(
@@ -680,7 +844,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.food import choose_food_route as choose_food_route_func
+        from village_sim.cognition.planning.decomposers.food import (
+            choose_food_route as choose_food_route_func,
+        )
+
         return choose_food_route_func(self, agent, context)
 
     def _choose_rest_route(
@@ -688,7 +855,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.rest import choose_rest_route as choose_rest_route_func
+        from village_sim.cognition.planning.decomposers.rest import (
+            choose_rest_route as choose_rest_route_func,
+        )
+
         return choose_rest_route_func(self, agent, context)
 
     def _choose_social_route(
@@ -697,7 +867,10 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.social import choose_social_route as choose_social_route_func
+        from village_sim.cognition.planning.decomposers.social import (
+            choose_social_route as choose_social_route_func,
+        )
+
         return choose_social_route_func(self, agent, goal, context)
 
     def _choose_wealth_route(
@@ -705,7 +878,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.wealth import choose_wealth_route as choose_wealth_route_func
+        from village_sim.cognition.planning.decomposers.wealth import (
+            choose_wealth_route as choose_wealth_route_func,
+        )
+
         return choose_wealth_route_func(self, agent, context)
 
     def _choose_knowledge_route(
@@ -713,7 +889,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.knowledge import choose_knowledge_route as choose_knowledge_route_func
+        from village_sim.cognition.planning.decomposers.knowledge import (
+            choose_knowledge_route as choose_knowledge_route_func,
+        )
+
         return choose_knowledge_route_func(self, agent, context)
 
     def _choose_explore_route(
@@ -721,7 +900,10 @@ class HTNPlanner:
         agent: AgentState,
         context: DecisionContext,
     ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.explore import choose_explore_route as choose_explore_route_func
+        from village_sim.cognition.planning.decomposers.explore import (
+            choose_explore_route as choose_explore_route_func,
+        )
+
         return choose_explore_route_func(self, agent, context)
 
     def _decompose_get_food(
@@ -730,7 +912,10 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.food import decompose_get_food as decompose_get_food_func
+        from village_sim.cognition.planning.decomposers.food import (
+            decompose_get_food as decompose_get_food_func,
+        )
+
         return decompose_get_food_func(self, agent, goal, context)
 
     def _decompose_socialize(
@@ -739,7 +924,10 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.social import decompose_socialize as decompose_socialize_func
+        from village_sim.cognition.planning.decomposers.social import (
+            decompose_socialize as decompose_socialize_func,
+        )
+
         return decompose_socialize_func(self, agent, goal, context)
 
     def _decompose_rest(
@@ -748,7 +936,10 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.rest import decompose_rest as decompose_rest_func
+        from village_sim.cognition.planning.decomposers.rest import (
+            decompose_rest as decompose_rest_func,
+        )
+
         return decompose_rest_func(self, agent, goal, context)
 
     def _decompose_explore(
@@ -757,11 +948,17 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.explore import decompose_explore as decompose_explore_func
+        from village_sim.cognition.planning.decomposers.explore import (
+            decompose_explore as decompose_explore_func,
+        )
+
         return decompose_explore_func(self, agent, goal, context)
 
     def _decompose_mischief(self, _agent: AgentState, goal: Goal) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import decompose_mischief as decompose_mischief_func
+        from village_sim.cognition.planning.decomposers.misc import (
+            decompose_mischief as decompose_mischief_func,
+        )
+
         return decompose_mischief_func(self, _agent, goal)
 
     def _decompose_accumulate_wealth(
@@ -770,7 +967,10 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.wealth import decompose_accumulate_wealth as decompose_accumulate_wealth_func
+        from village_sim.cognition.planning.decomposers.wealth import (
+            decompose_accumulate_wealth as decompose_accumulate_wealth_func,
+        )
+
         return decompose_accumulate_wealth_func(self, agent, goal, context)
 
     def _decompose_seek_knowledge(
@@ -781,7 +981,10 @@ class HTNPlanner:
     ) -> Optional[dict]:
         # Level 10: Centralized Knowledge
         # 1. If at Archive and it has books, read them
-        from village_sim.cognition.planning.decomposers.knowledge import decompose_seek_knowledge as decompose_seek_knowledge_func
+        from village_sim.cognition.planning.decomposers.knowledge import (
+            decompose_seek_knowledge as decompose_seek_knowledge_func,
+        )
+
         return decompose_seek_knowledge_func(self, agent, goal, context)
 
     def _decompose_form_family(
@@ -790,7 +993,10 @@ class HTNPlanner:
         goal: Goal,
         _context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.family import decompose_form_family as decompose_form_family_func
+        from village_sim.cognition.planning.decomposers.family import (
+            decompose_form_family as decompose_form_family_func,
+        )
+
         return decompose_form_family_func(self, agent, goal, _context)
 
     def _decompose_experiment(
@@ -799,7 +1005,10 @@ class HTNPlanner:
         goal: Goal,
         _context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.experiment import decompose_experiment as decompose_experiment_func
+        from village_sim.cognition.planning.decomposers.experiment import (
+            decompose_experiment as decompose_experiment_func,
+        )
+
         return decompose_experiment_func(self, agent, goal, _context)
 
     def _decompose_pray(
@@ -808,7 +1017,10 @@ class HTNPlanner:
         goal: Goal,
         _context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.experiment import decompose_pray as decompose_pray_func
+        from village_sim.cognition.planning.decomposers.experiment import (
+            decompose_pray as decompose_pray_func,
+        )
+
         return decompose_pray_func(self, _agent, goal, _context)
 
     def _decompose_welfare(
@@ -817,7 +1029,10 @@ class HTNPlanner:
         goal: Goal,
         _context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import decompose_welfare as decompose_welfare_func
+        from village_sim.cognition.planning.decomposers.misc import (
+            decompose_welfare as decompose_welfare_func,
+        )
+
         return decompose_welfare_func(self, agent, goal, _context)
 
     def _decompose_craft(
@@ -826,7 +1041,10 @@ class HTNPlanner:
         goal: Goal,
         _context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import decompose_craft as decompose_craft_func
+        from village_sim.cognition.planning.decomposers.misc import (
+            decompose_craft as decompose_craft_func,
+        )
+
         return decompose_craft_func(self, agent, goal, _context)
 
     def _decompose_build(
@@ -835,6 +1053,81 @@ class HTNPlanner:
         goal: Goal,
         _context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import decompose_build as decompose_build_func
+        from village_sim.cognition.planning.decomposers.misc import (
+            decompose_build as decompose_build_func,
+        )
+
         return decompose_build_func(self, agent, goal, _context)
 
+    # ------------------------------------------------------------------
+    # Tier 3: Plan Repair
+    # ------------------------------------------------------------------
+
+    def _attempt_plan_repair(
+        self,
+        agent: AgentState,
+        goal: Goal,
+        context: DecisionContext | None = None,
+    ) -> bool:
+        """Attempt to repair a failed goal by substituting alternative methods.
+
+        Returns True if repair succeeded and goal has new subgoals.
+        """
+        repair_methods = {
+            "get_food": self._repair_get_food,
+            "rest": self._repair_rest,
+            "explore": self._repair_explore,
+            "socialize": self._repair_socialize,
+        }
+        repair_fn = repair_methods.get(goal.name)
+        if repair_fn is None:
+            return False
+        return repair_fn(agent, goal, context)
+
+    def _repair_get_food(
+        self, agent: AgentState, goal: Goal, context: DecisionContext | None
+    ) -> bool:
+        """If food gathering failed, try alternative sources or crafting."""
+        # Try alternative location
+        if agent.inventory.get("wood", 0) >= 3 and agent.inventory.get("stone", 0) >= 1:
+            goal.add_subgoal(Goal("op_craft", priority=0.9, metadata={"item": "tool"}))
+            goal.add_reasoning_step("Repair: crafting tool to improve gathering")
+            return True
+        # Fallback: forage anywhere
+        goal.add_subgoal(Goal("op_move", priority=0.8, metadata={"target": "field"}))
+        goal.add_subgoal(Goal("op_gather", priority=0.9, metadata={"resource": "food"}))
+        goal.add_reasoning_step("Repair: fallback forage in field")
+        return True
+
+    def _repair_rest(
+        self, agent: AgentState, goal: Goal, context: DecisionContext | None
+    ) -> bool:
+        """If rest failed (e.g., home unsafe), try alternative resting spots."""
+        goal.add_subgoal(Goal("op_move", priority=0.9, metadata={"target": "tavern"}))
+        goal.add_subgoal(Goal("op_rest", priority=1.0))
+        goal.add_reasoning_step("Repair: resting at tavern instead of home")
+        return True
+
+    def _repair_explore(
+        self, agent: AgentState, goal: Goal, context: DecisionContext | None
+    ) -> bool:
+        """If explore failed, try a safer or closer target."""
+        goal.add_subgoal(Goal("op_move", priority=0.8, metadata={"target": "well"}))
+        goal.add_reasoning_step("Repair: exploring well as safer fallback")
+        return True
+
+    def _repair_socialize(
+        self, agent: AgentState, goal: Goal, context: DecisionContext | None
+    ) -> bool:
+        """If socialize failed (target absent), try next best social target."""
+        alt_target = self._best_social_target(agent)
+        if alt_target:
+            goal.add_subgoal(
+                Goal("op_move", priority=0.8, metadata={"target_agent_id": alt_target})
+            )
+            goal.add_subgoal(
+                Goal("op_talk", priority=0.9, metadata={"target_agent_id": alt_target})
+            )
+            goal.add_reasoning_step(f"Repair: social fallback to {alt_target}")
+            return True
+        return False

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import math
+import random
 import sqlite3
 from dataclasses import dataclass, field
 from typing import Any
@@ -26,11 +28,17 @@ class SemanticConsolidator:
     """Extracts semantic facts from episodic events via simple pattern aggregation.
 
     This is the 'episodic -> semantic' bridge in the hierarchical memory system.
+    Supports forgetting curves: episodic memories decay over time, but semantic
+    consolidation can rescue important facts.
     """
 
     MIN_EVENTS_FOR_FACT = 3
     CONFIDENCE_BOOST_PER_EVENT = 0.08
     MAX_CONFIDENCE = 0.92
+    # Tier 2: Forgetting curve parameters
+    FORGETTING_DECAY_RATE = 0.02  # per tick
+    EMOTIONAL_RESCUE_THRESHOLD = 0.6  # high emotional intensity slows decay
+    CONSOLIDATION_RESCUE_BOOST = 0.15  # boost when consolidated to semantic
 
     # Mapping of event_type patterns -> (subject, predicate, object)
     PATTERNS: dict[str, tuple[str, str, str]] = {
@@ -70,10 +78,40 @@ class SemanticConsolidator:
                 """
             )
 
+    def apply_forgetting(
+        self, agent_id: str, events: list[MemoryEvent], current_tick: int
+    ) -> list[MemoryEvent]:
+        """Tier 2: Apply time-based decay to episodic memories.
+
+        High-emotion events survive longer. Returns events that survived.
+        """
+        survivors = []
+        for event in events:
+            age = current_tick - event.tick
+            if age <= 0:
+                survivors.append(event)
+                continue
+            # Ebbinghaus-like decay: exponential with emotional rescue
+            emotional_rescue = 1.0
+            if (
+                hasattr(event, "emotional_intensity")
+                and event.emotional_intensity > self.EMOTIONAL_RESCUE_THRESHOLD
+            ):
+                emotional_rescue = 0.5  # half the decay rate
+            survival_prob = math.exp(
+                -self.FORGETTING_DECAY_RATE * age * emotional_rescue
+            )
+            if random.random() < survival_prob:
+                survivors.append(event)
+        return survivors
+
     def consolidate(
         self, agent_id: str, events: list[MemoryEvent], current_tick: int
     ) -> list[SemanticFact]:
         """Scan recent events and upsert semantic facts."""
+        # Tier 2: First apply forgetting to episodic layer
+        events = self.apply_forgetting(agent_id, events, current_tick)
+
         # Count matching events per pattern
         pattern_counts: dict[str, list[MemoryEvent]] = {k: [] for k in self.PATTERNS}
         for event in events:
@@ -96,6 +134,10 @@ class SemanticConsolidator:
             confidence = min(
                 self.MAX_CONFIDENCE,
                 0.3 + len(matched) * self.CONFIDENCE_BOOST_PER_EVENT,
+            )
+            # Tier 2: Consolidation rescue boost
+            confidence = min(
+                self.MAX_CONFIDENCE, confidence + self.CONSOLIDATION_RESCUE_BOOST
             )
             fact = self._upsert_fact(
                 agent_id=agent_id,

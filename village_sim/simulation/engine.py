@@ -72,7 +72,11 @@ from village_sim.cognition.cultural_evolution import (
     LanguageDrift,
     EmergentNormsEngine,
     RitualTransmission,
+    CulturalRevolutionEngine,
 )
+from village_sim.cognition.coalition import CoalitionNegotiator
+from village_sim.cognition.curriculum import AutonomousCurriculum
+from village_sim.cognition.gender_dimorphism import GenderDimorphismEngine
 
 
 class SimulationEngine:
@@ -82,7 +86,9 @@ class SimulationEngine:
         self.rng = random.Random(config.seed)
         self.memory_store = MemoryStore(config.database_path)
         self.norms_engine = NormsEngine(self.memory_store)
-        self.myth_engine = MythEngine()
+        self.myth_engine = MythEngine(rng=self.rng)
+        self.coalition_negotiator = CoalitionNegotiator()
+        self.cultural_revolution = CulturalRevolutionEngine(rng=self.rng)
 
         # Pipeline initialization
         self.pipeline = [
@@ -282,6 +288,8 @@ class SimulationEngine:
         self.language_drift = LanguageDrift(self.rng)
         self.emergent_norms_engine = EmergentNormsEngine()
         self.ritual_transmission = RitualTransmission(self.rng)
+        # Gender & Dimorphism
+        self.gender_engine = GenderDimorphismEngine()
         # Phase 4: Social Network Graph
         self.social_network = SocialNetworkGraph()
         # Phase 2: Action Invention & Pathfinding
@@ -301,6 +309,7 @@ class SimulationEngine:
         )
 
         self.agent_grid = SpatialGrid[AgentState]()
+        self.agent_map: dict[str, AgentState] = {}
         self._update_agent_grid()
 
         self.action_handler = ActionHandler(
@@ -314,6 +323,7 @@ class SimulationEngine:
             experiment_engine=self.experiment_engine,
             pathfinder=self.pathfinder,
             emergent_norms_engine=self.emergent_norms_engine,
+            gender_engine=self.gender_engine,
         )
 
         if not was_loaded:
@@ -461,9 +471,11 @@ class SimulationEngine:
 
     def _update_agent_grid(self) -> None:
         self.agent_grid.clear()
+        self.agent_map = {}
         for agent in self.agents:
             if agent.is_alive:
                 self.agent_grid.add(agent.position, agent)
+            self.agent_map[agent.agent_id] = agent
 
     def _apply_world_events(self, events: list[GeneratedEvent]) -> list[str]:
         lines = []

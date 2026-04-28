@@ -5,6 +5,8 @@ __pycache__/
 *.db-journal
 *.log
 *.prof
+data/checkpoints/
+*.pt
 data/benchmarks/*.db
 data/benchmarks/*.json
 .pytest_cache/

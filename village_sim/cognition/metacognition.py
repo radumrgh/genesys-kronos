@@ -97,9 +97,11 @@ class MetacognitiveMonitor:
             return False
         return strat.success_rate >= 0.15
 
-    def should_switch_strategy(self, ego_strength: float = 0.5) -> Optional[str]:
+    def should_switch_strategy(
+        self, ego_strength: float = 0.5, rng_seed: int | None = None
+    ) -> Optional[str]:
         """Phase 48: Check if we should pivot to a different controller.
-        
+
         High ego_strength increases the threshold for switching (blind persistence/denial).
         Low ego_strength makes the agent more prone to 'panic switching'.
         """
@@ -116,7 +118,7 @@ class MetacognitiveMonitor:
         # Phase 48: Adjust trial requirements based on Ego
         # High Ego (0.8) needs 8 trials, Low Ego (0.2) needs only 3
         min_trials = max(3, int(self.MIN_TRIALS_BEFORE_SWITCH * (0.5 + ego_strength)))
-        
+
         if total_trials < min_trials:
             return None
 
@@ -134,7 +136,7 @@ class MetacognitiveMonitor:
                 if name != self.current_strategy and other.success_rate > best_rate:
                     best_rate = other.success_rate
                     best_alt = name
-            
+
             # If an alternative is clearly better, recommend it
             if best_alt and best_rate > strat.success_rate + 0.15:
                 return best_alt
@@ -142,10 +144,11 @@ class MetacognitiveMonitor:
         # Occasionally explore random strategy
         import random
 
-        if random.random() < self.EXPLORATION_CHANCE:
+        rng = random.Random(rng_seed) if rng_seed is not None else random
+        if rng.random() < self.EXPLORATION_CHANCE:
             alternatives = [n for n in self.strategies if n != self.current_strategy]
             if alternatives:
-                return random.choice(alternatives)
+                return rng.choice(alternatives)
 
         return None
 
@@ -201,7 +204,7 @@ class StrategySwitcher:
         ego = 0.5
         if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
             ego = agent.narrative_self.identity_traits.get("ego_strength", 0.5)
-            
+
         recommendation = monitor.should_switch_strategy(ego_strength=ego)
         if recommendation is not None:
             agent.controller_type = recommendation

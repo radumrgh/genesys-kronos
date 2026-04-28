@@ -168,18 +168,18 @@ class RitualTransmission:
 
     def synchronize_ritual(self, ritual_id: str, participant_ids: List[str]) -> float:
         """Phase 46: Synchronize a ritual among multiple agents.
-        
+
         Boosts the myth_resonance of the ritual based on the number of participants.
         Returns the resonance boost value.
         """
         if ritual_id not in self.rituals:
             return 0.0
-        
+
         ritual = self.rituals[ritual_id]
         boost = len(participant_ids) * 0.05
         ritual.myth_resonance = min(1.0, ritual.myth_resonance + boost)
         ritual.transmission_count += len(participant_ids)
-        
+
         return boost
 
     def state_dict(self) -> dict:
@@ -211,10 +211,107 @@ class RitualTransmission:
             self.rituals[ritual.ritual_id] = ritual
 
 
+class CulturalRevolutionEngine:
+    """Tier 3: Cultural revolution dynamics.
+
+    Detects norm conflicts, triggers social upheaval periods,
+    and synthesizes new norms from the ashes of old ones.
+    """
+
+    CONFLICT_THRESHOLD = 0.4  # strength difference that triggers conflict
+    UPHEAVAL_DURATION = 50  # ticks
+
+    def __init__(self, rng=None):
+        self.rng = rng or random.Random()
+        self.upheaval_active = False
+        self.upheaval_tick_start = 0
+        self.upheaval_location = None
+        self.conflict_log: list[dict[str, Any]] = []
+        self.synthesized_norms: list[str] = []
+
+    def detect_norm_conflict(self, norms: list[EmergentNorm]) -> dict[str, Any] | None:
+        """Detect conflicting norms (e.g., 'do X' vs 'don't X')."""
+        for i, n1 in enumerate(norms):
+            for n2 in norms[i + 1 :]:
+                if self._norms_conflict(n1, n2):
+                    return {
+                        "norm_a": n1.rule,
+                        "norm_b": n2.rule,
+                        "strength_a": n1.strength,
+                        "strength_b": n2.strength,
+                    }
+        return None
+
+    @staticmethod
+    def _norms_conflict(n1: EmergentNorm, n2: EmergentNorm) -> bool:
+        """Simple heuristic: one norm contains 'don't' and the other the same action."""
+        r1, r2 = n1.rule.lower(), n2.rule.lower()
+        # Extract action keywords
+        words1 = set(r1.split()) - {"do", "don't", "for", "positive", "outcomes"}
+        words2 = set(r2.split()) - {"do", "don't", "for", "positive", "outcomes"}
+        overlap = words1 & words2
+        has_negation1 = "don't" in r1 or "avoid" in r1 or "restrict" in r1
+        has_negation2 = "don't" in r2 or "avoid" in r2 or "restrict" in r2
+        return bool(overlap) and (has_negation1 != has_negation2)
+
+    def trigger_upheaval(
+        self, conflict: dict[str, Any], tick: int, location: str | None = None
+    ) -> str:
+        """Begin a cultural upheaval period."""
+        self.upheaval_active = True
+        self.upheaval_tick_start = tick
+        self.upheaval_location = location
+        self.conflict_log.append(
+            {
+                "tick": tick,
+                "conflict": conflict,
+                "location": location,
+            }
+        )
+        return (
+            f"Cultural upheaval begins at {location or 'the village'}: "
+            f"'{conflict['norm_a']}' vs '{conflict['norm_b']}'"
+        )
+
+    def tick_upheaval(self, tick: int, norms_engine: EmergentNormsEngine) -> str | None:
+        """Advance upheaval state; if duration elapsed, synthesize new norm."""
+        if not self.upheaval_active:
+            return None
+        elapsed = tick - self.upheaval_tick_start
+        if elapsed >= self.UPHEAVAL_DURATION:
+            return self._resolve_upheaval(norms_engine)
+        return None
+
+    def _resolve_upheaval(self, norms_engine: EmergentNormsEngine) -> str:
+        """Synthesize a new norm from conflicting old norms."""
+        self.upheaval_active = False
+        if not self.conflict_log:
+            return "Upheaval fizzled out."
+
+        last_conflict = self.conflict_log[-1]
+        na, nb = (
+            last_conflict["conflict"]["norm_a"],
+            last_conflict["conflict"]["norm_b"],
+        )
+
+        # Synthesis: conditional norm combining both
+        new_rule = f"Conditional: {na} unless {nb.replace("don't ", '').replace('avoid ', '')} is unsafe"
+
+        # Add to norms engine as a high-strength crystallized norm
+        key = f"synthesized->{new_rule}"
+        new_norm = EmergentNorm(rule=new_rule, observed_count=10)
+        new_norm.violation_count = 0
+        norms_engine.crystallized_norms[key] = new_norm
+        self.synthesized_norms.append(new_rule)
+
+        return f"Revolution resolved: new norm '{new_rule}'"
+
+
 __all__ = [
     "LanguageDrift",
     "EmergentNormsEngine",
     "EmergentNorm",
     "RitualTransmission",
     "Ritual",
+    "CulturalRevolutionEngine",
 ]

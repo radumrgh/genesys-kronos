@@ -58,6 +58,64 @@ class SelfModificationHistory:
         return np.array(X, dtype=float), np.array(y, dtype=float)
 
 
+class SelfModificationSafety:
+    """Tier 2: Safety constraints on self-modification.
+
+    - Bounds on modification rate per window
+    - Rollback on performance degradation
+    - Constitutional rules that cannot be self-modified
+    """
+
+    MAX_MODS_PER_WINDOW = 3
+    WINDOW_TICKS = 100
+    DEGRADATION_ROLLBACK_THRESHOLD = -0.15
+    CONSTITUTIONAL_RULES = {
+        "hunger",
+        "health",
+        "survival",
+    }  # Never self-mod below these
+
+    def __init__(self):
+        self._modification_counts: dict[
+            str, list[int]
+        ] = {}  # agent_id -> list of tick counts
+        self._rollback_snapshots: dict[
+            str, dict[str, float]
+        ] = {}  # agent_id -> snapshot of weights
+        self._last_perf: dict[str, float] = {}
+
+    def can_modify(self, agent_id: str, tick: int, trait: str) -> bool:
+        if trait in self.CONSTITUTIONAL_RULES:
+            return False
+        ticks = self._modification_counts.get(agent_id, [])
+        recent = [t for t in ticks if tick - t < self.WINDOW_TICKS]
+        return len(recent) < self.MAX_MODS_PER_WINDOW
+
+    def record_modification(
+        self, agent_id: str, tick: int, trait: str, weights_before: dict[str, float]
+    ) -> None:
+        if agent_id not in self._modification_counts:
+            self._modification_counts[agent_id] = []
+        self._modification_counts[agent_id].append(tick)
+        # Save snapshot for rollback
+        self._rollback_snapshots[agent_id] = dict(weights_before)
+
+    def check_rollback(
+        self, agent_id: str, current_perf: float
+    ) -> dict[str, float] | None:
+        last = self._last_perf.get(agent_id)
+        if (
+            last is not None
+            and (current_perf - last) < self.DEGRADATION_ROLLBACK_THRESHOLD
+        ):
+            # Performance degraded too much — suggest rollback
+            snapshot = self._rollback_snapshots.get(agent_id)
+            if snapshot:
+                return snapshot
+        self._last_perf[agent_id] = current_perf
+        return None
+
+
 class SelfModifier:
     """Allows agents to introspect and adjust their own cognitive hyperparameters.
 
@@ -69,6 +127,7 @@ class SelfModifier:
     - Causal rule proposals: uses CausalEngine to identify failure causes,
       not just failure counts
     - Diverse proposal types: restrict, encourage, conditional, temporal
+    - Tier 2: Safety constraints with rate limiting, rollback, constitutional rules
     """
 
     LEARNING_RATE = 0.02
@@ -79,6 +138,8 @@ class SelfModifier:
         # Phase 34: per-agent modification history
         self._histories: dict[str, SelfModificationHistory] = {}
         self._meta_weights: dict[str, np.ndarray | None] = {}
+        # Tier 2: Safety layer
+        self._safety = SelfModificationSafety()
 
     @classmethod
     def _default_instance(cls) -> "SelfModifier":
@@ -226,32 +287,59 @@ class SelfModifier:
         agent,
         nfm=None,
         location: str = "unknown",
+        tick: int = 0,
     ) -> dict[str, float] | None:
         """Propose small adjustments to genetic_weights based on performance.
 
         Phase 34: Uses meta-gradient predictions when warm, falls back to
         hardcoded heuristics. Applies counterfactual NFM check before
         committing adjustments.
+        Tier 2: Enforces safety constraints (rate limits, constitutional rules,
+        rollback on degradation).
         """
         self = cls._default_instance()
         perf = cls.evaluate_recent_performance(agent)
         agent_id = getattr(agent, "agent_id", "unknown")
         history = self._get_history(agent_id)
 
+        # Tier 2: Check rollback first
+        rollback = self._safety.check_rollback(agent_id, perf["plan_success"])
+        if rollback is not None:
+            agent.genetic_weights.update(rollback)
+            return {"__rollback__": True, **rollback}
+
         # --- Phase 34: Try meta-gradient if warm ---
         if history.is_warm():
             self._fit_meta_model(agent_id)
             # Generate candidate adjustments from heuristics
             candidate = cls._heuristic_adjustments(agent, perf)
+            # Tier 2: Filter constitutional traits and rate limits
+            candidate = {
+                k: v
+                for k, v in candidate.items()
+                if self._safety.can_modify(agent_id, tick, k)
+            }
             if candidate:
                 predicted_delta = self._predict_outcome_delta(agent_id, perf, candidate)
                 if predicted_delta is not None and predicted_delta > 0:
                     # Meta-model predicts improvement — use it
                     if self._counterfactual_check(agent, candidate, nfm, location):
+                        self._safety.record_modification(
+                            agent_id,
+                            tick,
+                            list(candidate.keys())[0],
+                            dict(agent.genetic_weights),
+                        )
                         return cls._apply_adjustments(agent, candidate)
 
         # --- Fallback: hardcoded heuristics ---
         adjustments = cls._heuristic_adjustments(agent, perf)
+        # Tier 2: Safety filter
+        adjustments = {
+            k: v
+            for k, v in adjustments.items()
+            if self._safety.can_modify(agent_id, tick, k)
+        }
         if not adjustments:
             return None
 
@@ -259,6 +347,9 @@ class SelfModifier:
         if not self._counterfactual_check(agent, adjustments, nfm, location):
             return None
 
+        self._safety.record_modification(
+            agent_id, tick, list(adjustments.keys())[0], dict(agent.genetic_weights)
+        )
         applied = cls._apply_adjustments(agent, adjustments)
 
         # Phase 34: record outcome for future meta-learning
