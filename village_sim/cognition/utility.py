@@ -129,6 +129,7 @@ class UtilityDecisionEngine:
             self._investigate_option(agent, context),
             self._gather_option(agent, context),
             self._trade_option(agent, context),
+            self._attack_option(agent, context),
         ):
             if option is not None:
                 options.append(option)
@@ -138,7 +139,7 @@ class UtilityDecisionEngine:
 
         if not options:
             return None if not return_all else (None, [])
-        
+
         best = max(options, key=lambda option: option.score)
         if return_all:
             return best, options
@@ -353,6 +354,10 @@ class UtilityDecisionEngine:
         if not context.nearby_agents:
             return None
 
+        from village_sim.cognition.psychological_aggression import (
+            PsychologicalAggressionEngine,
+        )
+
         best_option: ActionProposal | None = None
         for other in context.nearby_agents:
             trust = agent.trust_of(other.agent_id)
@@ -407,6 +412,50 @@ class UtilityDecisionEngine:
                 * agent.genetic_weights["social"]
                 * CO_SOCIAL.TALK_SOCIAL_GLOBAL_MULTIPLIER,
             )
+
+            # Evaluate psychological aggression alternatives
+            bully_motivation = PsychologicalAggressionEngine.compute_bully_motivation(
+                agent
+            )
+            vulnerability = PsychologicalAggressionEngine.compute_vulnerability(other)
+
+            if bully_motivation > 0.6 and vulnerability > 0.5 and resentment > 0.4:
+                bully_option = ActionProposal(
+                    action_type="talk",
+                    reason=f"wants to bully {other.name}",
+                    predicted_outcome="will harm target's ego and vent anger",
+                    target_agent_id=other.agent_id,
+                    base_score=0.3 + bully_motivation * 0.4 + resentment * 0.3,
+                    social_modifier=-0.4,
+                    metadata={"talk_type": "bully"},
+                )
+                if bully_option.score > option.score:
+                    option = bully_option
+            elif bully_motivation > 0.5 and trust > 0.4 and vulnerability > 0.4:
+                gaslight_option = ActionProposal(
+                    action_type="talk",
+                    reason=f"wants to manipulate {other.name}",
+                    predicted_outcome="will undermine target's self-trust",
+                    target_agent_id=other.agent_id,
+                    base_score=0.2 + bully_motivation * 0.3 + trust * 0.2,
+                    social_modifier=-0.2,
+                    metadata={"talk_type": "gaslight"},
+                )
+                if gaslight_option.score > option.score:
+                    option = gaslight_option
+            elif other.despair > 0.6 and agent.anger < 0.3:
+                support_option = ActionProposal(
+                    action_type="talk",
+                    reason=f"wants to support {other.name}",
+                    predicted_outcome="will comfort and stabilize target",
+                    target_agent_id=other.agent_id,
+                    base_score=0.2 + agent.genetic_weights.get("altruism", 0.1) * 2.0,
+                    social_modifier=0.3,
+                    metadata={"talk_type": "support"},
+                )
+                if support_option.score > option.score:
+                    option = support_option
+
             if best_option is None or option.score > best_option.score:
                 best_option = option
         return best_option
@@ -598,6 +647,51 @@ class UtilityDecisionEngine:
             social_modifier=agent.trust_of(best_target.agent_id)
             * 0.25
             * agent.genetic_weights["social"],
+        )
+
+    def _attack_option(
+        self, agent: AgentState, context: DecisionContext
+    ) -> ActionProposal | None:
+        if not context.nearby_agents:
+            return None
+
+        # Attack only when angry or violence-prone
+        if agent.anger < 0.5 and agent.violence_tendency < 0.4:
+            return None
+
+        best_target = None
+        best_score = -1.0
+        for other in context.nearby_agents:
+            if other.agent_id == agent.agent_id:
+                continue
+            resentment = agent.resentment_of(other.agent_id)
+            trust = agent.trust_of(other.agent_id)
+            # Power asymmetry: prefer attacking weaker targets
+            power_asymmetry = max(0.0, agent.energy - other.energy)
+            score = (
+                resentment * 0.4
+                + (1.0 - trust) * 0.2
+                + agent.anger * 0.2
+                + agent.violence_tendency * 0.1
+                + power_asymmetry * 0.1
+            )
+            if score > best_score:
+                best_score = score
+                best_target = other
+
+        if best_target is None or best_score < 0.5:
+            return None
+
+        return ActionProposal(
+            action_type="attack",
+            reason=f"wants to attack {best_target.name}",
+            predicted_outcome="will harm the target and vent anger",
+            target_agent_id=best_target.agent_id,
+            base_score=0.2 + best_score,
+            memory_modifier=0.0,
+            belief_modifier=0.0,
+            predicted_risk_modifier=-(agent.fear * 0.2),
+            social_modifier=-0.3,  # Social cost of violence
         )
 
     def _base_move_score(
@@ -821,13 +915,13 @@ class UtilityDecisionEngine:
         # Linear part for low needs
         if value < 0.6:
             return value * weight
-        
+
         # Exponential growth for serious needs
         utility = (0.6 * weight) + ((value - 0.6) ** 2.0) * 8.0 * weight
-        
+
         # Hyper-aggressive spike for critical/emergency needs (above 0.85)
         if value > 0.85:
             emergency_spike = ((value - 0.85) ** 1.5) * 50.0 * weight
             utility += emergency_spike
-            
+
         return utility

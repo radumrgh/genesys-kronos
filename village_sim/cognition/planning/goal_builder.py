@@ -12,7 +12,7 @@ from village_sim.memory.models import (
     BELIEF_SOURCE_RUMOR,
 )
 
-CO_HTN = COEFFICIENTS['htn']
+CO_HTN = COEFFICIENTS["htn"]
 
 if TYPE_CHECKING:
     from village_sim.cognition.planning.planner import HTNPlanner
@@ -58,6 +58,7 @@ def generate_high_level_goals(
     planner._add_reproduction_goal(root, agent, agents)
     planner._add_social_and_explore_goals(root, agent, weights, goal_metadata)
     planner._add_redstone_goal(root, agent)
+    planner._add_attack_goal(root, agent)
     planner._add_intrinsic_goals(root, agent)
 
     agent.goal_stack = [root]
@@ -110,7 +111,9 @@ def build_goal_weights(planner: "HTNPlanner", agent: AgentState) -> dict[str, fl
     return weights
 
 
-def survival_weight(planner: "HTNPlanner", value: float, weight: float, threshold: float) -> float:
+def survival_weight(
+    planner: "HTNPlanner", value: float, weight: float, threshold: float
+) -> float:
     return value * weight if value > threshold else 0.0
 
 
@@ -183,7 +186,8 @@ def add_role_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) -> None
         root.add_subgoal(Goal(name="op_craft", priority=2.5))
 
 
-def add_weighted_goal(planner: "HTNPlanner", 
+def add_weighted_goal(
+    planner: "HTNPlanner",
     root: Goal,
     goal_name: str,
     priority: float,
@@ -420,6 +424,34 @@ def add_redstone_goal(planner: "HTNPlanner", root: Goal, agent: AgentState) -> N
         root.add_subgoal(goal)
 
 
+def add_attack_goal(planner: "HTNPlanner", root: Goal, agent: AgentState) -> None:
+    """Inject attack goal if agent is angry or violence-prone and has a target."""
+    if agent.anger < 0.5 and agent.violence_tendency < 0.4:
+        return
+    # Find best target: highest resentment, nearby not needed here (target resolved at execution)
+    best_target = None
+    best_score = -1.0
+    for target_id, resentment in agent.resentment.items():
+        trust = agent.trust_of(target_id)
+        score = resentment * 0.6 + (1.0 - trust) * 0.4
+        if score > best_score:
+            best_score = score
+            best_target = target_id
+    if best_target is None or best_score < 0.5:
+        return
+    priority = 0.5 + agent.anger * 0.3 + agent.violence_tendency * 0.2
+    root.add_subgoal(
+        Goal(
+            name="op_attack",
+            priority=priority,
+            metadata={
+                "target_agent_id": best_target,
+                "reason": "anger-driven aggression",
+            },
+        )
+    )
+
+
 def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) -> None:
     """Phase 31: Convert pending intrinsic goals into HTN Goal subgoals.
 
@@ -455,7 +487,9 @@ def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) ->
         root.add_subgoal(intrinsic_goal)
 
 
-def track_intrinsic_completion(planner: "HTNPlanner", agent: AgentState, goal: Goal) -> None:
+def track_intrinsic_completion(
+    planner: "HTNPlanner", agent: AgentState, goal: Goal
+) -> None:
     """Phase 31: If a completed goal was injected from an intrinsic generator,
     record its name so the pipeline can update OpenEndedGoalGenerator progress."""
     if goal.metadata.get("intrinsic") or goal.metadata.get("intrinsic_subgoal"):

@@ -72,6 +72,7 @@ class EvolutionaryPressure:
             tools_crafted=len(getattr(agent, "artifacts", [])),
             recipes_discovered=len(getattr(agent, "discovered_macros", [])),
             offspring_count=getattr(agent, "offspring_count", 0),
+            combat_wins=getattr(agent, "combat_wins", 0),
         )
         self._current_fitness[agent.agent_id] = snap
         if agent.agent_id not in self._fitness_history:

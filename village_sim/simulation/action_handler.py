@@ -40,6 +40,7 @@ from village_sim.simulation.actions.build import handle_build
 from village_sim.simulation.actions.place import handle_place
 from village_sim.simulation.actions.experiment import handle_experiment
 from village_sim.simulation.actions.pray import handle_pray
+from village_sim.simulation.actions.attack import handle_attack
 from village_sim.cognition.tom import TheoryOfMind
 from village_sim.world.pathfinding import AStarPathfinder
 
@@ -57,6 +58,7 @@ class ActionHandler:
         experiment_engine: Optional[Any] = None,
         pathfinder: Optional[AStarPathfinder] = None,
         emergent_norms_engine=None,
+        gender_engine=None,
     ) -> None:
         self.world = world
         self.memory_store = memory_store
@@ -68,6 +70,7 @@ class ActionHandler:
         self.experiment_engine = experiment_engine
         self.pathfinder = pathfinder
         self.emergent_norms_engine = emergent_norms_engine
+        self.gender_engine = gender_engine
         self.token_generator = CompositionalTokenGenerator(rng)
         self.last_outcomes: dict[str, float] = {}
 
@@ -112,6 +115,8 @@ class ActionHandler:
             return handle_welfare(self, agent, decision)
         if action_type == "pray":
             return handle_pray(self, agent, decision)
+        if action_type == "attack":
+            return handle_attack(self, agent, decision)
         raise ValueError(f"Unsupported action: {action_type}")
 
     # These methods are now delegated to modular handlers but kept here for backward compatibility

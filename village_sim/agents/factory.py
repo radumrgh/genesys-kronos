@@ -78,6 +78,7 @@ def create_initial_agents(
             ambition=rng.choice(
                 ["wealth", "power", "knowledge", "survive", "raise_family"]
             ),
+            gender=rng.choice(["male", "female"]),
         )
         agents.append(agent)
 
@@ -109,7 +110,7 @@ def create_child_agent(
     # Generate unique name
     p1_base = parent1.name.split(" ")[0]
     p2_base = parent2.name.split(" ")[0]
-    
+
     # 20% chance for a completely new name to ensure diversity
     if rng.random() < 0.20:
         base_name = rng.choice(DEFAULT_NAMES)
@@ -145,6 +146,11 @@ def create_child_agent(
         max_age=rng.randint(600, 1200),
         ambition=rng.choice([parent1.ambition, parent2.ambition, "survive"]),
         inventory={"food": 2, "wood": 0, "coins": 0},
+        gender=rng.choice(["male", "female"]),
+        combat_skill=(parent1.combat_skill + parent2.combat_skill) / 2,
+        violence_tendency=(parent1.violence_tendency + parent2.violence_tendency) / 2,
+        corruption_tendency=(parent1.corruption_tendency + parent2.corruption_tendency)
+        / 2,
     )
 
     # Inheritance: parents gift coins if they have them
@@ -161,6 +167,19 @@ def create_child_agent(
             + parent2.genetic_weights.get(trait, 1.0)
         ) / 2
         agent.genetic_weights[trait] = p_val * rng.uniform(0.8, 1.2)
+
+    # Mutate aggression and corruption tendencies
+    agent.combat_skill = max(0.0, min(1.0, agent.combat_skill * rng.uniform(0.8, 1.2)))
+    agent.violence_tendency = max(
+        0.0, min(1.0, agent.violence_tendency * rng.uniform(0.7, 1.3))
+    )
+    agent.corruption_tendency = max(
+        0.0, min(1.0, agent.corruption_tendency * rng.uniform(0.7, 1.3))
+    )
+
+    # Track offspring count on parents
+    parent1.offspring_count += 1
+    parent2.offspring_count += 1
 
     # Attachment propagation: children inherit some attachment to parents' friends
     all_attachments = {**parent1.attachment, **parent2.attachment}

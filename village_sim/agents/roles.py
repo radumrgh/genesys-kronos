@@ -20,6 +20,9 @@ class RoleProfile:
     misclassification_multiplier: float
     majority_alignment: float
     productivity_multipliers: dict[str, float]
+    # Gender dimorphism: bias toward male (positive) or female (negative) assignment
+    # 0.0 = neutral, +0.5 = strongly male-biased, -0.5 = strongly female-biased
+    gender_bias: float = 0.0
 
 
 ROLE_PROFILES: dict[str, RoleProfile] = {
@@ -39,6 +42,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=1.0,
         majority_alignment=0.0,
         productivity_multipliers={"food": 1.0, "wood": 1.0},
+        gender_bias=0.0,
     ),
     "explorer": RoleProfile(
         key="explorer",
@@ -56,6 +60,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=0.90,
         majority_alignment=-0.05,
         productivity_multipliers={"food": 0.8, "wood": 0.8},
+        gender_bias=0.1,
     ),
     "skeptic": RoleProfile(
         key="skeptic",
@@ -73,6 +78,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=0.92,
         majority_alignment=-0.18,
         productivity_multipliers={"food": 1.0, "wood": 1.0},
+        gender_bias=0.0,
     ),
     "gossip_prone": RoleProfile(
         key="gossip_prone",
@@ -90,6 +96,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=1.05,
         majority_alignment=0.10,
         productivity_multipliers={"food": 0.85, "wood": 0.85},
+        gender_bias=-0.15,
     ),
     "risk_averse": RoleProfile(
         key="risk_averse",
@@ -106,7 +113,8 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         rumor_distortion_multiplier=0.95,
         misclassification_multiplier=0.95,
         majority_alignment=0.02,
-        productivity_multipliers={"food": 1.15, "wood": 1.15}, # Very careful gathering
+        productivity_multipliers={"food": 1.15, "wood": 1.15},  # Very careful gathering
+        gender_bias=-0.1,
     ),
     "social_glue": RoleProfile(
         key="social_glue",
@@ -124,6 +132,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=1.0,
         majority_alignment=0.18,
         productivity_multipliers={"food": 0.9, "wood": 0.9},
+        gender_bias=-0.2,
     ),
     "conformist": RoleProfile(
         key="conformist",
@@ -141,6 +150,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=1.03,
         majority_alignment=0.28,
         productivity_multipliers={"food": 1.0, "wood": 1.0},
+        gender_bias=0.0,
     ),
     "farmer": RoleProfile(
         key="farmer",
@@ -158,6 +168,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=1.0,
         majority_alignment=0.05,
         productivity_multipliers={"food": 2.0, "wood": 0.8},
+        gender_bias=-0.1,
     ),
     "woodcutter": RoleProfile(
         key="woodcutter",
@@ -175,6 +186,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=1.0,
         majority_alignment=0.05,
         productivity_multipliers={"food": 0.8, "wood": 2.0},
+        gender_bias=0.2,
     ),
     "elder": RoleProfile(
         key="elder",
@@ -185,13 +197,14 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         belief_decay_multiplier=0.7,
         contradiction_tolerance=0.5,
         investigate_bias=0.0,
-        talk_bias=0.5, # Talkative
+        talk_bias=0.5,  # Talkative
         caution_bias=0.3,
-        rumor_spread_chance=0.1, # Careful with rumors
+        rumor_spread_chance=0.1,  # Careful with rumors
         rumor_distortion_multiplier=0.5,
         misclassification_multiplier=0.8,
         majority_alignment=0.2,
         productivity_multipliers={"food": 0.4, "wood": 0.4},
+        gender_bias=0.1,
     ),
     "guard": RoleProfile(
         key="guard",
@@ -207,8 +220,9 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         rumor_spread_chance=0.4,
         rumor_distortion_multiplier=0.9,
         misclassification_multiplier=0.9,
-        majority_alignment=0.4, # Aligned with status quo
+        majority_alignment=0.4,  # Aligned with status quo
         productivity_multipliers={"food": 0.8, "wood": 0.8},
+        gender_bias=0.3,
     ),
     "artisan": RoleProfile(
         key="artisan",
@@ -226,6 +240,7 @@ ROLE_PROFILES: dict[str, RoleProfile] = {
         misclassification_multiplier=0.8,
         majority_alignment=0.1,
         productivity_multipliers={"food": 0.6, "wood": 1.5, "stone": 1.5},
+        gender_bias=-0.05,
     ),
 }
 

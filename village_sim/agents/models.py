@@ -116,6 +116,19 @@ class AgentState:
     anger: float = 0.0
     ego_identity: dict[str, str] = field(default_factory=lambda: {"core": "survivor"})
     cognitive_dissonance: float = 0.0
+    # Gender & reproductive state
+    gender: str = "male"
+    offspring_count: int = 0
+    # Aggression & corruption state
+    combat_skill: float = 0.1
+    violence_tendency: float = 0.0
+    corruption_tendency: float = 0.0
+    combat_wins: int = 0
+    combat_losses: int = 0
+    detected_corruptions: list[str] = field(default_factory=list)
+    # Suicide state
+    suicidal_ideation: bool = False
+    suicidal_ideation_start_tick: int = -1
     trust: dict[str, float] = field(default_factory=dict)
     familiarity: dict[str, float] = field(default_factory=dict)
     resentment: dict[str, float] = field(default_factory=dict)
@@ -406,6 +419,16 @@ class AgentState:
             "anger": self.anger,
             "ego_identity": dict(self.ego_identity),
             "cognitive_dissonance": self.cognitive_dissonance,
+            "gender": self.gender,
+            "offspring_count": self.offspring_count,
+            "combat_skill": self.combat_skill,
+            "violence_tendency": self.violence_tendency,
+            "corruption_tendency": self.corruption_tendency,
+            "combat_wins": self.combat_wins,
+            "combat_losses": self.combat_losses,
+            "detected_corruptions": list(self.detected_corruptions),
+            "suicidal_ideation": self.suicidal_ideation,
+            "suicidal_ideation_start_tick": self.suicidal_ideation_start_tick,
             "trust": dict(self.trust),
             "familiarity": dict(self.familiarity),
             "resentment": dict(self.resentment),
@@ -454,6 +477,16 @@ class AgentState:
             "anger": self.anger,
             "ego_identity": self.ego_identity,
             "cognitive_dissonance": self.cognitive_dissonance,
+            "gender": self.gender,
+            "offspring_count": self.offspring_count,
+            "combat_skill": self.combat_skill,
+            "violence_tendency": self.violence_tendency,
+            "corruption_tendency": self.corruption_tendency,
+            "combat_wins": self.combat_wins,
+            "combat_losses": self.combat_losses,
+            "detected_corruptions": self.detected_corruptions,
+            "suicidal_ideation": self.suicidal_ideation,
+            "suicidal_ideation_start_tick": self.suicidal_ideation_start_tick,
             "trust": self.trust,
             "familiarity": self.familiarity,
             "resentment": self.resentment,
@@ -517,6 +550,18 @@ class AgentState:
                 for k, v in payload.get("ego_identity", {"core": "survivor"}).items()
             },  # type: ignore[union-attr]
             cognitive_dissonance=float(payload.get("cognitive_dissonance", 0.0)),
+            gender=str(payload.get("gender", "male")),
+            offspring_count=int(payload.get("offspring_count", 0)),
+            combat_skill=float(payload.get("combat_skill", 0.1)),
+            violence_tendency=float(payload.get("violence_tendency", 0.0)),
+            corruption_tendency=float(payload.get("corruption_tendency", 0.0)),
+            combat_wins=int(payload.get("combat_wins", 0)),
+            combat_losses=int(payload.get("combat_losses", 0)),
+            detected_corruptions=list(payload.get("detected_corruptions", [])),  # type: ignore[arg-type]
+            suicidal_ideation=bool(payload.get("suicidal_ideation", False)),
+            suicidal_ideation_start_tick=int(
+                payload.get("suicidal_ideation_start_tick", -1)
+            ),
             trust={
                 key: float(value) for key, value in payload.get("trust", {}).items()
             },  # type: ignore[union-attr]

@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 from village_sim.memory.models import MemoryEvent
+from village_sim.cognition.psychological_aggression import PsychologicalAggressionEngine
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -13,6 +14,9 @@ def handle_talk(
 ) -> str:
     state_before = handler._state_snapshot(agent)
     target_agent_id = decision.target_agent_id
+    talk_type = (
+        decision.metadata.get("talk_type", "normal") if decision.metadata else "normal"
+    )
     if target_agent_id is None:
         from village_sim.cognition import ActionProposal as AP
 
@@ -68,6 +72,34 @@ def handle_talk(
     )
     agent.goal = "talk"
     agent.last_action = "talk"
+
+    # Psychological aggression variants
+    if talk_type == "gaslight":
+        PsychologicalAggressionEngine.attempt_gaslighting(
+            agent,
+            target,
+            belief_engine=getattr(handler, "belief_engine", None),
+            tick=handler.world.tick,
+        )
+    elif talk_type == "bully":
+        PsychologicalAggressionEngine.attempt_bullying(
+            agent,
+            target,
+            tick=handler.world.tick,
+        )
+        # Bullying overrides normal social deltas with negative ones
+        trust_delta = -0.10
+        target.update_trust(agent.agent_id, trust_delta)
+        agent.update_trust(target.agent_id, -0.05)
+    elif talk_type == "support":
+        PsychologicalAggressionEngine.attempt_support(
+            agent,
+            target,
+            tick=handler.world.tick,
+        )
+        trust_delta = 0.08
+        target.update_trust(agent.agent_id, trust_delta)
+        agent.update_trust(target.agent_id, 0.05)
 
     # Phase 35: Token-based communication
     tokens_exchanged: list[str] = []

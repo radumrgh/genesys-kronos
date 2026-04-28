@@ -128,6 +128,29 @@ class AgentCoefficients:
     REPRODUCTION_COOLDOWN: int = 24
 
 
+@dataclass(frozen=True)
+class AggressionCoefficients:
+    ATTACK_BASE_DAMAGE: float = 0.05
+    ATTACK_MAX_DAMAGE: float = 0.40
+    ATTACK_ENERGY_COST: float = 0.10
+    ATTACK_CALM_COST: float = 0.15
+    ATTACK_REPUTATION_PENALTY: float = 0.10
+    ATTACK_ANGER_THRESHOLD: float = 0.50
+    ATTACK_VIOLENCE_TENDENCY_THRESHOLD: float = 0.40
+    ATTACK_SCORE_THRESHOLD: float = 0.50
+
+
+@dataclass(frozen=True)
+class SuicideCoefficients:
+    SUICIDE_BASE_RATE: float = 0.15
+    SUICIDE_THRESHOLD: float = 0.55
+    FEAR_SPIKE_ATTACHMENT_HIGH: float = 0.5
+    FEAR_SPIKE_ATTACHMENT_LOW: float = 0.3
+    DESPAIR_SPIKE: float = 0.4
+    GRIEF_SPIKE: float = 0.7
+    CASCADE_EGO_PENALTY: float = 0.10
+
+
 COEFFICIENTS = {
     "move": MovementCoefficients(),
     "survival": SurvivalCoefficients(),
@@ -136,4 +159,6 @@ COEFFICIENTS = {
     "htn": HTNCoefficients(),
     "agent": AgentCoefficients(),
     "emotional": EmotionalCoefficients(),
+    "aggression": AggressionCoefficients(),
+    "suicide": SuicideCoefficients(),
 }

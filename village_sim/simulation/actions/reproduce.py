@@ -12,6 +12,12 @@ def handle_reproduce(
     handler: ActionHandler, agent: AgentState, decision: ActionProposal
 ) -> str:
     from village_sim.agents.factory import create_child_agent
+    from village_sim.cognition.gender_dimorphism import (
+        get_gender_complementarity,
+        compute_partner_attractiveness,
+        get_reproduction_health_cost,
+        get_reproduction_energy_cost,
+    )
 
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
     agent.goal = "reproduce"
@@ -19,24 +25,28 @@ def handle_reproduce(
 
     nearby = handler.agent_grid.query_radius(agent.position, radius=3)
     partner = None
-    best_attachment = -1.0
+    best_score = -1.0
     for other in nearby:
         if (
             other.agent_id != agent.agent_id
             and other.is_alive
             and other.can_reproduce(handler.world.tick)
+            and get_gender_complementarity(agent, other)
         ):
             # Level 9 Genetic Diversity: Kinship penalty
             base_name_agent = agent.name.split()[0]
             base_name_other = other.name.split()[0]
             kinship_penalty = 0.0
             if base_name_agent == base_name_other:
-                kinship_penalty = 0.5 # 50% penalty for same family
-            
+                kinship_penalty = 0.5  # 50% penalty for same family
+
+            # Sexual selection: combine attachment with attractiveness score
+            attractiveness = compute_partner_attractiveness(agent, other)
             att = agent.attachment_of(other.agent_id) - kinship_penalty
-            if att > best_attachment:
+            score = att * 0.5 + attractiveness * 0.5
+            if score > best_score:
                 partner = other
-                best_attachment = att
+                best_score = score
 
     if not partner:
         agent.update_emotions(despair_delta=0.08, fear_delta=0.02)
@@ -57,8 +67,24 @@ def handle_reproduce(
     agent.last_reproduction_tick = handler.world.tick
     partner.last_reproduction_tick = handler.world.tick
 
+    # Record mating for social network and genealogy
+    if handler.gender_engine is not None:
+        handler.gender_engine.record_mating(
+            agent.agent_id, partner.agent_id, handler.world.tick
+        )
+
+    # Gender-asymmetric reproduction costs
+    agent.health = _clamp(agent.health - get_reproduction_health_cost(agent.gender))
+    agent.energy = _clamp(agent.energy - get_reproduction_energy_cost(agent.gender))
+    partner.health = _clamp(
+        partner.health - get_reproduction_health_cost(partner.gender)
+    )
+    partner.energy = _clamp(
+        partner.energy - get_reproduction_energy_cost(partner.gender)
+    )
+
     agent.update_emotions(joy_delta=0.40, calm_delta=0.20)
-    agent.health = _clamp(agent.health - 0.10)  # Energy toll
+    partner.update_emotions(joy_delta=0.30, calm_delta=0.15)
 
     summary = f"birth       -> {child.name:<8} | parents: {agent.name}, {partner.name} (Conscious Decision)"
 

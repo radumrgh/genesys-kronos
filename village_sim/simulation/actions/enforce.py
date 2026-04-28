@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 from village_sim.simulation.constants import _clamp
+from village_sim.cognition.corruption import CorruptionEngine
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -15,6 +16,8 @@ def handle_enforce(
 
     Phase 29: Norm-aware enforcement. Targets citizens violating emergent norms
     with graduated sanctions proportional to norm strength.
+
+    Corruption: Guards with high corruption_tendency may extort citizens.
     """
     if agent.role != "guard":
         return f"{agent.name:<5} enforce     -> failure        | not a Guard"
@@ -38,7 +41,15 @@ def handle_enforce(
         active_norms = handler.emergent_norms_engine.get_active_norms()
 
     enforced_count = 0
+    extortion_count = 0
     for citizen in nearby_agents:
+        # Corruption: extortion attempt before normal enforcement
+        if CorruptionEngine.attempt_extortion(agent, citizen, tick=handler.world.tick):
+            extortion_count += 1
+            citizen.update_trust(agent.agent_id, -0.15)
+            citizen.update_resentment(agent.agent_id, 0.20)
+            continue
+
         # Base enforce logic
         citizen.update_emotions(anger_delta=-0.20, fear_delta=0.10)
         citizen.update_resentment(agent.agent_id, 0.04)
@@ -78,6 +89,8 @@ def handle_enforce(
     summary = f"politics    -> {agent.name:<8} | enforced order upon {len(nearby_agents)} citizens at {current_location}."
     if enforced_count > 0:
         summary += f" ({enforced_count} norm violations sanctioned)"
+    if extortion_count > 0:
+        summary += f" ({extortion_count} extortions attempted)"
 
     handler._record_agent_event(
         agent=agent,
@@ -89,6 +102,7 @@ def handle_enforce(
         metadata_extra={
             "citizens_pacified": len(nearby_agents),
             "norm_violations_sanctioned": enforced_count,
+            "extortions": extortion_count,
             **handler._action_outcome_metadata(agent, state_before, decision),
         },
     )
