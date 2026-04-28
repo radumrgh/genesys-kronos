@@ -16,6 +16,7 @@ class SimulationConfig:
     shortage_chance: float = 0.03
     conflict_chance: float = 0.05
     scenario_name: str = "baseline"
+    simulation_id: str = "village_1"
     enable_reflection: bool = True
     enable_rumor_propagation: bool = True
     enable_rule_usage: bool = True

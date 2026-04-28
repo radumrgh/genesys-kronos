@@ -205,6 +205,11 @@ class AgentState:
     last_dream_insight: str | None = None
     # Phase 52a: Emergent Grammar
     emergent_grammar: Any | None = None
+    # Phase 53b: Inter-Village Trade
+    source_village_id: str | None = None
+    is_caravan: bool = False
+    caravan_target_village_id: str | None = None
+    caravan_inventory_delta: dict[str, int] = field(default_factory=dict)
 
     def apply_passive_drift(self, is_night: bool) -> None:
         if not self.is_alive:

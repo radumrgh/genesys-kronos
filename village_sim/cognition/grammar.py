@@ -8,10 +8,12 @@ from typing import Optional
 @dataclass
 class GrammarRule:
     """A discovered grammatical pattern."""
-    pattern_type: str  # e.g., "CONDITIONAL", "CONJUNCTION", "NEGATION"
-    template: str      # e.g., "if {clause_a} then {clause_b}"
+    pattern_type: str  # e.g., "CONDITIONAL", "CONJUNCTION", "NEGATION", "ATTITUDE"
+    template: str      # e.g., "if {clause_a} then {clause_b}" or "I believe that {clause_a}"
     usage_count: int = 1
     confidence: float = 0.5
+    is_recursive: bool = False
+    placeholders: list[str] = field(default_factory=lambda: ["clause_a", "clause_b"])
 
 
 class EmergentGrammar:
@@ -22,12 +24,21 @@ class EmergentGrammar:
         self.rules: dict[str, GrammarRule] = {}
         self.recent_utterances: list[str] = []
 
-        # Seed with a basic, low-confidence rule to start
+        # Seed with basic rules
         self.rules["CONJUNCTION"] = GrammarRule(
             pattern_type="CONJUNCTION",
             template="{clause_a} and {clause_b}",
             usage_count=1,
-            confidence=0.1
+            confidence=0.1,
+            is_recursive=True
+        )
+        self.rules["ATTITUDE"] = GrammarRule(
+            pattern_type="ATTITUDE",
+            template="I believe that {clause_a}",
+            usage_count=1,
+            confidence=0.1,
+            is_recursive=True,
+            placeholders=["clause_a"]
         )
 
     def record_utterance(self, utterance: str) -> None:
@@ -57,7 +68,13 @@ class EmergentGrammar:
             if rule: discovered.append(rule)
             
         if negations > 2:
-            rule = self._reinforce_or_create("NEGATION", "not {clause_a}")
+            rule = self._reinforce_or_create("NEGATION", "not {clause_a}", placeholders=["clause_a"], is_recursive=True)
+            if rule: discovered.append(rule)
+
+        # Attitude discovery (heuristics)
+        attitudes = sum(1 for u in self.recent_utterances if "i believe" in u.lower() or "i think" in u.lower())
+        if attitudes > 1:
+            rule = self._reinforce_or_create("ATTITUDE", "I believe that {clause_a}", placeholders=["clause_a"], is_recursive=True)
             if rule: discovered.append(rule)
 
         # Clear history after processing to avoid duplicate discoveries
@@ -65,32 +82,46 @@ class EmergentGrammar:
         
         return discovered
 
-    def _reinforce_or_create(self, pattern_type: str, template: str) -> Optional[GrammarRule]:
+    def _reinforce_or_create(self, pattern_type: str, template: str, placeholders: list[str] = None, is_recursive: bool = False) -> Optional[GrammarRule]:
         """Reinforce existing rule or create a new one."""
         if pattern_type in self.rules:
             self.rules[pattern_type].usage_count += 1
             self.rules[pattern_type].confidence = min(1.0, self.rules[pattern_type].confidence + 0.1)
             return None
         else:
-            rule = GrammarRule(pattern_type=pattern_type, template=template, confidence=0.3)
+            rule = GrammarRule(
+                pattern_type=pattern_type, 
+                template=template, 
+                confidence=0.3, 
+                placeholders=placeholders or ["clause_a", "clause_b"],
+                is_recursive=is_recursive
+            )
             self.rules[pattern_type] = rule
             return rule
 
-    def compose(self, clauses: list[str], pattern_type: str) -> Optional[str]:
-        """Compose multiple clauses using a known grammar rule."""
+    def compose(self, clauses: list[str | dict], pattern_type: str, depth: int = 0) -> Optional[str]:
+        """Compose multiple clauses recursively using known grammar rules."""
+        if depth > 3:  # Prevent infinite recursion
+            return str(clauses[0]) if clauses else ""
+
         rule = self.rules.get(pattern_type)
-        if not rule or rule.confidence < 0.2:
-            return None
+        if not rule or rule.confidence < 0.1:
+            return " ".join([str(c) for c in clauses])
+
+        formatted_clauses = []
+        for i, clause in enumerate(clauses):
+            if isinstance(clause, dict) and "pattern_type" in clause and "clauses" in clause:
+                # Recursive composition
+                nested = self.compose(clause["clauses"], clause["pattern_type"], depth + 1)
+                formatted_clauses.append(nested)
+            else:
+                formatted_clauses.append(str(clause))
 
         try:
-            if pattern_type in ("CONJUNCTION", "CONDITIONAL") and len(clauses) >= 2:
-                return rule.template.format(clause_a=clauses[0], clause_b=clauses[1])
-            elif pattern_type == "NEGATION" and len(clauses) >= 1:
-                return rule.template.format(clause_a=clauses[0])
-        except KeyError:
-            return None
-            
-        return None
+            kwargs = {p: formatted_clauses[i] for i, p in enumerate(rule.placeholders) if i < len(formatted_clauses)}
+            return rule.template.format(**kwargs)
+        except Exception:
+            return " ".join(formatted_clauses)
 
     def state_dict(self) -> dict:
         return {

@@ -198,8 +198,50 @@ class SocialSystemsPhase(SimulationPhase):
                     f"rs_project  -> {leader.name:<8} | formed project {project.project_id} with {len(members)} members"
                 )
 
-        # Tier 3: Cultural revolution — detect norm conflicts
-        if engine.world.tick % 25 == 0 and hasattr(engine, "cultural_revolution"):
+        # Tier 3: Coalition negotiation at social interactions
+        if engine.world.tick % 15 == 0 and hasattr(engine, "coalition_negotiator"):
+            for agent in engine.agents:
+                if not agent.is_alive:
+                    continue
+                for other in engine.agents:
+                    if other.agent_id == agent.agent_id or not other.is_alive:
+                        continue
+                    trust = agent.trust_of(other.agent_id)
+                    if trust > 0.6:
+                        existing = engine.coalition_negotiator.get_active_alliances_for(
+                            agent.agent_id
+                        )
+                        if not any(other.agent_id in a.members for a in existing):
+                            terms = {
+                                "no_attack_members": True,
+                                "share_food": trust > 0.8,
+                            }
+                            alliance = engine.coalition_negotiator.propose_alliance(
+                                agent.agent_id, other.agent_id, terms, trust
+                            )
+                            if alliance:
+                                lines.append(
+                                    f"coalition   -> {agent.name} forms alliance with {other.name}"
+                                )
+
+        # Tier 2: Myth evolution
+        if engine.world.tick % 30 == 0 and hasattr(engine, "myth_engine"):
+            myth_logs = engine.myth_engine.evolve_myths(engine.world.tick)
+            lines.extend(myth_logs)
+
+        return lines
+
+
+class CulturalUpheavalPhase(SimulationPhase):
+    """Phase 53d: Dedicated phase for managing cultural revolution and norm synthesis."""
+
+    def run(self, engine: SimulationEngine) -> List[str]:
+        lines = []
+        if not hasattr(engine, "cultural_revolution"):
+            return lines
+
+        # 1. Intra-village conflict (existing logic)
+        if engine.world.tick % 25 == 0:
             active_norms = engine.emergent_norms_engine.get_active_norms()
             conflict = engine.cultural_revolution.detect_norm_conflict(active_norms)
             if conflict:
@@ -214,6 +256,20 @@ class SocialSystemsPhase(SimulationPhase):
                     )
                     if resolution:
                         lines.append(f"revolution  -> {resolution}")
+
+        # 2. Inter-village clash detection (Phase 53d)
+        migrants = [a for a in engine.agents if a.is_alive and a.last_action == "migrated"]
+        if migrants and engine.world.tick % 50 == 0:
+            # Check if migrants brought new norms (conceptually)
+            # In Phase 53, this triggers social instability
+            avg_despair = sum(a.despair for a in engine.agents if a.is_alive) / len(engine.agents)
+            if avg_despair > 0.4:
+                lines.append("revolution  -> Social instability rising due to cultural friction.")
+                for a in engine.agents:
+                    if a.is_alive:
+                        a.update_emotions(fear_delta=0.05, calm_delta=-0.05)
+
+        return lines
 
         # Tier 3: Coalition negotiation at social interactions
         if engine.world.tick % 15 == 0 and hasattr(engine, "coalition_negotiator"):

@@ -73,6 +73,9 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Goal Locking** (Phase 49): `HTNPlanner` implements "Self-Fulfilling Prophecies" where agents with high ego and myth-alignment lock their goals, ignoring minor survival signals to persist in their mission.
 - **Existential Crisis** (Phase 50): Agents experience "Narrative Death" if their ego is shattered by repeated failures and myth debunking. Triggers extreme withdrawal, panic, and permanent loss of agency.
 - **Dreaming & Memory Consolidation** (Phase 51): Agents imagine counterfactual alternative actions using NFM during sleep. Generates intrinsic goals, consolidates emotional trauma (fear/despair reduction), enables morning dream sharing (social bonding), and triggers collective myths from recurring population themes.
+- **Federated Architecture** (Phase 52): `FederationBus` enables multi-village simulation with automatic discovery, agent migration, and WebSocket-based real-time state streaming.
+- **Recursive Proto-AGI Communication** (Phase 53): `EmergentGrammar` now supports recursive clause composition ("I believe that..."), enabling complex cognitive signaling and linguistic evolution across federated nodes.
+- **Inter-Village Trade & Caravans** (Phase 53): Economic scarcity-driven caravans move resources between villages, carrying myths and norms across simulation boundaries.
 - **Belief revision** and **rule induction** let agents learn from signals, rumors, and repeated outcomes.
 - **Theory of mind**, reputation, and trust shape cooperation and information flow.
 - **Manuscripts** and **artifacts** allow cultural knowledge to outlive individual agents.

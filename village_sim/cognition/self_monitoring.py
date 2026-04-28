@@ -167,10 +167,20 @@ class SelfMonitoringEngine:
             return None, []
 
         top = max(world_beliefs, key=lambda b: b.confidence)
-        confidence_desc = "believe" if top.confidence > 0.7 else "suspect"
-        statement = (
-            f"I {confidence_desc} that {top.subject} {top.predicate} {top.object}."
-        )
+        
+        # Use recursive grammar if available
+        if agent.emergent_grammar:
+            clause = f"{top.subject} {top.predicate} {top.object}"
+            # Use "ATTITUDE" for the belief
+            statement = agent.emergent_grammar.compose([clause], "ATTITUDE")
+            if not statement:
+                confidence_desc = "believe" if top.confidence > 0.7 else "suspect"
+                statement = f"I {confidence_desc} that {clause}."
+        else:
+            confidence_desc = "believe" if top.confidence > 0.7 else "suspect"
+            statement = (
+                f"I {confidence_desc} that {top.subject} {top.predicate} {top.object}."
+            )
         return statement, [f"{top.subject}:{top.predicate}:{top.object}"]
 
     @staticmethod

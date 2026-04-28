@@ -64,6 +64,7 @@ from village_sim.simulation.pipeline import (
     AgentCognitionPhase,
     BiologicalPhase,
     ReflectionPhase,
+    CulturalUpheavalPhase,
 )
 from village_sim.cognition.myth import MythEngine
 from village_sim.cognition.metacognition import MetacognitiveMonitor
@@ -98,6 +99,7 @@ class SimulationEngine:
             AgentCognitionPhase(),
             SocialSystemsPhase(),
             BiologicalPhase(),
+            CulturalUpheavalPhase(),
             ReflectionPhase(),
         ]
 

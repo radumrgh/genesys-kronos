@@ -31,6 +31,10 @@ class AgentCognitiveState:
         self.redstone_patterns_snapshot: list[dict[str, Any]] = []
         self.strategy_history_snapshot: list[dict[str, Any]] = []
         self.performance_snapshot: dict[str, float] = {}
+        # Phase 53c: generalized meta-learning
+        self.metacognition_state: dict[str, Any] | None = None
+        self.curriculum_state: dict[str, Any] | None = None
+        self.grammar_state: dict[str, Any] | None = None
 
     @classmethod
     def from_agent(cls, agent, engine) -> "AgentCognitiveState":
@@ -101,12 +105,13 @@ class AgentCognitiveState:
                 for p in getattr(agent.redstone_learner, "patterns", {}).values()
                 if p.confidence >= 0.3
             ]
-        if hasattr(agent, "strategy_history"):
-            cs.strategy_history_snapshot = list(agent.strategy_history)
-        cs.performance_snapshot = {
-            "plan_success_rate": getattr(agent, "plan_success_rate", 0.0),
-            "age": getattr(agent, "age", 0),
-        }
+        # Phase 53c: metacognition, curriculum, and grammar
+        if hasattr(agent, "metacognitive_monitor") and agent.metacognitive_monitor is not None:
+            cs.metacognition_state = agent.metacognitive_monitor.state_dict()
+        if hasattr(agent, "autonomous_curriculum") and agent.autonomous_curriculum is not None:
+            cs.curriculum_state = agent.autonomous_curriculum.state_dict()
+        if hasattr(agent, "emergent_grammar") and agent.emergent_grammar is not None:
+            cs.grammar_state = agent.emergent_grammar.state_dict()
 
         return cs
 
@@ -178,6 +183,14 @@ class AgentCognitiveState:
             agent.plan_success_rate = self.performance_snapshot.get(
                 "plan_success_rate", agent.plan_success_rate
             )
+        # Phase 53c: restore metacognition, curriculum, and grammar
+        if self.metacognition_state and hasattr(agent, "metacognitive_monitor") and agent.metacognitive_monitor is not None:
+            agent.metacognitive_monitor.load_state_dict(self.metacognition_state)
+        if self.curriculum_state and hasattr(agent, "autonomous_curriculum") and agent.autonomous_curriculum is not None:
+            agent.autonomous_curriculum.load_state_dict(self.curriculum_state)
+        if self.grammar_state and hasattr(agent, "emergent_grammar") and agent.emergent_grammar is not None:
+            agent.emergent_grammar.load_state_dict(self.grammar_state)
+
         # Mark as transplanted
         if hasattr(agent, "inner_monologue"):
             agent.inner_monologue.append("I carry knowledge from another world.")
