@@ -40,15 +40,15 @@ def handle_move(
 
     # Phase 2: A* Pathfinding with danger beliefs
     if handler.pathfinder is not None:
-        danger_beliefs: dict[tuple[int, int], float] = {}
+        danger_beliefs: dict[tuple[int, int, int], float] = {}
         try:
             for belief in handler.memory_store.list_beliefs(agent.agent_id):
                 if belief.object in {"dangerous", "scarcity"}:
                     for loc in handler.world.locations.values():
                         if loc.key == belief.subject:
                             for cell in loc.cells:
-                                danger_beliefs[(cell.x, cell.y)] = max(
-                                    danger_beliefs.get((cell.x, cell.y), 0.0),
+                                danger_beliefs[(cell.x, cell.y, cell.z)] = max(
+                                    danger_beliefs.get((cell.x, cell.y, cell.z), 0.0),
                                     belief.confidence,
                                 )
         except Exception:

@@ -233,3 +233,4 @@ semantic_facts      → agent_id, subject, predicate, object, confidence, suppor
 | v0.5 | 2025 | Phases 43–50: narrative identity, crisis, goal locking |
 | v0.6 | 2026-04 | Tier 2 & 3: myth evolution, plan repair, coalition, curriculum, revolution + SDK |
 | v0.6.1 | 2026-04 | Code audit: 48 bug fixes across agents, cognition, world, memory, crafting, tests |
+| v0.6.2 | 2026-04 | Config validation, A* 3D pathfinder, pipeline_debug indentation fix |

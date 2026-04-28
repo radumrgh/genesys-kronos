@@ -63,6 +63,61 @@ class SimulationConfig:
     # Phase 52b: Multi-Village Federation
     federation_enabled: bool = False
     migration_despair_threshold: float = 0.8
-    
+
     # Phase 52d: Multi-threading
     enable_parallel_tasks: bool = True
+
+    def __post_init__(self) -> None:
+        errors: list[str] = []
+
+        if self.day_length <= 0:
+            errors.append(f"day_length must be > 0, got {self.day_length}")
+        if self.reflection_interval <= 0:
+            errors.append(
+                f"reflection_interval must be > 0, got {self.reflection_interval}"
+            )
+        if self.rule_induction_interval <= 0:
+            errors.append(
+                f"rule_induction_interval must be > 0, got {self.rule_induction_interval}"
+            )
+        if self.width < 12:
+            errors.append(f"width must be >= 12, got {self.width}")
+        if self.height < 12:
+            errors.append(f"height must be >= 12, got {self.height}")
+        if self.starting_agents <= 0:
+            errors.append(f"starting_agents must be > 0, got {self.starting_agents}")
+        if self.persist_interval <= 0:
+            errors.append(f"persist_interval must be > 0, got {self.persist_interval}")
+        if self.voxel_depth <= 0:
+            errors.append(f"voxel_depth must be > 0, got {self.voxel_depth}")
+        if self.old_age_threshold >= self.max_lifespan:
+            errors.append(
+                f"old_age_threshold ({self.old_age_threshold}) must be < "
+                f"max_lifespan ({self.max_lifespan})"
+            )
+
+        for name in [
+            "forest_noise_chance",
+            "shortage_chance",
+            "conflict_chance",
+            "observation_miss_probability",
+            "observation_misclassification_probability",
+            "partial_observation_probability",
+            "rumor_distortion_probability",
+            "false_rumor_chance",
+            "rumor_base_spread_chance",
+            "discover_chance",
+            "belief_decay_per_tick",
+            "contradiction_penalty",
+            "hearsay_penalty_per_hop",
+            "starvation_health_penalty",
+            "max_health",
+            "min_trust_for_offspring",
+            "migration_despair_threshold",
+        ]:
+            val = getattr(self, name)
+            if not (0.0 <= val <= 1.0):
+                errors.append(f"{name} must be in [0.0, 1.0], got {val}")
+
+        if errors:
+            raise ValueError("Invalid SimulationConfig:\n  - " + "\n  - ".join(errors))

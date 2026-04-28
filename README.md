@@ -10,7 +10,7 @@ Genesys World is a multi-agent simulation sandbox focused on emergent behavior f
 - **Hierarchical Memory** (Phase 1): three-tier memory — episodic events, semantic facts extracted via pattern consolidation, and procedural rules.
 - **Sensory Field** (Phase 2): agents perceive a raw `5×5` local grid with terrain codes, agent presence, stimulus intensity, and resource levels.
 - **Action Invention** (Phase 2): agents discover macro-actions by composing primitive sequences that repeat with success.
-- **A* Pathfinding** (Phase 2): obstacle-aware navigation with danger-belief cost weighting.
+- **A* Pathfinding** (Phase 2): obstacle-aware 3D navigation with danger-belief cost weighting, z-axis movement, and configurable max iterations.
 - **Model-Based RL Planner** (Phase 3): Actor-Critic network that imagines action outcomes via the forward model and selects the best imagined trajectory.
 - **Deep Meta-Learning** (Phase 3): a context-embedding network modulates genetic trait weights from world state (night, population, resources).
 - **Neural Causal Discovery** (Phase 3): a GNN learns soft causal graphs over biological variables from observed transitions.
@@ -400,5 +400,11 @@ A comprehensive code audit fixed **48 issues** across the entire codebase:
 - `tui_app.py`: added missing `SimulationConfig` import
 - `sdk.py`: fixed `BenchmarkRunner.run` parameter name (`scenario_names` not `scenarios`)
 - `pipeline_debug.py`: `original_action` saved before overwrite; `ts.all_options` check fixed
+
+### Infrastructure Improvements (April 2026)
+
+- **Config Validation**: `SimulationConfig.__post_init__()` validates all fields on construction — catches zero divisors (`day_length=0`), undersized worlds (`width<12`), invalid probabilities, and logical ordering errors (`old_age_threshold >= max_lifespan`). Collects all errors at once for friendlier diagnostics.
+- **A* Pathfinder 3D**: `AStarPathfinder` now supports full 3D movement with 6-direction navigation (x, y, z). Danger beliefs use 3-tuple keys. Obstacle detection handles 3D bounding boxes. Max iterations increased to 1500 for larger 3D search spaces. Backward compatible — existing z=0 callers work unchanged.
+- **pipeline_debug.py Indentation**: All 8 `_step_*` method bodies de-indented from 12-space to 8-space. The file is now importable and parseable. Fixed `_step_init` returning `False` when agent dies (changed stale `continue` to `return True`).
 
 Genesys World is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.
