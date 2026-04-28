@@ -285,12 +285,13 @@ class AgentState:
         joy_delta: float = 0.0,
         despair_delta: float = 0.0,
         anger_delta: float = 0.0,
+        social_delta: float = 0.0,
     ) -> None:
         self.fear = _clamp(self.fear + fear_delta)
         self.curiosity = _clamp(self.curiosity + curiosity_delta)
-        self.calm = _clamp(self.calm + calm_delta)
+        self.calm = _clamp(self.calm + calm_delta + social_delta * 0.5)
         self.grief = _clamp(self.grief + grief_delta)
-        self.joy = _clamp(self.joy + joy_delta)
+        self.joy = _clamp(self.joy + joy_delta + social_delta * 0.5)
         self.despair = _clamp(self.despair + despair_delta)
         self.anger = _clamp(self.anger + anger_delta)
 
@@ -525,6 +526,23 @@ class AgentState:
                 if self.redstone_learner is not None
                 else None
             ),
+            "narrative_self": (
+                self.narrative_self.state_dict()
+                if getattr(self, "narrative_self", None) is not None
+                else None
+            ),
+            # NOTE: tom_manager contains PyTorch tensors (not JSON serializable)
+            # so we do not persist its weights. It is re-initialised on load.
+            "experiment_designer": (
+                self.experiment_designer.state_dict()
+                if getattr(self, "experiment_designer", None) is not None
+                else None
+            ),
+            "meta_reasoner": (
+                self.meta_reasoner.state_dict()
+                if getattr(self, "meta_reasoner", None) is not None
+                else None
+            ),
         }
 
     @classmethod
@@ -610,6 +628,10 @@ class AgentState:
         # Phase 20-22: Restore cognitive extensions if present
         from village_sim.cognition.metacognition import MetacognitiveMonitor
         from village_sim.cognition.redstone_learner import RedstoneLearner
+        from village_sim.cognition.narrative_identity import NarrativeSelf
+        from village_sim.cognition.learned_tom import ToMManager
+        from village_sim.cognition.experiment_designer import ExperimentDesigner
+        from village_sim.cognition.meta_reasoner import MetaReasoner
 
         if payload.get("metacognitive_monitor"):
             agent.metacognitive_monitor = MetacognitiveMonitor()
@@ -619,4 +641,15 @@ class AgentState:
         if payload.get("redstone_learner"):
             agent.redstone_learner = RedstoneLearner()
             agent.redstone_learner.load_state_dict(payload["redstone_learner"])
+        if payload.get("narrative_self"):
+            agent.narrative_self = NarrativeSelf()
+            agent.narrative_self.load_state_dict(payload["narrative_self"])
+        # tom_manager is re-initialised fresh (weights are not JSON serializable)
+        agent.tom_manager = ToMManager(agent.agent_id)
+        if payload.get("experiment_designer"):
+            agent.experiment_designer = ExperimentDesigner()
+            agent.experiment_designer.load_state_dict(payload["experiment_designer"])
+        if payload.get("meta_reasoner"):
+            agent.meta_reasoner = MetaReasoner()
+            agent.meta_reasoner.load_state_dict(payload["meta_reasoner"])
         return agent

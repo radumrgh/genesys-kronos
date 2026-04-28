@@ -1773,6 +1773,12 @@ class AgentCognitionPhase(SimulationPhase):
 
 
 class BiologicalPhase(SimulationPhase):
+    """Biological drift is handled inside AgentCognitionPhase._step_init().
+
+    This phase exists as a pipeline boundary marker and can be used for
+    world-level biological events (disease, famine) in future extensions.
+    """
+
     def run(self, engine: SimulationEngine) -> List[str]:
         return []
 

@@ -65,7 +65,6 @@ from village_sim.simulation.pipeline import (
     BiologicalPhase,
     ReflectionPhase,
 )
-from village_sim.cognition.norms import NormsEngine
 from village_sim.cognition.myth import MythEngine
 from village_sim.cognition.metacognition import MetacognitiveMonitor
 from village_sim.cognition.cultural_evolution import (
