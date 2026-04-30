@@ -1,4 +1,4 @@
-"""Genesys World — Public SDK Surface.
+"""Genesys Kronos — Public SDK Surface.
 
 This module provides a stable, versioned API for interacting with the
 simulation.  All external consumers (CLI, TUI, Web UI, benchmarks,
@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Protocol
+from typing import Any, Callable
 
 from village_sim.config import SimulationConfig
 from village_sim.simulation import (
@@ -32,7 +32,7 @@ from village_sim.simulation import (
     write_snapshot,
 )
 
-logger = logging.getLogger("genesys_world.sdk")
+logger = logging.getLogger("genesys_kronos.sdk")
 
 # ---------------------------------------------------------------------------
 # Config Builder
@@ -348,7 +348,7 @@ class Snapshot:
 
 
 class Simulation:
-    """Stable public interface to a Genesys World simulation.
+    """Stable public interface to a Genesys Kronos simulation.
 
     This class wraps ``SimulationEngine`` and provides:
     * lifecycle management (create, reset, step, run, close)
@@ -402,15 +402,16 @@ class Simulation:
         """Reset the simulation (optionally with a new scenario)."""
         if self._closed:
             raise RuntimeError("Simulation has been closed")
+        old_engine = self._engine
         if scenario is not None:
             from village_sim.simulation.scenarios import apply_scenario_config
 
-            new_config = apply_scenario_config(self._engine.config, scenario)
-            # Config is frozen, so we must recreate the engine
-            self._engine.close()
+            new_config = apply_scenario_config(old_engine.config, scenario)
+            old_engine.close()
             self._engine = SimulationEngine(config=new_config, reset=True)
         else:
-            self._engine = SimulationEngine(config=self._engine.config, reset=True)
+            old_engine.close()
+            self._engine = SimulationEngine(config=old_engine.config, reset=True)
         self._refresh_agent_map()
 
     def close(self) -> None:
@@ -500,9 +501,9 @@ class BenchmarkRunner:
     ) -> dict[str, Any]:
         """Run benchmarks across seeds and/or scenarios."""
         return run_benchmarks(
-            config=config,
+            base_config=config,
             ticks=ticks,
-            seeds=seeds,
+            seeds=seeds if seeds is not None else [42],
             scenario_names=scenarios,
         )
 

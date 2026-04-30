@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from village_sim.cognition.coalition import CoalitionNegotiator, Alliance
+from village_sim.cognition.coalition import CoalitionNegotiator
 
 
 class TestCoalitionNegotiator(unittest.TestCase):

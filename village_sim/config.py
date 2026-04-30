@@ -90,6 +90,10 @@ class SimulationConfig:
             errors.append(f"persist_interval must be > 0, got {self.persist_interval}")
         if self.voxel_depth <= 0:
             errors.append(f"voxel_depth must be > 0, got {self.voxel_depth}")
+        if self.min_goal_lifetime < 0:
+            errors.append(
+                f"min_goal_lifetime must be >= 0, got {self.min_goal_lifetime}"
+            )
         if self.old_age_threshold >= self.max_lifespan:
             errors.append(
                 f"old_age_threshold ({self.old_age_threshold}) must be < "

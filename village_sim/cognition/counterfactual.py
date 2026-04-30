@@ -1,11 +1,9 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Optional
-from collections import defaultdict
 import random
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
-    from village_sim.cognition.forward_model import NeuralForwardModel
 
 
 class CounterfactualEngine:

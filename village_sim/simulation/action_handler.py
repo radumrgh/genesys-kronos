@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import json
 import random
-from typing import Any
+from typing import Any, Optional
 
 from village_sim.agents import AgentState, get_role_profile
+from village_sim.world.grid import SpatialGrid
 from village_sim.cognition import (
     ActionProposal,
     BeliefRevisionEngine,
@@ -281,26 +281,32 @@ class ActionHandler:
 
     def _handle_start_caravan(self, agent: AgentState, decision: ActionProposal) -> str:
         from village_sim.simulation.federation import FederationBus
+
         bus = FederationBus.get_instance()
         peers = bus.get_peers(self.config.simulation_id)
         if not peers:
             return f"{agent.name} cannot start caravan - no peer villages"
-            
+
         target_vid = self.rng.choice(peers)
         # For now, trade fixed amount
         to_trade = {"coins": 5, "herb": 1}
-        success = bus.start_caravan(agent.agent_id, self.config.simulation_id, target_vid, to_trade)
+        success = bus.start_caravan(
+            agent.agent_id, self.config.simulation_id, target_vid, to_trade
+        )
         if success:
             return f"{agent.name:<5} caravan      -> {target_vid:<8} | score={decision.score:.2f} | trading={to_trade}"
         return f"{agent.name} failed to start caravan."
 
-    def _handle_return_caravan(self, agent: AgentState, decision: ActionProposal) -> str:
+    def _handle_return_caravan(
+        self, agent: AgentState, decision: ActionProposal
+    ) -> str:
         from village_sim.simulation.federation import FederationBus
+
         bus = FederationBus.get_instance()
         target_vid = agent.source_village_id
         if not target_vid:
             return f"{agent.name} cannot return - no source village"
-            
+
         success = bus.return_caravan(agent.agent_id, self.config.simulation_id)
         if success:
             return f"{agent.name:<5} caravan ret   -> {target_vid:<8} | score={decision.score:.2f}"
@@ -492,12 +498,20 @@ class ActionHandler:
                 # Share dream if they trust the listener or are very curious
                 if speaker.trust_of(listener.agent_id) > 0.4 or self.rng.random() < 0.2:
                     dream = speaker.last_dream_insight
-                    shared.append(f"{speaker.name} shared a dream with {listener.name}: '{dream}'")
-                    listener.inner_monologue.append(f"I heard {speaker.name} dreamt: {dream}")
-                    
+                    shared.append(
+                        f"{speaker.name} shared a dream with {listener.name}: '{dream}'"
+                    )
+                    listener.inner_monologue.append(
+                        f"I heard {speaker.name} dreamt: {dream}"
+                    )
+
                     # Sharing dreams increases trust and lowers fear
-                    speaker.trust[listener.agent_id] = _clamp(speaker.trust_of(listener.agent_id) + 0.05)
-                    listener.trust[speaker.agent_id] = _clamp(listener.trust_of(speaker.agent_id) + 0.05)
+                    speaker.trust[listener.agent_id] = _clamp(
+                        speaker.trust_of(listener.agent_id) + 0.05
+                    )
+                    listener.trust[speaker.agent_id] = _clamp(
+                        listener.trust_of(speaker.agent_id) + 0.05
+                    )
                     listener.fear = max(0.0, listener.fear - 0.05)
                     # We don't consume it completely so they can share it with others, but maybe we could. Let's keep it.
 
@@ -517,22 +531,36 @@ class ActionHandler:
                     else:
                         shared.append(summary)
                     shared.append(summary)
-                    
+
             # Phase 52a: Grammar rule exchange
-            if getattr(speaker, "emergent_grammar", None) is not None and getattr(listener, "emergent_grammar", None) is not None:
-                if speaker.trust_of(listener.agent_id) > 0.3 and speaker.emergent_grammar.rules:
-                    rule_name = self.rng.choice(list(speaker.emergent_grammar.rules.keys()))
+            if (
+                getattr(speaker, "emergent_grammar", None) is not None
+                and getattr(listener, "emergent_grammar", None) is not None
+            ):
+                if (
+                    speaker.trust_of(listener.agent_id) > 0.3
+                    and speaker.emergent_grammar.rules
+                ):
+                    rule_name = self.rng.choice(
+                        list(speaker.emergent_grammar.rules.keys())
+                    )
                     rule = speaker.emergent_grammar.rules[rule_name]
-                    if rule.confidence > 0.4 and rule_name not in listener.emergent_grammar.rules:
+                    if (
+                        rule.confidence > 0.4
+                        and rule_name not in listener.emergent_grammar.rules
+                    ):
                         from village_sim.cognition.grammar import GrammarRule
+
                         listener.emergent_grammar.rules[rule_name] = GrammarRule(
                             pattern_type=rule.pattern_type,
                             template=rule.template,
                             usage_count=1,
-                            confidence=0.3
+                            confidence=0.3,
                         )
-                        shared.append(f"{speaker.name} shared a grammar rule '{rule_name}' with {listener.name}")
-                        
+                        shared.append(
+                            f"{speaker.name} shared a grammar rule '{rule_name}' with {listener.name}"
+                        )
+
         return shared
 
     def _share_top_belief_as_rumor(

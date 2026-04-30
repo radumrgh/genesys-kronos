@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sqlite3
-import tempfile
 
 import pytest
 
@@ -13,7 +12,6 @@ from village_sim.cognition.forward_model import (
 from village_sim.memory.hierarchical_memory import (
     HierarchicalMemory,
     SemanticConsolidator,
-    SemanticFact,
 )
 from village_sim.memory.models import MemoryEvent
 from village_sim.simulation.baselines import (

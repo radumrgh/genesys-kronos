@@ -1,4 +1,4 @@
-# Genesys World — Fazele 43-50: Roadmap Proto-AGI
+# Genesys Kronos — Fazele 43-50: Roadmap Proto-AGI
 
 ## Viziune de Ansamblu
 

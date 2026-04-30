@@ -23,7 +23,7 @@ def print_dashboard(sim: Simulation, tick: int) -> None:
     console.clear()
     console.print(
         Panel(
-            f"[bold purple]GENESYS WORLD[/bold purple]\n"
+            f"[bold purple]GENESYS KRONOS[/bold purple]\n"
             f"[dim]Tick: {tick:,}[/dim] | "
             f"[green]Alive: {len(alive)}[/green] | "
             f"[red]Dead: {dead_count}[/red]",
@@ -141,7 +141,7 @@ def save_results(filename: Path, sim: Simulation, tick: int) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Genesys World CLI dashboard")
+    parser = argparse.ArgumentParser(description="Genesys Kronos CLI dashboard")
     parser.add_argument("-o", "--output", type=Path, help="Optional JSON output file")
     parser.add_argument("-t", "--ticks", type=int, help="Max ticks to simulate")
     return parser.parse_args()

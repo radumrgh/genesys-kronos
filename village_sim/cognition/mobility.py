@@ -46,7 +46,7 @@ class MobilityEngine:
 
         # Check what block the agent is standing in / on
         block_at = self.voxel_world.get_block(pos.x, pos.y, pos.z)
-        block_below = self.voxel_world.get_block(pos.x, pos.y - 1, pos.z)
+        self.voxel_world.get_block(pos.x, pos.y - 1, pos.z)
 
         # --- Swimming ---
         if block_at == BlockType.WATER:

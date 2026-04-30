@@ -2,15 +2,9 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Any, Optional
 from village_sim.agents.models import Goal, GoalStatus
-from village_sim.agents.roles import get_role_profile
 from village_sim.simulation.coefficients import COEFFICIENTS
 from village_sim.cognition.strategy import StrategyManager
 from village_sim.cognition.narrative_identity import IdentityInfluence
-from village_sim.memory.models import (
-    BELIEF_SOURCE_INFERENCE,
-    BELIEF_SOURCE_OBSERVATION,
-    BELIEF_SOURCE_RUMOR,
-)
 
 CO_HTN = COEFFICIENTS["htn"]
 

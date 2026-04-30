@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 from typing import Any
 
 import torch
@@ -441,9 +440,9 @@ class ExtendedWorldModelWrapper:
         head_losses: dict[str, float] = {}
         for key in ["self", "terrain", "agent", "resource"]:
             if key in outputs:
-                l = self.criterion(outputs[key], target_tensors[key])
-                loss = loss + l
-                head_losses[key] = float(l.item())
+                hd_loss = self.criterion(outputs[key], target_tensors[key])
+                loss = loss + hd_loss
+                head_losses[key] = float(hd_loss.item())
 
         loss.backward()
         self.optimizer.step()

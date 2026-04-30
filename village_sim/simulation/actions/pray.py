@@ -26,7 +26,7 @@ def generate_prayer_message(agent: AgentState, world) -> str:
     ]
     starvation_events = [e for e in experiences if e.get("type") == "starvation"]
     discovery_events = [e for e in experiences if e.get("type") == "discovery"]
-    resource_shortages = beliefs.get("resource_shortage_count", 0)
+    beliefs.get("resource_shortage_count", 0)
 
     message_candidates = []
 
@@ -57,7 +57,7 @@ def generate_prayer_message(agent: AgentState, world) -> str:
 
     if agent.age > agent.max_age * 0.8:
         message_candidates.append(
-            ("mortality", 0.7, f"I feel my end coming. Will I cease to exist?")
+            ("mortality", 0.7, "I feel my end coming. Will I cease to exist?")
         )
 
     if random.random() < 0.3:

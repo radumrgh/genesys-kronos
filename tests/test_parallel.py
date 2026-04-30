@@ -1,4 +1,3 @@
-import pytest
 import time
 from village_sim.simulation.parallel import ParallelTaskExecutor
 from village_sim.config import SimulationConfig

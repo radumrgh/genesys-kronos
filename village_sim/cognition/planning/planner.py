@@ -1,20 +1,9 @@
 from __future__ import annotations
-import math
 from typing import TYPE_CHECKING, Any, Optional
 from village_sim.agents.models import Goal, GoalStatus
-from village_sim.agents.roles import get_role_profile
 from village_sim.cognition.rule_engine import ActionRuleEngine, RuleEvaluationResult
 from village_sim.cognition.utility import ActionProposal, DecisionContext
-from village_sim.world.models import LocationType
-from village_sim.cognition.tom import TheoryOfMind
-from village_sim.cognition.strategy import StrategyManager
-from village_sim.cognition.narrative_identity import IdentityInfluence
 from village_sim.simulation.coefficients import COEFFICIENTS
-from village_sim.memory.models import (
-    BELIEF_SOURCE_INFERENCE,
-    BELIEF_SOURCE_OBSERVATION,
-    BELIEF_SOURCE_RUMOR,
-)
 
 CO_HTN = COEFFICIENTS["htn"]
 
@@ -22,6 +11,7 @@ if TYPE_CHECKING:
     from village_sim.agents import AgentState
     from village_sim.world.models import WorldState
     from village_sim.cognition.causal import CausalEngine
+    from village_sim.cognition.counterfactual import CounterfactualEngine
 
 
 class HTNPlanner:
@@ -134,9 +124,7 @@ class HTNPlanner:
 
         # Fix 1: Respect min_goal_lifetime to reduce churn, BUT always allow
         # survival-critical replanning to avoid starvation.
-        min_life = (
-            getattr(context, "min_goal_lifetime", 0) if context is not None else 0
-        )
+        (getattr(context, "min_goal_lifetime", 0) if context is not None else 0)
         if agent.goal_stack:
             critical_hunger = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
             critical_fatigue = agent.fatigue > CO_HTN.CRITICAL_FATIGUE_THRESHOLD

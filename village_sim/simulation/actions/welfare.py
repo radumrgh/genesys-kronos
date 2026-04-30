@@ -1,6 +1,5 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
-from village_sim.simulation.constants import _clamp
 from village_sim.cognition.corruption import CorruptionEngine
 
 if TYPE_CHECKING:

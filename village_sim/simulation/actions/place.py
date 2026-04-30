@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from village_sim.world.models import GridPosition
 from village_sim.voxel import BlockType
 
 if TYPE_CHECKING:

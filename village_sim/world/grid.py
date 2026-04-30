@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from typing import Generic, TypeVar, Iterable
+from typing import Generic, TypeVar
 
 from village_sim.world.models import GridPosition
 
@@ -12,7 +12,7 @@ class SpatialGrid(Generic[T]):
     """
     A simple spatial grid for O(1) bucketing of entities by position.
     3D-aware: buckets are keyed by (x, y, z).
-    For Genesys World, a 1:1 tile mapping is efficient enough for N < 1000.
+    For Genesys Kronos, a 1:1 tile mapping is efficient enough for N < 1000.
     """
 
     def __init__(self) -> None:

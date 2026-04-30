@@ -1,5 +1,4 @@
 import random
-import pytest
 from village_sim.cognition.grammar import EmergentGrammar, GrammarRule
 
 def test_emergent_grammar_discovery():

@@ -8,11 +8,7 @@ from typing import Any
 
 from village_sim.agents.models import AgentState
 from village_sim.memory.models import (
-    BeliefRecord,
     MemoryEvent,
-    RelationshipRecord,
-    RuleCandidateRecord,
-    RuleRecord,
 )
 from village_sim.memory.hierarchical_memory import HierarchicalMemory
 from village_sim.memory.repositories.event import EventRepository
@@ -192,12 +188,14 @@ class MemoryStore:
                     self.connection.execute(statement)
 
     def _migrate_beliefs_table(self) -> None:
-        # Migration logic kept here for centralization
         columns = self._table_columns("beliefs")
-        if "evidence_count" in columns:
+        if not columns:
             return
-        # Simplified for brevity, normally you'd handle the full logic here
-        pass
+        if "evidence_count" not in columns:
+            with self.connection:
+                self.connection.execute(
+                    "ALTER TABLE beliefs ADD COLUMN evidence_count INTEGER NOT NULL DEFAULT 1"
+                )
 
     def _migrate_rules_table(self) -> None:
         columns = self._table_columns("rules")
@@ -249,7 +247,20 @@ class MemoryStore:
                     self.connection.execute(sql)
 
     def _migrate_rule_candidates_table(self) -> None:
-        pass
+        columns = self._table_columns("rule_candidates")
+        if not columns:
+            return
+        new_columns = {
+            "origin_type": "ALTER TABLE rule_candidates ADD COLUMN origin_type TEXT NOT NULL DEFAULT 'reflection'",
+            "support_count": "ALTER TABLE rule_candidates ADD COLUMN support_count INTEGER NOT NULL DEFAULT 1",
+            "status": "ALTER TABLE rule_candidates ADD COLUMN status TEXT NOT NULL DEFAULT 'candidate'",
+            "created_at": "ALTER TABLE rule_candidates ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0",
+            "updated_at": "ALTER TABLE rule_candidates ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0",
+        }
+        with self.connection:
+            for column_name, statement in new_columns.items():
+                if column_name not in columns:
+                    self.connection.execute(statement)
 
     def reset(self) -> None:
         with self.connection:

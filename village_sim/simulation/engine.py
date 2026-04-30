@@ -3,7 +3,6 @@ from __future__ import annotations
 from collections import defaultdict
 import logging
 import random
-from typing import Any
 
 from village_sim.agents import AgentState, create_initial_agents
 from village_sim.agents.social_network import SocialNetworkGraph
@@ -48,12 +47,10 @@ from village_sim.cognition.phase7_tools import (
 )
 from village_sim.config import SimulationConfig
 from village_sim.world.pathfinding import AStarPathfinder
-from village_sim.world.physics import ContinuousMovement
 from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
 from village_sim.simulation.metrics import compute_metrics
 from village_sim.simulation.scenarios import apply_scenario_setup
-from village_sim.world.models import WorldState
 from village_sim.world.generator import build_procedural_world
 from village_sim.simulation.action_handler import ActionHandler
 from village_sim.world.grid import SpatialGrid
@@ -62,7 +59,6 @@ from village_sim.simulation.pipeline import (
     PoliticalPhase,
     SocialSystemsPhase,
     AgentCognitionPhase,
-    BiologicalPhase,
     ReflectionPhase,
     CulturalUpheavalPhase,
 )
@@ -75,16 +71,20 @@ from village_sim.cognition.cultural_evolution import (
     CulturalRevolutionEngine,
 )
 from village_sim.cognition.coalition import CoalitionNegotiator
-from village_sim.cognition.curriculum import AutonomousCurriculum
 from village_sim.cognition.gender_dimorphism import GenderDimorphismEngine
 from village_sim.cognition.dreaming import DreamEngine
 
 
 class SimulationEngine:
-    def __init__(self, config: SimulationConfig, reset: bool = False, village_id: str = "village_0") -> None:
+    def __init__(
+        self,
+        config: SimulationConfig,
+        reset: bool = False,
+        village_id: str = "village_0",
+    ) -> None:
         self.config = config
         self.village_id = village_id
-        self.logger = logging.getLogger("genesys_world")
+        self.logger = logging.getLogger("genesys_kronos")
         self.rng = random.Random(config.seed)
         self.memory_store = MemoryStore(config.database_path)
         self.norms_engine = NormsEngine(self.memory_store)
@@ -98,7 +98,6 @@ class SimulationEngine:
             PoliticalPhase(),
             AgentCognitionPhase(),
             SocialSystemsPhase(),
-            BiologicalPhase(),
             CulturalUpheavalPhase(),
             ReflectionPhase(),
         ]
@@ -112,64 +111,6 @@ class SimulationEngine:
             self.world = loaded_world
             self.agents = loaded_agents
             self._hydrate_social_state()
-            # Phase 20-22: Restore engine-level cognitive state
-            cognitive_state = self.memory_store.load_engine_cognitive_state()
-            if cognitive_state:
-                if "language_drift" in cognitive_state and hasattr(
-                    self, "language_drift"
-                ):
-                    self.language_drift.load_state_dict(
-                        cognitive_state["language_drift"]
-                    )
-                if "emergent_norms_engine" in cognitive_state and hasattr(
-                    self, "emergent_norms_engine"
-                ):
-                    self.emergent_norms_engine.load_state_dict(
-                        cognitive_state["emergent_norms_engine"]
-                    )
-                if "ritual_transmission" in cognitive_state and hasattr(
-                    self, "ritual_transmission"
-                ):
-                    self.ritual_transmission.load_state_dict(
-                        cognitive_state["ritual_transmission"]
-                    )
-                if "redstone_project_manager" in cognitive_state and hasattr(
-                    self, "redstone_project_manager"
-                ):
-                    self.redstone_project_manager.load_state_dict(
-                        cognitive_state["redstone_project_manager"]
-                    )
-                if "dream_engine" in cognitive_state and hasattr(self, "dream_engine"):
-                    self.dream_engine.load_state_dict(cognitive_state["dream_engine"])
-            # Restore neural weights from disk checkpoints
-            if hasattr(self, "checkpoint_manager"):
-                for agent in self.agents:
-                    states = self.checkpoint_manager.load(agent.agent_id)
-                    if not states:
-                        continue
-                    if "forward_model" in states and hasattr(
-                        self, "forward_model_manager"
-                    ):
-                        fm = self.forward_model_manager.get_or_create(
-                            agent.agent_id, seed=hash(agent.agent_id) % 2**31
-                        )
-                        try:
-                            fm.load_state_dict(states["forward_model"])
-                        except Exception:
-                            pass
-                    if "mbrl" in states and hasattr(self, "mbrl_manager"):
-                        fm = self.forward_model_manager.get_or_create(
-                            agent.agent_id, seed=hash(agent.agent_id) % 2**31
-                        )
-                        mbrl = self.mbrl_manager.get_or_create(
-                            agent.agent_id,
-                            forward_model=fm,
-                            seed=hash(agent.agent_id) % 2**31,
-                        )
-                        try:
-                            mbrl.load_state_dict(states["mbrl"])
-                        except Exception:
-                            pass
             was_loaded = True
         else:
             self.world = build_procedural_world(config, self.rng)
@@ -217,6 +158,7 @@ class SimulationEngine:
             # Phase 52a: Emergent Grammar
             if getattr(agent, "emergent_grammar", None) is None:
                 from village_sim.cognition.grammar import EmergentGrammar
+
                 agent.emergent_grammar = EmergentGrammar(self.rng)
 
         # Engines
@@ -270,13 +212,15 @@ class SimulationEngine:
         self.program_generator = ProgramGenerator()
         # Neural checkpoint manager for persisting model weights
         from pathlib import Path
+
         self.checkpoint_manager = NeuralCheckpointManager(
             base_dir=Path(self.config.database_path).parent / "checkpoints"
         )
-        
+
         # Phase 52d: Parallel Task Executor
         if self.config.enable_parallel_tasks:
             from village_sim.simulation.parallel import ParallelTaskExecutor
+
             self.parallel_executor = ParallelTaskExecutor.get_instance()
         else:
             self.parallel_executor = None
@@ -298,7 +242,6 @@ class SimulationEngine:
         self.redstone_project_manager = RedstoneProjectManager()
         # Phase 17: Adaptive Perception
         from village_sim.cognition.adaptive_perception import (
-            AdaptiveVoxelCNN,
             OnlinePerceptionTrainer,
         )
 
@@ -345,6 +288,68 @@ class SimulationEngine:
             gender_engine=self.gender_engine,
         )
 
+        # Phase 20-22: Restore engine-level cognitive state (deferred until all
+        # components are initialised so that hasattr guards succeed).
+        if was_loaded:
+            cognitive_state = self.memory_store.load_engine_cognitive_state()
+            if cognitive_state:
+                if "language_drift" in cognitive_state and hasattr(
+                    self, "language_drift"
+                ):
+                    self.language_drift.load_state_dict(
+                        cognitive_state["language_drift"]
+                    )
+                if "emergent_norms_engine" in cognitive_state and hasattr(
+                    self, "emergent_norms_engine"
+                ):
+                    self.emergent_norms_engine.load_state_dict(
+                        cognitive_state["emergent_norms_engine"]
+                    )
+                if "ritual_transmission" in cognitive_state and hasattr(
+                    self, "ritual_transmission"
+                ):
+                    self.ritual_transmission.load_state_dict(
+                        cognitive_state["ritual_transmission"]
+                    )
+                if "redstone_project_manager" in cognitive_state and hasattr(
+                    self, "redstone_project_manager"
+                ):
+                    self.redstone_project_manager.load_state_dict(
+                        cognitive_state["redstone_project_manager"]
+                    )
+                if "dream_engine" in cognitive_state and hasattr(
+                    self, "dream_engine"
+                ):
+                    self.dream_engine.load_state_dict(
+                        cognitive_state["dream_engine"]
+                    )
+            # Restore neural weights from disk checkpoints
+            for agent in self.agents:
+                states = self.checkpoint_manager.load(agent.agent_id)
+                if not states:
+                    continue
+                if "forward_model" in states:
+                    fm = self.forward_model_manager.get_or_create(
+                        agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                    )
+                    try:
+                        fm.load_state_dict(states["forward_model"])
+                    except Exception:
+                        pass
+                if "mbrl" in states:
+                    fm = self.forward_model_manager.get_or_create(
+                        agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                    )
+                    mbrl = self.mbrl_manager.get_or_create(
+                        agent.agent_id,
+                        forward_model=fm,
+                        seed=hash(agent.agent_id) % 2**31,
+                    )
+                    try:
+                        mbrl.load_state_dict(states["mbrl"])
+                    except Exception:
+                        pass
+
         if not was_loaded:
             self._inject_genesis_lore()
             self._seed_social_state()
@@ -353,6 +358,7 @@ class SimulationEngine:
         # Phase 52b: Federation registration
         if self.config.federation_enabled:
             from village_sim.simulation.federation import FederationBus
+
             self.federation = FederationBus.get_instance()
             self.federation.register_village(self.village_id, self)
         else:
@@ -828,3 +834,7 @@ class SimulationEngine:
     def close(self) -> None:
         self._persist_state()
         self.memory_store.connection.close()
+        if hasattr(self, "forward_model_manager"):
+            self.forward_model_manager._models.clear()
+        if hasattr(self, "mbrl_manager"):
+            self.mbrl_manager._planners.clear()

@@ -144,7 +144,7 @@ if __name__ == "__main__":
     Path("data").mkdir(exist_ok=True)
 
     print("\n" + "=" * 50)
-    print(" GENESYS WORLD - WEB API + WEBSOCKET")
+    print(" GENESYS KRONOS - WEB API + WEBSOCKET")
     print("=" * 50)
     print(" HTTP API:  http://127.0.0.1:5000")
     print(" WebSocket: ws://127.0.0.1:5000")

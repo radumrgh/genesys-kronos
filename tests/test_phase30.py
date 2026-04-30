@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import pytest
-import random
-from unittest.mock import MagicMock
 
 from village_sim.cognition.attention import AttentionEngine
 from village_sim.agents.models import AgentState

@@ -1,7 +1,5 @@
 from __future__ import annotations
-import random
 from typing import TYPE_CHECKING
-from village_sim.simulation.constants import _clamp
 from village_sim.simulation.coefficients import COEFFICIENTS
 from village_sim.cognition.corruption import CorruptionEngine
 

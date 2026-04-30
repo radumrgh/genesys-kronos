@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from collections import deque
-from typing import Dict, List, Optional, Set, Tuple
+from typing import Dict, List
 
 from village_sim.world.models import GridPosition
 from village_sim.voxel import VoxelWorld, BlockType, BLOCK_PROPERTIES

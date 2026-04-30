@@ -333,7 +333,6 @@ class WorldState:
         """Return the block type at the given position if voxel_world is set."""
         if self.voxel_world is None:
             return None
-        from village_sim.voxel import BlockType
 
         return self.voxel_world.get_block(position.x, position.y, position.z)
 

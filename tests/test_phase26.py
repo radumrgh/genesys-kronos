@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 import time
 from village_sim.simulation.engine import SimulationEngine
 from village_sim.config import SimulationConfig

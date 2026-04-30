@@ -18,14 +18,14 @@ from rich import box
 from village_sim.sdk import Simulation, ConfigBuilder
 from village_sim.config import SimulationConfig
 from village_sim.simulation.snapshot import write_snapshot
-from village_sim.simulation.benchmark import run_benchmarks, run_protoagi_comparison
+from village_sim.simulation.benchmark import run_benchmarks
 
 
 console = Console(force_terminal=True)
 
 
 class TUIApp:
-    """Interactive Terminal UI for Genesys World with slash commands."""
+    """Interactive Terminal UI for Genesys Kronos with slash commands."""
 
     def __init__(self) -> None:
         self.sim: Optional[Simulation] = None
@@ -47,7 +47,7 @@ class TUIApp:
         console.print(
             Panel(
                 Text.from_markup(
-                    "[bold magenta]GENESYS WORLD TUI[/bold magenta]  —  "
+                    "[bold magenta]GENESYS KRONOS TUI[/bold magenta]  —  "
                     "[dim]type /help for commands[/dim]"
                 ),
                 border_style="magenta",
@@ -373,7 +373,7 @@ class TUIApp:
     # Main loop
     # ------------------------------------------------------------------
     def run(self) -> None:
-        console.print("[bold magenta]Welcome to Genesys World TUI[/bold magenta]")
+        console.print("[bold magenta]Welcome to Genesys Kronos TUI[/bold magenta]")
         console.print("[dim]Type /help for available commands.[/dim]\n")
 
         # Optionally auto-start
@@ -429,7 +429,7 @@ class TUIApp:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Genesys World TUI")
+    parser = argparse.ArgumentParser(description="Genesys Kronos TUI")
     parser.add_argument(
         "--scenario",
         default="baseline",

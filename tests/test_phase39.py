@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-import torch
 
 from village_sim.cognition.learned_tom import ToMPredictor, ToMManager
 

@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-import pytest
 from village_sim.cognition.narrative_identity import NarrativeSelf
 from village_sim.cognition.myth import MythEngine
-from village_sim.cognition.cultural_evolution import EmergentNormsEngine
 from village_sim.cognition.metacognition import MetacognitiveMonitor, CognitiveStrategy
-from village_sim.simulation.engine import SimulationEngine
-from village_sim.config import SimulationConfig
 
 class TestEgoAndNarrative:
     def test_ego_strength_resonance(self):
@@ -16,7 +12,7 @@ class TestEgoAndNarrative:
         assert ns.identity_traits["ego_strength"] > 0.5
         
         # Ego magnification: a small failure should be dampened
-        initial_ego = ns.identity_traits["ego_strength"]
+        ns.identity_traits["ego_strength"]
         # High ego makes failures resonate less negatively
         ns.add_event(2, "failure", "minor loss", -0.2)
         # With high ego, the impact of failure is reduced, but ego might still slightly drop or grow depending on target_ego logic

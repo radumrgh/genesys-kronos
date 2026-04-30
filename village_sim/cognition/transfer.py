@@ -1,10 +1,31 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from typing import Any
 
 from village_sim.world.models import WorldState
 from village_sim.world.generator import build_procedural_world
+
+
+def _sanitize_for_json(obj: Any) -> Any:
+    """Recursively sanitize complex types (tensors, arrays, objects) for JSON serialization."""
+    if isinstance(obj, (int, float, str, bool, type(None))):
+        return obj
+    elif isinstance(obj, dict):
+        return {str(k): _sanitize_for_json(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple, set)):
+        return [_sanitize_for_json(x) for x in obj]
+    elif hasattr(obj, "tolist"):  # NumPy/PyTorch tensors
+        return _sanitize_for_json(obj.tolist())
+    elif hasattr(obj, "item") and callable(obj.item):  # Scalar tensors/numpy types
+        try:
+            return _sanitize_for_json(obj.item())
+        except Exception:
+            pass
+    elif hasattr(obj, "__dict__"):
+        return _sanitize_for_json(obj.__dict__)
+    return str(obj)
 
 
 class AgentCognitiveState:
@@ -67,31 +88,45 @@ class AgentCognitiveState:
             if inv is not None:
                 cs.action_invention_state = inv.state_dict()
 
-        # Symbolic knowledge
-        cs.beliefs_snapshot = [
-            {
-                "subject": b.subject,
-                "predicate": b.predicate,
-                "object": b.object,
-                "confidence": b.confidence,
-            }
-            for b in getattr(agent, "beliefs", {}).values()
-        ]
-        cs.rules_snapshot = [
-            {
-                "rule_text": r.rule_text,
-                "condition": r.condition_json,
-                "effect": r.effect_json,
-                "confidence": r.confidence,
-            }
-            for r in getattr(agent, "rules", [])
-        ]
+        # Symbolic knowledge — read from MemoryStore (the authoritative source)
+        if hasattr(engine, "memory_store"):
+            beliefs_dict = engine.memory_store.load_beliefs(agent.agent_id)
+            cs.beliefs_snapshot = [
+                {
+                    "subject": b.subject,
+                    "predicate": b.predicate,
+                    "object": b.object,
+                    "confidence": b.confidence,
+                }
+                for b in beliefs_dict.values()
+            ]
+            rules_list = engine.memory_store.list_rules(agent.agent_id, limit=100)
+            cs.rules_snapshot = [
+                {
+                    "rule_text": r.rule_text,
+                    "condition": r.condition_json,
+                    "effect": r.effect_json,
+                    "confidence": r.confidence,
+                }
+                for r in rules_list
+            ]
+        else:
+            cs.beliefs_snapshot = []
+            cs.rules_snapshot = []
         cs.mental_models_snapshot = {
             k: dict(v) for k, v in getattr(agent, "mental_models", {}).items()
         }
 
         # Phase 19: evolved weights and redstone patterns
         cs.evolved_weights_snapshot = dict(getattr(agent, "genetic_weights", {}))
+        cs.performance_snapshot = {
+            "plan_success_rate": getattr(agent, "plan_success_rate", 1.0),
+            "age": getattr(agent, "age", 0),
+            "energy": getattr(agent, "energy", 1.0),
+            "health": getattr(agent, "health", 1.0),
+        }
+        if hasattr(agent, "strategy_history"):
+            cs.strategy_history_snapshot = list(agent.strategy_history)
         if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
             cs.redstone_patterns_snapshot = [
                 {
@@ -121,11 +156,34 @@ class AgentCognitiveState:
 
         return cs
 
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serialisable dictionary of the cognitive state."""
+        raw_dict = {
+            "agent_id": self.agent_id,
+            "forward_model_state": self.forward_model_state,
+            "mbrl_state": self.mbrl_state,
+            "meta_learning_state": self.meta_learning_state,
+            "causal_state": self.causal_state,
+            "action_invention_state": self.action_invention_state,
+            "goal_generator_state": self.goal_generator_state,
+            "beliefs_snapshot": self.beliefs_snapshot,
+            "rules_snapshot": self.rules_snapshot,
+            "mental_models_snapshot": self.mental_models_snapshot,
+            "evolved_weights_snapshot": self.evolved_weights_snapshot,
+            "redstone_patterns_snapshot": self.redstone_patterns_snapshot,
+            "strategy_history_snapshot": self.strategy_history_snapshot,
+            "performance_snapshot": self.performance_snapshot,
+            "metacognition_state": self.metacognition_state,
+            "curriculum_state": self.curriculum_state,
+            "grammar_state": self.grammar_state,
+        }
+        return _sanitize_for_json(raw_dict)
+
     def apply_to_agent(self, agent, engine) -> None:
         """Restore cognitive state into a newly created agent in a new world."""
         # Restore neural models
         if self.forward_model_state and hasattr(engine, "forward_model_manager"):
-            fm = engine.forward_model_manager.get_or_create(self.agent_id)
+            fm = engine.forward_model_manager.get_or_create(agent.agent_id)
             fm.load_state_dict(self.forward_model_state)
 
         if self.mbrl_state and hasattr(engine, "mbrl_manager"):
@@ -133,29 +191,38 @@ class AgentCognitiveState:
             pass
 
         if self.meta_learning_state and hasattr(engine, "deep_meta_manager"):
-            meta = engine.deep_meta_manager.get_or_create(self.agent_id)
+            meta = engine.deep_meta_manager.get_or_create(agent.agent_id)
             meta.load_state_dict(self.meta_learning_state)
 
         if self.causal_state and hasattr(engine, "neural_causal_manager"):
-            causal = engine.neural_causal_manager.get_or_create(self.agent_id)
+            causal = engine.neural_causal_manager.get_or_create(agent.agent_id)
             causal.load_state_dict(self.causal_state)
 
         if self.action_invention_state and hasattr(engine, "action_invention"):
-            inv = engine.action_invention.get_or_create(self.agent_id)
+            inv = engine.action_invention.get_or_create(agent.agent_id)
             inv.load_state_dict(self.action_invention_state)
 
-        # Restore symbolic knowledge (best-effort; world-specific references may mismatch)
-        for b in self.beliefs_snapshot:
-            agent.beliefs[(b["subject"], b["predicate"], b["object"])] = type(
-                "B",
-                (),
-                {
-                    "subject": b["subject"],
-                    "predicate": b["predicate"],
-                    "object": b["object"],
-                    "confidence": b["confidence"],
-                },
-            )()
+        # Restore symbolic knowledge via MemoryStore (best-effort)
+        if hasattr(engine, "memory_store"):
+            for b in self.beliefs_snapshot:
+                engine.memory_store.upsert_belief(
+                    agent_id=agent.agent_id,
+                    subject=b["subject"],
+                    predicate=b["predicate"],
+                    object_value=b["object"],
+                    confidence=b["confidence"],
+                    source_type="transfer",
+                    updated_at=0,
+                )
+            for r in self.rules_snapshot:
+                engine.memory_store.upsert_rule(
+                    agent_id=agent.agent_id,
+                    rule_text=r["rule_text"],
+                    condition_json=r["condition"],
+                    effect_json=r["effect"],
+                    confidence=r["confidence"],
+                    last_validated_at=0,
+                )
 
         agent.mental_models = {
             k: dict(v) for k, v in self.mental_models_snapshot.items()
@@ -253,15 +320,11 @@ class MultiWorldTransfer:
 
         if topology == WorldTopology.ISLAND:
             # Smaller world, more water-like void, compact POIs
-            config = copy.copy(self.base_config)
-            config.width = 25
-            config.height = 25
+            config = replace(self.base_config, width=25, height=25)
             return build_procedural_world(config, rng)
         elif topology == WorldTopology.MOUNTAIN:
             # Larger world, more obstacles, spread-out resources
-            config = copy.copy(self.base_config)
-            config.width = 50
-            config.height = 50
+            config = replace(self.base_config, width=50, height=50)
             return build_procedural_world(config, rng)
         else:
             # Standard village
@@ -280,10 +343,10 @@ class MultiWorldTransfer:
         """
         from village_sim.simulation.engine import SimulationEngine
 
-        target_world = self.create_target_world(target_topology, seed=42)
-        config = copy.copy(self.base_config)
-        config.database_path = (
-            f"data/transfer_{target_topology}_{cognitive_state.agent_id}.db"
+        self.create_target_world(target_topology, seed=42)
+        config = replace(
+            self.base_config,
+            database_path=f"data/transfer_{target_topology}_{cognitive_state.agent_id}.db"
         )
 
         try:

@@ -1,12 +1,9 @@
 from __future__ import annotations
 
-import pytest
 import torch
 
 from village_sim.cognition.redstone_cooperation import (
     RedstoneProjectManager,
-    RedstoneProject,
-    ProjectAssignment,
 )
 from village_sim.cognition.adaptive_perception import (
     AdaptiveVoxelCNN,
@@ -35,6 +32,11 @@ class FakeAgentCoop:
         self.trust = {}
         self.energy = 0.5
         self.joy = 0.0
+
+    def update_trust(self, target_id, delta):
+        new_value = max(0.0, min(1.0, self.trust.get(target_id, 0.5) + delta))
+        self.trust[target_id] = new_value
+        return new_value
 
 
 class TestRedstoneProjectManager:

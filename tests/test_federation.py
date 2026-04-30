@@ -1,4 +1,3 @@
-import pytest
 from village_sim.simulation.federation import FederationBus
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine

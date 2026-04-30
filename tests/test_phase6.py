@@ -1,15 +1,10 @@
 from __future__ import annotations
 
-import pytest
 import torch
 
-from village_sim.cognition.visual_perception import VisualRenderer, VisualPerception
-from village_sim.world.physics import PhysicsBody, ContinuousMovement
+from village_sim.world.physics import PhysicsBody
 from village_sim.world.models import (
     GridPosition,
-    LocationArea,
-    LocationType,
-    WorldState,
 )
 from village_sim.cognition.continuous_actions import ContinuousActionSpace
 

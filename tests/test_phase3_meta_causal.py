@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 import torch
 
 from village_sim.cognition.deep_meta_learning import (
@@ -12,7 +11,6 @@ from village_sim.cognition.neural_causal import (
     NeuralCausalDiscovery,
     NeuralCausalManager,
     _CausalGNN,
-    STATE_VARIABLES,
     NUM_VARS,
 )
 

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import unittest
-from village_sim.cognition.curriculum import AutonomousCurriculum, CurriculumItem
+from village_sim.cognition.curriculum import AutonomousCurriculum
 
 
 class TestAutonomousCurriculum(unittest.TestCase):

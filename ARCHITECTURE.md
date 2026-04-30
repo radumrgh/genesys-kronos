@@ -1,12 +1,12 @@
-# Genesys World — Architecture
+# Genesys Kronos — Architecture
 
-This document describes the system architecture, data flows, module boundaries, and extension patterns of Genesys World.
+This document describes the system architecture, data flows, module boundaries, and extension patterns of Genesys Kronos.
 
 ---
 
 ## Design Philosophy
 
-Genesys World is a **hybrid cognitive architecture**: hand-crafted symbolic systems (HTN planning, belief revision, theory of mind) are paired with lightweight learned neural components (forward models, RL planners, meta-learning, causal discovery). The goal is to study how far an explicit multi-agent system can progress toward proto-AGI without relying on LLMs for core reasoning.
+Genesys Kronos is a **hybrid cognitive architecture**: hand-crafted symbolic systems (HTN planning, belief revision, theory of mind) are paired with lightweight learned neural components (forward models, RL planners, meta-learning, causal discovery). The goal is to study how far an explicit multi-agent system can progress toward proto-AGI without relying on LLMs for core reasoning.
 
 Key architectural principles:
 - **Modularity**: each cognitive capability is a self-contained module with a clear interface
@@ -21,7 +21,7 @@ Key architectural principles:
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│                         Genesys World Stack                                  │
+│                         Genesys Kronos Stack                                  │
 ├─────────────────────────────────────────────────────────────────────────────┤
 │  Entry Points (CLI / TUI / Web / SDK / Benchmarks)                          │
 ├─────────────────────────────────────────────────────────────────────────────┤

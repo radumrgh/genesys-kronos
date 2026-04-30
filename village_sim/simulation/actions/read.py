@@ -1,7 +1,5 @@
 from __future__ import annotations
-import random
 from typing import TYPE_CHECKING
-from village_sim.simulation.constants import _clamp
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -15,14 +13,11 @@ def handle_read(handler: ActionHandler, agent: AgentState, decision: ActionPropo
     
     # Selection logic: If at Archive, prefer public books. Otherwise, read own.
     book = None
-    source = "personal collection"
     
     if current_location == "archive" and handler.world.shared_manuscripts:
         book = handler.rng.choice(handler.world.shared_manuscripts)
-        source = "The Great Archive"
     elif agent.artifacts:
         book = agent.artifacts[0]
-        source = "personal collection"
     
     if not book:
         return f"{agent.name:<5} read        -> failure        | no manuscripts available to read"

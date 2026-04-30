@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.world_wiki import WorldWiki, WikiEntry
 

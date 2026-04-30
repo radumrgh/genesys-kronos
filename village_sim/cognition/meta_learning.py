@@ -10,7 +10,6 @@ from sklearn.preprocessing import LabelEncoder
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
-    from village_sim.simulation.action_handler import ActionHandler
 
 
 ACTION_ENCODER = LabelEncoder().fit(

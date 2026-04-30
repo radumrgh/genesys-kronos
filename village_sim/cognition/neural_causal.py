@@ -130,9 +130,9 @@ class NeuralCausalDiscovery:
         total_loss = torch.tensor(0.0, requires_grad=True)
         for s, t in zip(states, targets):
             pred, adj = self.gnn(s)
-            l = self.criterion(pred, t)
-            l = l + self.SPARSITY_PENALTY * adj.sum()
-            total_loss = total_loss + l
+            loss_i = self.criterion(pred, t)
+            loss_i = loss_i + self.SPARSITY_PENALTY * adj.sum()
+            total_loss = total_loss + loss_i
 
         self.optimizer.zero_grad()
         total_loss.backward()

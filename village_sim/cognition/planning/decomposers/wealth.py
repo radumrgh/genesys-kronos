@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Any
-import random
-from village_sim.agents.models import Goal, GoalStatus
+from village_sim.agents import get_role_profile
+from village_sim.agents.models import Goal
 from village_sim.cognition.utility import ActionProposal, DecisionContext
 from village_sim.simulation.coefficients import COEFFICIENTS
 from village_sim.world.models import LocationType

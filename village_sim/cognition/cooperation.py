@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
-    from village_sim.world import WorldState
 
 @dataclass
 class JointGoalProposal:

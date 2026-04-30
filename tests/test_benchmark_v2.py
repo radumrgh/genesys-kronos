@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gc
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -13,7 +15,8 @@ class TestBenchmarkV2Metrics:
     """Phase 20-22 metrics should be present in MetricsSummary."""
 
     def test_metrics_include_protoagi_fields(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
+        temp_dir = tempfile.mkdtemp()
+        try:
             config = SimulationConfig(
                 database_path=Path(temp_dir) / "metrics.db",
                 seed=42,
@@ -34,6 +37,9 @@ class TestBenchmarkV2Metrics:
                 assert hasattr(metrics, "cultural_transmission_count")
             finally:
                 engine.close()
+                gc.collect()
+        finally:
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
     def test_protoagi_scorecard_includes_new_targets(self):
         mean_metrics = {

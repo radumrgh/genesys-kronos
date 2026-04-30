@@ -1,4 +1,4 @@
-# Handoff — Genesys World Session
+# Handoff — Genesys Kronos Session
 
 **Date:** 2026-04-24  
 **Agent:** Antigravity (Google Deepmind)  
@@ -10,7 +10,7 @@
 
 ## Context
 
-User requested to complete the cognitive evolution of Genesys World (Phases 43–50: Ego & Narrative Stack). Implementation successfully moved the architecture from Phase 42 to Phase 50, integrating identity resonance, causal attribution, social myths, and existential crisis logic.
+User requested to complete the cognitive evolution of Genesys Kronos (Phases 43–50: Ego & Narrative Stack). Implementation successfully moved the architecture from Phase 42 to Phase 50, integrating identity resonance, causal attribution, social myths, and existential crisis logic.
 
 ---
 

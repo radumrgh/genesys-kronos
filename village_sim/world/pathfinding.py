@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 from village_sim.world.models import GridPosition
 
 if TYPE_CHECKING:
-    from village_sim.agents.models import AgentState
     from village_sim.world.models import WorldState
 
 

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.self_monitoring import SelfMonitoringEngine
 from village_sim.agents.models import AgentState, Goal

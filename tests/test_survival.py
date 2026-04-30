@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gc
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -12,7 +14,8 @@ from village_sim.simulation.engine import SimulationEngine
 @pytest.mark.slow
 def test_population_stability_long_run() -> None:
     """Long-run regression check for population stability."""
-    with tempfile.TemporaryDirectory() as temp_dir:
+    temp_dir = tempfile.mkdtemp()
+    try:
         config = SimulationConfig(
             database_path=Path(temp_dir) / "survival.db",
             seed=42,
@@ -37,11 +40,15 @@ def test_population_stability_long_run() -> None:
             assert max_pop <= 30, f"Population spiked too high: {max_pop}"
         finally:
             engine.close()
+            gc.collect()
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 def test_immigration_recovery() -> None:
     """Migrants should arrive when the village becomes non-viable."""
-    with tempfile.TemporaryDirectory() as temp_dir:
+    temp_dir = tempfile.mkdtemp()
+    try:
         config = SimulationConfig(
             database_path=Path(temp_dir) / "survival.db",
             seed=7,
@@ -65,3 +72,6 @@ def test_immigration_recovery() -> None:
             assert alive_count >= 4, f"Population didn't recover! Pop: {alive_count}"
         finally:
             engine.close()
+            gc.collect()
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)

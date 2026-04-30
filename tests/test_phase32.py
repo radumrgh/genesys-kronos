@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from village_sim.cognition.causal import CausalEngine, CausalLink
+from village_sim.cognition.causal import CausalEngine
 
 
 class TestCausalEngine:

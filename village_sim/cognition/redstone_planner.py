@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-from village_sim.agents.models import Goal, GoalStatus
+from village_sim.agents.models import Goal
 from village_sim.voxel import BlockType
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
-    from village_sim.cognition.redstone_learner import RedstoneLearner, RedstonePattern
+    from village_sim.cognition.redstone_learner import RedstonePattern
 
 
 class RedstonePlanner:
@@ -85,7 +85,7 @@ class RedstonePlanner:
             if block is not None:
                 place_goal.add_subgoal(
                     Goal(
-                        name=f"op_place",
+                        name="op_place",
                         priority=1.0,
                         metadata={
                             "block": comp,

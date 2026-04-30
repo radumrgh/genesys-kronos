@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.action_invention import (
     ActionInventionTracker,
     AgentActionInvention,
-    MacroAction,
 )
-from village_sim.cognition.perception import SensoryField, SensoryFieldGenerator
+from village_sim.cognition.perception import SensoryFieldGenerator
 from village_sim.world.models import (
     GridPosition,
     LocationArea,

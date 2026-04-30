@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Optional
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from village_sim.voxel import VoxelWorld, BlockType, BLOCK_PROPERTIES
+from village_sim.voxel import VoxelWorld, BlockType
 from village_sim.world.models import GridPosition
 
 

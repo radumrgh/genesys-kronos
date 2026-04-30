@@ -1,6 +1,5 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING, List
-import random
+from typing import TYPE_CHECKING, Any, List
 
 import torch
 
@@ -258,13 +257,19 @@ class CulturalUpheavalPhase(SimulationPhase):
                         lines.append(f"revolution  -> {resolution}")
 
         # 2. Inter-village clash detection (Phase 53d)
-        migrants = [a for a in engine.agents if a.is_alive and a.last_action == "migrated"]
+        migrants = [
+            a for a in engine.agents if a.is_alive and a.last_action == "migrated"
+        ]
         if migrants and engine.world.tick % 50 == 0:
             # Check if migrants brought new norms (conceptually)
             # In Phase 53, this triggers social instability
-            avg_despair = sum(a.despair for a in engine.agents if a.is_alive) / len(engine.agents)
+            avg_despair = sum(a.despair for a in engine.agents if a.is_alive) / len(
+                engine.agents
+            )
             if avg_despair > 0.4:
-                lines.append("revolution  -> Social instability rising due to cultural friction.")
+                lines.append(
+                    "revolution  -> Social instability rising due to cultural friction."
+                )
                 for a in engine.agents:
                     if a.is_alive:
                         a.update_emotions(fear_delta=0.05, calm_delta=-0.05)
@@ -883,7 +888,7 @@ class AgentCognitionPhase(SimulationPhase):
                 actual_label = label_map.get(target.last_action, 2)
                 pred.record(my_state, other_state, rel, ctx, actual_label)
                 if pred.is_warm:
-                    loss = pred.train_step()
+                    pred.train_step()
                     if engine.world.tick % 50 == 0:
                         top_action = max(probs, key=probs.get)
                         lines.append(
@@ -1540,7 +1545,7 @@ class AgentCognitionPhase(SimulationPhase):
                                 "curiosity_hypothesis_id": hypothesis.id,
                             },
                         )
-                        action_line = engine.action_handler.execute(agent, ts.decision)
+                        engine.action_handler.execute(agent, ts.decision)
                         lines.append(
                             f"curiosity   -> {agent.name:<8} | testing: {hypothesis.statement}"
                         )
@@ -1933,17 +1938,6 @@ class AgentCognitionPhase(SimulationPhase):
                     )
 
 
-class BiologicalPhase(SimulationPhase):
-    """Biological drift is handled inside AgentCognitionPhase._step_init().
-
-    This phase exists as a pipeline boundary marker and can be used for
-    world-level biological events (disease, famine) in future extensions.
-    """
-
-    def run(self, engine: SimulationEngine) -> List[str]:
-        return []
-
-
 class ReflectionPhase(SimulationPhase):
     def run(self, engine: SimulationEngine) -> List[str]:
         lines = []
@@ -1963,7 +1957,10 @@ class ReflectionPhase(SimulationPhase):
                     lines.append(f"dream       -> {agent.name:<8} | {dream_insight}")
 
         # Phase 50+ Tier 3: Collective Unconscious
-        if hasattr(engine, "dream_engine") and engine.world.tick % max(1, engine.config.day_length) == 0:
+        if (
+            hasattr(engine, "dream_engine")
+            and engine.world.tick % max(1, engine.config.day_length) == 0
+        ):
             lines.extend(engine.dream_engine.process_collective_unconscious(engine))
 
         # Phase 52a: Emergent Grammar Pattern Discovery
@@ -1973,7 +1970,9 @@ class ReflectionPhase(SimulationPhase):
                     continue
                 discovered_rules = agent.emergent_grammar.discover_patterns()
                 for rule in discovered_rules:
-                    lines.append(f"grammar     -> {agent.name:<8} | discovered pattern: {rule.pattern_type} ('{rule.template}')")
+                    lines.append(
+                        f"grammar     -> {agent.name:<8} | discovered pattern: {rule.pattern_type} ('{rule.template}')"
+                    )
 
         # Phase 1: Episodic -> Semantic consolidation
         if engine.world.tick % max(1, engine.config.reflection_interval // 2) == 0:

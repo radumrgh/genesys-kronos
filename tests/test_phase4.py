@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.agents.social_network import SocialNetworkGraph
 from village_sim.agents.social_network_builder import SocialNetworkBuilder

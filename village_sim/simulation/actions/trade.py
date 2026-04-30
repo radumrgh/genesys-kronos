@@ -31,7 +31,6 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
     
     success = False
     trade_summary = ""
-    is_tribute = False
     
     # 1. Check if target has a book the proposer wants
     wanted_book = None

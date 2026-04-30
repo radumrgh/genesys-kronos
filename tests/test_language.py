@@ -6,7 +6,6 @@ from village_sim.agents.models import AgentState
 from village_sim.cognition.language import (
     CompositionalTokenGenerator,
     HypothesisTokenBuilder,
-    GeneratedToken,
 )
 from village_sim.world.models import GridPosition
 

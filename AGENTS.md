@@ -1,4 +1,4 @@
-# Genesys World — Agent Reference
+# Genesys Kronos — Agent Reference
 
 Quick reference for working with agents, their cognitive state, and lifecycle.
 

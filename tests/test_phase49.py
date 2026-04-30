@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import pytest
 from village_sim.cognition.narrative_identity import NarrativeSelf
-from village_sim.cognition.myth import MythEngine
 
 
 class TestPhase49GoalLocking:
@@ -55,7 +53,14 @@ class TestPhase49GoalLocking:
             agent_id="test",
             name="Test",
             home_key="home",
+            role="balanced",
             position=GridPosition(0, 0),
+            energy=0.5,
+            hunger=0.2,
+            fatigue=0.1,
+            fear=0.1,
+            curiosity=0.5,
+            calm=0.5,
         )
         agent.narrative_self = NarrativeSelf()
         agent.narrative_self.identity_traits["ego_strength"] = 0.9

@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 import tempfile
 from pathlib import Path
 
@@ -12,7 +11,7 @@ class TestPersistencePhase2022:
     """Phase 20-22 state should survive engine close and reopen."""
 
     def test_metacognition_persistence(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
             db_path = Path(temp_dir) / "persist.db"
             config = SimulationConfig(
                 database_path=db_path,
@@ -48,7 +47,7 @@ class TestPersistencePhase2022:
                 engine2.close()
 
     def test_cultural_evolution_persistence(self):
-        with tempfile.TemporaryDirectory() as temp_dir:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temp_dir:
             db_path = Path(temp_dir) / "persist.db"
             config = SimulationConfig(
                 database_path=db_path,

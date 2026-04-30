@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from village_sim.agents.models import AgentState
 from village_sim.config import SimulationConfig
-from village_sim.world.models import GridPosition, WorldState, WorldStimulus
+from village_sim.world.models import WorldState, WorldStimulus
 
 
 class ScenarioResolutionError(ValueError):

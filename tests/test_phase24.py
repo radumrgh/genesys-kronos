@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 from village_sim.simulation.evaluation import (
     build_proto_agi_scorecard,
     PROTO_AGI_TARGETS,

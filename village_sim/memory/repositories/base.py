@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import sqlite3
-from typing import Any
 
 class BaseRepository:
     def __init__(self, connection: sqlite3.Connection) -> None:

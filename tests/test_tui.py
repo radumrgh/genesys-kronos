@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.tui_app import TUIApp
 from village_sim.config import SimulationConfig

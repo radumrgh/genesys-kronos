@@ -1,15 +1,13 @@
 from __future__ import annotations
 
-import pytest
 import random
 
 from village_sim.world.models import GridPosition
 from village_sim.voxel import BlockType
-from village_sim.cognition.redstone_learner import RedstoneLearner, RedstonePattern
+from village_sim.cognition.redstone_learner import RedstoneLearner
 from village_sim.cognition.evolutionary_pressure import (
     EvolutionaryPressure,
     FitnessSnapshot,
-    ResourceDepletion,
 )
 
 

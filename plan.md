@@ -1,4 +1,4 @@
-# Plan de Implementare Genesys World — Fazele 28-50: Către Maturitate Cognitivă
+# Plan de Implementare Genesys Kronos — Fazele 28-50: Către Maturitate Cognitivă
 
 > Acest document înlocuiește plan.md anterior. Fazele 1-50 sunt implementate (vezi git history).
 

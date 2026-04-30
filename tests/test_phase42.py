@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.narrative_identity import NarrativeSelf, IdentityInfluence
 from village_sim.cognition.experiment_designer import (
     ExperimentDesigner,
-    ExperimentalDesign,
 )
 from village_sim.cognition.meta_reasoner import MetaReasoner, ProblemType
 

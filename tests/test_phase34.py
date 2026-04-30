@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import pytest
-import numpy as np
-from unittest.mock import MagicMock
 
 from village_sim.cognition.self_modification import (
     SelfModifier,
@@ -238,11 +235,11 @@ class TestLearnedSelfModification:
         agent = self._make_agent()
         agent.genetic_weights["hunger"] = 1.9
 
-        applied = modifier._apply_adjustments(agent, {"hunger": 0.15})
+        modifier._apply_adjustments(agent, {"hunger": 0.15})
         assert agent.genetic_weights["hunger"] <= 2.0
 
         agent.genetic_weights["hunger"] = 0.11
-        applied = modifier._apply_adjustments(agent, {"hunger": -0.15})
+        modifier._apply_adjustments(agent, {"hunger": -0.15})
         assert agent.genetic_weights["hunger"] >= 0.1
 
     def test_heuristic_adjustments(self):

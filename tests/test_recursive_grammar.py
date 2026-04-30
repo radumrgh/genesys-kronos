@@ -1,4 +1,3 @@
-import pytest
 import random
 from village_sim.cognition.grammar import EmergentGrammar
 

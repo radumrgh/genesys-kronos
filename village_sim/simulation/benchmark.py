@@ -7,7 +7,6 @@ from pathlib import Path
 from statistics import mean
 from typing import Any
 
-from village_sim.agents import create_initial_agents
 from village_sim.config import SimulationConfig
 from village_sim.simulation.evaluation import (
     PROTO_AGI_TARGETS,
@@ -20,7 +19,6 @@ from village_sim.simulation.scenarios import (
     list_benchmark_scenarios,
     resolve_scenario,
 )
-from village_sim.world.generator import build_procedural_world
 
 
 def run_benchmarks(

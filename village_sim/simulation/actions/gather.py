@@ -122,7 +122,6 @@ def _handle_voxel_gather(
 ) -> str:
     """Harvest the block directly below or at the agent's feet."""
     from village_sim.cognition.voxel_embodiment import VoxelEmbodiment
-    from village_sim.cognition.tool_affordances import AgentEquipment
 
     vox = VoxelEmbodiment(handler.world)
 

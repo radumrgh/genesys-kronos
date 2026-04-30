@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import pytest
-import random
 from unittest.mock import MagicMock
 
 from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.cultural_evolution import EmergentNormsEngine, EmergentNorm
-from village_sim.agents.models import AgentState, Goal
+from village_sim.agents.models import AgentState
 from village_sim.world.models import GridPosition
 
 
@@ -110,8 +109,6 @@ class TestNormEnforcement:
         agent = engine.agents[0]
         agent.calm = 0.8
         agent.fear = 0.1
-        initial_calm = agent.calm
-        initial_fear = agent.fear
 
         # Force agent to perform a violating action
         agent.last_action = "talk"

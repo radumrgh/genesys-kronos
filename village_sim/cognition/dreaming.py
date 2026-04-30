@@ -132,7 +132,7 @@ class DreamEngine:
             agent.calm = min(1.0, agent.calm + 0.1)
 
             consolidation_msg = (
-                f"I dreamt of my fears and woke up feeling slightly more at peace."
+                "I dreamt of my fears and woke up feeling slightly more at peace."
             )
             agent.inner_monologue.append(consolidation_msg)
             if not insight:

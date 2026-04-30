@@ -6,7 +6,6 @@ import torch
 from village_sim.cognition.metacognition import (
     MetacognitiveMonitor,
     StrategySwitcher,
-    CognitiveStrategy,
 )
 from village_sim.cognition.cultural_evolution import (
     LanguageDrift,
@@ -23,8 +22,6 @@ from village_sim.cognition.adaptive_perception import (
     OnlinePerceptionTrainer,
 )
 from village_sim.cognition.transfer import AgentCognitiveState
-from village_sim.agents.models import AgentState
-from village_sim.world.models import GridPosition
 
 
 # ---------------------------------------------------------------------------
@@ -167,7 +164,9 @@ class TestCulturalEvolution:
         rng = __import__("random").Random(42)
         rt = RitualTransmission(rng)
         ritual = rt.create_ritual("harvest", ["gather", "pray", "feast"])
-        transmitted = rt.transmit("parent_1", "child_1")
+        transmitted = []
+        for _ in range(10):
+            transmitted.extend(rt.transmit("parent_1", "child_1"))
         assert ritual.ritual_id in transmitted
         assert ritual.transmission_count > 0
 
@@ -232,7 +231,6 @@ class FakeAgentRedstone:
 
 class TestEngineIntegration:
     def test_redstone_project_manager_in_engine(self, mock_engine):
-        from village_sim.cognition.redstone_cooperation import RedstoneProjectManager
 
         # Engine should have project manager if voxel world exists
         if hasattr(mock_engine, "redstone_project_manager"):

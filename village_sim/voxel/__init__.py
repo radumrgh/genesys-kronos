@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Any
 
 import torch
 import torch.nn as nn
@@ -365,8 +364,6 @@ class VoxelWorld:
                             )
 
     def raycast(self, origin, direction, max_distance=20.0):
-        import math
-
         ox, oy, oz = origin
         dx, dy, dz = direction
         length = (dx * dx + dy * dy + dz * dz) ** 0.5

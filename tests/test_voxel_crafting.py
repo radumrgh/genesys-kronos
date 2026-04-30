@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.voxel import BlockType, VoxelPos, VoxelWorld, FirstPersonPerception
 from village_sim.crafting import RecipeDatabase, ToolInventionEngine, CraftingRecipe

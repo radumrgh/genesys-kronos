@@ -13,8 +13,8 @@ COPY pyproject.toml .
 COPY README.md .
 
 # Install Python dependencies
-RUN pip install --no-cache-dir -e ".[dev]" \
-    torch --index-url https://download.pytorch.org/whl/cpu
+RUN pip install --no-cache-dir -e ".[dev]"
+RUN pip install --no-cache-dir torch --extra-index-url https://download.pytorch.org/whl/cpu
 
 # Copy application code
 COPY village_sim/ ./village_sim/

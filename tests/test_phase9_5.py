@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.symbolic_nl import (
     SymbolicNLGenerator,
     SimpleNLParser,
-    ParsedIntent,
 )
 
 
@@ -109,7 +107,7 @@ class TestSimpleNLParser:
 
     def test_roundtrip_alliance(self):
         """Generate an alliance message and parse it back."""
-        gen = SymbolicNLGenerator("a1")
+        SymbolicNLGenerator("a1")
         parser = SimpleNLParser()
         # Use a direct template that the parser can recognize
         utterance = "Let's build farm together. I have dirt."

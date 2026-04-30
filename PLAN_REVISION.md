@@ -1,4 +1,4 @@
-# Genesys World — Plan de Execuție Revizuit
+# Genesys Kronos — Plan de Execuție Revizuit
 
 ## Obiectiv
 Stabilizare arhitecturală + Quick Wins critice, fără a adăuga feature-uri cognitive noi în această fază.

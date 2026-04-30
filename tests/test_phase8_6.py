@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.tool_affordances import (
     TOOL_PROPERTIES,
@@ -8,7 +7,6 @@ from village_sim.cognition.tool_affordances import (
     EquipmentManager,
 )
 from village_sim.world.building import (
-    STRUCTURE_BLUEPRINTS,
     BuildingEngine,
     PlacementValidator,
     BuiltStructure,

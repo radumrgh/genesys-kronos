@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import gc
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
@@ -12,8 +14,8 @@ from village_sim.world.models import LocationType
 
 class TestIntegrationGenesys(unittest.TestCase):
     def setUp(self) -> None:
-        self.temp_dir = tempfile.TemporaryDirectory()
-        self.db_path = Path(self.temp_dir.name) / "test_sim.db"
+        self.temp_dir = tempfile.mkdtemp()
+        self.db_path = Path(self.temp_dir) / "test_sim.db"
         self.config = SimulationConfig(
             database_path=self.db_path,
             seed=42,
@@ -26,7 +28,7 @@ class TestIntegrationGenesys(unittest.TestCase):
         )
 
     def tearDown(self) -> None:
-        self.temp_dir.cleanup()
+        shutil.rmtree(self.temp_dir, ignore_errors=True)
 
     def _make_engine(self, reset: bool = True) -> SimulationEngine:
         return SimulationEngine(self.config, reset=reset)
@@ -36,7 +38,9 @@ class TestIntegrationGenesys(unittest.TestCase):
         engine = self._make_engine()
         try:
             agent = engine.agents[0]
-            forest_loc = engine.world.nearest_location(LocationType.FOREST, agent.position)
+            forest_loc = engine.world.nearest_location(
+                LocationType.FOREST, agent.position
+            )
             assert forest_loc is not None
             agent.position = forest_loc.center
 
@@ -66,7 +70,14 @@ class TestIntegrationGenesys(unittest.TestCase):
         """The engine builds a valid world and advances ticks cleanly."""
         engine = self._make_engine()
         try:
-            required_locations = {"well", "tavern", "field", "forest", "quarry", "meadow"}
+            required_locations = {
+                "well",
+                "tavern",
+                "field",
+                "forest",
+                "quarry",
+                "meadow",
+            }
             self.assertEqual(len(engine.agents), 4)
             self.assertTrue(required_locations.issubset(engine.world.locations))
 

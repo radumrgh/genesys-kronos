@@ -3,7 +3,7 @@ from typing import TYPE_CHECKING, Any
 from collections import defaultdict
 
 if TYPE_CHECKING:
-    from village_sim.agents import AgentState
+    pass
 
 
 # Phase 37: Protocol for models that support predict() and imagine_rollout()
@@ -492,7 +492,7 @@ class CausalEngine:
     @staticmethod
     def _infer_schema_type(edges: list[tuple[str, str, float]]) -> str:
         """Infer the abstract schema type from edge patterns."""
-        causes = {e[0] for e in edges}
+        {e[0] for e in edges}
         effects = {e[1] for e in edges}
         if "success" in effects and "failure" in effects:
             return "outcome_prediction"

@@ -3,7 +3,7 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "genesys-world"
+name = "genesys-kronos"
 version = "0.1.0"
 description = "Persistent multi-agent village simulation research sandbox"
 readme = "README.md"
@@ -23,8 +23,8 @@ dev = [
 ]
 
 [project.scripts]
-genesys-world-cli = "village_sim.cli_app:main"
-genesys-world-tui = "village_sim.tui_app:main"
+genesys-kronos-cli = "village_sim.cli_app:main"
+genesys-kronos-tui = "village_sim.tui_app:main"
 
 [tool.setuptools.packages.find]
 include = ["village_sim*"]

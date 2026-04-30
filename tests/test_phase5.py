@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.cognition.goal_generation import (
     GoalGeneratorManager,
@@ -8,7 +7,7 @@ from village_sim.cognition.goal_generation import (
     OpenEndedGoalGenerator,
 )
 from village_sim.cognition.self_modification import SelfModifier
-from village_sim.cognition.transfer import AgentCognitiveState, MultiWorldTransfer
+from village_sim.cognition.transfer import AgentCognitiveState
 
 
 # ---------------------------------------------------------------------------
@@ -225,75 +224,64 @@ class TestSelfModifier:
 # ---------------------------------------------------------------------------
 
 
+class _MockBeliefRecord:
+    def __init__(self, subject, predicate, obj, confidence):
+        self.subject = subject
+        self.predicate = predicate
+        self.object = obj
+        self.confidence = confidence
+
+
+class _MockMemoryStore:
+    """Minimal mock of MemoryStore for transfer tests."""
+
+    def __init__(self):
+        self._beliefs: dict[str, dict] = {}
+        self._rules: dict[str, list] = {}
+
+    def load_beliefs(self, agent_id):
+        return self._beliefs.get(agent_id, {})
+
+    def list_rules(self, agent_id, limit=100):
+        return self._rules.get(agent_id, [])[:limit]
+
+    def upsert_belief(self, *, agent_id, subject, predicate, object_value,
+                      confidence, source_type, updated_at, **kwargs):
+        key = (subject, predicate, object_value)
+        self._beliefs.setdefault(agent_id, {})[key] = _MockBeliefRecord(
+            subject, predicate, object_value, confidence
+        )
+
+    def upsert_rule(self, *, agent_id, rule_text, condition_json, effect_json,
+                    confidence, last_validated_at, **kwargs):
+        self._rules.setdefault(agent_id, []).append(rule_text)
+
+
+class _MockManager:
+    def __init__(self):
+        self.requested_id = None
+
+    def get(self, aid):
+        return None
+
+    def get_or_create(self, aid):
+        self.requested_id = aid
+        return type("MockModel", (), {"state_dict": lambda self: {}, "load_state_dict": lambda self, s: None})()
+
+
 class MockEngineTransfer:
     def __init__(self):
-        self.forward_model_manager = type(
-            "M",
-            (),
-            {
-                "get": lambda self, aid: None,
-                "get_or_create": lambda self, aid: type(
-                    "FM",
-                    (),
-                    {"state_dict": lambda: {}, "load_state_dict": lambda s: None},
-                )(),
-            },
-        )()
-        self.mbrl_manager = type("M", (), {"get": lambda self, aid: None})()
-        self.deep_meta_manager = type(
-            "M",
-            (),
-            {
-                "get": lambda self, aid: None,
-                "get_or_create": lambda self, aid: type(
-                    "ML",
-                    (),
-                    {"state_dict": lambda: {}, "load_state_dict": lambda s: None},
-                )(),
-            },
-        )()
-        self.neural_causal_manager = type(
-            "M",
-            (),
-            {
-                "get": lambda self, aid: None,
-                "get_or_create": lambda self, aid: type(
-                    "NC",
-                    (),
-                    {"state_dict": lambda: {}, "load_state_dict": lambda s: None},
-                )(),
-            },
-        )()
-        self.action_invention = type(
-            "M",
-            (),
-            {
-                "get": lambda self, aid: None,
-                "get_or_create": lambda self, aid: type(
-                    "AI",
-                    (),
-                    {"state_dict": lambda: {}, "load_state_dict": lambda s: None},
-                )(),
-            },
-        )()
+        self.memory_store = _MockMemoryStore()
+        self.forward_model_manager = _MockManager()
+        self.mbrl_manager = _MockManager()
+        self.deep_meta_manager = _MockManager()
+        self.neural_causal_manager = _MockManager()
+        self.action_invention = _MockManager()
 
 
 class MockAgentTransfer:
     def __init__(self):
         self.agent_id = "a1"
-        self.beliefs = {
-            ("forest", "is", "dangerous"): type(
-                "B",
-                (),
-                {
-                    "subject": "forest",
-                    "predicate": "is",
-                    "object": "dangerous",
-                    "confidence": 0.8,
-                },
-            )(),
-        }
-        self.rules = []
         self.mental_models = {"a2": {"trust": 0.5}}
 
 
@@ -301,13 +289,18 @@ class TestAgentCognitiveState:
     def test_from_agent(self):
         agent = MockAgentTransfer()
         engine = MockEngineTransfer()
+        # Seed a belief in memory_store so from_agent can pick it up
+        engine.memory_store._beliefs["a1"] = {
+            ("forest", "is", "dangerous"): _MockBeliefRecord(
+                "forest", "is", "dangerous", 0.8
+            )
+        }
         cs = AgentCognitiveState.from_agent(agent, engine)
         assert cs.agent_id == "a1"
         assert len(cs.beliefs_snapshot) == 1
 
     def test_apply_to_agent(self):
         agent = MockAgentTransfer()
-        agent.beliefs = {}
         agent.mental_models = {}
         engine = MockEngineTransfer()
         cs = AgentCognitiveState("a1")
@@ -321,5 +314,48 @@ class TestAgentCognitiveState:
         ]
         cs.mental_models_snapshot = {"a3": {"trust": 0.9}}
         cs.apply_to_agent(agent, engine)
-        assert len(agent.beliefs) == 1
+        assert len(engine.memory_store._beliefs.get("a1", {})) == 1
         assert "a3" in agent.mental_models
+    def test_apply_to_agent_transplantation(self):
+        # Target agent has a DIFFERENT id from source
+        target_agent = MockAgentTransfer()
+        target_agent.agent_id = "target_a2"
+        target_agent.mental_models = {}
+        engine = MockEngineTransfer()
+        
+        # Source cognitive state
+        cs = AgentCognitiveState("source_a1")
+        cs.forward_model_state = {"weights": [1, 2, 3]}
+        cs.meta_learning_state = {"meta": [4]}
+        cs.causal_state = {"causal": [5]}
+        cs.action_invention_state = {"action": [6]}
+        
+        cs.apply_to_agent(target_agent, engine)
+        
+        # Verify neural managers were queried with target_agent.agent_id
+        assert engine.forward_model_manager.requested_id == "target_a2"
+        assert engine.deep_meta_manager.requested_id == "target_a2"
+        assert engine.neural_causal_manager.requested_id == "target_a2"
+        assert engine.action_invention.requested_id == "target_a2"
+
+    def test_json_sanitization(self):
+        import json
+        class MockTensor:
+            def tolist(self):
+                return [1.0, 2.0]
+                
+        class MockScalarTensor:
+            def item(self):
+                return 42
+        
+        cs = AgentCognitiveState("a1")
+        cs.forward_model_state = {"layer1": MockTensor()}
+        cs.performance_snapshot = {"score": MockScalarTensor()}
+        
+        d = cs.to_dict()
+        # Should not raise TypeError during json.dumps
+        s = json.dumps(d)
+        
+        parsed = json.loads(s)
+        assert parsed["forward_model_state"]["layer1"] == [1.0, 2.0]
+        assert parsed["performance_snapshot"]["score"] == 42

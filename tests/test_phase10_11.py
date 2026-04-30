@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 
 from village_sim.world.models import GridPosition, WorldState
 from village_sim.world.physics import PhysicsBody

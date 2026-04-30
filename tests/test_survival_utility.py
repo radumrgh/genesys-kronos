@@ -2,7 +2,6 @@ import pytest
 from village_sim.cognition.utility import UtilityDecisionEngine, DecisionContext
 from village_sim.agents.models import AgentState
 from village_sim.world.models import GridPosition, WorldState
-from village_sim.simulation.coefficients import COEFFICIENTS
 
 @pytest.fixture
 def mock_context():

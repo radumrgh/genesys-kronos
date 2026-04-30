@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Entry point for the Genesys World TUI."""
+"""Entry point for the Genesys Kronos TUI."""
 
 from village_sim.tui_app import main
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compatibility wrapper for the official Genesys World CLI."""
+"""Compatibility wrapper for the official Genesys Kronos CLI."""
 
 from village_sim.cli_app import main
 

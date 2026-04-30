@@ -1,6 +1,6 @@
-# Genesys World Technical Notes
+# Genesys Kronos Technical Notes
 
-This document captures the current architecture, execution model, and engineering constraints behind the Genesys World simulation.
+This document captures the current architecture, execution model, and engineering constraints behind the Genesys Kronos simulation.
 
 ## Version Context
 
@@ -438,7 +438,7 @@ On compact maps, large POIs are placed before houses so the resource topology re
 The primary interface for local development and exploration:
 
 ```bash
-genesys-world-tui
+genesys-kronos-tui
 # or
 python tui.py --scenario C
 ```
@@ -458,7 +458,7 @@ Commands:
 The packaged terminal dashboard lives in `village_sim/cli_app.py` and is exposed as:
 
 ```bash
-genesys-world-cli --ticks 200
+genesys-kronos-cli --ticks 200
 ```
 
 ### Web UI Server (API Bridge)

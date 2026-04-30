@@ -1,6 +1,6 @@
-# Genesys World
+# Genesys Kronos
 
-Genesys World is a multi-agent simulation sandbox focused on emergent behavior from hybrid cognitive systems. The project combines hand-built symbolic architectures (HTN planning, belief revision, theory of mind) with learned neural components (forward models, model-based RL, meta-learning, causal discovery) — without relying on LLMs for core cognition.
+Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior from hybrid cognitive systems. The project combines hand-built symbolic architectures (HTN planning, belief revision, theory of mind) with learned neural components (forward models, model-based RL, meta-learning, causal discovery) — without relying on LLMs for core cognition.
 
 ## What It Does
 
@@ -156,7 +156,7 @@ village_sim/
 
 plan.md            # Proto-AGI roadmap (Phases 1–42)
 tui.py             # Interactive TUI entry point
-tests/             # unit, integration, and long-running tests (513+ passing)
+tests/             # unit, integration, and long-running tests (607+ passing)
 web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
 godot_ui/          # Godot prototype UI
 ```
@@ -171,7 +171,7 @@ pip install -e .
 python -m pytest tests -q
 
 # --- Interactive TUI (recommended) ---
-genesys-world-tui              # Full interactive terminal UI
+genesys-kronos-tui              # Full interactive terminal UI
 python tui.py                  # Direct TUI entry point
 python tui.py --scenario C     # Start with scenario C
 
@@ -185,7 +185,7 @@ python tui.py --scenario C     # Start with scenario C
 #   /help            — show all commands
 
 # --- Classic CLI ---
-genesys-world-cli --ticks 200
+genesys-kronos-cli --ticks 200
 python cli.py --ticks 200
 
 # --- Direct simulation ---
@@ -209,8 +209,8 @@ python -c "from village_sim.simulation.benchmark import run_protoagi_comparison;
 
 | Entry Point | Type | Description |
 |-------------|------|-------------|
-| `genesys-world-tui` | TUI | **Interactive terminal UI** with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, etc.) |
-| `genesys-world-cli` | CLI | Classic auto-running dashboard |
+| `genesys-kronos-tui` | TUI | **Interactive terminal UI** with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, etc.) |
+| `genesys-kronos-cli` | CLI | Classic auto-running dashboard |
 | `main.py` | Script | Direct simulation control with flags |
 | `run_benchmark.py` | Script | Multi-scenario benchmark batches |
 | `server.py` | Server | Flask API bridge for Web UI |
@@ -239,8 +239,8 @@ Agents can be configured with different decision architectures via `controller_t
 
 ## Current Status
 
-- Standard `pytest` suite is green: **570+ passing** (including new tests for phases 43–50).
-- The terminal dashboard is now an explicit supported surface via `genesys-world-cli` and `cli.py`.
+- Standard `pytest` suite is green: **607+ passing** (including tests for phases 1–53).
+- The terminal dashboard is now an explicit supported surface via `genesys-kronos-cli` and `cli.py`.
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
 - Immigration recovery prevents total collapse when the village falls below three living agents.
@@ -294,9 +294,10 @@ python -m pytest tests/test_phase43_50.py -v        # Ego, Myths, Dissonance, an
 python -m pytest tests/test_dreaming.py -v          # Phase 51: Dreaming & Memory Consolidation
 ```
 
-The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–50 modules.
+The standard suite currently includes planner, utility, economy, language, experiment, survival, rule-related coverage, and all Phase 1–53 modules.
 `tests/test_survival.py` is kept as official regression coverage for long-run population stability and immigration recovery.
 `tests/test_integration_long.py` contains `@pytest.mark.slow` tests for norm emergence, strategy switching, redstone discovery, and adaptive perception loss trends.
+`tests/test_grammar.py` and `tests/test_recursive_grammar.py` cover Phase 53 emergent grammar and recursive clause composition.
 
 ## Proto-AGI Roadmap
 
@@ -366,7 +367,7 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 - Long runs are still expensive because the hottest path spends substantial time in cognition, neural training steps, event recording, and memory queries.
 - Benchmark outcomes remain scenario- and seed-sensitive, especially once the population grows.
 - Neural components (NFM, MBRL, GNN) add per-tick compute cost that scales with agent count.
-- `pipeline_debug.py` has inconsistent indentation in `_step_*` methods (12-space body vs 8-space expected). This is a pre-existing issue and does not affect runtime since the file is a standalone debug tool.
+- `pipeline_debug.py` had inconsistent indentation in `_step_*` methods (fixed in April 2026 sweep).
 
 ### Bug Fix Sweep (April 2026)
 
@@ -406,5 +407,8 @@ A comprehensive code audit fixed **48 issues** across the entire codebase:
 - **Config Validation**: `SimulationConfig.__post_init__()` validates all fields on construction — catches zero divisors (`day_length=0`), undersized worlds (`width<12`), invalid probabilities, and logical ordering errors (`old_age_threshold >= max_lifespan`). Collects all errors at once for friendlier diagnostics.
 - **A* Pathfinder 3D**: `AStarPathfinder` now supports full 3D movement with 6-direction navigation (x, y, z). Danger beliefs use 3-tuple keys. Obstacle detection handles 3D bounding boxes. Max iterations increased to 1500 for larger 3D search spaces. Backward compatible — existing z=0 callers work unchanged.
 - **pipeline_debug.py Indentation**: All 8 `_step_*` method bodies de-indented from 12-space to 8-space. The file is now importable and parseable. Fixed `_step_init` returning `False` when agent dies (changed stale `continue` to `return True`).
+- **Grammar Indentation Fix** (April 2026): `EmergentGrammar.discover_patterns()` had broken indentation — conditional blocks (conditionals, negations, attitudes) and `return` were outside the method body. Fixed to proper method-scoped indentation.
+- **Windows Temp File Cleanup**: Tests using `tempfile.TemporaryDirectory` failed on Windows due to PyTorch file locks on `.pt` checkpoint files. Migrated to `tempfile.mkdtemp()` + `shutil.rmtree(ignore_errors=True)` pattern with `gc.collect()` after `engine.close()`.
+- **Engine Close Cleanup**: `SimulationEngine.close()` now clears `forward_model_manager._models` and `mbrl_manager._planners` to release PyTorch file handles, preventing `PermissionError` on Windows during temp directory cleanup.
 
-Genesys World is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.
+Genesys Kronos is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.

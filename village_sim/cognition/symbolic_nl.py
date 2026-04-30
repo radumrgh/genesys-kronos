@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 import re
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -112,7 +112,7 @@ class SymbolicNLGenerator:
         slots = slots or {}
         try:
             return template.format(**slots)
-        except KeyError as e:
+        except KeyError:
             # Fallback if a slot is missing
             return template.replace("{", "[").replace("}", "]")
 

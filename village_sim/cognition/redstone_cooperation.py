@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set, Tuple
 
 from village_sim.world.models import GridPosition
-from village_sim.voxel import BlockType, VoxelWorld
+from village_sim.voxel import BlockType
 from village_sim.agents.social_network import SocialNetworkGraph
 
 

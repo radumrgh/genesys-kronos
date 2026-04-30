@@ -4,7 +4,6 @@ import random
 from typing import TYPE_CHECKING
 
 from village_sim.cognition import ActionProposal
-from village_sim.world.models import LocationType
 
 if TYPE_CHECKING:
     from village_sim.agents.models import AgentState
