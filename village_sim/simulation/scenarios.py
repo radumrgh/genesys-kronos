@@ -257,6 +257,14 @@ def resolve_scenario(name: str | None) -> ScenarioSpec:
         "night_trap": "E",
         "unreliable_informant": "F",
         "stable_resource_pattern": "G",
+        "DEFAULT": "baseline",
+        "default": "baseline",
+        "ISLAND": "A",
+        "island": "A",
+        "DESERT": "C",
+        "desert": "C",
+        "REDSTONE": "G",
+        "redstone": "G",
     }
     key = alias_map.get(key, key)
     if key not in SCENARIOS:

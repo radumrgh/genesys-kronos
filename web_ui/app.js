@@ -1,106 +1,172 @@
-// app.js
-
+// Genesys Kronos — Proto-AGI Monitor App
 const API_BASE = '/api';
 
-// DOM Elements
+// --- DOM Elements ---
 const board = document.getElementById('village-board');
 const timeDisplay = document.getElementById('time-display');
 const tickDisplay = document.getElementById('tick-display');
+const popDisplay = document.getElementById('pop-display');
 const btnPlay = document.getElementById('btn-play');
 const btnStep = document.getElementById('btn-step');
 const btnReset = document.getElementById('btn-reset');
-const speedSlider = document.getElementById('speed-slider');
 const elScenario = document.getElementById('scenario');
 const eventLog = document.getElementById('event-log');
 const daynightIcon = document.getElementById('daynight-icon');
 const daynightText = document.getElementById('daynight-text');
-const popDisplay = document.getElementById('pop-display');
 
+// Metrics
 const metStability = document.getElementById('met-stability');
 const metSurvival = document.getElementById('met-survival');
 const metConflict = document.getElementById('met-conflict');
-const metRules = document.getElementById('met-rules');
-const metSwitches = document.getElementById('met-switches');
-const metNorms = document.getElementById('met-norms');
+const metVolatility = document.getElementById('met-volatility');
 const metReadiness = document.getElementById('met-readiness');
 const metReadinessFill = document.getElementById('met-readiness-fill');
 
-const inspectorContent = document.getElementById('inspector-content');
-const collectiveContent = document.getElementById('collective-content');
+// Tab Navigation
+const navBtns = document.querySelectorAll('.nav-btn');
+const tabContents = document.querySelectorAll('.tab-content');
 
-// State Context
+// --- Global State ---
 let isPlaying = false;
 let currentState = null;
 let selectedAgentId = null;
 let lastRenderedTick = -1;
-
 const GRID_SIZE = 40;
 const CELL_SIZE = 16;
 let locationsDrawn = false;
-
 const agentTokens = {};
 
-// WebSocket connection
-const socket = io();
+// History for Analytics
+const MAX_HISTORY = 50;
+const history = {
+    ticks: [],
+    population: [],
+    readiness: [],
+    avgEnergy: [],
+    avgHunger: [],
+    conflict: [],
+    stability: []
+};
 
-socket.on("connect", () => {
-    console.log("WebSocket connected");
+function escapeHTML(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+// --- Chart Instances ---
+let popChart, vitalsChart, evolutionChart, stabilityChart;
+
+// --- Initialization ---
+// Initialize Socket.IO with polling first for maximum compatibility
+const socket = io({
+    transports: ['polling', 'websocket'],
+    reconnectionAttempts: 5,
+    timeout: 10000
 });
 
-socket.on("state_update", (state) => {
-    handleStateUpdate(state);
-});
-
+socket.on("connect", () => console.log("System Link Established"));
+socket.on("state_update", handleStateUpdate);
 socket.on("federation_update", (data) => {
     const vids = Object.keys(data.villages);
-    if (vids.length > 0) {
-        // Just render the first village for now, or the aggregate
-        const state = data.villages[vids[0]];
-        handleStateUpdate(state);
-    }
+    if (vids.length > 0) handleStateUpdate(data.villages[vids[0]]);
 });
-
 socket.on("disconnect", () => {
-    console.log("WebSocket disconnected");
+    console.warn("System Link Severed");
     pause();
 });
+
+function init() {
+    initBoard();
+    initTabs();
+    initCharts();
+}
 
 function initBoard() {
     board.style.width = `${GRID_SIZE * CELL_SIZE}px`;
     board.style.height = `${GRID_SIZE * CELL_SIZE}px`;
 }
 
-// WebSocket Logic
-function requestTick() {
-    socket.emit("tick");
+function initTabs() {
+    navBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tabId = btn.getAttribute('data-tab');
+            
+            navBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            
+            tabContents.forEach(tab => {
+                tab.classList.remove('active');
+                if (tab.id === `tab-${tabId}`) tab.classList.add('active');
+            });
+
+            if (tabId === 'analytics') updateCharts();
+        });
+    });
 }
 
-function requestReset() {
-    const scenario = elScenario.value;
-    socket.emit("reset", { scenario: scenario });
+function initCharts() {
+    const commonOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748B' } },
+            x: { grid: { display: false }, ticks: { color: '#64748B' } }
+        },
+        plugins: { legend: { labels: { color: '#F1F5F9', font: { family: 'Inter' } } } },
+        animation: false
+    };
 
-    eventLog.innerHTML = "";
-    lastRenderedTick = -1;
+    const ctxPop = document.getElementById('population-chart').getContext('2d');
+    popChart = new Chart(ctxPop, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'Population', data: [], borderColor: '#00F0FF', backgroundColor: 'rgba(0, 240, 255, 0.1)', fill: true, tension: 0.4 }] },
+        options: commonOptions
+    });
 
-    Object.values(agentTokens).forEach(el => el.remove());
-    Object.keys(agentTokens).forEach(k => delete agentTokens[k]);
+    const ctxVitals = document.getElementById('vitals-chart').getContext('2d');
+    vitalsChart = new Chart(ctxVitals, {
+        type: 'line',
+        data: { labels: [], datasets: [
+            { label: 'Avg Energy', data: [], borderColor: '#38BDF8', tension: 0.4 },
+            { label: 'Avg Hunger', data: [], borderColor: '#FB923C', tension: 0.4 }
+        ]},
+        options: commonOptions
+    });
 
-    locationsDrawn = false;
-    Array.from(board.querySelectorAll('.world-cell')).forEach(el => el.remove());
+    const ctxEvolution = document.getElementById('evolution-chart').getContext('2d');
+    evolutionChart = new Chart(ctxEvolution, {
+        type: 'line',
+        data: { labels: [], datasets: [{ label: 'AGI Readiness', data: [], borderColor: '#10B981', tension: 0.4 }] },
+        options: commonOptions
+    });
+
+    const ctxStability = document.getElementById('stability-chart').getContext('2d');
+    stabilityChart = new Chart(ctxStability, {
+        type: 'line',
+        data: { labels: [], datasets: [
+            { label: 'Stability', data: [], borderColor: '#8B5CF6', tension: 0.4 },
+            { label: 'Conflict', data: [], borderColor: '#EF4444', tension: 0.4 }
+        ]},
+        options: commonOptions
+    });
 }
 
-// Render Pipeline
+// --- Render Core ---
 function handleStateUpdate(state) {
-    if (!state || Object.keys(state).length === 0) return;
+    if (!state) return;
     currentState = state;
 
-    // Header
+    // Global Header & Metrics
     tickDisplay.innerText = state.tick;
     timeDisplay.innerText = `${String(state.hour_of_day).padStart(2, '0')}:00`;
     
-    // Update Population Counter
-    const aliveCount = state.agents.filter(a => a.is_alive).length;
-    popDisplay.innerText = aliveCount;
+    const aliveAgents = state.agents.filter(a => a.is_alive);
+    popDisplay.innerText = aliveAgents.length;
     
     if (state.is_night) {
         daynightIcon.className = 'fa-solid fa-moon';
@@ -112,33 +178,56 @@ function handleStateUpdate(state) {
         daynightIcon.style.color = 'var(--warning)';
     }
 
-    // Map
+    renderMetrics(state.metrics);
+    renderLog(state.recent_events, state.tick);
+
+    // Map Update
     if (!locationsDrawn) {
         drawLocations(state.world.locations);
         locationsDrawn = true;
     }
     updateAgents(state.agents);
 
-    // Sidebar & Footer
-    renderMetrics(state.metrics);
-    renderLog(state.recent_events, state.tick);
-    if (state.collective_mind) {
-        renderCollectiveMind(state.collective_mind);
-    }
+    // Push to History
+    updateHistory(state, aliveAgents);
 
-    if (selectedAgentId) {
-        selectAgent(selectedAgentId);
+    // Dynamic Tab Data
+    const activeTab = document.querySelector('.nav-btn.active').getAttribute('data-tab');
+    if (activeTab === 'population') renderPopulationTable(state.agents);
+    if (activeTab === 'culture') renderCulture(state);
+    if (activeTab === 'analytics') updateCharts();
+
+    // Inspector Update
+    if (selectedAgentId) renderInspector(selectedAgentId);
+}
+
+function updateHistory(state, aliveAgents) {
+    if (state.tick === lastRenderedTick) return;
+    
+    history.ticks.push(state.tick);
+    history.population.push(aliveAgents.length);
+    history.readiness.push((state.metrics.proto_agi_readiness || 0) * 100);
+    
+    const avgEnergy = aliveAgents.reduce((sum, a) => sum + a.energy, 0) / (aliveAgents.length || 1);
+    const avgHunger = aliveAgents.reduce((sum, a) => sum + a.hunger, 0) / (aliveAgents.length || 1);
+    history.avgEnergy.push(avgEnergy * 100);
+    history.avgHunger.push(avgHunger * 100);
+    
+    history.conflict.push(state.metrics.conflict_rate || 0);
+    history.stability.push(state.metrics.stability_score || 0);
+
+    if (history.ticks.length > MAX_HISTORY) {
+        Object.keys(history).forEach(key => history[key].shift());
     }
 }
 
 function drawLocations(locs) {
+    board.querySelectorAll('.world-cell').forEach(el => el.remove());
     for (const [key, loc] of Object.entries(locs)) {
         loc.cells.forEach(c => {
             const dx = c.x, dy = c.y;
             if (dx >= 0 && dx < GRID_SIZE && dy >= 0 && dy < GRID_SIZE) {
-                let classKey = key;
-                if (key.startsWith('house_')) classKey = 'house';
-
+                let classKey = key.startsWith('house_') ? 'house' : key;
                 const cell = document.createElement('div');
                 cell.className = `world-cell ${classKey}`;
                 cell.style.left = `${dx * CELL_SIZE}px`;
@@ -151,69 +240,24 @@ function drawLocations(locs) {
 
 function updateAgents(agents) {
     const activeIds = new Set();
-    
     agents.forEach(agent => {
         const id = agent.agent_id;
         activeIds.add(id);
         
-        let ax = agent.position.x;
-        let ay = agent.position.y;
-        
-        const strategy = agent.controller_type || 'cognitive';
-        if (!agentTokens[id]) {
-            const token = document.createElement('div');
+        let token = agentTokens[id];
+        if (!token) {
+            token = document.createElement('div');
             token.className = 'agent-token';
-            if (selectedAgentId === id) token.classList.add('selected');
-
-            // Strategy badge
-            const badge = document.createElement('div');
-            badge.className = `agent-strategy-badge strategy-${strategy}`;
-            badge.title = `Controller: ${strategy}`;
-            token.appendChild(badge);
-
-            // 1. Tooltip (on hover)
-            const tooltip = document.createElement('div');
-            tooltip.className = 'tooltip';
-            tooltip.innerText = `${agent.name} (${strategy})`;
-            token.appendChild(tooltip);
-
-            // 2. Persistent Label (always visible)
-            const label = document.createElement('div');
-            label.className = 'agent-label';
-            label.innerText = agent.name;
-            token.appendChild(label);
-
-            token.onclick = (e) => {
-                e.stopPropagation();
-                selectAgent(id);
-            };
-
-            token.style.transition = 'none';
-            token.style.left = `${ax * CELL_SIZE}px`;
-            token.style.top = `${ay * CELL_SIZE}px`;
-
-            setTimeout(() => { token.style.transition = ''; }, 50);
-
+            token.innerHTML = `<div class="agent-label">${escapeHTML(agent.name)}</div>`;
+            token.onclick = (e) => { e.stopPropagation(); selectAgent(id); };
             board.appendChild(token);
             agentTokens[id] = token;
-        } else {
-            const token = agentTokens[id];
-            token.style.left = `${ax * CELL_SIZE}px`;
-            token.style.top = `${ay * CELL_SIZE}px`;
-
-            if (selectedAgentId === id) token.classList.add('selected');
-            else token.classList.remove('selected');
-
-            if (!agent.is_alive) token.classList.add('dead');
-            else token.classList.remove('dead');
-
-            // Update badge class if strategy changed
-            const badge = token.querySelector('.agent-strategy-badge');
-            if (badge) {
-                badge.className = `agent-strategy-badge strategy-${strategy}`;
-                badge.title = `Controller: ${strategy}`;
-            }
         }
+
+        token.style.left = `${agent.position.x * CELL_SIZE}px`;
+        token.style.top = `${agent.position.y * CELL_SIZE}px`;
+        token.classList.toggle('selected', selectedAgentId === id);
+        token.classList.toggle('dead', !agent.is_alive);
     });
 
     Object.keys(agentTokens).forEach(id => {
@@ -225,13 +269,10 @@ function updateAgents(agents) {
 }
 
 function renderMetrics(metrics) {
-    if (!metrics) return;
     metStability.innerText = metrics.stability_score ? metrics.stability_score.toFixed(2) : '0.00';
     metSurvival.innerText = metrics.survival_rate ? `${(metrics.survival_rate * 100).toFixed(0)}%` : '0%';
     metConflict.innerText = metrics.conflict_rate ? metrics.conflict_rate.toFixed(2) : '0.00';
-    metRules.innerText = metrics.direct_experience_rules_created || 0;
-    metSwitches.innerText = metrics.strategy_switch_rate ? metrics.strategy_switch_rate.toFixed(2) : '0';
-    metNorms.innerText = metrics.norm_crystallization_count || 0;
+    metVolatility.innerText = metrics.cultural_volatility ? metrics.cultural_volatility.toFixed(2) : '0.00';
 
     const readiness = metrics.proto_agi_readiness || 0;
     metReadiness.innerText = `${(readiness * 100).toFixed(0)}%`;
@@ -240,268 +281,200 @@ function renderMetrics(metrics) {
 
 function renderLog(events, currentTick) {
     if (!events) return;
-    
     events.forEach(ev => {
         if (ev.tick > lastRenderedTick) {
             const el = document.createElement('div');
-            el.className = 'log-entry';
-            if (ev.emotional_intensity > 0.6) el.classList.add('high-priority');
-            el.innerHTML = `<span class="time">[T${String(ev.tick).padStart(3, '0')}]</span> ${ev.summary}`;
+            el.className = `log-entry ${ev.emotional_intensity > 0.7 ? 'high-priority' : ''}`;
+            el.innerHTML = `<span class="time mono-data">[T${String(ev.tick).padStart(3, '0')}]</span> ${escapeHTML(ev.summary)}`;
             eventLog.prepend(el);
             lastRenderedTick = Math.max(lastRenderedTick, ev.tick);
         }
     });
 }
 
-function renderCollectiveMind(cm) {
-    if (!cm) return;
-    let html = '';
-
-    // Norms
-    html += `<div class="collective-section"><h5><i class="fa-solid fa-gavel"></i> Emergent Norms</h5>`;
-    if (cm.active_norms && cm.active_norms.length > 0) {
-        cm.active_norms.forEach(n => {
-            html += `<div class="norm-card"><span>${n.rule}</span><span class="strength">${(n.strength * 100).toFixed(0)}%</span></div>`;
-        });
-    } else {
-        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No norms crystallized yet.</p>`;
-    }
-    html += `</div>`;
-
-    // Language Drift
-    html += `<div class="collective-section"><h5><i class="fa-solid fa-language"></i> Language Drift (Gen ${cm.language_drift_generation || 0})</h5>`;
-    if (cm.language_drifted_tokens && cm.language_drifted_tokens.length > 0) {
-        cm.language_drifted_tokens.forEach(t => {
-            html += `<span class="drift-pill">${t}</span>`;
-        });
-    } else {
-        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No drift detected.</p>`;
-    }
-    html += `</div>`;
-
-    // Rituals
-    html += `<div class="collective-section"><h5><i class="fa-solid fa-hands-praying"></i> Rituals</h5>`;
-    if (cm.rituals && cm.rituals.length > 0) {
-        cm.rituals.forEach(r => {
-            html += `<div class="ritual-card"><strong>${r.name}</strong> <span style="color:var(--text-muted);font-size:0.7rem;">(${r.transmissions} transmissions)</span><div class="steps">${r.steps.join(' → ')}</div></div>`;
-        });
-    } else {
-        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No rituals established.</p>`;
-    }
-    html += `</div>`;
-
-    // Redstone Projects
-    html += `<div class="collective-section"><h5><i class="fa-solid fa-microchip"></i> Redstone Projects</h5>`;
-    if (cm.redstone_projects && cm.redstone_projects.length > 0) {
-        cm.redstone_projects.forEach(p => {
-            html += `<div class="project-card"><span>${p.project_id}</span><span class="status">${p.status}</span></div>`;
-        });
-    } else {
-        html += `<p style="color:var(--text-muted);font-size:0.8rem;font-style:italic;">No active projects.</p>`;
-    }
-    html += `</div>`;
-
-    collectiveContent.innerHTML = html;
+// --- Tab: Population ---
+function renderPopulationTable(agents) {
+    const body = document.getElementById('population-body');
+    body.innerHTML = agents.map(a => `
+        <tr onclick="selectAgent('${a.agent_id}')" style="cursor:pointer">
+            <td><strong class="text-cyan">${escapeHTML(a.name)}</strong></td>
+            <td><span class="role-badge">${escapeHTML(a.role)}</span></td>
+            <td><span class="${a.is_alive ? 'text-success' : 'text-danger'}">${a.is_alive ? 'ALIVE' : 'DEAD'}</span></td>
+            <td>${(a.health*100).toFixed(0)}%</td>
+            <td>${(a.energy*100).toFixed(0)}%</td>
+            <td>${a.hunger.toFixed(2)}</td>
+            <td>${a.age}</td>
+            <td class="text-pink">${escapeHTML(a.ambition || 'None')}</td>
+            <td><button class="btn-secondary" style="width:30px;height:30px"><i class="fa-solid fa-eye"></i></button></td>
+        </tr>
+    `).join('');
 }
 
-function getProgressColor(val, inverse = false) {
-    if (inverse) {
-        if (val > 0.7) return 'danger';
-        if (val > 0.4) return 'warning';
-        return 'success';
-    } else {
-        if (val < 0.3) return 'danger';
-        if (val < 0.6) return 'warning';
-        return 'success';
-    }
-}
-
-function selectAgent(id) {
-    selectedAgentId = id;
+// --- Tab: Culture ---
+function renderCulture(state) {
+    const cm = state.collective_mind;
     
-    Object.keys(agentTokens).forEach(tid => {
-        if (tid === id) agentTokens[tid].classList.add('selected');
-        else agentTokens[tid].classList.remove('selected');
-    });
-
-    if (!currentState) return;
-    const agent = currentState.agents.find(a => a.agent_id === id);
-    if (!agent) {
-        selectedAgentId = null;
-        inspectorContent.innerHTML = `
-            <div class="empty-state">
-                <div class="scan-animation"></div>
-                <i class="fa-solid fa-crosshairs"></i>
-                <p>Target lost. Select new entity.</p>
-            </div>`;
-        return;
-    }
-
-    let html = `
-        <div class="agent-header">
-            <div class="agent-avatar">${agent.name.charAt(0)}</div>
-            <div class="agent-info">
-                <h3>${agent.name}</h3>
-                <span class="role">${agent.role || 'Balanced'}</span>
-            </div>
-        </div>
-        
+    // Myth
+    document.getElementById('myth-content').innerHTML = `
         <div class="data-section">
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
-                <span style="color:var(--text-muted)">Current Objective:</span>
-                <span class="accent-text">${agent.goal}</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
-                <span style="color:var(--text-muted)">Lifespan:</span>
-                <span class="mono-data">${agent.age} / ${agent.max_age}</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
-                <span style="color:var(--text-muted)">Status:</span>
-                <strong style="color: ${agent.is_alive ? 'var(--success)' : 'var(--danger)'}">${agent.is_alive ? 'ONLINE' : 'TERMINATED'}</strong>
-            </div>
+            <h1 class="text-cyan" style="font-size: 2rem; margin-bottom: 10px;">${escapeHTML(cm.active_myth || 'No Legend Active')}</h1>
+            <p class="text-muted">Current Mythological Cycle: <span class="mono-data">${cm.myth_cycles || 0}</span></p>
         </div>
-
         <div class="data-section">
-            <h4><i class="fa-solid fa-heart-pulse"></i> Vitals</h4>
-            
-            <div style="margin-bottom:12px;">
-                <div style="display:flex; justify-content:space-between; font-size:0.75rem;"><span>Health</span><span class="mono-data">${(agent.health*100).toFixed(0)}%</span></div>
-                <div class="progress-track"><div class="progress-fill ${getProgressColor(agent.health)}" style="width: ${(agent.health*100).toFixed(0)}%"></div></div>
-            </div>
-            <div style="margin-bottom:12px;">
-                <div style="display:flex; justify-content:space-between; font-size:0.75rem;"><span>Energy</span><span class="mono-data">${(agent.energy*100).toFixed(0)}%</span></div>
-                <div class="progress-track"><div class="progress-fill ${getProgressColor(agent.energy)}" style="width: ${(agent.energy*100).toFixed(0)}%"></div></div>
-            </div>
+            <h4>Cultural Volatility</h4>
+            <div class="vital-bar"><div class="vital-fill" style="width:${(cm.cultural_volatility*100)}%; background: var(--accent-pink)"></div></div>
         </div>
-        
-        <div class="status-grid">
-            <div class="status-box">
-                <span class="label">Hunger</span>
-                <span class="value mono-data" style="color: ${agent.hunger > 0.7 ? 'var(--danger)' : '#fff'}">${agent.hunger.toFixed(2)}</span>
-            </div>
-            <div class="status-box">
-                <span class="label">Fatigue</span>
-                <span class="value mono-data" style="color: ${agent.fatigue > 0.7 ? 'var(--warning)' : '#fff'}">${agent.fatigue.toFixed(2)}</span>
-            </div>
-        </div>
-
-        <div class="data-section">
-            <h4><i class="fa-solid fa-cube"></i> Resources</h4>
-            <div class="inventory-pills">
-                <div class="inv-pill"><i class="fa-solid fa-wheat-awn"></i> ${agent.inventory?.food || 0}</div>
-                <div class="inv-pill"><i class="fa-solid fa-tree"></i> ${agent.inventory?.wood || 0}</div>
-            </div>
-        </div>
-
-        <div class="data-section">
-            <h4><i class="fa-solid fa-network-wired"></i> Neural Core</h4>
-            <div class="belief-list">
     `;
 
-    const topBeliefs = agent.beliefs.slice(0, 3);
-    if (topBeliefs.length === 0) {
-        html += `<p style="color: var(--text-muted); font-style: italic; font-size:0.8rem;">No active patterns detected.</p>`;
-    } else {
-        topBeliefs.forEach(b => {
-            html += `
-            <div class="belief-card">
-                <span class="conf">${(b.confidence * 100).toFixed(0)}%</span>
-                <span style="color:var(--accent-blue)">${b.subject}</span> ${b.predicate} <span style="color:var(--accent-purple)">${b.object}</span>
-            </div>`;
-        });
-    }
+    // Norms
+    document.getElementById('norms-content').innerHTML = cm.active_norms.length ? cm.active_norms.map(n => `
+        <div class="norm-card" style="border-left-color: var(--success)">
+            <span>${escapeHTML(n.rule)}</span>
+            <span class="mono-data text-success">${(n.strength*100).toFixed(0)}%</span>
+        </div>
+    `).join('') : '<p class="text-muted italic">No social contracts crystallized.</p>';
 
-    html += `</div></div>`;
+    // Rituals
+    document.getElementById('rituals-content').innerHTML = cm.rituals.length ? cm.rituals.map(r => `
+        <div class="ritual-card" style="border-left-color: var(--accent-purple)">
+            <strong>${escapeHTML(r.name)}</strong>
+            <div class="steps" style="color: var(--accent-blue)">${r.steps.map(s => escapeHTML(s)).join(' → ')}</div>
+            <div style="font-size: 0.7rem; margin-top: 5px">Shared ${r.transmissions} times</div>
+        </div>
+    `).join('') : '<p class="text-muted italic">No shared rituals discovered.</p>';
 
-    // Phase 20: Metacognitive Status
-    if (agent.metacognitive_status) {
-        const ms = agent.metacognitive_status;
-        html += `
-        <div class="data-section">
-            <h4><i class="fa-solid fa-brain"></i> Metacognition</h4>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
-                <span style="color:var(--text-muted)">Strategy:</span>
-                <span class="accent-text">${ms.current_strategy}</span>
-            </div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem;">
-                <span style="color:var(--text-muted)">Calibrated:</span>
-                <span style="color:${ms.is_well_calibrated ? 'var(--success)' : 'var(--warning)'};">${ms.is_well_calibrated ? 'YES' : 'NO'}</span>
-            </div>
-        </div>`;
-    }
-
-    // Phase 18: Redstone Patterns
-    if (agent.redstone_patterns && agent.redstone_patterns.length > 0) {
-        html += `
-        <div class="data-section">
-            <h4><i class="fa-solid fa-microchip"></i> Redstone Patterns</h4>
-            <div class="belief-list">`;
-        agent.redstone_patterns.forEach(p => {
-            html += `
-            <div class="belief-card">
-                <span class="conf">${(p.confidence * 100).toFixed(0)}%</span>
-                <span style="color:var(--accent-cyan)">${p.pattern_id}</span> <span style="color:var(--text-muted);font-size:0.75rem;">observed ${p.observed_count}x</span>
-            </div>`;
-        });
-        html += `</div></div>`;
-    }
-
-    inspectorContent.innerHTML = html;
+    // Redstone
+    document.getElementById('redstone-content').innerHTML = cm.redstone_projects.length ? cm.redstone_projects.map(p => `
+        <div class="project-card" style="border-left-color: var(--accent-cyan)">
+            <span>${escapeHTML(p.project_id)} (using ${escapeHTML(p.pattern_id)})</span>
+            <span class="status">${escapeHTML(p.status)}</span>
+        </div>
+    `).join('') : '<p class="text-muted italic">No engineering projects active.</p>';
 }
 
-// Controls (WebSocket streaming)
+// --- Tab: Analytics ---
+function updateCharts() {
+    if (!popChart) return;
+    
+    popChart.data.labels = history.ticks;
+    popChart.data.datasets[0].data = history.population;
+    popChart.update();
+
+    vitalsChart.data.labels = history.ticks;
+    vitalsChart.data.datasets[0].data = history.avgEnergy;
+    vitalsChart.data.datasets[1].data = history.avgHunger;
+    vitalsChart.update();
+
+    evolutionChart.data.labels = history.ticks;
+    evolutionChart.data.datasets[0].data = history.readiness;
+    evolutionChart.update();
+
+    stabilityChart.data.labels = history.ticks;
+    stabilityChart.data.datasets[0].data = history.stability;
+    stabilityChart.data.datasets[1].data = history.conflict;
+    stabilityChart.update();
+}
+
+// --- Agent Selection & Inspector ---
+function selectAgent(id) {
+    selectedAgentId = id;
+    document.getElementById('selected-agent-id').innerText = id.split('_')[1] || id;
+    updateAgents(currentState ? currentState.agents : []);
+    renderInspector(id);
+}
+
+function renderInspector(id) {
+    const agent = currentState.agents.find(a => a.agent_id === id);
+    if (!agent) return;
+
+    const getProgressColor = (val) => val > 0.7 ? 'var(--success)' : val > 0.4 ? 'var(--warning)' : 'var(--danger)';
+    
+    let html = `
+        <div class="agent-header">
+            <div class="agent-avatar">${escapeHTML(agent.name.charAt(0))}</div>
+            <div class="agent-info">
+                <h3>${escapeHTML(agent.name)}</h3>
+                <span class="role">${escapeHTML(agent.role)}</span>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <div class="identity-badge">${escapeHTML(agent.narrative_identity?.dominant_trait || 'Survivor')}</div>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:10px">Ego Strength: <span class="text-cyan">${(agent.narrative_identity?.ego_strength*100 || 0).toFixed(0)}%</span></p>
+            ${agent.narrative_identity?.is_in_crisis ? '<p class="text-danger" style="font-weight:700">EXISTENTIAL CRISIS DETECTED</p>' : ''}
+        </div>
+
+        <div class="vitals-grid">
+            <div class="vital-card">
+                <div class="vital-label"><span>Health</span><span>${(agent.health*100).toFixed(0)}%</span></div>
+                <div class="vital-bar"><div class="vital-fill" style="width:${agent.health*100}%; background:${getProgressColor(agent.health)}"></div></div>
+            </div>
+            <div class="vital-card">
+                <div class="vital-label"><span>Energy</span><span>${(agent.energy*100).toFixed(0)}%</span></div>
+                <div class="vital-bar"><div class="vital-fill" style="width:${agent.energy*100}%; background:${getProgressColor(agent.energy)}"></div></div>
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h4>Current Objective</h4>
+            <div class="accent-text" style="font-size:1rem">${escapeHTML(agent.goal)}</div>
+        </div>
+
+        <div class="data-section">
+            <h4>Emotions</h4>
+            <div class="emotion-cluster">
+                ${Object.entries(agent.emotions || {}).map(([emo, val]) => `
+                    <div class="emotion-pill ${val > 0.5 ? 'active' : ''}">${escapeHTML(emo)} ${(val*100).toFixed(0)}%</div>
+                `).join('')}
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h4>Resources</h4>
+            <div class="inventory-pills">
+                ${Object.entries(agent.inventory || {}).map(([res, val]) => `
+                    <div class="inv-pill"><i class="fa-solid ${getIcon(res)}"></i> ${val}</div>
+                `).join('')}
+            </div>
+        </div>
+
+        <div class="data-section">
+            <h4>Social Alliances</h4>
+            ${agent.alliances?.length ? agent.alliances.map(a => `
+                <div class="norm-card" style="border-left-color: var(--accent-cyan)">
+                    <span>Alliance (${a.members.length})</span>
+                    <span class="mono-data">${(a.trust_pool*100).toFixed(0)}%</span>
+                </div>
+            `).join('') : '<p class="text-muted italic" style="font-size:0.8rem">Individualist / No Alliances</p>'}
+        </div>
+    `;
+
+    document.getElementById('inspector-content').innerHTML = html;
+}
+
+function getIcon(res) {
+    const icons = { food: 'fa-wheat-awn', wood: 'fa-tree', coins: 'fa-coins', stone: 'fa-cube', herb: 'fa-leaf' };
+    return icons[res] || 'fa-box';
+}
+
+// --- Control Handlers ---
 function play() {
     isPlaying = true;
     btnPlay.innerHTML = '<i class="fa-solid fa-pause"></i> <span>Pause</span>';
-    btnPlay.classList.remove('btn-primary');
-    btnPlay.classList.add('btn-secondary');
-    btnPlay.style.color = 'var(--warning)';
-    btnPlay.style.border = '1px solid var(--warning)';
-
-    // Tell server to start auto-ticking via WebSocket (interval based on slider)
-    const interval = speedSlider ? parseInt(speedSlider.value) : 200;
-    socket.emit("auto_tick", { enabled: true, interval: interval });
+    btnPlay.classList.replace('btn-primary', 'btn-secondary');
+    socket.emit("auto_tick", { enabled: true, interval: 200 });
 }
 
 function pause() {
     isPlaying = false;
     btnPlay.innerHTML = '<i class="fa-solid fa-play"></i> <span>Run Engine</span>';
-    btnPlay.classList.add('btn-primary');
-    btnPlay.classList.remove('btn-secondary');
-    btnPlay.style.color = '';
-    btnPlay.style.border = '';
-
-    // Tell server to stop auto-ticking
+    btnPlay.classList.replace('btn-secondary', 'btn-primary');
     socket.emit("auto_tick", { enabled: false });
 }
 
-btnPlay.addEventListener('click', () => {
-    if (isPlaying) pause();
-    else play();
-});
+btnPlay.onclick = () => isPlaying ? pause() : play();
+btnStep.onclick = () => { pause(); socket.emit("tick"); };
+btnReset.onclick = () => { pause(); socket.emit("reset", { scenario: elScenario.value }); history.ticks=[]; /* Clear other history too */ };
 
-btnStep.addEventListener('click', () => {
-    if (isPlaying) pause();
-    requestTick();
-});
-
-btnReset.addEventListener('click', () => {
-    if (isPlaying) pause();
-    requestReset();
-});
-
-elScenario.addEventListener('change', () => {
-    if (isPlaying) pause();
-    requestReset();
-});
-
-if (speedSlider) {
-    speedSlider.addEventListener('change', (e) => {
-        if (isPlaying) {
-            socket.emit("auto_tick", { enabled: true, interval: parseInt(e.target.value) });
-        }
-    });
-}
-
-// Init — WebSocket will push initial state on connect
-initBoard();
+// Start
+init();

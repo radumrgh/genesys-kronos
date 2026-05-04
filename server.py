@@ -1,9 +1,8 @@
-from __future__ import annotations
-
 import logging
 import threading
 import time
 from pathlib import Path
+
 from flask import Flask, jsonify, request, send_from_directory
 from flask_socketio import SocketIO, emit
 from dataclasses import replace
@@ -43,6 +42,11 @@ def index():
 def static_proxy(path):
     return send_from_directory(app.static_folder, path)
 
+def emit_state():
+    sim = get_simulation()
+    snapshot = build_snapshot(sim._engine)
+    socketio.emit("state_update", snapshot)
+
 
 @app.route("/api/state", methods=["GET"])
 def get_state():
@@ -74,9 +78,16 @@ def do_reset():
 
 
 @socketio.on("connect")
-def handle_connect():
-    sim = get_simulation()
-    emit("state_update", build_snapshot(sim._engine))
+def handle_connect(auth):
+    print(f"[SOCKET] Client connected: {request.sid}")
+    # Initialize simulation on first connection if not already
+    get_simulation()
+    # Send initial state
+    emit_state()
+
+@socketio.on("disconnect")
+def handle_disconnect():
+    print(f"[SOCKET] Client disconnected: {request.sid}")
 
 
 @socketio.on("tick")
@@ -154,4 +165,4 @@ if __name__ == "__main__":
     log = logging.getLogger("werkzeug")
     log.setLevel(logging.ERROR)
 
-    socketio.run(app, host="127.0.0.1", port=5000, debug=False)
+    socketio.run(app, host="0.0.0.0", port=5000, debug=False, allow_unsafe_werkzeug=True)

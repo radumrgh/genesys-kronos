@@ -91,7 +91,7 @@ class NeuralCheckpointManager:
             pt_file = ad / f"{name}.pt"
             if pt_file.exists():
                 try:
-                    result[name] = torch.load(pt_file, weights_only=False)
+                    result[name] = torch.load(pt_file, weights_only=True)
                 except Exception:
                     pass  # corrupted checkpoint, skip
         return result

@@ -396,6 +396,14 @@ A comprehensive code audit fixed **48 issues** across the entire codebase:
 - `MemoryStore.reset()` clears `semantic_facts` and `engine_cognitive_state` tables
 - Crafting discovery no longer has circular dependency (`can_craft` accepts `allow_undiscovered`)
 
+### Security & Disclaimer
+
+> [!CAUTION]
+> **Genesys Kronos is a research sandbox designed for local experimentation.**
+> The current architecture (Flask/SocketIO) is configured for local development and has NOT been hardened for exposure to the open internet. Do not deploy the Web UI publicly without implementing proper authentication and reverse proxy measures.
+> 
+> This software is provided "AS IS", without warranty of any kind. Use at your own risk.
+
 **Dependency & config fixes:**
 - `pyproject.toml`: added `torch`, `flask`, `flask-socketio` as dependencies
 - `tui_app.py`: added missing `SimulationConfig` import

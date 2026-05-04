@@ -37,4 +37,4 @@ RUN mkdir -p data/benchmarks
 EXPOSE 5000
 
 # Default command runs the TUI
-CMD ["genesys-world-tui"]
+CMD ["genesys-kronos-tui"]

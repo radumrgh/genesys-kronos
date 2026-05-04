@@ -52,16 +52,17 @@ class TestWebUISnapshot:
         js = (root / "app.js").read_text(encoding="utf-8")
         css = (root / "style.css").read_text(encoding="utf-8")
 
-        assert "collective-content" in html
-        assert "met-switches" in html
-        assert "met-norms" in html
+        assert "myth-content" in html
+        assert "norms-content" in html
+        assert "rituals-content" in html
+        assert "redstone-content" in html
         assert "met-readiness" in html
 
-        assert "renderCollectiveMind" in js
-        assert "metacognitive_status" in js
-        assert "redstone_patterns" in js
-        assert "agent-strategy-badge" in js
+        assert "renderCulture" in js
+        assert "narrative_identity" in js
+        assert "redstone_projects" in js
+        assert "identity-badge" in js
 
-        assert "collective-panel" in css
+        assert "culture-grid" in css
         assert "proto-agi-bar" in css
-        assert "agent-strategy-badge" in css
+        assert "identity-badge" in css

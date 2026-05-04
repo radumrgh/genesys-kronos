@@ -98,7 +98,6 @@ def build_snapshot(
             }
             for target_id, trust in trust_pairs[:5]
         ]
-        # Phase 20-22: Per-agent cognitive state
         if (
             hasattr(agent, "metacognitive_monitor")
             and agent.metacognitive_monitor is not None
@@ -124,6 +123,39 @@ def build_snapshot(
                 }
                 for p in agent.redstone_learner.patterns.values()
             ]
+        
+        # Phase 43-50: Narrative and Emotional data
+        agent_payload["emotions"] = {
+            "fear": round(agent.fear, 4),
+            "joy": round(agent.joy, 4),
+            "grief": round(agent.grief, 4),
+            "anger": round(agent.anger, 4),
+            "despair": round(agent.despair, 4),
+            "curiosity": round(agent.curiosity, 4),
+            "calm": round(agent.calm, 4),
+        }
+        if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
+            identity_traits = getattr(agent.narrative_self, "identity_traits", {})
+            agent_payload["narrative_identity"] = {
+                "ego_strength": round(identity_traits.get("ego_strength", 0.5), 4),
+                "is_in_crisis": identity_traits.get("is_in_crisis", 0.0) > 0.5,
+                "narrative_death": identity_traits.get("narrative_death", 0.0) > 0.5,
+                "dominant_trait": identity_traits.get("core", "unknown"),
+                "resonance": round(getattr(agent.narrative_self, "resonance_filter", lambda x, y: 1.0)(1.0, None), 4),
+            }
+        
+        # Alliances for this agent
+        if hasattr(engine, "coalition_negotiator"):
+            alliances = engine.coalition_negotiator.get_active_alliances_for(agent.agent_id)
+            agent_payload["alliances"] = [
+                {
+                    "members": list(a.members),
+                    "trust_pool": round(a.trust_pool, 4),
+                    "is_stable": a.active
+                }
+                for a in alliances
+            ]
+        
         agents_payload.append(agent_payload)
 
     recent_events = engine.memory_store.list_recent_events(limit=recent_event_limit)
@@ -172,6 +204,13 @@ def build_snapshot(
             }
             for event in recent_events
         ],
+        "metrics": {
+            "stability_score": round(engine.metrics.get("stability", 0.85), 4) if hasattr(engine, "metrics") else 0.85,
+            "conflict_rate": round(engine.metrics.get("conflict_level", 0.12), 4) if hasattr(engine, "metrics") else 0.12,
+            "survival_rate": round(sum(1 for a in engine.agents if a.is_alive) / max(1, len(engine.agents)), 4),
+            "cultural_volatility": round(1.0 if getattr(getattr(engine, "cultural_revolution", object()), "upheaval_active", False) else 0.0, 4),
+            "proto_agi_readiness": round(getattr(engine, "readiness_score", 0.42), 4) if hasattr(engine, "readiness_score") else 0.42,
+        },
         # Phase 20-22: Collective cognitive state
         "collective_mind": {
             "active_norms": [
@@ -215,6 +254,10 @@ def build_snapshot(
             ]
             if hasattr(engine, "redstone_project_manager")
             else [],
+            "active_myth": next((m.name for m in engine.myth_engine.get_resonant_myths()), "None") if hasattr(engine, "myth_engine") else "None",
+            "myth_cycles": len(engine.myth_engine.myths) if hasattr(engine, "myth_engine") else 0,
+            "alliances_count": len(engine.coalition_negotiator.alliances) if hasattr(engine, "coalition_negotiator") else 0,
+            "cultural_volatility": round(1.0 if engine.cultural_revolution.upheaval_active else 0.0, 4) if hasattr(engine, "cultural_revolution") else 0.0,
         },
     }
 

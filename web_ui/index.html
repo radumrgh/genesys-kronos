@@ -3,14 +3,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Genesys World | AGI Live Feed</title>
-    <!-- Google Fonts: Inter for UI, Fira Code for data/numbers -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <title>Genesys Kronos | Proto-AGI Monitor</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Socket.IO -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.6.1/socket.io.min.js"></script>
     <link rel="stylesheet" href="style.css">
-    <!-- Socket.IO client for WebSocket streaming -->
-    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 </head>
 <body>
     <div id="ambient-background">
@@ -20,193 +22,261 @@
     </div>
 
     <div id="app-container">
-        
-        <!-- TOP NAVIGATION -->
-        <header class="glass-panel main-header">
+        <!-- Top Navigation -->
+        <header class="main-header glass-panel">
             <div class="logo-section">
                 <div class="logo-icon">
-                    <i class="fa-solid fa-dna"></i>
+                    <i class="fa-solid fa-microchip"></i>
                 </div>
                 <div class="brand">
-                    <h1>GENESYS WORLD</h1>
-                    <span class="version-badge">PROTO-AGI v8.0</span>
-                </div>
-            </div>
-            
-            <div class="control-center">
-                <div class="scenario-wrapper">
-                    <i class="fa-solid fa-map-location-dot"></i>
-                    <select id="scenario" class="glass-select">
-                        <option value="baseline">Baseline Sandbox</option>
-                        <option value="A">Scenario A: Stable</option>
-                        <option value="B">Scenario B: Rumors</option>
-                        <option value="C">Scenario C: Scarcity</option>
-                        <option value="D">Scenario D: Danger</option>
-                    </select>
-                </div>
-                
-                <div class="action-buttons">
-                    <input type="range" id="speed-slider" min="10" max="1000" value="200" title="Tick Interval (ms)" style="width: 100px; margin-right: 10px;">
-                    <button id="btn-reset" class="btn btn-danger" title="Purge Simulation">
-                        <i class="fa-solid fa-power-off"></i> <span>Reset</span>
-                    </button>
-                    <button id="btn-step" class="btn btn-secondary" title="Advance 1 Tick">
-                        <i class="fa-solid fa-forward-step"></i> <span>Step</span>
-                    </button>
-                    <button id="btn-play" class="btn btn-primary" title="Toggle Auto-Run">
-                        <i class="fa-solid fa-play"></i> <span>Run Engine</span>
-                    </button>
+                    <h1>GENESYS KRONOS</h1>
+                    <span class="version-badge">PROTO-AGI v1.2.0</span>
                 </div>
             </div>
 
-            <div class="environmental-status">
-                <div class="status-pill time-pill">
-                    <i class="fa-regular fa-clock"></i> <span id="time-display" class="mono-data">--:--</span>
+            <nav class="main-nav">
+                <button class="nav-btn active" data-tab="simulation"><i class="fa-solid fa-map"></i> SIMULATION</button>
+                <button class="nav-btn" data-tab="population"><i class="fa-solid fa-users"></i> POPULATION</button>
+                <button class="nav-btn" data-tab="culture"><i class="fa-solid fa-earth-europe"></i> CULTURE</button>
+                <button class="nav-btn" data-tab="analytics"><i class="fa-solid fa-chart-line"></i> ANALYTICS</button>
+            </nav>
+
+            <div class="control-center">
+                <div class="environmental-status">
+                    <div class="status-pill" title="Day/Night Cycle">
+                        <i id="daynight-icon" class="fa-solid fa-sun"></i>
+                        <span id="daynight-text">Day Cycle</span>
+                    </div>
+                    <div class="status-pill" title="Current Time">
+                        <i class="fa-regular fa-clock"></i>
+                        <span id="time-display" class="mono-data">06:00</span>
+                    </div>
+                    <div class="status-pill" title="Current Tick">
+                        <i class="fa-solid fa-hashtag"></i>
+                        <span id="tick-display" class="mono-data">0</span>
+                    </div>
                 </div>
-                <div class="status-pill cycle-pill">
-                    <i id="daynight-icon" class="fa-solid fa-sun"></i> <span id="daynight-text">Day</span>
-                </div>
-                <div class="status-pill population-pill">
-                    <i class="fa-solid fa-users"></i> <span id="pop-display" class="mono-data">0</span>
-                </div>
-                <div class="status-pill tick-pill">
-                    TICK <span id="tick-display" class="mono-data accent-text">0</span>
+                <div class="action-buttons">
+                    <div class="scenario-wrapper">
+                        <i class="fa-solid fa-sliders"></i>
+                        <select id="scenario" class="glass-select">
+                            <option value="DEFAULT">DEFAULT SCENARIO</option>
+                            <option value="ISLAND">ISLAND SURVIVAL</option>
+                            <option value="DESERT">DESERT HARDCORE</option>
+                            <option value="REDSTONE">REDSTONE TECH</option>
+                        </select>
+                    </div>
+                    <button id="btn-reset" class="btn btn-danger" title="Hard Reset"><i class="fa-solid fa-rotate-left"></i></button>
+                    <button id="btn-step" class="btn btn-secondary" title="Step One Tick"><i class="fa-solid fa-forward-step"></i></button>
+                    <button id="btn-play" class="btn btn-primary"><i class="fa-solid fa-play"></i> <span>Run Engine</span></button>
                 </div>
             </div>
         </header>
 
-        <!-- MAIN LAYOUT -->
-        <main class="dashboard-grid">
+        <!-- Main Content Area -->
+        <main id="main-content">
             
-            <!-- LEFT COLUMN: MAP -->
-            <section class="map-section glass-panel">
-                <div class="section-header">
-                    <h2><i class="fa-solid fa-satellite-dish"></i> Spatial Tracking Grid</h2>
-                    <div class="pulse-indicator">
-                        <div class="pulse-dot"></div> Live
+            <!-- Simulation Tab -->
+            <section id="tab-simulation" class="tab-content active">
+                <div class="dashboard-grid">
+                    <div class="map-container glass-panel">
+                        <div class="section-header">
+                            <h2><i class="fa-solid fa-satellite-dish"></i> Spatial Observation</h2>
+                            <div class="pulse-indicator">
+                                <div class="pulse-dot"></div> Live Feed
+                            </div>
+                        </div>
+                        <div class="map-viewport">
+                            <div id="village-board" class="holographic-grid">
+                                <!-- Cells and Agents rendered here -->
+                            </div>
+                        </div>
+                        <div class="map-legend">
+                            <div class="legend-item"><div class="legend-color" style="background: var(--color-house)"></div> House</div>
+                            <div class="legend-item"><div class="legend-color" style="background: var(--color-field)"></div> Field</div>
+                            <div class="legend-item"><div class="legend-color" style="background: var(--color-tavern)"></div> Tavern</div>
+                            <div class="legend-item"><div class="legend-color" style="background: var(--color-well)"></div> Well</div>
+                            <div class="legend-item"><div class="legend-color" style="background: var(--color-forest)"></div> Forest</div>
+                            <div class="legend-item"><div class="legend-color legend-color-agent"></div> Agent</div>
+                        </div>
                     </div>
-                </div>
-                
-                <div class="map-viewport">
-                    <div id="village-board" class="holographic-grid"></div>
-                </div>
-                
-                <div class="map-legend">
-                    <div class="legend-item"><div class="legend-color color-house"></div> <span class="legend-label">Shelter</span></div>
-                    <div class="legend-item"><div class="legend-color color-field"></div> <span class="legend-label">Agri-Zone</span></div>
-                    <div class="legend-item"><div class="legend-color color-forest"></div> <span class="legend-label">Wilderness</span></div>
-                    <div class="legend-item"><div class="legend-color color-tavern"></div> <span class="legend-label">Social Hub</span></div>
-                    <div class="legend-item"><div class="legend-color color-well"></div> <span class="legend-label">Water Source</span></div>
-                    <div class="legend-item"><div class="legend-color color-agent"></div> <span class="legend-label">Entity</span></div>
+
+                    <div class="analysis-sidebar">
+                        <div class="inspector-panel glass-panel">
+                            <div class="section-header">
+                                <h2><i class="fa-solid fa-magnifying-glass-chart"></i> Neural Inspector</h2>
+                                <div id="selected-agent-id" class="mono-data" style="font-size: 0.7rem; color: var(--accent-cyan)">NONE</div>
+                            </div>
+                            <div id="inspector-content" class="inspector-body">
+                                <div class="empty-state">
+                                    <div class="scan-animation"></div>
+                                    <i class="fa-solid fa-crosshairs"></i>
+                                    <p>Select an entity to initialize uplink.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="log-panel glass-panel">
+                            <div class="section-header">
+                                <h2><i class="fa-solid fa-terminal"></i> Event Stream</h2>
+                                <div id="pop-display-wrapper" style="font-size: 0.8rem; color: var(--text-muted)">Pop: <span id="pop-display" class="mono-data">0</span></div>
+                            </div>
+                            <div id="event-log" class="terminal-stream">
+                                <!-- Log entries -->
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
-            <!-- RIGHT COLUMN: SIDEBAR -->
-            <aside class="analysis-sidebar">
-                
-                <!-- INSPECTOR -->
-                <div class="inspector-panel glass-panel">
+            <!-- Population Tab -->
+            <section id="tab-population" class="tab-content">
+                <div class="full-panel glass-panel">
                     <div class="section-header">
-                        <h2><i class="fa-solid fa-microchip"></i> Entity Inspector</h2>
+                        <h2><i class="fa-solid fa-users-viewfinder"></i> Resident Directory</h2>
+                        <div class="table-filters">
+                            <input type="text" id="agent-search" placeholder="Search by name..." class="glass-input">
+                            <select id="role-filter" class="glass-input">
+                                <option value="all">All Roles</option>
+                                <option value="elder">Elder</option>
+                                <option value="farmer">Farmer</option>
+                                <option value="woodcutter">Woodcutter</option>
+                                <option value="guard">Guard</option>
+                            </select>
+                        </div>
                     </div>
-                    <div id="inspector-content" class="inspector-body">
-                        <div class="empty-state">
-                            <div class="scan-animation"></div>
-                            <i class="fa-solid fa-crosshairs"></i>
-                            <p>Target an entity on the grid to initialize neural scan.</p>
+                    <div class="table-container">
+                        <table id="population-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Role</th>
+                                    <th>Status</th>
+                                    <th>Health</th>
+                                    <th>Energy</th>
+                                    <th>Hunger</th>
+                                    <th>Age</th>
+                                    <th>Ambition</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="population-body">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Culture Tab -->
+            <section id="tab-culture" class="tab-content">
+                <div class="culture-grid">
+                    <div class="culture-card glass-panel">
+                        <div class="section-header">
+                            <h2><i class="fa-solid fa-book-sparkles"></i> Active Mythology</h2>
+                        </div>
+                        <div id="myth-content" class="card-body">
+                            <!-- Myth data -->
+                        </div>
+                    </div>
+                    <div class="culture-card glass-panel">
+                        <div class="section-header">
+                            <h2><i class="fa-solid fa-gavel"></i> Crystallized Norms</h2>
+                        </div>
+                        <div id="norms-content" class="card-body">
+                            <!-- Norms data -->
+                        </div>
+                    </div>
+                    <div class="culture-card glass-panel">
+                        <div class="section-header">
+                            <h2><i class="fa-solid fa-hands-praying"></i> Transmitted Rituals</h2>
+                        </div>
+                        <div id="rituals-content" class="card-body">
+                            <!-- Rituals data -->
+                        </div>
+                    </div>
+                    <div class="culture-card glass-panel">
+                        <div class="section-header">
+                            <h2><i class="fa-solid fa-microchip"></i> Redstone Projects</h2>
+                        </div>
+                        <div id="redstone-content" class="card-body">
+                            <!-- Redstone data -->
                         </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- COLLECTIVE MIND -->
-                <div class="collective-panel glass-panel">
-                    <div class="section-header">
-                        <h2><i class="fa-solid fa-brain"></i> Collective Mind</h2>
+            <!-- Analytics Tab -->
+            <section id="tab-analytics" class="tab-content">
+                <div class="analytics-grid">
+                    <div class="chart-container glass-panel">
+                        <div class="section-header"><h2>Population Trend</h2></div>
+                        <canvas id="population-chart"></canvas>
                     </div>
-                    <div id="collective-content" class="collective-body">
-                        <div class="empty-state">
-                            <i class="fa-solid fa-people-group"></i>
-                            <p>Cultural state will emerge as agents interact.</p>
-                        </div>
+                    <div class="chart-container glass-panel">
+                        <div class="section-header"><h2>Average Vitals</h2></div>
+                        <canvas id="vitals-chart"></canvas>
+                    </div>
+                    <div class="chart-container glass-panel">
+                        <div class="section-header"><h2>Cognitive Evolution</h2></div>
+                        <canvas id="evolution-chart"></canvas>
+                    </div>
+                    <div class="chart-container glass-panel">
+                        <div class="section-header"><h2>Conflict vs Stability</h2></div>
+                        <canvas id="stability-chart"></canvas>
                     </div>
                 </div>
+            </section>
 
-                <!-- TELEMETRY / LOG -->
-                <div class="log-panel glass-panel">
-                    <div class="section-header">
-                        <h2><i class="fa-solid fa-terminal"></i> System Telemetry</h2>
-                    </div>
-                    <div id="event-log" class="terminal-stream">
-                        <!-- Events populated by JS -->
-                    </div>
-                </div>
-            </aside>
         </main>
-        
-        <!-- BOTTOM: GLOBAL METRICS -->
-        <footer class="global-metrics glass-panel">
-            <div class="metric-card">
-                <div class="metric-icon"><i class="fa-solid fa-scale-unbalanced"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">System Stability</span>
-                    <span class="metric-value mono-data" id="met-stability">0.00</span>
-                </div>
-            </div>
-            <div class="metric-divider"></div>
-            <div class="metric-card">
-                <div class="metric-icon"><i class="fa-solid fa-heart-pulse"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">Survival Rate</span>
-                    <span class="metric-value mono-data" id="met-survival">0%</span>
-                </div>
-            </div>
-            <div class="metric-divider"></div>
-            <div class="metric-card">
-                <div class="metric-icon"><i class="fa-solid fa-bolt"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">Conflict Index</span>
-                    <span class="metric-value mono-data" id="met-conflict">0.00</span>
-                </div>
-            </div>
-            <div class="metric-divider"></div>
-            <div class="metric-card">
-                <div class="metric-icon"><i class="fa-solid fa-network-wired"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">Rules Synthesized</span>
-                    <span class="metric-value mono-data" id="met-rules">0</span>
-                </div>
-            </div>
-            <div class="metric-divider"></div>
-            <div class="metric-card">
-                <div class="metric-icon"><i class="fa-solid fa-shuffle"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">Strategy Switches</span>
-                    <span class="metric-value mono-data" id="met-switches">0</span>
-                </div>
-            </div>
-            <div class="metric-divider"></div>
-            <div class="metric-card">
-                <div class="metric-icon"><i class="fa-solid fa-gavel"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">Norms Active</span>
-                    <span class="metric-value mono-data" id="met-norms">0</span>
-                </div>
-            </div>
-            <div class="metric-divider"></div>
-            <div class="metric-card proto-agi-card">
-                <div class="metric-icon"><i class="fa-solid fa-rocket"></i></div>
-                <div class="metric-data">
-                    <span class="metric-label">Proto-AGI Readiness</span>
-                    <div class="proto-agi-bar">
-                        <div class="proto-agi-fill" id="met-readiness-fill" style="width:0%"></div>
-                        <span class="metric-value mono-data" id="met-readiness">0%</span>
+
+        <!-- Global Metrics Footer -->
+        <footer class="main-footer glass-panel">
+            <div class="global-metrics">
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-label">Stability</span>
+                        <span id="met-stability" class="metric-value mono-data">0.00</span>
                     </div>
+                </div>
+                <div class="metric-divider"></div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fa-solid fa-skull-crossbones"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-label">Conflict</span>
+                        <span id="met-conflict" class="metric-value mono-data">0.00</span>
+                    </div>
+                </div>
+                <div class="metric-divider"></div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-label">Survival</span>
+                        <span id="met-survival" class="metric-value mono-data">0%</span>
+                    </div>
+                </div>
+                <div class="metric-divider"></div>
+                <div class="metric-card">
+                    <div class="metric-icon"><i class="fa-solid fa-scale-balanced"></i></div>
+                    <div class="metric-data">
+                        <span class="metric-label">Volatility</span>
+                        <span id="met-volatility" class="metric-value mono-data">0.00</span>
+                    </div>
+                </div>
+                <div class="metric-divider"></div>
+                <div class="metric-card proto-agi-card">
+                    <div class="metric-data">
+                        <span class="metric-label">PROTO-AGI READINESS</span>
+                        <div class="proto-agi-bar">
+                            <div id="met-readiness-fill" class="proto-agi-fill" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <span id="met-readiness" class="mono-data">0%</span>
                 </div>
             </div>
         </footer>
-
     </div>
-    
+
     <script src="app.js"></script>
 </body>
 </html>

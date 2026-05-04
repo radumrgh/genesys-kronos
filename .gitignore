@@ -1,14 +1,64 @@
+# Python
 __pycache__/
-*.pyc
-.godot/
-*.db
-*.db-journal
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+venv/
+ENV/
+
+# IDEs
+.vscode/
+.idea/
+
+# Genesys Kronos Data & Logs
 *.log
 *.prof
-data/checkpoints/
-*.pt
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+data/*.db
 data/benchmarks/*.db
 data/benchmarks/*.json
+data/test_runs/
+data/agi_trace.log
+
+# Neural Model Checkpoints
+*.pt
+checkpoints/
+data/checkpoints/
+data/benchmarks/checkpoints/
+
+# Testing
 .pytest_cache/
 .mypy_cache/
 test_results.json
+.coverage
+htmlcov/
+
+# Development
+pipeline_debug.py
+check_v8.py
+HANDOFF.md
+PLAN_REVISION.md
+scripts/internal/
