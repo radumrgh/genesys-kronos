@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import asdict
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -14,6 +15,7 @@ def build_snapshot(
     world = engine.world
     agents_payload: list[dict[str, Any]] = []
     metrics = engine.metrics_summary()
+    from village_sim.simulation.evaluation import build_proto_agi_scorecard
 
     for agent in engine.agents:
         belief_records = list(engine.memory_store.load_beliefs(agent.agent_id).values())
@@ -191,6 +193,8 @@ def build_snapshot(
             "overgeneralized_rules_deprecated": metrics.overgeneralized_rules_deprecated,
             "context_sensitive_decision_rate": metrics.context_sensitive_decision_rate,
             "trust_distribution": metrics.trust_distribution,
+            "cultural_volatility": round(1.0 if getattr(getattr(engine, "cultural_revolution", object()), "upheaval_active", False) else 0.0, 4),
+            "proto_agi_readiness": round(getattr(engine, "readiness_score", build_proto_agi_scorecard(asdict(metrics))["readiness_score"]), 4),
         },
         "recent_events": [
             {
@@ -204,13 +208,6 @@ def build_snapshot(
             }
             for event in recent_events
         ],
-        "metrics": {
-            "stability_score": round(engine.metrics.get("stability", 0.85), 4) if hasattr(engine, "metrics") else 0.85,
-            "conflict_rate": round(engine.metrics.get("conflict_level", 0.12), 4) if hasattr(engine, "metrics") else 0.12,
-            "survival_rate": round(sum(1 for a in engine.agents if a.is_alive) / max(1, len(engine.agents)), 4),
-            "cultural_volatility": round(1.0 if getattr(getattr(engine, "cultural_revolution", object()), "upheaval_active", False) else 0.0, 4),
-            "proto_agi_readiness": round(getattr(engine, "readiness_score", 0.42), 4) if hasattr(engine, "readiness_score") else 0.42,
-        },
         # Phase 20-22: Collective cognitive state
         "collective_mind": {
             "active_norms": [
