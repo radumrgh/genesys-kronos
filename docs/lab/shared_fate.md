@@ -1,4 +1,4 @@
-# Shared-Fate Mind
+# Shared-Fate Mind: killed
 
 A self is an erasure code over cells that die together.
 
@@ -107,7 +107,8 @@ Defects found and fixed on tuning seeds, before the claims were frozen:
   the full arm scored 0.678 there, below copying (0.716) and the storage rule (0.710).
   After the fix all arms were trained and tuned again. The grid of the four coding arms
   moved from worth 0.1-0.4 to 0.2-0.8 at the same time, because the best value sat on its edge.
-  So the coding arms had two rounds of tuning. The controls had two identical rounds.
+  So the coding arms had two different rounds of tuning. The copy arm was retrained but
+  kept its grid, and the hand-written arms had one round (repeated without change).
 
 Price of talk, target world, 8 tuning seeds (600 to 607), settings tuned at 0.004:
 
@@ -128,3 +129,91 @@ Three side claims are fixed at the same time (`SIDE_CLAIMS`). They do not kill t
 idea, because the inventor asked for a separate verdict on learning, but a failure
 narrows what may be said: learning beats the storage rule by 0.03; at least 5% of
 tables are known to the village and to no head; councils add 0.01.
+
+## Result
+
+One full run, 20 seeds, 676 CPU seconds, no bug found since. Verdict: **killed**.
+
+| claim | gain | 95% interval | needed | status |
+|---|---|---|---|---|
+| coding beats copying (target) | 0.022 | -0.002 to 0.045 | 0.05 | refuted |
+| coding beats specialists (target) | 0.019 | -0.005 to 0.043 | 0.05 | refuted |
+| seeing shared fate pays when it changes | 0.015 | -0.037 to 0.066 | 0.05 | undecided |
+| circles with new fate-mates, share of chance | 0.169 | 0.155 to 0.183 | at most 0.5 | supported |
+| the world needs memory | 0.786 | 0.762 to 0.811 | 0.1 | supported |
+| one head is not enough | 0.556 | 0.533 to 0.579 | 0.1 | supported |
+| no edge when a head can hold everything (copy minus full) | -0.002 | -0.014 to 0.010 | -0.02 | supported |
+| side: learning beats the storage rule | -0.003 | -0.029 to 0.024 | 0.03 | refuted |
+| side: tables known to no single head | 0.123 | 0.026 to 0.220 | 0.05 | undecided |
+| side: councils pay | -0.025 | -0.049 to -0.001 | 0.01 | refuted |
+
+| arm | net target | net shifting | recall target | messages target | in no head, target |
+|---|---|---|---|---|---|
+| full | 0.786 | 0.573 | 0.910 | 36.5 | 0.123 |
+| copy | 0.765 | 0.663 | 0.692 | 8.7 | 0 |
+| specialists | 0.768 | 0.668 | 0.696 | 8.8 | 0 |
+| blind | 0.805 | 0.558 | 0.946 | 39.4 | 0.035 |
+| outside | 0.811 | 0.513 | 0.898 | 28.6 | 0.048 |
+| inside | 0.230 | 0.116 | 0.229 | 0.7 | 0 |
+| storage_rule | 0.789 | 0.607 | 0.884 | 23.1 | 0.000 |
+| no_value | 0.765 | 0.560 | 0.906 | 36.3 | 0.146 |
+| no_council | 0.812 | 0.569 | 0.913 | 28.5 | 0.007 |
+| no_sleep | 0.820 | 0.655 | 0.917 | 28.7 | 0.008 |
+| no_memory | 0 | 0 | 0 | 0 | 0 |
+| perfect_code | 0.960 | 0.919 | 1 | 9.7 | 0 |
+
+What it says:
+
+- Coding does keep more knowledge: 91% of tables against 69-70% for copying. The
+  messages eat the gain. When pairs of heads die, the full system loses to both
+  copying arms by 0.09 (post hoc).
+- The boundary does move. With frozen weights, circles avoid new fate-mates (0.17 of
+  chance, against 0.94 when R is zero, so this is not just the survival of good
+  circles). But it bought no measurable energy over the blind arm.
+- The learned rule is no better than ten lines written by hand.
+- The central image is the failure. Sleep lets a cell overwrite a table that its circle
+  still implies. Tables then drift into being held by no head, each use needs a council
+  of many heads, and the bill grows. Over the 20 seeds, the share of headless tables
+  correlates at -0.83 with the advantage over copying.
+
+## After the run (exploratory, no claim rests on it)
+
+- On tuning seeds 600 to 607, over windows of 50 generations, the headless share in the
+  target world rises from 0.01 to 0.28, council messages from 2.8 to 9.8 per generation,
+  and net falls from 0.81 to 0.75. Without sleep they stay near 0.05, 3.6 and 0.79.
+- Tuning lives lasted 180 generations and full lives 300, so tuning could not see most
+  of this drift. This is a weakness of my tuning, the same for every arm, that hurt
+  this arm most. The choice of `hold` 0 over 1 (0.7284 against 0.7267) made it worse.
+  With `hold` 1, on seeds 600 to 607 and 300 generations, full gets 0.789 and 0.624
+  against 0.767 and 0.598; specialists get 0.769 and 0.675. That is still short of 0.05.
+- `no_sleep` beats copying by 0.055 (0.044 to 0.066) and specialists by 0.052 (0.040 to
+  0.065) in the target world, and is level with them in the shifting world (-0.008 and
+  -0.014, both intervals include 0). It is the best of several arms picked after the
+  fact, so it is a hypothesis for a new frozen test, not a result.
+
+## What it does not show
+
+- Nothing about liars, corrupted cells, or skills stored as network adapters.
+- Bodies are not inferred from losses alone: the rule also sees the share of one skull.
+- One price of talk and one ratio of memory were tested on held-out seeds. The price
+  table above suggests a wider margin for coding at 0.001-0.002 and a loss at 0.008 and more
+  against specialists, but it comes from 8 tuning seeds.
+- Tags, loss detection and the search over all cells are free and perfect. A real
+  village would pay for them, and coding relies on them more than copying.
+- Deaths do not depend on what the village knows. Energy is a score, not survival.
+
+## Closest prior work (from the inventor's search, not checked again)
+
+- Dimakis et al., network coding for distributed storage; Gopalan et al., locality of
+  codeword symbols; Cidon et al., Copysets: the code, small repair groups, and placement
+  against joint failures are standard storage engineering.
+- Miletic and Dewilde 2004, distributed coding in multiagent systems: codes agent state
+  so that it survives a platform failure.
+- Krakauer et al., the information theory of individuality; Levin 2019, the
+  computational boundary of a self: selves as carriers of information, without this code.
+- Lamm, Finkel and Kolodny: knowledge that exceeds what any individual holds, as theory.
+
+## Reproduce
+
+    python -m kronos_lab.experiments.shared_fate.tuning   # about 16 CPU minutes
+    python -m kronos_lab full shared_fate                 # about 11 CPU minutes
