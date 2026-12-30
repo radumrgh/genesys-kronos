@@ -131,6 +131,8 @@ def create_child_agent(
 
     # Inherit role from one parent or random
     role = rng.choice([parent1.role, parent2.role])
+    if role == "elder":  # an elected office, not a trade
+        role = "balanced"
 
     # Child starts at home of parent 1
     agent = AgentState(

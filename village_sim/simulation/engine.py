@@ -545,10 +545,10 @@ class SimulationEngine:
         lines = []
 
         # If the leader changed
-        current_leader = next((a for a in alive_agents if a.role == "elder"), None)
-        if not current_leader or current_leader.agent_id != oldest.agent_id:
-            if current_leader:
-                current_leader.role = "balanced"  # Resigns
+        for agent in alive_agents:
+            if agent.role == "elder" and agent is not oldest:
+                agent.role = "balanced"  # Resigns
+        if oldest.role != "elder":
             oldest.role = "elder"
             lines.append(
                 f"politics    -> {oldest.name:<8} has been recognized as the Village Elder."

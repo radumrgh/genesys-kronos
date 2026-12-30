@@ -141,6 +141,24 @@ def test_an_elder_who_steps_down_is_not_elected_again(engine):
     assert successor is not elder
 
 
+def test_the_office_of_elder_is_not_inherited(engine):
+    engine.step()
+    (elder,) = _living_elders(engine)
+    mother, father = engine.agents[:2]
+    elder.role = "farmer"
+    mother.role = father.role = "elder"  # whichever parent's role is drawn
+    child = _have_child(engine)
+    assert child.role != "elder"
+
+
+def test_an_election_leaves_one_elder(engine):
+    """Saves from before may hold several, because children inherited the office."""
+    for agent in engine.agents[:3]:
+        agent.role = "elder"
+    engine._elect_leader()
+    assert len(_living_elders(engine)) == 1
+
+
 # --- Dying -----------------------------------------------------------------
 
 
