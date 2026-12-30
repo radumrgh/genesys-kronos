@@ -1,10 +1,17 @@
 """Fast tests of the dowry: same world for all, and every part works where the answer is known."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
+import torch
 
+from kronos_lab.experiments.zestrea import arms, society
+from kronos_lab.experiments.zestrea.controls import BeliefFilter, ElderLibrary, linear_gram
 from kronos_lab.experiments.zestrea.mechanism import Loom, Rule, live, neutral_rule
-from kronos_lab.experiments.zestrea.world import Ecology, World
+from kronos_lab.experiments.zestrea.network import NetCulture, NetSettings, interaction_gram
+from kronos_lab.experiments.zestrea.recurrent import RecurrentCulture, RecurrentSettings
+from kronos_lab.experiments.zestrea.world import Ecology, World, interaction_features
 
 SMALL = Ecology(cues=12, relevant=2, delays=4, meals=30, lives=16, era=6, generations=12)
 
@@ -72,3 +79,136 @@ def test_zero_trust_makes_the_loom_invisible():
     loud = [live(season, Rule(m.where, m.when, 1.0, 0.1, 1.0))[0] for m in looms]
     assert not np.array_equal(*loud)
     assert pytest.approx(0) == np.abs(lives[0] - live(season, neutral_rule(SMALL))[0]).max()
+
+
+def test_solitary_bayes_equals_batch_regression_when_the_delay_is_known():
+    ecology = Ecology(cues=6, relevant=2, delays=1, meals=25, lives=5)
+    season = World(ecology, 0).season(0)
+    gram = linear_gram(season.cues, 1 / 6)
+    belief = BeliefFilter(gram, np.zeros((5, 25, 1)), 1, ecology.noise)
+    eaten = (season.dither > 0).astype(float)
+    for t in range(24):
+        belief.observe(t, season.outcome(t, eaten), eaten)
+    mean, variance = belief.predict(24, eaten)
+    for i in range(5):
+        meals = season.cues[i, :24] * eaten[i, :24, None]
+        felt = np.array([season.outcome(t, eaten)[i] for t in range(24)])
+        precision = np.linalg.inv(6 * np.eye(6) + meals.T @ meals / ecology.noise**2)
+        cue = season.cues[i, 24]
+        assert mean[i, 0, 0] == pytest.approx(cue @ precision @ meals.T @ felt / ecology.noise**2)
+        assert variance[i, 0] == pytest.approx(cue @ precision @ cue)
+
+
+def test_a_library_that_holds_the_truth_is_used_and_one_that_does_not_is_dropped():
+    world = World(SMALL, 0)
+    season = world.season(0)
+
+    def food(memos, stranger=0.2):
+        library = ElderLibrary(SMALL, 0.05, 1, 1.0, stranger, 0.3)
+        if memos is not None:
+            library.memos.append(memos)
+            library.delay_votes.append(np.full(SMALL.delays, 1 / SMALL.delays))
+        return season.food(library.generation(season)).mean()
+
+    alone = food(None)
+    assert food(season.facts) > alone + 0.05
+    assert food(world.season(9, era=40).facts) > alone - 0.05
+
+
+def test_elders_beliefs_are_the_posterior_mean():
+    ecology = Ecology(cues=6, relevant=2, delays=2, meals=60, lives=8, noise=0.01)
+    season = World(ecology, 0).season(0)
+    library = ElderLibrary(ecology, 0.1, 1, 1.0, 0.2, 0.5)
+    library.generation(season)
+    memos, order = library.memos[0], np.argsort(-season.food(np.ones_like(season.worth)))
+    assert len(memos) == len(order)
+    assert np.sort((memos @ season.facts.T).max(1))[0] > 0.98
+
+
+@pytest.mark.parametrize(("arm", "part"), [("where", "when"), ("when", "where")])
+def test_each_ablation_ignores_exactly_the_part_it_removes(arm, part):
+    rule = Rule(np.eye(12)[:, :2], np.eye(4)[1], 1.0, 0.1, 1.0)
+    other = {"when": np.eye(4)[2], "where": np.eye(12)[:, 4:6]}
+    cut = {"where": arms._where_only, "when": arms._when_only}[arm]
+    season = World(SMALL, 0).season(0)
+    changed = replace(rule, **{part: other[part]})
+    np.testing.assert_array_equal(live(season, cut(rule))[0], live(season, cut(changed))[0])
+    assert not np.array_equal(live(season, rule)[0], live(season, changed)[0])
+
+
+def test_the_signed_kernel_can_turn_negative_and_the_energy_kernel_cannot():
+    rng = np.random.default_rng(0)
+    signed, energy = (Loom(6, 2, 3, np.random.default_rng(1)) for _ in range(2))
+    lowest = 0.0
+    for _ in range(50):
+        evidence = rng.standard_normal((3, 6))
+        signed.write(evidence, 0.5, signed=True)
+        energy.write(evidence, 0.5)
+        lowest = min(lowest, signed.when.min())
+        assert (energy.when >= 0).all()
+    assert lowest < 0
+
+
+def test_the_recurrent_net_replays_exactly_what_it_lived_and_can_learn():
+    """Known answer: one delay, two cues, both relevant. A net that works must learn it."""
+    ecology = Ecology(cues=2, relevant=2, delays=1, meals=20, lives=32)
+    world = World(ecology, 0)
+    culture = RecurrentCulture(ecology, RecurrentSettings(hidden=32, rate=1e-2), 0)
+    food = [world.season(g, era=0).food(culture.generation(world.season(g, era=0))).mean()
+            for g in range(20)]
+    assert np.mean(food[-4:]) > 0.2 > np.mean(food[:2])
+    recents, cues, felts, _, _ = culture.lives[-1]
+    state, values = torch.zeros(32, 32), []
+    with torch.no_grad():
+        for t in range(20):
+            values.append(culture.net.value(state, cues[:, t]))
+            state = culture.net.remember(state, recents[:, t], felts[:, t])
+        replayed = culture.net.replay(recents, cues, felts)
+    torch.testing.assert_close(torch.stack(values, 1), replayed, atol=1e-5, rtol=1e-4)
+
+
+def test_genes_start_silent_and_each_society_control_removes_its_part():
+    village = society.Village(demes=3, per_deme=4, generations=10, era=5)
+    food, genes = society.evolve(SMALL, village, 0)
+    assert (genes[0, :2] == 0).all()
+    assert genes[-1, 0] > 0
+    _, frozen = society.evolve(SMALL, village, 0, frozen=True)
+    assert (frozen == frozen[0]).all()
+    assert not np.array_equal(food, society.evolve(SMALL, village, 0, wiped=True)[0])
+    # under blind choice the cost of writing cannot matter
+    blind = [society.evolve(SMALL, replace(village, cost=c), 0, blind=True)[1] for c in (0, 9)]
+    np.testing.assert_array_equal(*blind)
+
+
+NONLINEAR = Ecology(cues=8, relevant=2, delays=3, meals=40, lives=24, noise=0.2, interaction=1.0)
+
+
+def test_layer_looms_recover_the_known_subspace_from_pure_interactions():
+    world = World(NONLINEAR, 0)
+    basis, delay = world.truth(0)
+    settings = NetSettings(writing=0.3, writing_when=0.05, hidden=48)
+    culture = NetCulture(NONLINEAR, settings, 1.0, 0)
+    for g in range(80):
+        culture.generation(world.season(g, era=0))
+    assert np.linalg.norm(basis.T @ culture.first.where_in) ** 2 / 2 > 0.9
+    assert culture.first.when.argmax() == culture.second.when.argmax() == delay
+
+
+def test_a_solitary_net_never_touches_its_looms():
+    season = World(NONLINEAR, 0).season(0)
+    culture = NetCulture(NONLINEAR, NetSettings(), 0.0, 0)
+    first = culture.generation(season)
+    culture.first.where_in = culture.first.where_in[:, ::-1] * 5
+    culture.first.written = True
+    np.testing.assert_array_equal(first, culture.generation(season))
+
+
+def test_interaction_prior_matches_the_worth_of_random_gardens():
+    cues = np.random.default_rng(0).standard_normal((1, 2, 8))
+    expected = np.zeros((2, 2))
+    for seed in range(300):
+        world = World(replace(NONLINEAR, meals=2, era=1), seed)
+        basis, _ = world.truth(0)
+        pairs = interaction_features(cues[0] @ basis)
+        expected += pairs @ pairs.T / 2 / 300
+    np.testing.assert_allclose(expected, interaction_gram(cues, NONLINEAR)[0], rtol=0.35, atol=0.1)
