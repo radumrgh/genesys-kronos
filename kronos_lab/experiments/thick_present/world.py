@@ -90,10 +90,11 @@ class Worlds:
             self.next_open[:, :, t] = upcoming
             upcoming = torch.where(open_at[:, :, t], t, upcoming)
         self._known_until = torch.zeros_like(site)
-        self._sites = self._paint(torch.ones(site.shape))
+        self._newborn = torch.zeros_like(start, dtype=torch.bool)
+        self._sites = self.paint(torch.ones(site.shape))
         self._look()
 
-    def _paint(self, per_site: Tensor) -> Tensor:
+    def paint(self, per_site: Tensor) -> Tensor:
         """[E, S, ...] values at sites -> [E, ..., H, W] field."""
         e, s = self.site.shape
         size = self.spec.size
@@ -109,7 +110,7 @@ class Worlds:
         dy = (site // size - pos // size).abs()
         dx = (site % size - pos % size).abs()
         near = (torch.minimum(dy, size - dy) <= 1) & (torch.minimum(dx, size - dx) <= 1)
-        self._near = near.any(2)
+        self._near_by, self._near = near, near.any(2)
         upcoming = self.next_open[:, :, self.time]
         self._known_until = torch.where(self._near, upcoming, self._known_until)
 
@@ -125,12 +126,20 @@ class Worlds:
         else:
             known, unknown = torch.zeros_like(opens), torch.ones_like(opens)
         return View(
-            self._paint(known.float()),
-            self._paint(unknown.float()),
+            self.paint(known.float()),
+            self.paint(unknown.float()),
             self._sites,
-            self._paint(self._near.float()),
-            self._paint((self._near & self.open_at[:, :, t]).float()),
+            self.paint(self._near.float()),
+            self.paint((self._near & self.open_at[:, :, t]).float()),
         )
+
+    def witnesses(self) -> Tensor:
+        """[E, S, N] which bodies are seeing which site open now."""
+        return self._near_by & self.open_at[:, :, self.time][:, :, None]
+
+    def newborn(self) -> Tensor:
+        """[E, N] bodies that died this tick and were replaced."""
+        return self._newborn
 
     def bodies(self, labels: Tensor, strands: int) -> Tensor:
         """Real mass as a field per strand, [E, C, H, W]."""
@@ -159,6 +168,7 @@ class Worlds:
             dead = self._age >= self.spec.lifespan
             self.pos = torch.where(dead, self._births[self.time - 1], self.pos)
             self._age = torch.where(dead, 0, self._age)
+            self._newborn = dead
         return move
 
     def harvest(self, since: int = 0) -> Tensor:
