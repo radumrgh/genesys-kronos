@@ -595,3 +595,34 @@ def test_one_drop_in_plan_success_undoes_one_change(make_engine):
     agent.genetic_weights["social"] += 0.05  # evolution, meanwhile
     assert "__rollback__" not in review(75, 0.6)
     assert agent.genetic_weights["social"] >= born_with + 0.05
+
+
+def test_a_learned_rule_does_not_keep_an_agent_from_its_meal(make_engine, monkeypatch):
+    """Rules drew agents away from every planned meal; one starved with 3 in hand."""
+    from village_sim.cognition import ActionProposal
+
+    engine = make_engine()
+    agent = engine.agents[0]
+    _alone(engine, agent)
+
+    def backed_by_a_rule(*_args, **_kwargs):
+        favourite = ActionProposal("move", "habit", "habit", target_location="well")
+        favourite.base_score, favourite.rule_modifier = 5.0, 0.5
+        return favourite
+
+    monkeypatch.setattr(engine.decision_engine, "choose_action", backed_by_a_rule)
+
+    def does_instead_of(step, **needs):
+        agent.hunger = agent.fatigue = 0.1
+        agent.energy, agent.fear, agent.inventory["food"] = 0.9, 0.0, 3
+        for need, value in needs.items():
+            setattr(agent, need, value)
+        plan = {"action_type": step, "metadata": {}}
+        monkeypatch.setattr(engine.planner, "get_next_action", lambda *_: plan)
+        engine.step()
+        return agent.last_action
+
+    assert does_instead_of("eat", hunger=0.7) == "eat"
+    assert does_instead_of("rest", fatigue=0.8) == "rest"
+    assert does_instead_of("enforce", fatigue=0.95) == "enforce", "too tired for habits"
+    assert does_instead_of("enforce") == "move", "a pastime gives way"

@@ -340,11 +340,15 @@ class AgentCognitionPhase(SimulationPhase):
             return False
         if reactive_decision.score < cls.LOCAL_SIGNAL_OVERRIDE_SCORE:
             return False
-        if cls._has_critical_survival_need(agent):
-            return False
-        if planned_decision.action_type in {"eat", "rest"}:
-            return False
-        return True
+        return not cls._plan_must_stand(agent, planned_decision)
+
+    @classmethod
+    def _plan_must_stand(cls, agent, planned_decision) -> bool:
+        """True if curiosity and learned habits must not displace the planned step."""
+        return planned_decision.action_type in {
+            "eat",
+            "rest",
+        } or cls._has_critical_survival_need(agent)
 
     @classmethod
     def _reinforce_local_safety(cls, engine, agent, context) -> bool:
@@ -826,6 +830,7 @@ class AgentCognitionPhase(SimulationPhase):
                     >= self.REACTIVE_RULE_OVERRIDE_THRESHOLD
                     and reactive_decision.score >= self.REACTIVE_RULE_OVERRIDE_SCORE
                     and reactive_decision.action_type != planned_decision.action_type
+                    and not self._plan_must_stand(agent, planned_decision)
                 ):
                     reactive_decision.metadata["override_reason"] = (
                         "reactive rule-backed option outscored the plan"
