@@ -90,7 +90,7 @@ village_sim/
 |   |-- transfer.py               # Phase 5: multi-world cognitive state transfer
 |   |-- counterfactual.py         # Phase 28: NFM-based counterfactual reasoning
 |   |-- norms.py                  # Phase 29: norm detection + compliance
-|   |-- attention.py              # Phase 30: learned attention with feedback
+|   |-- attention.py              # Phase 30: attention weights and salience
 |   |-- self_monitoring.py        # Phase 33: belief-conditioned inner monologue
 |   |-- causal.py                 # Phase 32: causal DAG + do-calculus + interventional inference
 |   |-- language.py               # Phase 35: compositional token generation + grounding

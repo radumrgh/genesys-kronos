@@ -18,7 +18,7 @@ from village_sim.cognition.suicide import SuicideEngine
 
 if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
-    from village_sim.agents.models import AgentState
+    from village_sim.agents.models import AgentState, Goal
 
 
 def _enrich_state_for_world_model(
