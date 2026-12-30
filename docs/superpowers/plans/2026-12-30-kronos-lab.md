@@ -46,8 +46,8 @@
 | 4 | `thick_present` | Imagined time is a physical axis of the world's own tissue | Can bodies coordinate because their futures touch first? |
 | 5 | `known_lie` | Synchronised noise measures the group's own gullibility | Can a group tell evidence from its own echo? |
 | 6 | `mortmain` | The society is the network and its dead are the training data | Can a civilisation learn what no individual can live to learn? |
-| 7 | `program_library` tournament entry | added when its inventor finishes | |
-| 8 | `wildcard` tournament entry | added when its inventor finishes | |
+| 7 | `case_law` | A culture inherits disputed cases, not code or weights, and rebuilds its programs from them | Can skills survive when no one can read anyone else's program? |
+| 8 | `mythos` | Strange facts are told as ordinary stories that the shared memory pulls back to itself | Can the bias that destroys rare knowledge protect it? |
 
 **Files for each task:**
 - Create: `kronos_lab/experiments/<key>/__init__.py` (exposes `EXPERIMENT`), `world.py`, `mechanism.py`, `controls.py`, `claims.json` (by `freeze`), `result.json` (by `full`)
