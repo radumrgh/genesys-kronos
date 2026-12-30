@@ -3,11 +3,15 @@
 A claim about the cognitive agent means nothing until it is compared with these.
 None of them learns, plans or remembers.
 
-The world is generous, and that decides their ranking: resting works anywhere,
-and eating at any named place works without food. ``greedy`` and ``oracle`` walk
-to shelter before resting and pay for the walk. ``random`` rests and eats so often
-by chance that it outscores all the others on wellbeing. A high score in this
-world is therefore not evidence of intelligence.
+The world is generous to those who rest, and that decides their ranking. Resting
+works anywhere, but only the field and the tavern feed a villager who carries no
+food. ``homebody`` rests where it stands and scores highest on wellbeing.
+``random`` comes second: it goes hungrier than the cognitive agent, but rests so
+often by chance that it is hardly ever tired. ``greedy`` and ``oracle`` walk to
+shelter before resting, pay for the walk and score lowest. Means of ``ablation
+controllers`` (5 seeds, 200 ticks, December 2026): homebody 0.93, random 0.86,
+cognitive 0.75, oracle 0.70, greedy 0.63. A high score in this world is therefore
+not evidence of intelligence.
 """
 
 from __future__ import annotations
