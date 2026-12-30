@@ -270,14 +270,15 @@ class TUIApp:
             self.last_benchmark_result = result
             for sc_key, payload in result.get("scenarios", {}).items():
                 mean = payload.get("aggregate", {}).get("mean", {})
-                scorecard = result.get("proto_agi_scorecards", {}).get(sc_key, {})
+                checks = result.get("behaviour_checks", {}).get(sc_key, {})
                 console.print(
                     f"[bold]{sc_key}[/bold] | "
                     f"survival={mean.get('survival_rate', 0):.2f} "
                     f"rules={mean.get('rule_influence_rate', 0):.2f} "
                     f"curiosity={mean.get('curiosity_precision', 0):.2f} "
                     f"churn={mean.get('goal_churn_rate', 0):.2f} "
-                    f"readiness={scorecard.get('gates_passed', 0)}/{scorecard.get('gates_total', 0)}"
+                    f"wellbeing={mean.get('wellbeing', 0):.2f} "
+                    f"behaviour_checks={checks.get('passed', 0)}/{checks.get('total', 0)}"
                 )
             console.print("[green]Benchmark complete.[/green]")
         except Exception as e:

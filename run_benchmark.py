@@ -15,7 +15,7 @@ DEFAULT_TICKS = 200
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Run the long-form benchmark suite used to track proto-AGI progress."
+        description="Run every benchmark scenario over several seeds."
     )
     parser.add_argument(
         "--ticks",
@@ -97,12 +97,12 @@ def run_benchmark(
 
 
 def _print_summary(results: dict) -> None:
-    print("--- Proto-AGI Benchmark Summary ---")
+    print("--- Benchmark Summary ---")
     print(f"Ticks per run: {results['ticks_per_run']}")
     print(f"Seeds: {', '.join(str(seed) for seed in results['seeds'])}")
     for scenario_key, payload in results["scenarios"].items():
         mean_metrics = payload["aggregate"]["mean"]
-        scorecard = results["proto_agi_scorecards"].get(scenario_key, {})
+        checks = results["behaviour_checks"].get(scenario_key, {})
         print(
             (
                 f"{scenario_key} ({payload['label']}) | "
@@ -110,7 +110,8 @@ def _print_summary(results: dict) -> None:
                 f"rule_rate={mean_metrics.get('rule_influence_rate', 0.0):.3f} "
                 f"curiosity_precision={mean_metrics.get('curiosity_precision', 0.0):.3f} "
                 f"churn={mean_metrics.get('goal_churn_rate', 0.0):.3f} "
-                f"readiness={scorecard.get('gates_passed', 0)}/{scorecard.get('gates_total', 0)}"
+                f"wellbeing={mean_metrics.get('wellbeing', 0.0):.3f} "
+                f"behaviour_checks={checks.get('passed', 0)}/{checks.get('total', 0)}"
             )
         )
     print(f"JSON summary written to {results.get('output_path', 'configured output path')}")

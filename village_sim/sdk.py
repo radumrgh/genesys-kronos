@@ -319,6 +319,8 @@ class Metrics:
         summary = compute_metrics(self._sim._engine)
         return {
             "survival_rate": summary.survival_rate,
+            "wellbeing": summary.wellbeing,
+            "births": summary.births,
             "stability_score": summary.stability_score,
             "conflict_rate": summary.conflict_rate,
             "average_plan_success_rate": summary.average_plan_success_rate,

@@ -388,10 +388,10 @@ canvas { flex: 1; width: 100% !important; height: 100% !important; margin-top: 1
 }
 .metric-value { font-size: 1.8rem; font-weight: 700; color: #fff; text-shadow: 0 0 20px rgba(255,255,255,0.2); }
 
-.proto-agi-card { flex: 1; max-width: 400px; margin-left: 50px; background: rgba(0,0,0,0.3); padding: 15px 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
-.proto-agi-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-top: 10px; }
-.proto-agi-fill { height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--success)); box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); transition: width 1s var(--transition-standard); }
-#met-readiness { font-size: 1.5rem; color: var(--success); font-weight: 800; }
+.checks-card { flex: 1; max-width: 400px; margin-left: 50px; background: rgba(0,0,0,0.3); padding: 15px 25px; border-radius: 15px; border: 1px solid rgba(255,255,255,0.05); }
+.checks-bar { height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+.checks-fill { height: 100%; background: linear-gradient(90deg, var(--accent-cyan), var(--success)); box-shadow: 0 0 15px rgba(16, 185, 129, 0.5); transition: width 1s var(--transition-standard); }
+#met-checks { font-size: 1.5rem; color: var(--success); font-weight: 800; }
 
 /* Utilities */
 .text-success { color: var(--success); }

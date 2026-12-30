@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import pytest
 
+from village_sim.config import SimulationConfig
 from village_sim.memory.models import MemoryEvent
-from village_sim.simulation.evaluation import (
-    build_proto_agi_scorecard,
-    summarize_benchmark_payload,
-)
+from village_sim.simulation.benchmark import run_benchmarks
 from village_sim.simulation.metrics import compute_metrics
 
 
@@ -130,43 +128,22 @@ def test_compute_metrics_reports_learning_signal_quality(mock_engine):
     assert metrics.context_sensitive_decision_rate == pytest.approx(0.25)
 
 
-def test_proto_agi_scorecard_uses_new_metrics():
-    mean_metrics = {
-        "survival_rate": 0.92,
-        "rule_influence_rate": 0.18,
-        "active_rules": 14.0,
-        "direct_experience_rules_created": 24.0,
-        "context_sensitive_decision_rate": 0.31,
-        "curiosity_precision": 0.29,
-        "goal_churn_rate": 0.18,
-        "rule_reuse_rate": 0.44,
-        "average_plan_success_rate": 0.71,
-        "stability_score": 0.81,
-        "false_alarms": 8.0,
-        "rule_specialization_count": 6.0,
-        # Phase 20-22 metrics required for perfect score
-        "strategy_switch_rate": 0.10,
-        "norm_crystallization_count": 2.0,
-        "metacognitive_calibration_score": 0.60,
-    }
-    payload = {
-        "scenarios": {
-            "F": {
-                "aggregate": {
-                    "mean": mean_metrics,
-                }
-            }
-        }
-    }
-
-    scorecard = build_proto_agi_scorecard(mean_metrics)
-    summary = summarize_benchmark_payload(payload)
-
-    assert scorecard["gates_passed"] == scorecard["gates_total"] == 10
-    assert scorecard["readiness_score"] == pytest.approx(1.0)
-    assert scorecard["failing_gates"] == []
-    assert summary["F"]["curiosity_precision"] == pytest.approx(0.29)
-    assert summary["F"]["goal_churn_rate"] == pytest.approx(0.18)
-    assert summary["F"]["rule_influence_rate"] == pytest.approx(0.18)
-    assert summary["F"]["proto_agi_readiness"] == pytest.approx(1.0)
-    assert summary["F"]["proto_agi_gates_passed"] == pytest.approx(10.0)
+def test_benchmark_payload_reports_its_own_runs(tmp_path):
+    config = SimulationConfig(
+        database_path=tmp_path / "bench.db", starting_agents=3, width=20, height=20
+    )
+    payload = run_benchmarks(
+        base_config=config,
+        ticks=8,
+        seeds=[7],
+        scenario_names=["C"],
+        output_path=tmp_path / "out.json",
+    )
+    run = payload["scenarios"]["C"]["runs"][0]["metrics"]
+    summary = payload["evaluation_summary"]["C"]
+    assert 0 < run["wellbeing"] <= 1
+    assert summary["wellbeing"] == pytest.approx(run["wellbeing"], abs=1e-4)
+    assert summary["survival_rate"] == run["survival_rate"] == 1.0
+    checks = payload["behaviour_checks"]["C"]
+    assert checks["checks"]["survival_rate"]["passed"] is True
+    assert summary["behaviour_checks_passed"] == checks["passed"]

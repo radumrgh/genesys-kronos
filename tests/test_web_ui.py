@@ -56,7 +56,7 @@ class TestWebUISnapshot:
         assert "norms-content" in html
         assert "rituals-content" in html
         assert "redstone-content" in html
-        assert "met-readiness" in html
+        assert "met-checks" in html
 
         assert "renderCulture" in js
         assert "narrative_identity" in js
@@ -64,5 +64,5 @@ class TestWebUISnapshot:
         assert "identity-badge" in js
 
         assert "culture-grid" in css
-        assert "proto-agi-bar" in css
+        assert "checks-bar" in css
         assert "identity-badge" in css

@@ -15,7 +15,9 @@ def build_snapshot(
     world = engine.world
     agents_payload: list[dict[str, Any]] = []
     metrics = engine.metrics_summary()
-    from village_sim.simulation.evaluation import build_proto_agi_scorecard
+    from village_sim.simulation.evaluation import build_behaviour_checks
+
+    checks = build_behaviour_checks(asdict(metrics))
 
     for agent in engine.agents:
         belief_records = list(engine.memory_store.load_beliefs(agent.agent_id).values())
@@ -182,6 +184,11 @@ def build_snapshot(
             "conflict_events": metrics.conflict_events,
             "conflict_rate": metrics.conflict_rate,
             "survival_rate": metrics.survival_rate,
+            "wellbeing": metrics.wellbeing,
+            "wellbeing_parts": metrics.wellbeing_parts,
+            "births": metrics.births,
+            "immigrants": metrics.immigrants,
+            "strategy_switches": metrics.strategy_switches,
             "stability_score": metrics.stability_score,
             "active_rules": metrics.active_rules,
             "rule_specialization_count": metrics.rule_specialization_count,
@@ -194,7 +201,8 @@ def build_snapshot(
             "context_sensitive_decision_rate": metrics.context_sensitive_decision_rate,
             "trust_distribution": metrics.trust_distribution,
             "cultural_volatility": round(1.0 if getattr(getattr(engine, "cultural_revolution", object()), "upheaval_active", False) else 0.0, 4),
-            "proto_agi_readiness": round(getattr(engine, "readiness_score", build_proto_agi_scorecard(asdict(metrics))["readiness_score"]), 4),
+            "behaviour_checks_passed": checks["passed"],
+            "behaviour_checks_total": checks["total"],
         },
         "recent_events": [
             {

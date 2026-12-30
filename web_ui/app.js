@@ -1,4 +1,4 @@
-// Genesys Kronos — Proto-AGI Monitor App
+// Genesys Kronos — Village Monitor App
 const API_BASE = '/api';
 
 // --- DOM Elements ---
@@ -19,8 +19,8 @@ const metStability = document.getElementById('met-stability');
 const metSurvival = document.getElementById('met-survival');
 const metConflict = document.getElementById('met-conflict');
 const metVolatility = document.getElementById('met-volatility');
-const metReadiness = document.getElementById('met-readiness');
-const metReadinessFill = document.getElementById('met-readiness-fill');
+const metChecks = document.getElementById('met-checks');
+const metChecksFill = document.getElementById('met-checks-fill');
 
 // Tab Navigation
 const navBtns = document.querySelectorAll('.nav-btn');
@@ -41,7 +41,7 @@ const MAX_HISTORY = 50;
 const history = {
     ticks: [],
     population: [],
-    readiness: [],
+    wellbeing: [],
     avgEnergy: [],
     avgHunger: [],
     conflict: [],
@@ -141,7 +141,7 @@ function initCharts() {
     const ctxEvolution = document.getElementById('evolution-chart').getContext('2d');
     evolutionChart = new Chart(ctxEvolution, {
         type: 'line',
-        data: { labels: [], datasets: [{ label: 'AGI Readiness', data: [], borderColor: '#10B981', tension: 0.4 }] },
+        data: { labels: [], datasets: [{ label: 'Wellbeing % (average so far)', data: [], borderColor: '#10B981', tension: 0.4 }] },
         options: commonOptions
     });
 
@@ -206,7 +206,7 @@ function updateHistory(state, aliveAgents) {
     
     history.ticks.push(state.tick);
     history.population.push(aliveAgents.length);
-    history.readiness.push((state.metrics.proto_agi_readiness || 0) * 100);
+    history.wellbeing.push((state.metrics.wellbeing || 0) * 100);
     
     const avgEnergy = aliveAgents.reduce((sum, a) => sum + a.energy, 0) / (aliveAgents.length || 1);
     const avgHunger = aliveAgents.reduce((sum, a) => sum + a.hunger, 0) / (aliveAgents.length || 1);
@@ -274,9 +274,10 @@ function renderMetrics(metrics) {
     metConflict.innerText = metrics.conflict_rate ? metrics.conflict_rate.toFixed(2) : '0.00';
     metVolatility.innerText = metrics.cultural_volatility ? metrics.cultural_volatility.toFixed(2) : '0.00';
 
-    const readiness = metrics.proto_agi_readiness || 0;
-    metReadiness.innerText = `${(readiness * 100).toFixed(0)}%`;
-    metReadinessFill.style.width = `${(readiness * 100).toFixed(0)}%`;
+    const passed = metrics.behaviour_checks_passed || 0;
+    const total = metrics.behaviour_checks_total || 0;
+    metChecks.innerText = `${passed}/${total}`;
+    metChecksFill.style.width = `${total ? (passed / total * 100).toFixed(0) : 0}%`;
 }
 
 function renderLog(events, currentTick) {
@@ -366,7 +367,7 @@ function updateCharts() {
     vitalsChart.update();
 
     evolutionChart.data.labels = history.ticks;
-    evolutionChart.data.datasets[0].data = history.readiness;
+    evolutionChart.data.datasets[0].data = history.wellbeing;
     evolutionChart.update();
 
     stabilityChart.data.labels = history.ticks;

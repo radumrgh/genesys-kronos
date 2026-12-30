@@ -5,7 +5,7 @@ from village_sim.simulation.engine import SimulationEngine
 from village_sim.simulation.snapshot import build_snapshot
 
 class TestSnapshotRegression:
-    """Verify fixes for metrics consolidation and dynamic readiness."""
+    """Verify fixes for metrics consolidation."""
 
     def test_metrics_contain_consolidated_fields(self):
         config = SimulationConfig()
@@ -23,19 +23,6 @@ class TestSnapshotRegression:
             assert "goal_churn_rate" in metrics, "Missing goal_churn_rate in metrics"
             assert "active_rules" in metrics, "Missing active_rules in metrics"
             assert "trust_distribution" in metrics, "Missing trust_distribution in metrics"
-            
-            # Verify proto_agi_readiness is dynamic (not always 0.42)
-            assert "proto_agi_readiness" in metrics, "Missing proto_agi_readiness in metrics"
-            readiness = metrics["proto_agi_readiness"]
-            
-            # It should be a float between 0 and 1
-            assert isinstance(readiness, (float, int))
-            assert 0 <= readiness <= 1
-            
-            # After 5 ticks, it should likely be small but non-zero if targets are met,
-            # or at least the logic should have calculated it.
-            # We don't assert it's NOT 0.42 because it *could* randomly be 0.42, 
-            # but the logic is now dynamic.
         finally:
             engine.close()
 

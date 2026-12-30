@@ -53,6 +53,7 @@ from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
 from village_sim.simulation.baselines import validate_controller
 from village_sim.simulation.metrics import compute_metrics
+from village_sim.simulation.run_stats import RunStats
 from village_sim.simulation.scenarios import apply_scenario_setup
 from village_sim.world.generator import build_procedural_world
 from village_sim.simulation.action_handler import ActionHandler
@@ -141,6 +142,7 @@ class SimulationEngine:
             )
             was_loaded = False
 
+        self.run_stats = RunStats(self.agents)
         # Controller given to migrants; children take their parent's.
         self.newcomer_controller = "cognitive"
         self._agent_setups: list[Callable[[AgentState], None]] = []
@@ -304,6 +306,8 @@ class SimulationEngine:
         if was_loaded:
             cognitive_state = self.memory_store.load_engine_cognitive_state()
             if cognitive_state:
+                if "run_stats" in cognitive_state:
+                    self.run_stats.load_state_dict(cognitive_state["run_stats"])
                 self.newcomer_controller = cognitive_state.get(
                     "newcomer_controller", "cognitive"
                 )
@@ -406,6 +410,7 @@ class SimulationEngine:
             setup(agent)
 
     def step(self) -> list[str]:
+        self.run_stats.begin_tick(self)
         self.world.advance_tick()
         self._update_agent_grid()
 
@@ -447,6 +452,8 @@ class SimulationEngine:
                 recovery_lines = self._handle_population_collapse()
                 if recovery_lines:
                     lines.extend(recovery_lines)
+
+            self.run_stats.end_tick(self)
 
             # Phase 26: Checkpointing — only persist every N ticks
             if (
@@ -783,6 +790,7 @@ class SimulationEngine:
         self.memory_store.save_agents(self.agents)
         # Phase 20-22: Persist engine-level cognitive state
         cognitive_payload = {
+            "run_stats": self.run_stats.state_dict(),
             "newcomer_controller": self.newcomer_controller,
         }
         if hasattr(self, "language_drift"):

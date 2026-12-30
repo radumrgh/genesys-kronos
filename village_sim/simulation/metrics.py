@@ -4,6 +4,7 @@ import math
 from statistics import mean
 
 from village_sim.memory.models import MetricsSummary
+from village_sim.simulation.run_stats import CHILD_PREFIX, MIGRANT_PREFIX
 
 
 def compute_metrics(engine) -> MetricsSummary:
@@ -59,7 +60,7 @@ def compute_metrics(engine) -> MetricsSummary:
     }
     active_rules = 0
     rule_specialization_count = 0
-    total_rules_created = 0
+    direct_experience_rules_created = 0
     temporal_rules_created = 0
     overgeneralized_rules_deprecated = 0
     total_rules = 0
@@ -70,7 +71,9 @@ def compute_metrics(engine) -> MetricsSummary:
         rule_specialization_count += sum(
             1 for rule in rules if rule.parent_rule_id is not None
         )
-        total_rules_created += len(rules)
+        direct_experience_rules_created += sum(
+            1 for rule in rules if rule.origin_type == "direct_experience"
+        )
         temporal_rules_created += sum(
             1 for rule in rules if "is_night" in rule.condition_json
         )
@@ -95,19 +98,12 @@ def compute_metrics(engine) -> MetricsSummary:
         "stddev": round(_stddev(trust_values), 4) if trust_values else 0.0,
     }
 
-    viable_agents = [
-        agent
-        for agent in engine.agents
-        if agent.is_alive
-        and agent.energy > 0.05
-        and agent.hunger < 1.0
-        and agent.fatigue < 1.0
-    ]
-    survival_rate = len(viable_agents) / max(
-        1, len([a for a in engine.agents if a.is_alive])
-    )
+    stats = engine.run_stats
+    # The dead count as 0: averaging only survivors would reward losing agents.
     stability_values = [
         (agent.energy + (1.0 - agent.hunger) + (1.0 - agent.fatigue) + agent.calm) / 4.0
+        if agent.is_alive
+        else 0.0
         for agent in engine.agents
     ]
     stability_score = mean(stability_values) if stability_values else 0.0
@@ -126,15 +122,6 @@ def compute_metrics(engine) -> MetricsSummary:
             context_sensitive_decisions += 1
 
     # Phase 20-22 metrics
-    strategy_switches = sum(
-        1
-        for agent in engine.agents
-        if hasattr(agent, "metacognitive_monitor")
-        and agent.metacognitive_monitor is not None
-        for _ in agent.metacognitive_monitor.strategies.values()
-    )
-    strategy_switch_rate = strategy_switches / max(1, len(engine.agents))
-
     norm_crystallization_count = 0
     if hasattr(engine, "emergent_norms_engine"):
         norm_crystallization_count = len(
@@ -183,11 +170,15 @@ def compute_metrics(engine) -> MetricsSummary:
         total_actions=total_actions,
         conflict_events=conflict_events,
         conflict_rate=conflict_events / max(1, engine.world.tick),
-        survival_rate=survival_rate,
+        survival_rate=stats.survival_rate(engine.agents),
+        wellbeing=stats.wellbeing,
+        wellbeing_parts=stats.wellbeing_parts,
+        births=sum(a.agent_id.startswith(CHILD_PREFIX) for a in engine.agents),
+        immigrants=sum(a.agent_id.startswith(MIGRANT_PREFIX) for a in engine.agents),
         stability_score=stability_score,
         active_rules=active_rules,
         rule_specialization_count=rule_specialization_count,
-        direct_experience_rules_created=total_rules_created,
+        direct_experience_rules_created=direct_experience_rules_created,
         temporal_rules_created=temporal_rules_created,
         rule_reuse_rate=rule_reuse_rate,
         average_rule_specificity=average_rule_specificity,
@@ -196,7 +187,8 @@ def compute_metrics(engine) -> MetricsSummary:
         context_sensitive_decision_rate=context_sensitive_decisions
         / max(1, total_actions),
         trust_distribution=trust_distribution,
-        strategy_switch_rate=strategy_switch_rate,
+        strategy_switches=stats.strategy_switches,
+        strategy_switch_rate=stats.strategy_switch_rate,
         norm_crystallization_count=norm_crystallization_count,
         language_drift_tokens=language_drift_tokens,
         redstone_patterns_discovered=redstone_patterns_discovered,

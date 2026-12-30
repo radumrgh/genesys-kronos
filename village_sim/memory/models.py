@@ -102,7 +102,7 @@ class MetricsSummary:
     total_actions: int
     conflict_events: int
     conflict_rate: float
-    survival_rate: float
+    survival_rate: float  # founders alive / all founders
     stability_score: float
     active_rules: int
     rule_specialization_count: int
@@ -115,9 +115,18 @@ class MetricsSummary:
     context_sensitive_decision_rate: float
     trust_distribution: dict[str, float]
     # Phase 20-22 metrics
-    strategy_switch_rate: float = 0.0
+    strategy_switches: int = 0  # controller changes made by the agents themselves
+    strategy_switch_rate: float = 0.0  # the same, per living agent and tick
     norm_crystallization_count: int = 0
     language_drift_tokens: int = 0
     redstone_patterns_discovered: int = 0
+    # Share of agents whose current strategy succeeds at least 15% of the time.
+    # It does not compare predicted with observed success.
     metacognitive_calibration_score: float = 0.0
     cultural_transmission_count: int = 0
+    # Founder mean of energy, 1-hunger, 1-fatigue and health over every tick so
+    # far, with dead founders as 0. None before the first tick.
+    wellbeing: float | None = None
+    wellbeing_parts: dict[str, float] = field(default_factory=dict)
+    births: int = 0
+    immigrants: int = 0

@@ -59,11 +59,11 @@ def main() -> None:
         )
         for scenario_key, payload in results["scenarios"].items():
             mean_metrics = payload["aggregate"]["mean"]
-            scorecard = results.get("proto_agi_scorecards", {}).get(scenario_key, {})
+            checks = results.get("behaviour_checks", {}).get(scenario_key, {})
             logging.info(
                 (
                     "%s | stability=%.3f survival=%.3f rule_rate=%.3f "
-                    "curiosity_precision=%.3f churn=%.3f readiness=%s/%s"
+                    "curiosity_precision=%.3f churn=%.3f wellbeing=%.3f behaviour_checks=%s/%s"
                 ),
                 scenario_key,
                 mean_metrics.get("stability_score", 0.0),
@@ -71,8 +71,9 @@ def main() -> None:
                 mean_metrics.get("rule_influence_rate", 0.0),
                 mean_metrics.get("curiosity_precision", 0.0),
                 mean_metrics.get("goal_churn_rate", 0.0),
-                scorecard.get("gates_passed", 0),
-                scorecard.get("gates_total", 0),
+                mean_metrics.get("wellbeing", 0.0),
+                checks.get("passed", 0),
+                checks.get("total", 0),
             )
         return
 

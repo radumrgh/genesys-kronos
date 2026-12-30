@@ -10,8 +10,8 @@ from typing import Any
 from village_sim.config import SimulationConfig
 from village_sim.simulation.baselines import CONTROLLERS
 from village_sim.simulation.evaluation import (
-    PROTO_AGI_TARGETS,
-    build_proto_agi_scorecard,
+    BEHAVIOUR_CHECKS,
+    build_behaviour_checks,
     summarize_benchmark_payload,
 )
 from village_sim.simulation.engine import SimulationEngine
@@ -42,7 +42,7 @@ def run_benchmarks(
     payload: dict[str, Any] = {
         "ticks_per_run": ticks,
         "seeds": seeds,
-        "proto_agi_targets": PROTO_AGI_TARGETS,
+        "behaviour_check_targets": BEHAVIOUR_CHECKS,
         "scenarios": {},
     }
 
@@ -75,8 +75,8 @@ def run_benchmarks(
         }
 
     payload["evaluation_summary"] = summarize_benchmark_payload(payload)
-    payload["proto_agi_scorecards"] = {
-        scenario_key: build_proto_agi_scorecard(
+    payload["behaviour_checks"] = {
+        scenario_key: build_behaviour_checks(
             scenario_payload.get("aggregate", {}).get("mean", {})
         )
         for scenario_key, scenario_payload in payload["scenarios"].items()
