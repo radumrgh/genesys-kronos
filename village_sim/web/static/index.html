@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Genesys Kronos</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="style.css">
+    <script src="vendor/chart.umd.min.js" defer></script>
+    <script src="vendor/socket.io.min.js" defer></script>
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <div id="ambient-background" aria-hidden="true">
+        <div class="glow-orb orb-1"></div>
+        <div class="glow-orb orb-2"></div>
+        <div class="glow-orb orb-3"></div>
+    </div>
+
+    <div id="app-container">
+        <header class="main-header glass-panel">
+            <h1>GENESYS KRONOS</h1>
+
+            <nav class="main-nav">
+                <button class="nav-btn active" data-tab="map">Map</button>
+                <button class="nav-btn" data-tab="population">Population</button>
+                <button class="nav-btn" data-tab="culture">Culture</button>
+                <button class="nav-btn" data-tab="charts">Charts</button>
+            </nav>
+
+            <div class="status mono-data">
+                <span>Tick <b id="tick">0</b></span>
+                <span id="clock">00:00 day</span>
+            </div>
+
+            <div class="controls">
+                <label class="visually-hidden" for="scenario">Scenario for the next reset</label>
+                <select id="scenario" class="field" title="Takes effect at the next reset"></select>
+                <button id="btn-reset" class="btn btn-danger" title="Delete this village and start a new one">Reset</button>
+                <button id="btn-step" class="btn" title="Advance one tick">Step</button>
+                <button id="btn-play" class="btn btn-primary">Run</button>
+            </div>
+        </header>
+
+        <p id="notice" class="glass-panel" role="alert" hidden></p>
+
+        <main id="main-content">
+            <section id="tab-map" class="tab-content active">
+                <div class="dashboard-grid">
+                    <div class="panel glass-panel">
+                        <h2>Village map</h2>
+                        <div class="map-viewport"><div id="village-board"></div></div>
+                        <div id="map-legend" class="map-legend"></div>
+                    </div>
+                    <div class="sidebar">
+                        <div class="panel glass-panel inspector-panel">
+                            <h2>Villager</h2>
+                            <div id="inspector" class="panel-body"></div>
+                        </div>
+                        <div class="panel glass-panel log-panel">
+                            <h2>
+                                Events
+                                <label class="toggle"><input type="checkbox" id="hide-routine"> hide moves and goal changes</label>
+                            </h2>
+                            <div id="event-log" class="panel-body"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-population" class="tab-content">
+                <div class="panel glass-panel">
+                    <h2>
+                        Villagers
+                        <span class="filters">
+                            <input type="search" id="agent-search" class="field" placeholder="Search by name" aria-label="Search by name">
+                            <select id="role-filter" class="field" aria-label="Filter by role"><option value="">All roles</option></select>
+                        </span>
+                    </h2>
+                    <div class="panel-body">
+                        <table>
+                            <thead>
+                                <tr><th>Name</th><th>Role</th><th>Status</th><th>Health</th><th>Energy</th><th>Hunger</th><th>Age</th><th>Goal</th><th>Last action</th></tr>
+                            </thead>
+                            <tbody id="population-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="tab-culture" class="tab-content">
+                <div class="card-grid">
+                    <div class="panel glass-panel"><h2>Emergent norms</h2><div id="norms" class="panel-body"></div></div>
+                    <div class="panel glass-panel"><h2>Alliances</h2><div id="alliances" class="panel-body"></div></div>
+                    <div class="panel glass-panel"><h2>Rituals</h2><div id="rituals" class="panel-body"></div></div>
+                </div>
+            </section>
+
+            <section id="tab-charts" class="tab-content">
+                <div class="card-grid charts-grid">
+                    <div class="panel glass-panel"><h2>Living villagers</h2><div class="chart-box"><canvas id="chart-population"></canvas></div></div>
+                    <div class="panel glass-panel"><h2>Average needs, %</h2><div class="chart-box"><canvas id="chart-needs"></canvas></div></div>
+                    <div class="panel glass-panel"><h2>Food carried by villagers</h2><div class="chart-box"><canvas id="chart-food"></canvas></div></div>
+                    <div class="panel glass-panel"><h2>Stability score and conflicts per tick</h2><div class="chart-box"><canvas id="chart-stability"></canvas></div></div>
+                </div>
+            </section>
+        </main>
+
+        <footer class="main-footer glass-panel">
+            <div class="metric"><span>Alive</span><b id="met-alive">0</b></div>
+            <div class="metric"><span>Dead</span><b id="met-dead">0</b></div>
+            <div class="metric"><span>Avg health</span><b id="met-health">0%</b></div>
+            <div class="metric" title="0% is fed, 100% is starving"><span>Avg hunger</span><b id="met-hunger">0%</b></div>
+            <div class="metric" title="Average of energy, satiety, rest and calm, from 0 to 1"><span>Stability</span><b id="met-stability">0.00</b></div>
+            <div class="metric" title="Conflicts divided by ticks, over the whole run"><span>Conflicts per tick</span><b id="met-conflict">0.00</b></div>
+        </footer>
+    </div>
+</body>
+</html>
