@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import argparse
 import logging
+import sys
 from dataclasses import replace
 from pathlib import Path
 
 from village_sim.config import SimulationConfig
 from village_sim.simulation import SimulationEngine, run_benchmarks, write_snapshot
-from village_sim.simulation.scenarios import apply_scenario_config
+from village_sim.simulation.scenarios import (
+    ScenarioResolutionError,
+    apply_scenario_config,
+    scenario_to_run,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -19,7 +24,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--agents", type=int, default=8, help="Number of starting agents")
     parser.add_argument("--snapshot", type=Path, default=None, help="Optional JSON snapshot path for UI consumers")
     parser.add_argument("--quiet", action="store_true", help="Suppress per-tick console output")
-    parser.add_argument("--scenario", type=str, default="baseline", help="Scenario key or alias (baseline, A, B, C, D)")
+    parser.add_argument("--scenario", type=str, default=None, help="Scenario of a new village: baseline or A to G. A saved village keeps its own")
     parser.add_argument("--benchmark", action="store_true", help="Run reproducible benchmark suite instead of a single simulation")
     parser.add_argument("--benchmark-seeds", type=str, default="7,11,13,17,19", help="Comma-separated seeds for benchmark mode")
     parser.add_argument("--benchmark-output", type=Path, default=Path("data/benchmarks/summary.json"), help="JSON output path for benchmark mode")
@@ -48,7 +53,7 @@ def main() -> None:
     if args.benchmark:
         seeds = [int(item.strip()) for item in args.benchmark_seeds.split(",") if item.strip()]
         scenario_names = None
-        if args.scenario.lower() != "baseline":
+        if args.scenario is not None and args.scenario.lower() != "baseline":
             scenario_names = [args.scenario]
         results = run_benchmarks(
             base_config=base_config,
@@ -77,7 +82,11 @@ def main() -> None:
             )
         return
 
-    config = apply_scenario_config(base_config, args.scenario)
+    try:
+        scenario = scenario_to_run(args.db, args.scenario, args.reset)
+    except ScenarioResolutionError as error:
+        sys.exit(f"main.py: {error}")
+    config = apply_scenario_config(base_config, scenario)
     engine = SimulationEngine(config=config, reset=args.reset)
     try:
         engine.run(args.ticks)

@@ -12,6 +12,7 @@ from rich.table import Table
 
 from village_sim.config import SimulationConfig
 from village_sim.sdk import ConfigBuilder, Simulation
+from village_sim.simulation.scenarios import scenario_to_run
 
 
 console = Console(force_terminal=True)
@@ -172,7 +173,8 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
 
     console.print("[yellow]Starting simulation...[/yellow]")
-    config = ConfigBuilder().database(args.db).seed(args.seed).build()
+    scenario = scenario_to_run(args.db, None, args.reset)
+    config = ConfigBuilder().database(args.db).seed(args.seed).scenario(scenario).build()
     sim = Simulation.create(config, reset=args.reset)
     steps = count() if args.ticks is None else range(args.ticks)
 

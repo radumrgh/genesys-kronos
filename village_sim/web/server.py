@@ -28,7 +28,11 @@ from flask import Flask, jsonify, request
 from flask_socketio import SocketIO, emit
 
 from village_sim.sdk import ConfigBuilder, Simulation
-from village_sim.simulation.scenarios import SCENARIOS, ScenarioResolutionError
+from village_sim.simulation.scenarios import (
+    SCENARIOS,
+    ScenarioResolutionError,
+    scenario_to_run,
+)
 
 logger = logging.getLogger("genesys_kronos.web")
 
@@ -55,14 +59,9 @@ class Village:
         self._interval = DEFAULT_INTERVAL_MS / 1000
         self._run_id = secrets.token_hex(4)
 
-        # The database does not say which scenario it was started with.
-        self._scenario_file = database.with_suffix(".scenario")
-        scenario = "baseline"
-        if not reset and self._scenario_file.exists():
-            scenario = self._scenario_file.read_text(encoding="utf-8").strip()
+        scenario = scenario_to_run(database, None, reset)
         config = ConfigBuilder().database(database).seed(seed).scenario(scenario).build()
         self._sim = Simulation.create(config, reset=reset)
-        self._scenario_file.write_text(config.scenario_name, encoding="utf-8")
 
     @property
     def running(self) -> bool:
@@ -94,7 +93,6 @@ class Village:
         self.pause()
         with self._lock:
             self._sim.reset(scenario)
-            self._scenario_file.write_text(self._sim.config.scenario_name, encoding="utf-8")
             self._run_id = secrets.token_hex(4)
             return self._publish_state()
 

@@ -17,6 +17,26 @@ from village_sim.memory.repositories.state import StateRepository
 from village_sim.world.models import WorldState
 
 
+def saved_scenario(database_path: Path | str) -> str | None:
+    """The scenario of the village in this file, or None if it holds none.
+
+    Reads only: it neither creates nor changes the file.
+    """
+    path = Path(database_path)
+    if not path.is_file():
+        return None
+    connection = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+    try:
+        if not connection.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'village'"
+        ).fetchone():
+            return None  # saved before the scenario was stored
+        row = connection.execute("SELECT scenario FROM village").fetchone()
+    finally:
+        connection.close()
+    return row[0] if row else None
+
+
 class MemoryStore:
     def __init__(self, database_path: Path) -> None:
         self.database_path = Path(database_path)
@@ -144,6 +164,11 @@ class MemoryStore:
                     summary TEXT NOT NULL,
                     importance REAL NOT NULL,
                     metadata_json TEXT NOT NULL DEFAULT '{}'
+                );
+
+                CREATE TABLE IF NOT EXISTS village (
+                    id INTEGER PRIMARY KEY CHECK (id = 1),
+                    scenario TEXT NOT NULL
                 );
 
                 CREATE TABLE IF NOT EXISTS checkpoint (
@@ -276,6 +301,7 @@ class MemoryStore:
                 "world_state",
                 "agent_state",
                 "village_history",
+                "village",
                 "checkpoint",
             ]:
                 self.connection.execute(f"DELETE FROM {table}")
@@ -446,6 +472,15 @@ class MemoryStore:
 
     def load_agents(self) -> list[AgentState]:
         return self.state.load_agents()
+
+    def load_scenario(self) -> str | None:
+        row = self.connection.execute("SELECT scenario FROM village").fetchone()
+        return row[0] if row is not None else None
+
+    def save_scenario(self, scenario: str) -> None:
+        self.connection.execute(
+            "INSERT OR REPLACE INTO village (id, scenario) VALUES (1, ?)", (scenario,)
+        )
 
     def save_checkpoint(self, tick: int, code: str, payload: bytes) -> None:
         self.connection.execute(

@@ -68,8 +68,7 @@ learned networks and random numbers. If the code has changed since it was saved,
 its world, villagers, relationships, beliefs, rules and events are kept, but
 networks, random numbers, alliances and other learned state start again, and a
 warning says so. The village is saved every 25 ticks and on closing; after a
-crash it goes on from the last save. Only the web server remembers the scenario;
-give `main.py` the same `--scenario` again.
+crash it goes on from the last save. It keeps the scenario it was started with.
 
 ### Web server
 

@@ -106,6 +106,14 @@ def test_villages_in_one_folder_keep_their_own_networks(tmp_path):
         reopened.close()
 
 
+def test_reopening_with_another_scenario_is_not_silent(tmp_path, caplog):
+    SimulationEngine(_config(tmp_path / "v.db", scenario_name="C"), reset=True).close()
+    SimulationEngine(_config(tmp_path / "v.db", scenario_name="C")).close()
+    assert "scenario" not in caplog.text
+    SimulationEngine(_config(tmp_path / "v.db")).close()
+    assert "ran scenario C and goes on with the settings of baseline" in caplog.text
+
+
 def test_a_village_is_one_file_after_closing(tmp_path):
     engine = SimulationEngine(_config(tmp_path / "v.db"), reset=True)
     for _ in range(3):

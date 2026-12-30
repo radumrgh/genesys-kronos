@@ -78,6 +78,13 @@ class SimulationEngine:
         self._agent_setups: list[Callable[[AgentState], None]] = []
         if reset:
             self.memory_store.reset()
+        saved_scenario = self.memory_store.load_scenario()
+        if saved_scenario not in (None, config.scenario_name):
+            self.logger.warning(
+                "system      -> this village ran scenario %s and goes on with the settings of %s",
+                saved_scenario,
+                config.scenario_name,
+            )
         if not self._resume():
             self._build()
 
@@ -607,6 +614,7 @@ class SimulationEngine:
         with self.memory_store.batch():
             self.memory_store.save_world_state(self.world)
             self.memory_store.save_agents(self.agents)
+            self.memory_store.save_scenario(self.config.scenario_name)
             self.memory_store.save_checkpoint(
                 self.world.tick, code_version(), dump_state(state, outside)
             )

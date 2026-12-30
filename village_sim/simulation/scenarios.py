@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import random
 from dataclasses import replace
+from pathlib import Path
 
 from village_sim.agents.models import AgentState
 from village_sim.config import SimulationConfig
+from village_sim.memory.store import saved_scenario
 from village_sim.world.models import WorldState, WorldStimulus
 
 
@@ -264,6 +266,23 @@ def resolve_scenario(name: str | None) -> ScenarioSpec:
     if key not in SCENARIOS:
         raise ScenarioResolutionError(f"unknown scenario '{name}'")
     return SCENARIOS[key]
+
+
+def scenario_to_run(database_path: Path, requested: str | None, reset: bool) -> str:
+    """The scenario of the saved village, or the requested one for a new village.
+
+    A saved village keeps the scenario it was started with, so asking for
+    another one is an error unless ``reset`` starts a new village.
+    """
+    wanted = resolve_scenario(requested).key
+    saved = None if reset else saved_scenario(database_path)
+    if saved is None:
+        return wanted
+    if requested is not None and wanted != saved:
+        raise ScenarioResolutionError(
+            f"the saved village runs scenario {saved}; reset it to start a new one with {wanted}"
+        )
+    return saved
 
 
 def list_benchmark_scenarios() -> list[ScenarioSpec]:
