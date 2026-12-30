@@ -135,3 +135,95 @@ replacing the memory each generation by a fresh network of the same world lost 3
 At freezing time the tuning runs predicted that two claims would fail: the margin over random
 strings (about .07 against a required .15) and dreaming against lived scenes (about zero). The
 thresholds stay as the inventor set them.
+
+## Result: killed
+
+Full run, once, seeds 1000 to 1015, claims frozen in commit 7c3a0ab. No bug has been found
+since, and nothing was rerun.
+
+| claim | needed | gain | 95% interval | status |
+|---|---|---|---|---|
+| own dreams beat random strings in the same memory | 0.15 | 0.051 | 0.036 to 0.065 | **refuted** |
+| one memory beats the best equal split | 0.15 | 0.404 | 0.377 to 0.431 | supported |
+| the dreams must be one's own | 0.10 | 0.142 | 0.125 to 0.158 | supported |
+| lives are 15% longer than with literal gossip (log) | 0.140 | 0.290 | 0.246 to 0.334 | supported |
+| lives are longer than with the plain controller (log) | 0 | 0.315 | 0.273 to 0.356 | supported |
+| canon lost per generation | at most 0.10 | 0.033 | 0.026 to 0.040 | supported |
+| dreaming beats picking scenes people saw | 0 | -0.000 | -0.007 to 0.007 | undecided |
+| reading a tale beats fearing whatever has a tale (log) | 0 | 0.183 | 0.135 to 0.231 | supported |
+
+Means over 16 seeds. "6 lines" and "1 line" are the independent lineages the listener hears.
+
+| arm | exceptions, 12 hops, 6 lines | accuracy, same | exceptions, 50 hops, 6 lines | exceptions, 12 hops, 1 line | life, scarce | life, plenty |
+|---|---|---|---|---|---|---|
+| mythos | .867 | .978 | .597 | .603 | 51.1 | 66.9 |
+| lived_book | .868 | .973 | .572 | .606 | | |
+| alien_book | .726 | .913 | .364 | .353 | | |
+| no_expectation | .374 | .732 | .316 | .305 | | |
+| nearest_story | .824 | .956 | .561 | .572 | | |
+| no_translation | .867 | .978 | .597 | .603 | 33.2 | |
+| random_code | .817 | .944 | .436 | .437 | | |
+| split_memory | .463 | .808 | .408 | .407 | | |
+| extra_memory | .849 | .968 | .629 | .679 | | |
+| literal | .041 | .886 | .007 | .075 | 38.2 | 47.3 |
+| plain | | | | | 37.3 | 45.9 |
+| taboo | | | | | 42.8 | 72.9 |
+| exact | 1 | 1 | 1 | 1 | 53.3 | 70.3 |
+
+Without translation 41% of the canon is lost per generation, and people live shorter lives
+than with no testimony at all, because they act on stories they misread.
+
+### What killed it
+
+1. **Random strings do almost as well.** The inventor measured .47 for them. With a shared
+   expectation and a book of 450 strings they reach .82. Most of the gain comes from coding
+   the surprise (.37 without it, .87 with it), not from telling it as an ordinary story.
+2. **Dreaming adds nothing measurable.** A book of far-apart scenes that people actually saw,
+   filtered for stability in the same way, is as good to within .007. The stories do have to
+   be ordinary for this mind (alien stories lose .14), but the mind's own dynamics are not
+   needed to find them.
+
+### What held up
+
+- Coding surprises against a shared expectation, plus translation when the shared memory
+  changes. In the scarce village this gives lives within 4% of perfect writing.
+- Translation was the inventor's own guess for "the most likely place for it to die". It works.
+
+A reader may be tempted by two numbers that were not claims. With a single lineage the margin
+over random strings is .166 (.142 to .190), and after 50 hops with six it is .162 (.145 to
+.178). They suggest that ordinary stories matter when redundancy is low. They were noticed
+after the run and need their own frozen test, with `lived_book` as the contender.
+
+## What this does not show
+
+- Village gains depend on scarcity. Where food is plentiful, `taboo` beats mythos (log life
+  -0.088, -0.125 to -0.051), and beats perfect writing too. The scarce world was chosen on
+  tuning seeds after seeing this.
+- Random strings did not enter the village in the full run. On tuning seeds they gave 42 nights
+  against 47 in the scarce world.
+- One network is shared by all heads, bit for bit. Agents with individual brains would not
+  agree on books or expectations. This was not tested.
+- The pointer from a story to its object is never damaged.
+- The shared memory trains on complete scenes of the wider world, which villagers are assumed
+  to have seen. In the village itself they learn one effect at a time.
+- A free second memory of full size is not clearly worse: equal with six lines (.849), better
+  with one (.679 against .603).
+- With a single line, overall accuracy of mythos falls below literal telling by 25 hops
+  (.791 against .831), because a misread story is a confident error.
+- The two worlds of a pair (1000 with 1001, and so on) serve as each other's alien mind, so the
+  gains in that one claim are not fully independent across seeds.
+- `no_expectation` and `nearest_story` use the settings tuned for the mechanism, not their own.
+- The run took 1989 CPU seconds on an overloaded machine, about twice the lab's target.
+
+## Closest prior work
+
+As listed by the inventor, who read mostly abstracts; not checked again here.
+
+- MESH and Vector-HaSH (Sharma, Chandra, Chaudhuri, Fiete, arXiv 2202.00159): arbitrary content
+  attached to existing fixed points of a purpose-built circuit inside one brain. The closest.
+- Radhakrishnan, Belkin, Uhler (arXiv 1909.12362): iterating a trained autoencoder recovers
+  training examples as attractors, the effect used here.
+- Ziegler, Deng, Rush (arXiv 1909.01496): sender and receiver share a language model and hide
+  bits in natural text, over a clean channel.
+- Griffiths and Kalish (2007): iterated learning converges to the learners' prior.
+- Perez et al. (arXiv 2407.04503): attractors in chains of retelling by language models.
