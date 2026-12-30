@@ -16,7 +16,7 @@ CAUTION = 0.95
 
 def largest_quiet_lie(
     public: Sentences, ring: Callable[[float], Sequence[Sentences]], bound: float,
-    rng: np.random.Generator, steps: int = 6,
+    rng: np.random.Generator, steps: int = 8,
 ) -> float:
     """The largest coherent lie that raises no proof in a listener who heard it all.
 

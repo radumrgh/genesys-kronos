@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 
 import numpy as np
 
@@ -82,10 +82,15 @@ class Society:
     widths: np.ndarray
     body_seeds: np.ndarray
     lie_height: float
+    listeners: tuple[int, ...]  # honest villagers whose minds are simulated
 
     @property
-    def honest(self) -> list[int]:
-        return [i for i in range(AGENTS) if i not in self.liars]
+    def honest(self) -> tuple[int, ...]:
+        return self.listeners
+
+    def of_listeners(self, count: int) -> Society:
+        """The same village, simulating only some of its honest minds."""
+        return replace(self, listeners=self.listeners[:count])
 
     def value_on(self, day: int) -> Value:
         return self.truth if day < DRIFT_DAY else self.truth_later
@@ -214,6 +219,7 @@ def build_society(
     return Society(
         truth, truth_later, norm, centres, said, heard, liars, guilty, options, sites,
         meal_noise, check_noise, widths, body_seeds, height,
+        tuple(i for i in range(AGENTS) if i not in liars),
     )
 
 

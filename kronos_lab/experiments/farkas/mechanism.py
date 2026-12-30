@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from kronos_lab.experiments.farkas.world import FEATURES, Sentences
+from kronos_lab.experiments.farkas.world import FEATURES, Sentences, join
 
 SWEEPS = 150
 STOP = 3.0  # keep looking for a proof until tension is this many times the bound
@@ -44,23 +44,25 @@ def tension_of(gradient: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: n
 
 def project(
     gram: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: np.ndarray, sweeps: int,
-    stop: float | None = None, tolerance: float = 1e-4,
+    stop: float | None = None, tolerance: float = 1e-3,
 ) -> tuple[np.ndarray, float]:
     """Dual coordinate ascent. Sentences that already fit are never touched."""
     lam = lam.copy()
     size = np.maximum(gram.diagonal(), TINY)
     pull, slack, root = 1.0 / size, eps / size, np.sqrt(size)
     gradient = gram @ lam
+    aim, pull_of, slack_of = target.tolist(), pull.tolist(), slack.tolist()
     for _ in range(sweeps):
         z = lam + (target - gradient) * pull
         wanted = np.sign(z) * np.maximum(np.abs(z) - slack, 0.0)
         moving = np.flatnonzero(np.abs(wanted - lam) * root > tolerance)
         if not len(moving):
             break
-        for i in moving:
-            now = float(lam[i])
-            z_i = now + float(target[i] - gradient[i]) * float(pull[i])
-            new = max(abs(z_i) - float(slack[i]), 0.0) * (1.0 if z_i > 0 else -1.0)
+        for i in moving.tolist():
+            now = lam.item(i)
+            z_i = now + (aim[i] - gradient.item(i)) * pull_of[i]
+            size_i = abs(z_i) - slack_of[i]
+            new = 0.0 if size_i <= 0 else size_i if z_i > 0 else -size_i
             if new != now:
                 lam[i] = new
                 gradient += (new - now) * gram[i]
@@ -93,12 +95,7 @@ class Ledger:
         cross = rows @ self.rows.T
         self.gram = np.block([[self.gram, cross.T], [cross, rows @ rows.T]])
         self.rows = np.concatenate([self.rows, rows])
-        old = [] if self.said is None else [self.said]
-        parts = [*old, said]
-        self.said = parts[0] if len(parts) == 1 else Sentences(
-            *(np.concatenate([getattr(p, k) for p in parts])
-              for k in ("x", "a", "b", "eps", "author", "uid"))
-        )
+        self.said = said if self.said is None else join([self.said, said])
         self.held = np.concatenate([self.held, np.ones(len(rows), bool)])
 
     def forget(self, author: int) -> None:
@@ -191,65 +188,19 @@ def rederives(body: Body, quote: Sentences, bound: float, birth: np.ndarray | No
     return judge.tension > bound
 
 
-class FarkasMind(Mind):
-    """A mind that opens a trial above its bound and closes it below."""
+class Juror:
+    """Trial book-keeping shared by Farkas minds and the statistical control.
 
-    def __init__(
-        self, body: Body, me: int, radius: float = np.inf, own_ratio: float | None = None,
-        check: str = "residual", birth: np.ndarray | None = None,
-    ) -> None:
-        super().__init__(body, birth)
+    The host ledger supplies settle() and suspicion(). The rules of a trial are the
+    same for both, so that only the statistics behind them differ.
+    """
+
+    me: int
+
+    def __init__(self, me: int) -> None:
         self.me = me
-        self.radius = radius
-        self.own_ratio = own_ratio
-        self.check = check
         self.checked: set[int] = set()
         self.banned: set[int] = set()
-        self.quoted: Sentences | None = None
-
-    @property
-    def bound(self) -> float:
-        return self.radius**2 / 2
-
-    def believe_size_from_experience(self) -> None:
-        """Alternative to an inherited radius: scale up what my own senses needed."""
-        if self.own_ratio is None:
-            return
-        own = np.flatnonzero(self.said.author == self.me)
-        _, tension = project(
-            self.gram[np.ix_(own, own)], self.target[own], self.said.eps[own],
-            np.zeros(len(own)), SWEEPS,
-        )
-        self.radius = self.own_ratio * float(np.sqrt(2 * max(tension, 1e-9)))
-
-    def settle(self) -> None:
-        self.believe_size_from_experience()
-        self.ruminate(stop=STOP * self.bound if np.isfinite(self.bound) else None)
-
-    def alarmed(self) -> bool:
-        return self.tension > self.bound
-
-    def quote(self) -> Sentences:
-        self.quoted = shrink_proof(self, self.bound)
-        return self.quoted
-
-    def receive(self, quote: Sentences) -> bool:
-        """Accept a proof only if my own brain derives it again."""
-        if not rederives(self.body, quote, self.bound, self.birth):
-            return False
-        self.add(quote.take(~np.isin(quote.author, list(self.banned))))
-        self.settle()
-        return True
-
-    def suspicion(self) -> np.ndarray:
-        """How much I would like to go and measure each sentence again."""
-        excess = np.abs(self.gram @ self.multipliers - self.target) - self.said.eps
-        effort = np.abs(self.multipliers)
-        if self.check == "multiplier":
-            return effort
-        if self.check == "quote":  # residuals, but only inside the proof
-            return np.where(effort > 0, 1.0, 1e-6) * np.maximum(excess, 1e-9)
-        return np.maximum(excess, 1e-9 * (1 + effort))
 
     def choose_check(self) -> int | None:
         open_to_check = self.held & (self.said.author != self.me)
@@ -271,3 +222,70 @@ class FarkasMind(Mind):
             np.array([self.me]), np.array([-1]),
         ))
         self.settle()
+
+    def not_banned(self, said: Sentences) -> Sentences:
+        return said.take(~np.isin(said.author, list(self.banned)))
+
+
+class FarkasMind(Juror, Mind):
+    """A mind that opens a trial above its bound and closes it below.
+
+    ``radius`` is the largest mind it believes possible, inherited from ancestors.
+    With ``own_ratio`` it is estimated instead from what its own senses needed.
+    """
+
+    def __init__(
+        self, body: Body, me: int, radius: float = np.inf, own_ratio: float | None = None,
+        check: str = "residual", birth: np.ndarray | None = None,
+    ) -> None:
+        Mind.__init__(self, body, birth)
+        Juror.__init__(self, me)
+        self.radius = radius
+        self.own_ratio = own_ratio
+        self.check = check
+        self._dice = np.random.default_rng([me, 7])
+
+    @property
+    def bound(self) -> float:
+        return self.radius**2 / 2
+
+    def own_need(self) -> float:
+        """Size of the smallest mind that fits my own experience."""
+        own = np.flatnonzero(self.said.author == self.me)
+        _, tension = project(
+            self.gram[np.ix_(own, own)], self.target[own], self.said.eps[own],
+            np.zeros(len(own)), SWEEPS,
+        )
+        return float(np.sqrt(2 * max(tension, 1e-9)))
+
+    def settle(self) -> None:
+        if self.own_ratio is not None:
+            self.radius = self.own_ratio * self.own_need()
+        self.ruminate(stop=STOP * self.bound if np.isfinite(self.bound) else None)
+
+    def alarmed(self) -> bool:
+        return self.tension > self.bound
+
+    def quote(self) -> Sentences:
+        return shrink_proof(self, self.bound)
+
+    def receive(self, quote: Sentences) -> bool:
+        """Accept a proof only if my own brain derives it again."""
+        if not rederives(self.body, quote, self.bound, self.birth):
+            return False
+        self.add(self.not_banned(quote))
+        self.settle()
+        return True
+
+    def suspicion(self) -> np.ndarray:
+        """How much I would like to go and measure each sentence again."""
+        if self.check == "random":
+            return self._dice.random(len(self))
+        effort = np.abs(self.multipliers)
+        if self.check == "multiplier":
+            return effort
+        excess = np.abs(self.gram @ self.multipliers - self.target) - self.said.eps
+        excess = np.maximum(excess, 0.0)
+        if self.check == "quote":  # residuals, but only of sentences doing work
+            return np.where(effort > 0, 1.0 + excess, 0.0)
+        return excess
