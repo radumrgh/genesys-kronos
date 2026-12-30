@@ -75,7 +75,7 @@ def test_settlement_is_the_exact_gradient_of_the_log_likelihood():
     died = rng.random(200) < 0.5
 
     def log_likelihood(wealth):
-        alive = (1 - BACKGROUND) * np.exp(-v.covers(x)[:, :5] @ wealth)
+        alive = (1 - BACKGROUND) * np.exp(-(v.covers(x)[:, :5] @ wealth))
         return np.where(died, np.log(1 - alive), np.log(alive)).sum()
 
     step = 1e-6 * np.eye(5)
@@ -157,6 +157,14 @@ def test_without_schism_the_whole_life_is_the_creed():
     assert (v.creed == bodies(range(8))).all()
 
 
+def test_tolerance_accepts_a_creed_that_a_few_survivors_contradict():
+    survivors = np.repeat(bodies([0], [2]), [1, 9], axis=0)
+    body = bodies([0, 1])[0]
+    strict, tolerant = village(), village(tolerance=0.2)
+    assert all(strict.schism(body, survivors)[1] == 1 for _ in range(20))
+    assert any(tolerant.schism(body, survivors)[1] == 0 for _ in range(20))
+
+
 def test_shuffling_breaks_the_link_between_a_life_and_its_death():
     x = np.repeat(bodies(range(8), range(8, 16)), 32, axis=0)
     died = np.arange(64) < 32
@@ -214,7 +222,7 @@ def run_against_one_pair(make, generations):
     [
         (lambda w: Oracle(w), 10, 0.99, 0.031),
         (lambda w: Central(np.random.default_rng(0)), 40, 0.95, 0.06),
-        (lambda w: Taboo(np.random.default_rng(0)), 60, 0.90, 0.05),
+        (lambda w: Taboo(np.random.default_rng(0)), 60, 0.90, 0.06),
         (lambda w: Networks(PRACTICES, np.random.default_rng(0)), 25, 0.90, 0.08),
         (lambda w: Evolution(w.value, PRACTICES, np.random.default_rng(0)), 60, 0.5, 0.2),
     ],

@@ -144,7 +144,7 @@ class Taboo:
     def beliefs(self) -> LogSurvival:
         sets = self.sets[self.blamed]
         heard = self.rng.random((VILLAGERS, len(sets))) >= self.deaf
-        return lambda x: -self.strength * (heard * fires(x, sets)).sum(axis=1)
+        return lambda x: -self.strength * (heard & fires(x, sets)).sum(axis=1)
 
     def ask(self, x: np.ndarray) -> np.ndarray:
         return fires(x, self.sets[self.blamed]) @ self.guilt[self.blamed]
@@ -212,7 +212,7 @@ class Central:
             heard = np.zeros(trusted.shape)
             np.put_along_axis(heard, tales, 1, axis=1)
             trusted = trusted * heard
-        return lambda x: -(trusted * fires(x, sets)).sum(axis=1)
+        return lambda x: -np.einsum("vs,vs->v", trusted, fires(x, sets))
 
     def ask(self, x: np.ndarray) -> np.ndarray:
         return fires(x, self.sets) @ self.weight.mean(axis=1)

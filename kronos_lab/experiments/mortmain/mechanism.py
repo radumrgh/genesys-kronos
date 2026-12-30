@@ -32,7 +32,9 @@ class Settings:
     evict: int = 16  # most houses unseated in one generation; 0 is an ablation
     strength: float = 2.3  # how strongly a villager believes a creed they heard
     by_wealth: bool = False  # True: believe a creed in proportion to its wealth
+    # Extensions, off in the full mechanism as its inventor described it.
     council: float = 0.0  # share of new creeds that are councils (depth)
+    tolerance: float = 0.0  # share of survivors who may contradict a new creed
     # Ablations. The full mechanism uses the defaults.
     gossip: bool = True  # False: everyone hears every creed
     deaf: float = 0.0  # without gossip: chance to miss a creed, whatever its wealth
@@ -65,7 +67,7 @@ class Mortmain:
         if not council.any():
             some = slice(None) if seats is None else seats
             return fires(x, self.creed[some], self.quorum[some])
-        out = fires(x, self.creed, self.quorum) * ((self.wealth > 0) & ~council)
+        out = fires(x, self.creed, self.quorum) & (self.wealth > 0) & ~council
         votes = x @ self.creed[council].T + out @ self.members[council].T
         out[:, council] = votes > self.quorum[council] - 0.5
         return out if seats is None else out[:, seats]
@@ -76,7 +78,7 @@ class Mortmain:
         return np.hstack([x[:, :PRACTICES], np.zeros_like(x[:, PRACTICES:])])
 
     def price(self, x: np.ndarray) -> np.ndarray:
-        return 1 - (1 - BACKGROUND) * np.exp(-self.covers(x) @ self.wealth)
+        return 1 - (1 - BACKGROUND) * np.exp(-(self.covers(x) @ self.wealth))
 
     def cash_flow(self, x: np.ndarray, died: np.ndarray) -> np.ndarray:
         """A covered life costs its house 1 if it lived and pays (1-p)/p if it died."""
@@ -109,7 +111,8 @@ class Mortmain:
         if not len(dead) or shock.max() < 0.3:
             return
         empty = int((self.wealth == 0).sum())
-        poorest = np.argsort(np.where(self.wealth > 0, self.wealth, np.inf))
+        rank = self.wealth if self.s.market else self.rng.random(self.houses)
+        poorest = np.argsort(np.where(self.wealth > 0, rank, np.inf))
         excess = min(int((shock > self.surprise).sum()) - empty, self.s.evict)
         self._unseat(poorest[: max(excess, 0)])
         records = np.concatenate(self.graveyard)
@@ -133,11 +136,12 @@ class Mortmain:
 
     def schism(self, body: np.ndarray, survivors: np.ndarray) -> np.ndarray:
         """Drop every clause that no survivor on record proves to be needed."""
+        allowed = self.s.tolerance * len(survivors)
         creed = body.copy()
         missing = creed.sum() - survivors @ creed  # clauses each survivor did not do
         for clause in self.rng.permutation(np.flatnonzero(creed)):
             left = missing - (1 - survivors[:, clause])
-            if creed.sum() > 1 and (left > 0.5).all():
+            if creed.sum() > 1 and (left < 0.5).sum() <= allowed:
                 creed[clause], missing = 0, left
         return creed
 
@@ -166,7 +170,7 @@ class Mortmain:
         weight = -self.s.strength * heard
         if self.s.by_wealth:
             weight = weight * self.wealth[seats]
-        return lambda x: (weight * self.covers(x, seats)).sum(axis=1)
+        return lambda x: np.einsum("vh,vh->v", weight, self.covers(x, seats))
 
     def ask(self, x: np.ndarray) -> np.ndarray:
         return self.price(x)

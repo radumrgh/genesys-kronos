@@ -46,7 +46,7 @@ class Learner(Protocol):
 def fires(x: np.ndarray, sets: np.ndarray, quorum: np.ndarray | None = None) -> np.ndarray:
     """Which rows of ``x`` contain which sets, or at least ``quorum`` of their items."""
     need = sets.sum(axis=1) if quorum is None else quorum
-    return (x @ sets.T > need - 0.5).astype(float)
+    return x @ sets.T > need - 0.5
 
 
 class World:
@@ -144,17 +144,17 @@ def plan(
     body = np.zeros(available.shape)
     np.put_along_axis(body, order[:, :LIFE], 1, axis=1)
     best = utility(body)
-    for _ in range(steps):
-        i = rng.integers(0, LIFE, n)
-        j = rng.integers(LIFE, order.shape[1], n)
-        trial = body.copy()
-        trial[rows, order[rows, i]] = 0
-        trial[rows, order[rows, j]] = 1
-        score = utility(trial)
-        win = np.flatnonzero(score > best)
-        body[win], best[win] = trial[win], score[win]
-        iw, jw = i[win], j[win]
-        order[win, iw], order[win, jw] = order[win, jw], order[win, iw]
+    drops = rng.integers(0, LIFE, (steps, n))
+    takes = rng.integers(LIFE, order.shape[1], (steps, n))
+    for i, j in zip(drops, takes, strict=True):
+        out, new = order[rows, i], order[rows, j]
+        body[rows, out], body[rows, new] = 0, 1
+        score = utility(body)
+        better = score > best
+        best = np.where(better, score, best)
+        order[rows, i], order[rows, j] = np.where(better, (new, out), (out, new))
+        undo = np.flatnonzero(~better)
+        body[undo, new[undo]], body[undo, out[undo]] = 0, 1
     return body
 
 

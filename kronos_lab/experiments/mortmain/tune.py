@@ -1,6 +1,6 @@
 """python -m kronos_lab.experiments.mortmain.tune [KIND/ARM ...]
 
-Every arm gets the same budget: 24 settings on 4 seeds, then the best 4 on 8 more.
+Every arm gets the same budget: 16 settings on 3 seeds, then the best 3 on 4 more.
 The first setting is the default. Welfare decides. All seeds are below 1000."""
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import numpy as np
 
 from kronos_lab.experiments.mortmain.arms import GENERATIONS, TUNING, life_metrics
 
-DRAWS, FIRST, FINALISTS, SECOND = 24, range(4), 4, range(4, 12)
+DRAWS, FIRST, FINALISTS, SECOND = 16, range(3), 3, range(3, 7)
 MORTMAIN = {
     "rate": (0.15, 0.35, 0.7),
     "hear": (24, 48, 96, 192, 384),
@@ -21,27 +21,26 @@ MORTMAIN = {
     "memory": (1, 2, 4),
     "evict": (4, 16, 64),
     "by_wealth": (False, True),
+    "strength": (0.01, 0.03, 0.1, 0.3, 2.3),
 }
-BROADCAST = {
-    **{k: v for k, v in MORTMAIN.items() if k != "hear"},
-    "strength": (0.03, 0.1, 0.3, 1.0, 2.3),
-}
+BROADCAST = {k: v for k, v in MORTMAIN.items() if k != "hear"}
 SPACES = {
     "mortmain": MORTMAIN,
     "frozen_wealth": {
         **{k: v for k, v in MORTMAIN.items() if k not in ("rate", "by_wealth")},
         "stake": (0.25, 0.5, 1.0, 2.0),
-        "lifespan": (4, 8, 16, 32),
+        "lifespan": (8, 16, 32, 64, 128),
     },
     "no_eviction": {k: v for k, v in MORTMAIN.items() if k != "evict"},
     "no_schism": MORTMAIN,
     "broadcast": BROADCAST,
-    "broadcast_deaf": {**BROADCAST, "deaf": (0.02, 0.05, 0.1, 0.2, 0.3)},
+    "broadcast_deaf": {**BROADCAST, "deaf": (0.01, 0.02, 0.05, 0.1, 0.2)},
     "council": {**MORTMAIN, "council": (0.1, 0.25, 0.5, 0.8)},
+    "tolerant": {**MORTMAIN, "tolerance": (0.05, 0.15, 0.3, 0.5, 0.7)},
     "evolution": {
         "taboos": (6, 12, 24, 48),
         "mutation": (0.003, 0.01, 0.03, 0.1),
-        "strength": (0.1, 0.3, 2.3),
+        "strength": (0.03, 0.1, 0.3, 2.3),
     },
     "taboo": {
         "order": (2, 3),
@@ -49,7 +48,7 @@ SPACES = {
         "doubt": (0.3, 1.0, 3.0),
         "deaf": (0.0, 0.02, 0.05, 0.1, 0.2),
         "least": (0.0, 0.2, 0.4),
-        "strength": (0.1, 0.3, 2.3),
+        "strength": (0.03, 0.1, 0.3, 2.3),
     },
     "central": {
         "explore": ("bootstrap", "deaf", "gossip"),
@@ -60,20 +59,21 @@ SPACES = {
         "rate": (0.05, 0.15, 0.4),
         "cost": (0.3, 1.0, 2.0, 4.0),
         "prior": (0.001, 0.003, 0.01),
-        "strength": (None, None, 2.3),
+        "strength": (None, None, 0.1, 2.3),
     },
     "networks": {
-        "fits": (2, 4, 8),
+        "fits": (2, 4),
         "hidden": (32, 64),
         "memory": (4, 8, 16),
-        "rounds": (40, 80),
+        "rounds": (20, 40),
         "rate": (1e-3, 3e-3, 1e-2),
         "decay": (1e-2, 0.1, 0.3),
         "head": ("sigmoid", "hazard"),
     },
 }
-JOBS = [f"sparse/{arm}" for arm in SPACES if arm != "council"] + [
-    f"mixed/{arm}" for arm in ("mortmain", "council", "taboo", "central", "networks")
+EXTENSIONS = ("council", "tolerant")  # tuned in the world they were added for
+JOBS = [f"sparse/{arm}" for arm in SPACES if arm not in EXTENSIONS] + [
+    f"mixed/{arm}" for arm in ("mortmain", *EXTENSIONS, "networks")
 ]
 
 
@@ -91,7 +91,7 @@ def tune(job: str) -> dict:
     seen = []
     while len(trials) < DRAWS:
         config = {k: v[rng.integers(len(v))] for k, v in SPACES[arm].items()}
-        config = config if trials or arm == "council" else {}
+        config = config if trials or arm in EXTENSIONS else {}
         if config not in seen:
             seen.append(config)
             trials.append((config, welfare(arm, kind, config, FIRST)))

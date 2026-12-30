@@ -33,7 +33,8 @@ VARIANTS: dict[str, dict] = {
     "broadcast": {"gossip": False},
     "broadcast_deaf": {"gossip": False},  # its deafness is tuned
     "shuffled": {"shuffle": True},
-    "council": {},  # its share of councils is tuned
+    "council": {},  # depth: its share of councils is tuned
+    "tolerant": {},  # not the inventor's: creeds that some survivors contradict
     "no_registry": {"registry": False},
 }
 WORLDS: dict[str, tuple[str, ...]] = {
@@ -47,11 +48,12 @@ WORLDS: dict[str, tuple[str, ...]] = {
     "broadcast_deaf": ("sparse",),
     "shuffled": ("sparse",),
     "council": ("mixed", "additive"),
+    "tolerant": ("mixed", "additive"),
     "no_registry": ("lag",),
     "evolution": ("sparse",),
-    "taboo": ("sparse", "mixed"),
-    "central": ("sparse", "mixed"),
-    "networks": ("sparse", "mixed", "additive", "lag"),
+    "taboo": ("sparse",),
+    "central": ("sparse",),
+    "networks": ("sparse", "mixed", "additive"),
 }
 # Question arms: who answers, and who goes to find out.
 QUESTIONS: dict[str, tuple[str, str]] = {
