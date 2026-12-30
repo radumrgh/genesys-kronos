@@ -1,10 +1,9 @@
 from __future__ import annotations
 
 
-from village_sim.world.models import GridPosition, WorldState
+from village_sim.world.models import GridPosition
 from village_sim.world.physics import PhysicsBody, ContinuousMovement
 from village_sim.world.grid import SpatialGrid
-from village_sim.voxel import VoxelWorld, BlockType
 
 
 class TestGridPosition3D:
@@ -131,56 +130,3 @@ class TestContinuousMovement3D:
             agent, 1.0, 0.0, world_width=40, world_height=40, world_depth=16
         )
         assert agent.physics_body.x > 0
-
-
-class TestWorldStateVoxelHelpers:
-    def test_block_at_returns_none_without_voxel_world(self):
-        world = WorldState(
-            width=10, height=10, tick=0, day_length=24, locations={}, resource_levels={}
-        )
-        assert world.block_at(GridPosition(0, 0, 0)) is None
-
-    def test_harvest_block(self):
-        vworld = VoxelWorld(seed=1)
-        vworld.set_block(0, 5, 0, BlockType.WOOD)
-        world = WorldState(
-            width=64,
-            height=64,
-            tick=0,
-            day_length=24,
-            locations={},
-            resource_levels={},
-            voxel_world=vworld,
-        )
-        item = world.harvest_block(GridPosition(0, 5, 0))
-        assert item == "wood"
-        assert vworld.get_block(0, 5, 0) == BlockType.AIR
-
-    def test_harvest_non_harvestable(self):
-        vworld = VoxelWorld(seed=1)
-        vworld.set_block(0, 5, 0, BlockType.AIR)
-        world = WorldState(
-            width=64,
-            height=64,
-            tick=0,
-            day_length=24,
-            locations={},
-            resource_levels={},
-            voxel_world=vworld,
-        )
-        assert world.harvest_block(GridPosition(0, 5, 0)) is None
-
-    def test_is_solid(self):
-        vworld = VoxelWorld(seed=1)
-        vworld.set_block(0, 5, 0, BlockType.STONE)
-        world = WorldState(
-            width=64,
-            height=64,
-            tick=0,
-            day_length=24,
-            locations={},
-            resource_levels={},
-            voxel_world=vworld,
-        )
-        assert world.is_solid(GridPosition(0, 5, 0)) is True
-        assert world.is_solid(GridPosition(0, 100, 0)) is False

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import pytest
-import torch
 
 from village_sim.cognition.metacognition import (
     MetacognitiveMonitor,
@@ -12,14 +11,6 @@ from village_sim.cognition.cultural_evolution import (
     EmergentNormsEngine,
     RitualTransmission,
     Ritual,
-)
-from village_sim.cognition.redstone_cooperation import RedstoneProjectManager
-from village_sim.cognition.redstone_learner import RedstoneLearner, RedstonePattern
-from village_sim.cognition.redstone_planner import RedstonePlanner
-from village_sim.cognition.adaptive_perception import (
-    AdaptiveVoxelCNN,
-    PerceptionExperienceBuffer,
-    OnlinePerceptionTrainer,
 )
 from village_sim.cognition.transfer import AgentCognitiveState
 
@@ -196,67 +187,7 @@ class TestCulturalEvolution:
         assert len(engine2.crystallized_norms) == 1
 
 
-# ---------------------------------------------------------------------------
-# Phase 22: Engine Integration
-# ---------------------------------------------------------------------------
-
-
-class FakeAgentRedstone:
-    def __init__(
-        self, agent_id="a1", inventory=None, curiosity=0.6, ambition="knowledge"
-    ):
-        self.agent_id = agent_id
-        self.inventory = inventory or {
-            "redstone": 5,
-            "stone": 10,
-            "lever": 1,
-            "wood": 15,
-        }
-        self.curiosity = curiosity
-        self.ambition = ambition
-        self.goal_stack = []
-        self.goal = "stabilize"
-        self.energy = 0.5
-        self.genetic_weights = {"hunger": 1.0}
-        self.redstone_learner = RedstoneLearner()
-        self.redstone_learner.patterns["test"] = RedstonePattern(
-            pattern_id="test",
-            input_desc="lever ON",
-            output_desc="piston extends",
-            components=["lever", "redstone_dust", "piston"],
-            confidence=0.8,
-            observed_count=5,
-        )
-
-
 class TestEngineIntegration:
-    def test_redstone_project_manager_in_engine(self, mock_engine):
-
-        # Engine should have project manager if voxel world exists
-        if hasattr(mock_engine, "redstone_project_manager"):
-            assert isinstance(
-                mock_engine.redstone_project_manager, RedstoneProjectManager
-            )
-
-    def test_redstone_learner_on_agent(self, mock_engine):
-        agent = mock_engine.agents[0]
-        # Agents should optionally carry redstone learners
-        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
-            assert isinstance(agent.redstone_learner, RedstoneLearner)
-
-    def test_redstone_planner_hooked_into_htn(self):
-        agent = FakeAgentRedstone()
-        learner = agent.redstone_learner
-        assert RedstonePlanner.should_plan_redstone(agent, learner) is True
-        best = RedstonePlanner.select_best_pattern(agent, learner)
-        assert best is not None
-        goal = RedstonePlanner.plan_circuit(best, agent)
-        assert goal is not None
-        assert goal.name == "build_redstone_circuit"
-
-    def test_adaptive_perception_manager_in_engine(self, mock_engine):
-        if hasattr(mock_engine, "adaptive_perception_manager"):
-            assert mock_engine.adaptive_perception_manager is not None
 
     def test_transfer_extraction_from_engine(self, mock_engine):
         agent = mock_engine.agents[0]
@@ -282,35 +213,3 @@ class TestEngineIntegration:
         assert isinstance(lines, list)
         # Should have tick header
         assert any("Tick" in line for line in lines)
-
-    def test_redstone_goal_injection(self, mock_engine):
-        # If an agent has redstone learner and materials, planner may inject goal
-        agent = mock_engine.agents[0]
-        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
-            if RedstonePlanner.should_plan_redstone(agent, agent.redstone_learner):
-                best = RedstonePlanner.select_best_pattern(
-                    agent, agent.redstone_learner
-                )
-                if best is not None:
-                    goal = RedstonePlanner.plan_circuit(best, agent)
-                    assert goal is not None
-                    assert goal.name == "build_redstone_circuit"
-
-    def test_adaptive_voxel_cnn_training_step(self):
-        model = AdaptiveVoxelCNN(
-            volume_size=8, feature_dim=32, num_block_types=16, seed=1
-        )
-        trainer = OnlinePerceptionTrainer(model, lr=1e-3)
-        buf = PerceptionExperienceBuffer(capacity=100)
-        for _ in range(40):
-            buf.push(
-                torch.randint(0, 16, (8, 8, 8)),
-                "move",
-                torch.randint(0, 16, (8, 8, 8)),
-                1.0,
-                False,
-            )
-        batch = buf.sample(batch_size=16)
-        losses = trainer.train_step(batch)
-        assert "total_loss" in losses
-        assert losses["total_loss"] > 0

@@ -37,7 +37,6 @@ from village_sim.simulation.actions.enforce import handle_enforce
 from village_sim.simulation.actions.welfare import handle_welfare
 from village_sim.simulation.actions.craft import handle_craft
 from village_sim.simulation.actions.build import handle_build
-from village_sim.simulation.actions.place import handle_place
 from village_sim.simulation.actions.experiment import handle_experiment
 from village_sim.simulation.actions.pray import handle_pray
 from village_sim.simulation.actions.attack import handle_attack
@@ -107,8 +106,6 @@ class ActionHandler:
             return handle_craft(self, agent, decision)
         if action_type == "build":
             return handle_build(self, agent, decision)
-        if action_type == "place":
-            return handle_place(self, agent, decision)
         if action_type == "trade_caravan":
             return self._handle_start_caravan(agent, decision)
         if action_type == "return_home":

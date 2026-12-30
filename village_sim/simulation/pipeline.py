@@ -151,52 +151,6 @@ class SocialSystemsPhase(SimulationPhase):
                 tokens = list(agent.lexicon.keys())
                 engine.language_drift.record_utterance(tokens)
 
-        # Phase 23: Multi-Agent Redstone Execution
-        if engine.world.voxel_world is not None and hasattr(
-            engine, "redstone_project_manager"
-        ):
-            # Find agents with redstone construction goals
-            redstone_agents: dict[str, list] = {}
-            for agent in engine.agents:
-                if not agent.is_alive:
-                    continue
-                for goal in getattr(agent, "goal_stack", []):
-                    if goal.name == "build_redstone_circuit":
-                        pattern_id = goal.metadata.get("pattern_id", "unknown")
-                        redstone_agents.setdefault(pattern_id, []).append(agent)
-
-            for pattern_id, agents in redstone_agents.items():
-                if len(agents) < 2:
-                    continue
-                # Check if any of these agents already have an active project
-                unassigned = [
-                    a
-                    for a in agents
-                    if engine.redstone_project_manager.get_agent_project(a.agent_id)
-                    is None
-                ]
-                if len(unassigned) < 2:
-                    continue
-                leader = unassigned[0]
-                members = [a.agent_id for a in unassigned[:4]]
-                project = engine.redstone_project_manager.register_project(
-                    pattern_id=pattern_id,
-                    components=["redstone", "lever", "piston"],
-                    leader_id=leader.agent_id,
-                    member_ids=members,
-                    created_tick=engine.world.tick,
-                )
-                # Assign roles based on inventory
-                inventories = {a.agent_id: a.inventory for a in unassigned[:4]}
-                engine.redstone_project_manager.assign_roles(
-                    project.project_id,
-                    inventories,
-                    social_graph=getattr(engine, "social_network", None),
-                )
-                lines.append(
-                    f"rs_project  -> {leader.name:<8} | formed project {project.project_id} with {len(members)} members"
-                )
-
         # Tier 3: Coalition negotiation at social interactions
         if engine.world.tick % 15 == 0 and hasattr(engine, "coalition_negotiator"):
             for agent in engine.agents:
@@ -641,56 +595,6 @@ class AgentCognitionPhase(SimulationPhase):
             agent.visual_features = vp.encode_view(
                 engine.world, agent.position, engine.agents
             )
-
-        # Phase 17: Adaptive Voxel Perception (3D CNN on local voxel volume)
-        if engine.world.voxel_world is not None and hasattr(
-            engine, "adaptive_perception_manager"
-        ):
-            from village_sim.cognition.adaptive_perception import (
-                AdaptiveVoxelCNN,
-                OnlinePerceptionTrainer,
-                PerceptionExperienceBuffer,
-            )
-            from village_sim.cognition.voxel_perception import VoxelPerception
-            from village_sim.voxel import BlockType
-
-            # Get or create trainer and buffer for this agent
-            if agent.agent_id not in engine.adaptive_perception_manager:
-                model = AdaptiveVoxelCNN(
-                    volume_size=8,
-                    feature_dim=32,
-                    num_block_types=len(BlockType),
-                    seed=engine.streams.seed_for(agent.agent_id),
-                )
-                engine.adaptive_perception_manager[agent.agent_id] = {
-                    "trainer": OnlinePerceptionTrainer(model, lr=1e-4),
-                    "buffer": PerceptionExperienceBuffer(capacity=1000),
-                }
-            ap_entry = engine.adaptive_perception_manager[agent.agent_id]
-            trainer = ap_entry["trainer"]
-            buf = ap_entry["buffer"]
-
-            # Extract local voxel volume
-            vox_perception = VoxelPerception(
-                engine.world.voxel_world, volume_size=8, output_dim=32
-            )
-            current_volume = vox_perception._extract_volume(agent.position)
-
-            # Push experience if we have a previous volume
-            prev_key = f"_prev_voxel_volume_{agent.agent_id}"
-            prev_volume = getattr(engine, prev_key, None)
-            if prev_volume is not None:
-                reward = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
-                buf.push(prev_volume, agent.last_action, current_volume, reward, False)
-                if len(buf) >= 16 and engine.world.tick % 20 == 0:
-                    batch = buf.sample(16)
-                    if batch is not None:
-                        losses = trainer.train_step(batch)
-                        if losses and engine.world.tick % 50 == 0:
-                            lines.append(
-                                f"voxel_train -> {agent.name:<8} | loss={losses['total_loss']:.4f}"
-                            )
-            setattr(engine, prev_key, current_volume.clone())
 
     def _step_social_modeling(
         self,

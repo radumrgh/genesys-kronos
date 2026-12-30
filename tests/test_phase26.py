@@ -24,16 +24,14 @@ class TestPhase26PerformanceOptimizations:
             engine.close()
 
     def test_fast_tick_without_neural_training(self):
-        config = SimulationConfig(
-            seed=42, starting_agents=2, width=20, height=20, use_voxel_world=False
-        )
+        config = SimulationConfig(seed=42, starting_agents=2, width=20, height=20)
         engine = SimulationEngine(config, reset=True)
         try:
             start = time.time()
             for _ in range(20):
                 engine.step()
             elapsed = time.time() - start
-            assert elapsed < 10.0, f"20 ticks took {elapsed:.2f}s without voxel world"
+            assert elapsed < 10.0, f"20 ticks took {elapsed:.2f}s, too slow"
         finally:
             engine.close()
 

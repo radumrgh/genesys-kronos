@@ -73,11 +73,6 @@ class ConfigBuilder:
         self._kwargs["persist_interval"] = ticks
         return self
 
-    def voxel_world(self, enabled: bool = True, depth: int = 32) -> ConfigBuilder:
-        self._kwargs["use_voxel_world"] = enabled
-        self._kwargs["voxel_depth"] = depth
-        return self
-
     def build(self) -> SimulationConfig:
         return SimulationConfig(**self._kwargs)
 

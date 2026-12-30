@@ -199,8 +199,6 @@ class AgentState:
     physics_body: Any | None = None
     # Phase 20: Metacognition
     metacognitive_monitor: Any | None = None
-    # Phase 22: Redstone learning
-    redstone_learner: Any | None = None
     # Phase 29: Norm enforcement
     norm_violations: list[str] = field(default_factory=list)
     internalized_norms: set[str] = field(default_factory=set)
@@ -574,11 +572,6 @@ class AgentState:
                 if self.metacognitive_monitor is not None
                 else None
             ),
-            "redstone_learner": (
-                self.redstone_learner.state_dict()
-                if self.redstone_learner is not None
-                else None
-            ),
             "narrative_self": (
                 self.narrative_self.state_dict()
                 if getattr(self, "narrative_self", None) is not None
@@ -707,11 +700,9 @@ class AgentState:
             caravan_target_village_id=payload.get("caravan_target_village_id"),
             caravan_inventory_delta=dict(payload.get("caravan_inventory_delta", {})),
             metacognitive_monitor=None,
-            redstone_learner=None,
         )
         # Phase 20-22: Restore cognitive extensions if present
         from village_sim.cognition.metacognition import MetacognitiveMonitor
-        from village_sim.cognition.redstone_learner import RedstoneLearner
         from village_sim.cognition.narrative_identity import NarrativeSelf
         from village_sim.cognition.learned_tom import ToMManager
         from village_sim.cognition.experiment_designer import ExperimentDesigner
@@ -722,9 +713,6 @@ class AgentState:
             agent.metacognitive_monitor.load_state_dict(
                 payload["metacognitive_monitor"]
             )
-        if payload.get("redstone_learner"):
-            agent.redstone_learner = RedstoneLearner()
-            agent.redstone_learner.load_state_dict(payload["redstone_learner"])
         if payload.get("narrative_self"):
             agent.narrative_self = NarrativeSelf()
             agent.narrative_self.load_state_dict(payload["narrative_self"])

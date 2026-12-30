@@ -46,11 +46,6 @@ class SimulationConfig:
     experiment_tick_interval: int = 12
     discover_chance: float = 0.25
 
-    # Phase 10: Voxel World
-    use_voxel_world: bool = False
-    voxel_seed: int = 42
-    voxel_depth: int = 32
-
     # Phase 26: Performance
     persist_interval: int = 1  # Save state every N ticks (1 = every tick)
 
@@ -88,8 +83,6 @@ class SimulationConfig:
             errors.append(f"starting_agents must be > 0, got {self.starting_agents}")
         if self.persist_interval <= 0:
             errors.append(f"persist_interval must be > 0, got {self.persist_interval}")
-        if self.voxel_depth <= 0:
-            errors.append(f"voxel_depth must be > 0, got {self.voxel_depth}")
         if self.min_goal_lifetime < 0:
             errors.append(
                 f"min_goal_lifetime must be >= 0, got {self.min_goal_lifetime}"

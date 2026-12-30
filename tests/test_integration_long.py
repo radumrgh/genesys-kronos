@@ -11,7 +11,6 @@ from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
 from village_sim.cognition.metacognition import StrategySwitcher
 from village_sim.cognition.cultural_evolution import LanguageDrift
-from village_sim.voxel import BlockType
 
 pytestmark = pytest.mark.slow
 
@@ -90,50 +89,6 @@ class TestMetacognitionIntegration:
             shutil.rmtree(temp_dir, ignore_errors=True)
 
 
-class TestRedstoneDiscovery:
-    """Phase 16/18: Agents should discover redstone patterns from observing circuits."""
-
-    def test_redstone_pattern_discovery(self):
-        temp_dir = tempfile.mkdtemp()
-        try:
-            config = SimulationConfig(
-                database_path=Path(temp_dir) / "redstone.db",
-                seed=42,
-                starting_agents=3,
-                width=20,
-                height=20,
-                use_voxel_world=True,
-                voxel_seed=42,
-            )
-            engine = SimulationEngine(config, reset=True)
-            try:
-                vw = engine.world.voxel_world
-                base = engine.agents[0].position
-                x, y, z = base.x, base.y, base.z
-                vw.set_block(x, y, z, BlockType.LEVER)
-                vw.set_block(x + 1, y, z, BlockType.REDSTONE_DUST)
-                vw.set_block(x + 2, y, z, BlockType.PISTON)
-
-                agent = engine.agents[0]
-                learner = agent.redstone_learner
-                assert learner is not None
-
-                for _ in range(60):
-                    engine.step()
-
-                patterns = learner.patterns
-                assert len(patterns) >= 1, (
-                    f"Expected at least 1 discovered pattern, got {len(patterns)}"
-                )
-                confident = [p for p in patterns.values() if p.confidence >= 0.1]
-                assert len(confident) >= 1
-            finally:
-                engine.close()
-                gc.collect()
-        finally:
-            shutil.rmtree(temp_dir, ignore_errors=True)
-
-
 class TestLanguageDrift:
     """Phase 21: Language should drift across simulated generations."""
 
@@ -150,46 +105,3 @@ class TestLanguageDrift:
             all_changes.extend(changes)
         assert drift.generation == 3
         assert len(all_changes) > 0 or len(drift.drifted_tokens) > 0
-
-
-class TestAdaptivePerception:
-    """Phase 17: Adaptive VoxelCNN loss should not explode over time."""
-
-    def test_adaptive_perception_loss_trend(self):
-        temp_dir = tempfile.mkdtemp()
-        try:
-            config = SimulationConfig(
-                database_path=Path(temp_dir) / "perception.db",
-                seed=42,
-                starting_agents=2,
-                width=20,
-                height=20,
-                use_voxel_world=True,
-                voxel_seed=42,
-            )
-            engine = SimulationEngine(config, reset=True)
-            try:
-                losses = []
-                for tick in range(1, 201):
-                    engine.step()
-                    for line in engine.step():
-                        if "voxel_train" in line and "loss=" in line:
-                            try:
-                                loss_str = line.split("loss=")[1]
-                                loss_val = float(loss_str)
-                                losses.append(loss_val)
-                            except (IndexError, ValueError):
-                                pass
-
-                if losses:
-                    avg_loss = sum(losses) / len(losses)
-                    max_loss = max(losses)
-                    assert avg_loss < 10.0, f"Average loss too high: {avg_loss}"
-                    assert max_loss < 50.0, f"Max loss exploded: {max_loss}"
-                else:
-                    assert hasattr(engine, "adaptive_perception_manager")
-            finally:
-                engine.close()
-                gc.collect()
-        finally:
-            shutil.rmtree(temp_dir, ignore_errors=True)

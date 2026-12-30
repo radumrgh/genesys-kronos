@@ -23,7 +23,6 @@ class TestWebUISnapshot:
             assert "language_drift_generation" in cm
             assert "language_drifted_tokens" in cm
             assert "rituals" in cm
-            assert "redstone_projects" in cm
         finally:
             engine.close()
 
@@ -55,12 +54,10 @@ class TestWebUISnapshot:
         assert "myth-content" in html
         assert "norms-content" in html
         assert "rituals-content" in html
-        assert "redstone-content" in html
         assert "met-readiness" in html
 
         assert "renderCulture" in js
         assert "narrative_identity" in js
-        assert "redstone_projects" in js
         assert "identity-badge" in js
 
         assert "culture-grid" in css

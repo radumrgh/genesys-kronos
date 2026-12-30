@@ -47,9 +47,8 @@ class AgentCognitiveState:
         self.beliefs_snapshot: list[dict[str, Any]] = []
         self.rules_snapshot: list[dict[str, Any]] = []
         self.mental_models_snapshot: dict[str, dict[str, Any]] = {}
-        # Phase 19: evolved strategies and redstone patterns
+        # Phase 19: evolved strategies
         self.evolved_weights_snapshot: dict[str, float] | None = None
-        self.redstone_patterns_snapshot: list[dict[str, Any]] = []
         self.strategy_history_snapshot: list[dict[str, Any]] = []
         self.performance_snapshot: dict[str, float] = {}
         # Phase 53c: generalized meta-learning
@@ -117,7 +116,7 @@ class AgentCognitiveState:
             k: dict(v) for k, v in getattr(agent, "mental_models", {}).items()
         }
 
-        # Phase 19: evolved weights and redstone patterns
+        # Phase 19: evolved weights
         cs.evolved_weights_snapshot = dict(getattr(agent, "genetic_weights", {}))
         cs.performance_snapshot = {
             "plan_success_rate": getattr(agent, "plan_success_rate", 1.0),
@@ -127,19 +126,6 @@ class AgentCognitiveState:
         }
         if hasattr(agent, "strategy_history"):
             cs.strategy_history_snapshot = list(agent.strategy_history)
-        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
-            cs.redstone_patterns_snapshot = [
-                {
-                    "pattern_id": p.pattern_id,
-                    "input_desc": p.input_desc,
-                    "output_desc": p.output_desc,
-                    "components": p.components,
-                    "confidence": p.confidence,
-                    "observed_count": p.observed_count,
-                }
-                for p in getattr(agent.redstone_learner, "patterns", {}).values()
-                if p.confidence >= 0.3
-            ]
         # Phase 53c: metacognition, curriculum, and grammar
         if (
             hasattr(agent, "metacognitive_monitor")
@@ -170,7 +156,6 @@ class AgentCognitiveState:
             "rules_snapshot": self.rules_snapshot,
             "mental_models_snapshot": self.mental_models_snapshot,
             "evolved_weights_snapshot": self.evolved_weights_snapshot,
-            "redstone_patterns_snapshot": self.redstone_patterns_snapshot,
             "strategy_history_snapshot": self.strategy_history_snapshot,
             "performance_snapshot": self.performance_snapshot,
             "metacognition_state": self.metacognition_state,
@@ -228,28 +213,9 @@ class AgentCognitiveState:
             k: dict(v) for k, v in self.mental_models_snapshot.items()
         }
 
-        # Phase 19: restore evolved weights and redstone patterns
+        # Phase 19: restore evolved weights
         if self.evolved_weights_snapshot:
             agent.genetic_weights = dict(self.evolved_weights_snapshot)
-        if self.redstone_patterns_snapshot and hasattr(agent, "redstone_learner"):
-            from village_sim.cognition.redstone_learner import (
-                RedstoneLearner,
-                RedstonePattern,
-            )
-
-            if agent.redstone_learner is None:
-                agent.redstone_learner = RedstoneLearner()
-            for p_data in self.redstone_patterns_snapshot:
-                pattern = RedstonePattern(
-                    pattern_id=p_data["pattern_id"],
-                    input_desc=p_data["input_desc"],
-                    output_desc=p_data["output_desc"],
-                    components=p_data["components"],
-                    confidence=p_data["confidence"],
-                    observed_count=p_data["observed_count"],
-                )
-                key = f"{pattern.input_desc}→{pattern.output_desc}"
-                agent.redstone_learner.patterns[key] = pattern
         if self.strategy_history_snapshot and hasattr(agent, "strategy_history"):
             agent.strategy_history = list(self.strategy_history_snapshot)
         if self.performance_snapshot:

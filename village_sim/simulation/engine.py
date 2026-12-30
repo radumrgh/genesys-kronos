@@ -121,19 +121,6 @@ class SimulationEngine:
             self.agents = create_initial_agents(
                 self.world, config.starting_agents, self.rng
             )
-            # Phase 10: Create voxel world if enabled
-            if config.use_voxel_world:
-                from village_sim.voxel import VoxelWorld
-                from village_sim.cognition.voxel_embodiment import VoxelEmbodiment
-
-                self.world.voxel_world = VoxelWorld(seed=config.voxel_seed)
-                self.world.depth = config.voxel_depth
-                # Spawn agents on terrain surface
-                vox_emb = VoxelEmbodiment(self.world)
-                for agent in self.agents:
-                    agent.position = vox_emb.spawn_on_terrain(
-                        agent.position.x, agent.position.z
-                    )
             apply_scenario_setup(
                 config.scenario_name, self.world, self.agents, self.rng
             )
@@ -143,10 +130,6 @@ class SimulationEngine:
         for agent in self.agents:
             if agent.metacognitive_monitor is None:
                 agent.metacognitive_monitor = MetacognitiveMonitor()
-            if agent.redstone_learner is None and self.world.voxel_world is not None:
-                from village_sim.cognition.redstone_learner import RedstoneLearner
-
-                agent.redstone_learner = RedstoneLearner()
             # Phase 39: Learned Theory of Mind
             if getattr(agent, "tom_manager", None) is None:
                 agent.tom_manager = ToMManager(agent.agent_id)
@@ -228,28 +211,6 @@ class SimulationEngine:
             self.parallel_executor = ParallelTaskExecutor.get_instance()
         else:
             self.parallel_executor = None
-        # Phase 8.6: Equipment Manager
-        from village_sim.cognition.tool_affordances import EquipmentManager
-
-        self.equipment_manager = EquipmentManager()
-        # Phase 10: Redstone Engine
-        from village_sim.cognition.redstone_engine import RedstoneEngine
-
-        self.redstone_engine = (
-            RedstoneEngine(self.world.voxel_world)
-            if self.world.voxel_world is not None
-            else None
-        )
-        # Phase 16: Redstone Cooperation
-        from village_sim.cognition.redstone_cooperation import RedstoneProjectManager
-
-        self.redstone_project_manager = RedstoneProjectManager()
-        # Phase 17: Adaptive Perception
-        from village_sim.cognition.adaptive_perception import (
-            OnlinePerceptionTrainer,
-        )
-
-        self.adaptive_perception_manager: dict[str, OnlinePerceptionTrainer] = {}
         # Phase 20: Metacognition & Cultural Evolution
         self.language_drift = LanguageDrift(self.rng)
         self.emergent_norms_engine = EmergentNormsEngine()
@@ -314,12 +275,6 @@ class SimulationEngine:
                 ):
                     self.ritual_transmission.load_state_dict(
                         cognitive_state["ritual_transmission"]
-                    )
-                if "redstone_project_manager" in cognitive_state and hasattr(
-                    self, "redstone_project_manager"
-                ):
-                    self.redstone_project_manager.load_state_dict(
-                        cognitive_state["redstone_project_manager"]
                     )
                 if "dream_engine" in cognitive_state and hasattr(
                     self, "dream_engine"
@@ -389,26 +344,6 @@ class SimulationEngine:
                 phase_lines = phase.run(self)
                 if phase_lines:
                     lines.extend(phase_lines)
-
-            # Phase 10: Redstone simulation
-            if self.redstone_engine is not None:
-                prev_power = dict(self.redstone_engine._prev_power)
-                rs_lines = self.redstone_engine.tick()
-                if rs_lines:
-                    lines.extend(rs_lines)
-                # Phase 16: Feed observations to agent redstone learners
-                curr_power = dict(self.redstone_engine._power)
-                block_types = {
-                    pos: self.world.voxel_world.get_block(pos.x, pos.y, pos.z)
-                    for pos in set(curr_power.keys()) | set(prev_power.keys())
-                }
-                for agent in self.agents:
-                    if agent.is_alive and agent.redstone_learner is not None:
-                        discoveries = agent.redstone_learner.observe_tick(
-                            prev_power, curr_power, block_types
-                        )
-                        for d in discoveries:
-                            lines.append(f"rs_learn    -> {agent.name:<8} | {d}")
 
             # Emergency Population Recovery
             if self.world.tick > 0 and self.world.tick % 20 == 0:
@@ -759,10 +694,6 @@ class SimulationEngine:
             cognitive_payload["ritual_transmission"] = (
                 self.ritual_transmission.state_dict()
             )
-        if hasattr(self, "redstone_project_manager"):
-            cognitive_payload["redstone_project_manager"] = (
-                self.redstone_project_manager.state_dict()
-            )
         if hasattr(self, "dream_engine"):
             cognitive_payload["dream_engine"] = self.dream_engine.state_dict()
         if cognitive_payload:
@@ -788,29 +719,18 @@ class SimulationEngine:
                     if hasattr(self, "mbrl_manager") and fm is not None
                     else None
                 )
-                # Adaptive VoxelCNN trainer
-                avc = None
-                if (
-                    hasattr(self, "adaptive_perception_manager")
-                    and agent.agent_id in self.adaptive_perception_manager
-                ):
-                    entry = self.adaptive_perception_manager[agent.agent_id]
-                    avc = entry.get("trainer") if isinstance(entry, dict) else None
-
                 if getattr(self, "parallel_executor", None):
                     self.parallel_executor.submit_task(
                         self.checkpoint_manager.save,
                         agent.agent_id,
                         forward_model=fm,
                         mbrl=mbrl,
-                        adaptive_voxel_cnn=avc.model if avc else None,
                     )
                 else:
                     self.checkpoint_manager.save(
                         agent.agent_id,
                         forward_model=fm,
                         mbrl=mbrl,
-                        adaptive_voxel_cnn=avc.model if avc else None,
                     )
 
     def _hydrate_social_state(self) -> None:

@@ -14,7 +14,6 @@ class NeuralCheckpointManager:
         {base_dir}/{agent_id}/
             forward_model.pt
             mbrl.pt
-            adaptive_voxel_cnn.pt
             visual_encoder.pt
             continuous_policy.pt
     """
@@ -33,7 +32,6 @@ class NeuralCheckpointManager:
         agent_id: str,
         forward_model: Any | None = None,
         mbrl: Any | None = None,
-        adaptive_voxel_cnn: Any | None = None,
         visual_encoder: Any | None = None,
         continuous_policy: Any | None = None,
     ) -> None:
@@ -48,10 +46,6 @@ class NeuralCheckpointManager:
         if mbrl is not None and hasattr(mbrl, "state_dict"):
             torch.save(mbrl.state_dict(), ad / "mbrl.pt")
             saved["mbrl"] = True
-
-        if adaptive_voxel_cnn is not None and hasattr(adaptive_voxel_cnn, "state_dict"):
-            torch.save(adaptive_voxel_cnn.state_dict(), ad / "adaptive_voxel_cnn.pt")
-            saved["adaptive_voxel_cnn"] = True
 
         if visual_encoder is not None and hasattr(visual_encoder, "state_dict"):
             torch.save(visual_encoder.state_dict(), ad / "visual_encoder.pt")

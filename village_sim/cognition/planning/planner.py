@@ -358,13 +358,6 @@ class HTNPlanner:
             self, root, agent, weights, goal_metadata
         )
 
-    def _add_redstone_goal(self, root: Goal, agent: AgentState) -> None:
-        from village_sim.cognition.planning.goal_builder import (
-            add_redstone_goal as add_redstone_goal_func,
-        )
-
-        return add_redstone_goal_func(self, root, agent)
-
     def _add_attack_goal(self, root: Goal, agent: AgentState) -> None:
         from village_sim.cognition.planning.goal_builder import (
             add_attack_goal as add_attack_goal_func,

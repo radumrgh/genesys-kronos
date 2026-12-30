@@ -263,8 +263,6 @@ def resolve_scenario(name: str | None) -> ScenarioSpec:
         "island": "A",
         "DESERT": "C",
         "desert": "C",
-        "REDSTONE": "G",
-        "redstone": "G",
     }
     key = alias_map.get(key, key)
     if key not in SCENARIOS:

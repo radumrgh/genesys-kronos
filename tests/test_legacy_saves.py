@@ -1,0 +1,81 @@
+"""Villages saved before the voxel, redstone and unused neural stacks were removed must still load."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+
+import torch
+
+from village_sim.config import SimulationConfig
+from village_sim.simulation.engine import SimulationEngine
+
+LEGACY_AGENT_FIELDS = {
+    "redstone_learner": {
+        "patterns": {"LEVER->PISTON": {"pattern_id": "pat_1", "confidence": 0.8}},
+        "next_id": 2,
+    },
+}
+LEGACY_ENGINE_STATE = {
+    "redstone_project_manager": {"projects": {"p1": {"status": "active"}}, "next_id": 2},
+}
+LEGACY_CHECKPOINTS = ("adaptive_voxel_cnn",)
+
+
+def _config(tmp_path: Path) -> SimulationConfig:
+    return SimulationConfig(
+        database_path=tmp_path / "village.db",
+        seed=7,
+        starting_agents=3,
+        width=20,
+        height=20,
+        enable_parallel_tasks=False,
+    )
+
+
+def _downgrade(tmp_path: Path) -> None:
+    """Rewrite a fresh save so that it looks like one from the old code."""
+    db = sqlite3.connect(tmp_path / "village.db")
+    for agent_id, payload in db.execute("SELECT agent_id, payload FROM agent_state"):
+        agent = {**json.loads(payload), **LEGACY_AGENT_FIELDS}
+        db.execute(
+            "UPDATE agent_state SET payload = ? WHERE agent_id = ?",
+            (json.dumps(agent), agent_id),
+        )
+        folder = tmp_path / "checkpoints" / agent_id
+        manifest = json.loads((folder / "manifest.json").read_text())
+        for name in LEGACY_CHECKPOINTS:
+            torch.save({"weight": torch.zeros(2)}, folder / f"{name}.pt")
+            manifest[name] = True
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+
+    (world,) = db.execute("SELECT payload FROM world_state").fetchone()
+    db.execute("UPDATE world_state SET payload = ?", (json.dumps({**json.loads(world), "depth": 32}),))
+    (state,) = db.execute("SELECT payload FROM engine_cognitive_state").fetchone()
+    db.execute(
+        "UPDATE engine_cognitive_state SET payload = ?",
+        (json.dumps({**json.loads(state), **LEGACY_ENGINE_STATE}),),
+    )
+    db.commit()
+    db.close()
+
+
+def test_old_save_resumes_and_runs(tmp_path):
+    engine = SimulationEngine(_config(tmp_path), reset=True)
+    for _ in range(12):
+        engine.step()
+    engine.close()
+    positions = {a.agent_id: a.position for a in engine.agents}
+    _downgrade(tmp_path)
+
+    resumed = SimulationEngine(_config(tmp_path), reset=False)
+    try:
+        assert resumed.world.tick == 12
+        assert resumed.world.depth == 32
+        assert {a.agent_id: a.position for a in resumed.agents} == positions
+        for _ in range(12):
+            resumed.step()
+        assert resumed.world.tick == 24
+    finally:
+        resumed.close()
