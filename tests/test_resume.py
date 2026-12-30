@@ -112,6 +112,9 @@ def test_a_village_is_one_file_after_closing(tmp_path):
         engine.step()
     engine.close()
     assert [p.name for p in tmp_path.iterdir()] == ["v.db"]
+    db = sqlite3.connect(tmp_path / "v.db")
+    assert db.execute("PRAGMA freelist_count").fetchone()[0] == 0  # no old copies inside
+    db.close()
 
 
 def test_a_crash_goes_back_to_the_last_save(tmp_path):

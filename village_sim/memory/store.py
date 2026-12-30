@@ -284,6 +284,7 @@ class MemoryStore:
         """Keep what was recorded and close the file."""
         if not self.is_closed:
             self.connection.commit()
+            self.connection.execute("VACUUM")  # give back the room of older checkpoints
             self.connection.close()
             self.is_closed = True
 
