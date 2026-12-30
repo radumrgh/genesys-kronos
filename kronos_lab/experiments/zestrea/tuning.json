@@ -1,0 +1,1222 @@
+{
+ "loom": {
+  "chosen": {
+   "writing": 0.16483,
+   "heresy": 0.03034,
+   "step": 0.57883
+  },
+  "score": 0.2435,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 23.9,
+  "trials": [
+   {
+    "settings": {
+     "writing": 0.0701,
+     "heresy": 0.01124,
+     "step": 0.56323
+    },
+    "score": 0.1902
+   },
+   {
+    "settings": {
+     "writing": 0.16691,
+     "heresy": 0.05078,
+     "step": 0.55878
+    },
+    "score": 0.2426
+   },
+   {
+    "settings": {
+     "writing": 0.05731,
+     "heresy": 0.03732,
+     "step": 0.5469
+    },
+    "score": 0.1794
+   },
+   {
+    "settings": {
+     "writing": 0.04527,
+     "heresy": 0.12926,
+     "step": 0.53935
+    },
+    "score": 0.1544
+   },
+   {
+    "settings": {
+     "writing": 0.13323,
+     "heresy": 0.02531,
+     "step": 0.48314
+    },
+    "score": 0.2374
+   },
+   {
+    "settings": {
+     "writing": 0.09674,
+     "heresy": 0.07764,
+     "step": 0.78328
+    },
+    "score": 0.2182
+   },
+   {
+    "settings": {
+     "writing": 0.08723,
+     "heresy": 0.25074,
+     "step": 0.48764
+    },
+    "score": 0.1786
+   },
+   {
+    "settings": {
+     "writing": 0.03189,
+     "heresy": 0.01882,
+     "step": 0.66198
+    },
+    "score": 0.1204
+   },
+   {
+    "settings": {
+     "writing": 0.15969,
+     "heresy": 0.06329,
+     "step": 0.47959
+    },
+    "score": 0.2389
+   },
+   {
+    "settings": {
+     "writing": 0.08868,
+     "heresy": 0.01926,
+     "step": 0.69095
+    },
+    "score": 0.2161
+   },
+   {
+    "settings": {
+     "writing": 0.08631,
+     "heresy": 0.05694,
+     "step": 0.68324
+    },
+    "score": 0.215
+   },
+   {
+    "settings": {
+     "writing": 0.16483,
+     "heresy": 0.03034,
+     "step": 0.57883
+    },
+    "score": 0.2435
+   },
+   {
+    "settings": {
+     "writing": 0.38868,
+     "heresy": 0.07909,
+     "step": 0.46259
+    },
+    "score": 0.2422
+   },
+   {
+    "settings": {
+     "writing": 0.07633,
+     "heresy": 0.10758,
+     "step": 1.41946
+    },
+    "score": 0.1862
+   },
+   {
+    "settings": {
+     "writing": 0.47752,
+     "heresy": 0.05394,
+     "step": 1.12467
+    },
+    "score": 0.2369
+   },
+   {
+    "settings": {
+     "writing": 0.4544,
+     "heresy": 0.17622,
+     "step": 1.74998
+    },
+    "score": 0.1929
+   }
+  ]
+ },
+ "loom_where_only": {
+  "chosen": {
+   "writing": 0.13323,
+   "heresy": 0.02531,
+   "step": 0.48314
+  },
+  "score": 0.1254,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 24.7,
+  "trials": [
+   {
+    "settings": {
+     "writing": 0.0701,
+     "heresy": 0.01124,
+     "step": 0.56323
+    },
+    "score": 0.0977
+   },
+   {
+    "settings": {
+     "writing": 0.16691,
+     "heresy": 0.05078,
+     "step": 0.55878
+    },
+    "score": 0.1173
+   },
+   {
+    "settings": {
+     "writing": 0.05731,
+     "heresy": 0.03732,
+     "step": 0.5469
+    },
+    "score": 0.0885
+   },
+   {
+    "settings": {
+     "writing": 0.04527,
+     "heresy": 0.12926,
+     "step": 0.53935
+    },
+    "score": 0.0703
+   },
+   {
+    "settings": {
+     "writing": 0.13323,
+     "heresy": 0.02531,
+     "step": 0.48314
+    },
+    "score": 0.1254
+   },
+   {
+    "settings": {
+     "writing": 0.09674,
+     "heresy": 0.07764,
+     "step": 0.78328
+    },
+    "score": 0.0856
+   },
+   {
+    "settings": {
+     "writing": 0.08723,
+     "heresy": 0.25074,
+     "step": 0.48764
+    },
+    "score": 0.0754
+   },
+   {
+    "settings": {
+     "writing": 0.03189,
+     "heresy": 0.01882,
+     "step": 0.66198
+    },
+    "score": 0.0532
+   },
+   {
+    "settings": {
+     "writing": 0.15969,
+     "heresy": 0.06329,
+     "step": 0.47959
+    },
+    "score": 0.1209
+   },
+   {
+    "settings": {
+     "writing": 0.08868,
+     "heresy": 0.01926,
+     "step": 0.69095
+    },
+    "score": 0.0962
+   },
+   {
+    "settings": {
+     "writing": 0.08631,
+     "heresy": 0.05694,
+     "step": 0.68324
+    },
+    "score": 0.0931
+   },
+   {
+    "settings": {
+     "writing": 0.16483,
+     "heresy": 0.03034,
+     "step": 0.57883
+    },
+    "score": 0.1194
+   },
+   {
+    "settings": {
+     "writing": 0.38868,
+     "heresy": 0.07909,
+     "step": 0.46259
+    },
+    "score": 0.1209
+   },
+   {
+    "settings": {
+     "writing": 0.07633,
+     "heresy": 0.10758,
+     "step": 1.41946
+    },
+    "score": 0.0406
+   },
+   {
+    "settings": {
+     "writing": 0.47752,
+     "heresy": 0.05394,
+     "step": 1.12467
+    },
+    "score": 0.07
+   },
+   {
+    "settings": {
+     "writing": 0.4544,
+     "heresy": 0.17622,
+     "step": 1.74998
+    },
+    "score": 0.0257
+   }
+  ]
+ },
+ "loom_when_only": {
+  "chosen": {
+   "writing": 0.47752,
+   "heresy": 0.05394,
+   "step": 1.12467
+  },
+  "score": 0.0992,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 22.7,
+  "trials": [
+   {
+    "settings": {
+     "writing": 0.0701,
+     "heresy": 0.01124,
+     "step": 0.56323
+    },
+    "score": 0.0935
+   },
+   {
+    "settings": {
+     "writing": 0.16691,
+     "heresy": 0.05078,
+     "step": 0.55878
+    },
+    "score": 0.0969
+   },
+   {
+    "settings": {
+     "writing": 0.05731,
+     "heresy": 0.03732,
+     "step": 0.5469
+    },
+    "score": 0.0921
+   },
+   {
+    "settings": {
+     "writing": 0.04527,
+     "heresy": 0.12926,
+     "step": 0.53935
+    },
+    "score": 0.0901
+   },
+   {
+    "settings": {
+     "writing": 0.13323,
+     "heresy": 0.02531,
+     "step": 0.48314
+    },
+    "score": 0.0941
+   },
+   {
+    "settings": {
+     "writing": 0.09674,
+     "heresy": 0.07764,
+     "step": 0.78328
+    },
+    "score": 0.0972
+   },
+   {
+    "settings": {
+     "writing": 0.08723,
+     "heresy": 0.25074,
+     "step": 0.48764
+    },
+    "score": 0.0934
+   },
+   {
+    "settings": {
+     "writing": 0.03189,
+     "heresy": 0.01882,
+     "step": 0.66198
+    },
+    "score": 0.0888
+   },
+   {
+    "settings": {
+     "writing": 0.15969,
+     "heresy": 0.06329,
+     "step": 0.47959
+    },
+    "score": 0.0948
+   },
+   {
+    "settings": {
+     "writing": 0.08868,
+     "heresy": 0.01926,
+     "step": 0.69095
+    },
+    "score": 0.0962
+   },
+   {
+    "settings": {
+     "writing": 0.08631,
+     "heresy": 0.05694,
+     "step": 0.68324
+    },
+    "score": 0.0961
+   },
+   {
+    "settings": {
+     "writing": 0.16483,
+     "heresy": 0.03034,
+     "step": 0.57883
+    },
+    "score": 0.0969
+   },
+   {
+    "settings": {
+     "writing": 0.38868,
+     "heresy": 0.07909,
+     "step": 0.46259
+    },
+    "score": 0.0953
+   },
+   {
+    "settings": {
+     "writing": 0.07633,
+     "heresy": 0.10758,
+     "step": 1.41946
+    },
+    "score": 0.0868
+   },
+   {
+    "settings": {
+     "writing": 0.47752,
+     "heresy": 0.05394,
+     "step": 1.12467
+    },
+    "score": 0.0992
+   },
+   {
+    "settings": {
+     "writing": 0.4544,
+     "heresy": 0.17622,
+     "step": 1.74998
+    },
+    "score": 0.082
+   }
+  ]
+ },
+ "loom_signed": {
+  "chosen": {
+   "writing": 0.16483,
+   "heresy": 0.03034,
+   "step": 0.57883
+  },
+  "score": 0.2453,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 25.0,
+  "trials": [
+   {
+    "settings": {
+     "writing": 0.0701,
+     "heresy": 0.01124,
+     "step": 0.56323
+    },
+    "score": 0.2033
+   },
+   {
+    "settings": {
+     "writing": 0.16691,
+     "heresy": 0.05078,
+     "step": 0.55878
+    },
+    "score": 0.243
+   },
+   {
+    "settings": {
+     "writing": 0.05731,
+     "heresy": 0.03732,
+     "step": 0.5469
+    },
+    "score": 0.196
+   },
+   {
+    "settings": {
+     "writing": 0.04527,
+     "heresy": 0.12926,
+     "step": 0.53935
+    },
+    "score": 0.1712
+   },
+   {
+    "settings": {
+     "writing": 0.13323,
+     "heresy": 0.02531,
+     "step": 0.48314
+    },
+    "score": 0.2401
+   },
+   {
+    "settings": {
+     "writing": 0.09674,
+     "heresy": 0.07764,
+     "step": 0.78328
+    },
+    "score": 0.2202
+   },
+   {
+    "settings": {
+     "writing": 0.08723,
+     "heresy": 0.25074,
+     "step": 0.48764
+    },
+    "score": 0.0963
+   },
+   {
+    "settings": {
+     "writing": 0.03189,
+     "heresy": 0.01882,
+     "step": 0.66198
+    },
+    "score": 0.1354
+   },
+   {
+    "settings": {
+     "writing": 0.15969,
+     "heresy": 0.06329,
+     "step": 0.47959
+    },
+    "score": 0.2026
+   },
+   {
+    "settings": {
+     "writing": 0.08868,
+     "heresy": 0.01926,
+     "step": 0.69095
+    },
+    "score": 0.1517
+   },
+   {
+    "settings": {
+     "writing": 0.08631,
+     "heresy": 0.05694,
+     "step": 0.68324
+    },
+    "score": 0.1866
+   },
+   {
+    "settings": {
+     "writing": 0.16483,
+     "heresy": 0.03034,
+     "step": 0.57883
+    },
+    "score": 0.2453
+   },
+   {
+    "settings": {
+     "writing": 0.38868,
+     "heresy": 0.07909,
+     "step": 0.46259
+    },
+    "score": 0.2404
+   },
+   {
+    "settings": {
+     "writing": 0.07633,
+     "heresy": 0.10758,
+     "step": 1.41946
+    },
+    "score": 0.1945
+   },
+   {
+    "settings": {
+     "writing": 0.47752,
+     "heresy": 0.05394,
+     "step": 1.12467
+    },
+    "score": 0.1964
+   },
+   {
+    "settings": {
+     "writing": 0.4544,
+     "heresy": 0.17622,
+     "step": 1.74998
+    },
+    "score": 0.131
+   }
+  ]
+ },
+ "loom_shuffled": {
+  "chosen": {
+   "writing": 0.08723,
+   "heresy": 0.25074,
+   "step": 0.48764
+  },
+  "score": 0.0449,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 39.3,
+  "trials": [
+   {
+    "settings": {
+     "writing": 0.0701,
+     "heresy": 0.01124,
+     "step": 0.56323
+    },
+    "score": 0.0185
+   },
+   {
+    "settings": {
+     "writing": 0.16691,
+     "heresy": 0.05078,
+     "step": 0.55878
+    },
+    "score": 0.0313
+   },
+   {
+    "settings": {
+     "writing": 0.05731,
+     "heresy": 0.03732,
+     "step": 0.5469
+    },
+    "score": 0.0279
+   },
+   {
+    "settings": {
+     "writing": 0.04527,
+     "heresy": 0.12926,
+     "step": 0.53935
+    },
+    "score": 0.038
+   },
+   {
+    "settings": {
+     "writing": 0.13323,
+     "heresy": 0.02531,
+     "step": 0.48314
+    },
+    "score": 0.025
+   },
+   {
+    "settings": {
+     "writing": 0.09674,
+     "heresy": 0.07764,
+     "step": 0.78328
+    },
+    "score": 0.0341
+   },
+   {
+    "settings": {
+     "writing": 0.08723,
+     "heresy": 0.25074,
+     "step": 0.48764
+    },
+    "score": 0.0449
+   },
+   {
+    "settings": {
+     "writing": 0.03189,
+     "heresy": 0.01882,
+     "step": 0.66198
+    },
+    "score": 0.0185
+   },
+   {
+    "settings": {
+     "writing": 0.15969,
+     "heresy": 0.06329,
+     "step": 0.47959
+    },
+    "score": 0.0338
+   },
+   {
+    "settings": {
+     "writing": 0.08868,
+     "heresy": 0.01926,
+     "step": 0.69095
+    },
+    "score": 0.0224
+   },
+   {
+    "settings": {
+     "writing": 0.08631,
+     "heresy": 0.05694,
+     "step": 0.68324
+    },
+    "score": 0.033
+   },
+   {
+    "settings": {
+     "writing": 0.16483,
+     "heresy": 0.03034,
+     "step": 0.57883
+    },
+    "score": 0.0264
+   },
+   {
+    "settings": {
+     "writing": 0.38868,
+     "heresy": 0.07909,
+     "step": 0.46259
+    },
+    "score": 0.0349
+   },
+   {
+    "settings": {
+     "writing": 0.07633,
+     "heresy": 0.10758,
+     "step": 1.41946
+    },
+    "score": 0.0287
+   },
+   {
+    "settings": {
+     "writing": 0.47752,
+     "heresy": 0.05394,
+     "step": 1.12467
+    },
+    "score": 0.0303
+   },
+   {
+    "settings": {
+     "writing": 0.4544,
+     "heresy": 0.17622,
+     "step": 1.74998
+    },
+    "score": 0.0285
+   }
+  ]
+ },
+ "loom_bayes": {
+  "chosen": {
+   "bonus": 0.19463,
+   "writing": 0.21408,
+   "heresy": 0.16224
+  },
+  "score": 0.2907,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 158.1,
+  "trials": [
+   {
+    "settings": {
+     "bonus": 0.17195,
+     "writing": 0.03304,
+     "heresy": 0.03093
+    },
+    "score": 0.1406
+   },
+   {
+    "settings": {
+     "bonus": 0.60768,
+     "writing": 0.11504,
+     "heresy": 0.0305
+    },
+    "score": 0.267
+   },
+   {
+    "settings": {
+     "bonus": 0.12827,
+     "writing": 0.08917,
+     "heresy": 0.02935
+    },
+    "score": 0.2528
+   },
+   {
+    "settings": {
+     "bonus": 0.091,
+     "writing": 0.24918,
+     "heresy": 0.02862
+    },
+    "score": 0.2888
+   },
+   {
+    "settings": {
+     "bonus": 0.43778,
+     "writing": 0.06468,
+     "heresy": 0.0235
+    },
+    "score": 0.2187
+   },
+   {
+    "settings": {
+     "bonus": 0.27475,
+     "writing": 0.16345,
+     "heresy": 0.05588
+    },
+    "score": 0.2839
+   },
+   {
+    "settings": {
+     "bonus": 0.23637,
+     "writing": 0.43105,
+     "heresy": 0.02389
+    },
+    "score": 0.2896
+   },
+   {
+    "settings": {
+     "bonus": 0.05464,
+     "writing": 0.05061,
+     "heresy": 0.04133
+    },
+    "score": 0.1991
+   },
+   {
+    "settings": {
+     "bonus": 0.56981,
+     "writing": 0.13802,
+     "heresy": 0.02319
+    },
+    "score": 0.2718
+   },
+   {
+    "settings": {
+     "bonus": 0.24209,
+     "writing": 0.05159,
+     "heresy": 0.04463
+    },
+    "score": 0.2026
+   },
+   {
+    "settings": {
+     "bonus": 0.23273,
+     "writing": 0.12647,
+     "heresy": 0.04374
+    },
+    "score": 0.276
+   },
+   {
+    "settings": {
+     "bonus": 0.59673,
+     "writing": 0.07513,
+     "heresy": 0.03249
+    },
+    "score": 0.2401
+   },
+   {
+    "settings": {
+     "bonus": 2.07946,
+     "writing": 0.16596,
+     "heresy": 0.02174
+    },
+    "score": 0.2598
+   },
+   {
+    "settings": {
+     "bonus": 0.19463,
+     "writing": 0.21408,
+     "heresy": 0.16224
+    },
+    "score": 0.2907
+   },
+   {
+    "settings": {
+     "bonus": 2.80572,
+     "writing": 0.12093,
+     "heresy": 0.10688
+    },
+    "score": 0.2179
+   },
+   {
+    "settings": {
+     "bonus": 2.6102,
+     "writing": 0.32199,
+     "heresy": 0.23613
+    },
+    "score": 0.213
+   }
+  ]
+ },
+ "solo": {
+  "chosen": {
+   "step": 0.27031
+  },
+  "score": 0.0406,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 16.7,
+  "trials": [
+   {
+    "settings": {
+     "step": 0.24689
+    },
+    "score": 0.0404
+   },
+   {
+    "settings": {
+     "step": 0.6218
+    },
+    "score": 0.0327
+   },
+   {
+    "settings": {
+     "step": 0.19923
+    },
+    "score": 0.0396
+   },
+   {
+    "settings": {
+     "step": 0.15498
+    },
+    "score": 0.0383
+   },
+   {
+    "settings": {
+     "step": 0.48916
+    },
+    "score": 0.0357
+   },
+   {
+    "settings": {
+     "step": 0.34787
+    },
+    "score": 0.0392
+   },
+   {
+    "settings": {
+     "step": 0.31161
+    },
+    "score": 0.0401
+   },
+   {
+    "settings": {
+     "step": 0.10671
+    },
+    "score": 0.0352
+   },
+   {
+    "settings": {
+     "step": 0.59321
+    },
+    "score": 0.033
+   },
+   {
+    "settings": {
+     "step": 0.31711
+    },
+    "score": 0.04
+   },
+   {
+    "settings": {
+     "step": 0.30808
+    },
+    "score": 0.04
+   },
+   {
+    "settings": {
+     "step": 0.61358
+    },
+    "score": 0.0328
+   },
+   {
+    "settings": {
+     "step": 1.52957
+    },
+    "score": 0.013
+   },
+   {
+    "settings": {
+     "step": 0.27031
+    },
+    "score": 0.0406
+   },
+   {
+    "settings": {
+     "step": 1.90439
+    },
+    "score": 0.0018
+   },
+   {
+    "settings": {
+     "step": 1.80635
+    },
+    "score": 0.0056
+   }
+  ]
+ },
+ "bayes": {
+  "chosen": {
+   "bonus": 0.091
+  },
+  "score": 0.1317,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 27.0,
+  "trials": [
+   {
+    "settings": {
+     "bonus": 0.17195
+    },
+    "score": 0.1304
+   },
+   {
+    "settings": {
+     "bonus": 0.60768
+    },
+    "score": 0.1164
+   },
+   {
+    "settings": {
+     "bonus": 0.12827
+    },
+    "score": 0.1308
+   },
+   {
+    "settings": {
+     "bonus": 0.091
+    },
+    "score": 0.1317
+   },
+   {
+    "settings": {
+     "bonus": 0.43778
+    },
+    "score": 0.1214
+   },
+   {
+    "settings": {
+     "bonus": 0.27475
+    },
+    "score": 0.1277
+   },
+   {
+    "settings": {
+     "bonus": 0.23637
+    },
+    "score": 0.1284
+   },
+   {
+    "settings": {
+     "bonus": 0.05464
+    },
+    "score": 0.1317
+   },
+   {
+    "settings": {
+     "bonus": 0.56981
+    },
+    "score": 0.117
+   },
+   {
+    "settings": {
+     "bonus": 0.24209
+    },
+    "score": 0.1279
+   },
+   {
+    "settings": {
+     "bonus": 0.23273
+    },
+    "score": 0.1284
+   },
+   {
+    "settings": {
+     "bonus": 0.59673
+    },
+    "score": 0.1167
+   },
+   {
+    "settings": {
+     "bonus": 2.07946
+    },
+    "score": 0.0808
+   },
+   {
+    "settings": {
+     "bonus": 0.19463
+    },
+    "score": 0.1299
+   },
+   {
+    "settings": {
+     "bonus": 2.80572
+    },
+    "score": 0.0687
+   },
+   {
+    "settings": {
+     "bonus": 2.6102
+    },
+    "score": 0.0721
+   }
+  ]
+ },
+ "elite": {
+  "chosen": {
+   "step": 1.52957,
+   "keep": 1.0
+  },
+  "score": 0.1117,
+  "seeds": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "cpu_seconds": 24.5,
+  "trials": [
+   {
+    "settings": {
+     "step": 0.24689,
+     "keep": 0.1
+    },
+    "score": 0.015
+   },
+   {
+    "settings": {
+     "step": 0.6218,
+     "keep": 0.5
+    },
+    "score": 0.0572
+   },
+   {
+    "settings": {
+     "step": 0.19923,
+     "keep": 0.5
+    },
+    "score": 0.0248
+   },
+   {
+    "settings": {
+     "step": 0.15498,
+     "keep": 0.1
+    },
+    "score": 0.0129
+   },
+   {
+    "settings": {
+     "step": 0.48916,
+     "keep": 0.5
+    },
+    "score": 0.0474
+   },
+   {
+    "settings": {
+     "step": 0.34787,
+     "keep": 0.5
+    },
+    "score": 0.037
+   },
+   {
+    "settings": {
+     "step": 0.31161,
+     "keep": 0.1
+    },
+    "score": 0.0215
+   },
+   {
+    "settings": {
+     "step": 0.10671,
+     "keep": 0.25
+    },
+    "score": 0.0124
+   },
+   {
+    "settings": {
+     "step": 0.59321,
+     "keep": 1.0
+    },
+    "score": 0.1033
+   },
+   {
+    "settings": {
+     "step": 0.31711,
+     "keep": 1.0
+    },
+    "score": 0.0886
+   },
+   {
+    "settings": {
+     "step": 0.30808,
+     "keep": 0.5
+    },
+    "score": 0.0338
+   },
+   {
+    "settings": {
+     "step": 0.61358,
+     "keep": 0.25
+    },
+    "score": 0.0409
+   },
+   {
+    "settings": {
+     "step": 1.52957,
+     "keep": 1.0
+    },
+    "score": 0.1117
+   },
+   {
+    "settings": {
+     "step": 0.27031,
+     "keep": 0.1
+    },
+    "score": 0.0217
+   },
+   {
+    "settings": {
+     "step": 1.90439,
+     "keep": 0.5
+    },
+    "score": 0.0989
+   },
+   {
+    "settings": {
+     "step": 1.80635,
+     "keep": 0.1
+    },
+    "score": 0.0829
+   }
+  ]
+ }
+}

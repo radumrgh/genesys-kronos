@@ -212,3 +212,12 @@ def test_interaction_prior_matches_the_worth_of_random_gardens():
         pairs = interaction_features(cues[0] @ basis)
         expected += pairs @ pairs.T / 2 / 300
     np.testing.assert_allclose(expected, interaction_gram(cues, NONLINEAR)[0], rtol=0.35, atol=0.1)
+
+
+def test_an_elder_who_never_ate_leaves_a_silent_memory_and_not_a_poisoned_one():
+    world = World(SMALL, 0)
+    library = ElderLibrary(SMALL, 0.1, 1, 1.0, 0.2, 0.0)  # no curiosity: nobody ever eats
+    assert library.generation(world.season(0)).sum() == 0
+    assert np.isfinite(library.memos[0]).all()
+    library.bonus = 0.5
+    assert library.generation(world.season(1)).sum() > 0

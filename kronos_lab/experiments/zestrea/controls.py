@@ -26,48 +26,45 @@ class BeliefFilter:
 
     def __init__(self, gram: np.ndarray, guess: np.ndarray, delays: int, noise: float) -> None:
         n, meals, elders = guess.shape
-        self.gram, self.guess, self.noise, self.delays = gram, guess, noise, delays
+        self.noise = noise
+        # one empty tick at the end stands for every tick before birth
+        self.gram = np.pad(gram, ((0, 0), (0, 1), (0, 1)))
+        self.guess = np.pad(guess, ((0, 0), (0, 1), (0, 0)))
+        source = np.arange(meals) - np.arange(delays)[:, None]  # the meal felt at each tick
+        self.source = np.where(source < 0, meals, source)  # (delays, meals)
         self.root = np.zeros((n, delays, meals, meals))  # inverse Cholesky factor
         self.residual = np.zeros((n, delays, meals, elders))
         self.log_evidence = np.zeros((n, delays, elders))
 
-    def _covariance(self, tick: int, now: int, eaten: np.ndarray) -> np.ndarray:
-        """Prior covariance of cue ``tick`` with the outcomes felt before ``now``."""
-        out = np.zeros((len(eaten), self.delays, now))
-        for k in range(min(self.delays, now)):
-            out[:, k, k:] = eaten[:, : now - k] * self.gram[:, : now - k, tick]
-        return out
-
-    def _whiten(self, tick: int, now: int, eaten: np.ndarray) -> np.ndarray:
-        cov = self._covariance(tick, now, eaten)
+    def _whiten(self, ticks: np.ndarray, now: int, bites: np.ndarray) -> np.ndarray:
+        """Whitened prior covariance of cue ``ticks[k]`` with the outcomes felt before ``now``."""
+        before = self.source[:, :now]
+        cov = bites[:, before] * self.gram[:, before, ticks[:, None]]
         return np.matmul(self.root[:, :, :now, :now], cov[..., None])[..., 0]
 
     def predict(self, t: int, eaten: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Mean (lives, delays, elders) and variance (lives, delays) of the worth of cue t."""
-        white = self._whiten(t, t, eaten)
+        bites = np.pad(eaten, ((0, 0), (0, 1)))
+        white = self._whiten(np.full(len(self.source), t), t, bites)
         shift = np.matmul(white[:, :, None, :], self.residual[:, :, :t])[:, :, 0]
         variance = self.gram[:, t, t][:, None] - (white**2).sum(-1)
         return self.guess[:, t][:, None, :] + shift, variance
 
     def observe(self, t: int, felt: np.ndarray, eaten: np.ndarray) -> None:
-        for k in range(self.delays):
-            surprise = np.repeat(felt[:, None], self.guess.shape[2], 1)
-            row = np.zeros((len(felt), t))
-            prior = np.zeros(len(felt))
-            if t >= k:
-                bite = eaten[:, t - k]
-                cov = np.zeros((len(felt), t))
-                cov[:, k:] = eaten[:, : t - k] * self.gram[:, : t - k, t - k]
-                row = np.matmul(self.root[:, k, :t, :t], cov[..., None])[..., 0] * bite[:, None]
-                surprise = surprise - bite[:, None] * self.guess[:, t - k]
-                prior = bite * self.gram[:, t - k, t - k]
-            scale = np.sqrt(np.maximum(prior + self.noise**2 - (row**2).sum(1), 1e-10))[:, None]
-            explained = np.matmul(row[:, None], self.residual[:, k, :t])[:, 0]
-            new = (surprise - explained) / scale
-            self.residual[:, k, t] = new
-            self.root[:, k, t, :t] = -np.matmul(row[:, None], self.root[:, k, :t, :t])[:, 0] / scale
-            self.root[:, k, t, t] = 1.0 / scale[:, 0]
-            self.log_evidence[:, k] -= 0.5 * new**2 + np.log(scale)
+        bites = np.pad(eaten, ((0, 0), (0, 1)))
+        meal = self.source[:, t]
+        bite = bites[:, meal]  # (lives, delays)
+        row = self._whiten(meal, t, bites) * bite[..., None]
+        prior = bite * self.gram[:, meal, meal]
+        scale = np.sqrt(np.maximum(prior + self.noise**2 - (row**2).sum(-1), 1e-10))[..., None]
+        surprise = felt[:, None, None] - bite[..., None] * self.guess[:, meal]
+        explained = np.matmul(row[:, :, None], self.residual[:, :, :t])[:, :, 0]
+        new = (surprise - explained) / scale
+        self.residual[:, :, t] = new
+        self.root[:, :, t, :t] = (
+            -np.matmul(row[:, :, None], self.root[:, :, :t, :t])[:, :, 0] / scale)
+        self.root[:, :, t, t] = 1.0 / scale[..., 0]
+        self.log_evidence -= 0.5 * new**2 + np.log(scale)
 
 
 def posterior(filters: list[BeliefFilter], log_priors: list[np.ndarray]) -> list[np.ndarray]:
@@ -156,7 +153,8 @@ class ElderLibrary:
         eaten, belief = bayes_live(season, filters, priors, self.bonus)
         facts = self._final_beliefs(season, eaten, filters, belief, memos)
         best = np.argsort(-season.food(eaten))[: max(1, int(self.keep * n))]
-        self.memos.append(unit_rows(facts[best]))
+        size = np.linalg.norm(facts[best], axis=1, keepdims=True)
+        self.memos.append(facts[best] / np.maximum(size, 1e-9))
         self.delay_votes.append(sum(part.sum(2) for part in belief)[best].mean(0))
         return eaten
 

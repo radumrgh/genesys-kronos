@@ -34,6 +34,8 @@ def tune(arm: str) -> dict:
     for trial in range(TRIALS if SPACES[arm] else 1):
         settings = draw(SPACES[arm], np.random.default_rng([trial, 77]))
         results = [play(arm, seed, "full", settings) for seed in SEEDS]
+        if not all(np.isfinite(v) for r in results for v in r.values()):
+            raise ValueError(f"{arm} with {settings} is not finite")
         goal = next(name for name in GOAL if name in results[0])
         trials.append({"settings": settings,
                        "score": round(float(np.mean([r[goal] for r in results])), 4)})
