@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.constants import _clamp
 
 if TYPE_CHECKING:
@@ -25,7 +26,7 @@ def handle_eat(handler: ActionHandler, agent: AgentState, decision: ActionPropos
         efficiency = 0.35 # Scavenging is less effective than having prepared food
     else:
         # No food and no location to scavenge
-        return f"{agent.name:<5} eat         -> failure        | no food and no source"
+        return Failed(f"{agent.name:<5} eat         -> failure        | no food and no source")
 
     agent.goal = "eat"
     agent.last_action = "eat"

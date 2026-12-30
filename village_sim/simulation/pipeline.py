@@ -250,6 +250,13 @@ class _AgentTickState:
 
 class AgentCognitionPhase(SimulationPhase):
     PLAN_RULE_VETO_THRESHOLD = -0.12
+    SOCIAL_STANCE = {
+        "talk": "cooperate",
+        "trade": "cooperate",
+        "welfare": "cooperate",
+        "attack": "compete",
+    }
+    MAX_EXPERIENCES = 200
     REACTIVE_RULE_OVERRIDE_THRESHOLD = 0.10
     REACTIVE_RULE_OVERRIDE_SCORE = 0.85
     LOCAL_SIGNAL_INTENSITY_THRESHOLD = 0.55
@@ -643,13 +650,15 @@ class AgentCognitionPhase(SimulationPhase):
                     lines.append(
                         f"tom_rec     -> {agent.name:<8} | sees {target.name} as good ally (value={sim['alliance_value']:.2f})"
                     )
-                # Update recursive model based on last observation
-                RecursiveTheoryOfMind.update_recursive_model(
-                    agent,
-                    target.agent_id,
-                    agent.last_action,
-                    "success" if agent.energy > 0.3 else "failure",
-                )
+                # What the target last saw us do, and whether it worked
+                seen = engine.action_handler.last_success.get(agent.agent_id)
+                if seen is not None:
+                    RecursiveTheoryOfMind.update_recursive_model(
+                        agent,
+                        target.agent_id,
+                        agent.last_action,
+                        "success" if seen else "failure",
+                    )
 
         # Phase 39: Learned Theory of Mind — online training & prediction
         if engine.world.tick % 10 == 0:
@@ -684,15 +693,11 @@ class AgentCognitionPhase(SimulationPhase):
                     "resource_scarcity": 0.5,
                 }
                 probs = pred.predict(my_state, other_state, rel, ctx)
-                # Record actual outcome for training
-                label_map = {
-                    "cooperate": 0,
-                    "compete": 1,
-                    "ignore": 2,
-                    "deceive": 3,
-                }
-                actual_label = label_map.get(target.last_action, 2)
-                pred.record(my_state, other_state, rel, ctx, actual_label)
+                # No action is called "cooperate": say which ones are social
+                stance = self.SOCIAL_STANCE.get(target.last_action, "ignore")
+                pred.record(
+                    my_state, other_state, rel, ctx, list(probs).index(stance)
+                )
                 if pred.is_warm:
                     pred.train_step()
                     if engine.world.tick % 50 == 0:
@@ -703,8 +708,8 @@ class AgentCognitionPhase(SimulationPhase):
                 # Phase 39: ToM surprise → attention spike
                 if pred.is_warm and probs:
                     predicted_best = max(probs, key=probs.get)
-                    if predicted_best != target.last_action:
-                        surprise = 1.0 - probs.get(predicted_best, 0.0)
+                    if predicted_best != stance:
+                        surprise = 1.0 - probs[stance]
                         if surprise > pred.surprise_threshold:
                             agent.update_emotions(fear_delta=0.02)
                             lines.append(
@@ -1026,6 +1031,17 @@ class AgentCognitionPhase(SimulationPhase):
                     norm.violation_count += 1
 
         lines.append(engine.action_handler.execute(agent, ts.decision))
+        if not engine.action_handler.last_success[agent.agent_id]:
+            # The curriculum looks here for what an agent cannot do yet
+            agent.experiences.append(
+                {
+                    "type": "failure",
+                    "outcome": "failure",
+                    "action": agent.last_action,
+                    "tick": engine.world.tick,
+                }
+            )
+            del agent.experiences[: -self.MAX_EXPERIENCES]
 
         # Phase 1/36: Record experience for extended world model
         if hasattr(engine, "forward_model_manager"):
@@ -1048,14 +1064,10 @@ class AgentCognitionPhase(SimulationPhase):
             hasattr(agent, "metacognitive_monitor")
             and agent.metacognitive_monitor is not None
         ):
-            outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
-            success = outcome_score > 0.0
-            # Fix 3: Record under controller_type for consistent strategy tracking
-            # Use lenient success threshold (-0.2) for harsh scenarios
-            success = outcome_score >= -0.2
+            outcome_score = engine.action_handler.last_outcomes[agent.agent_id]
             agent.metacognitive_monitor.record_outcome(
                 agent.controller_type,
-                success=success,
+                success=engine.action_handler.last_success[agent.agent_id],
                 reward=outcome_score,
                 tick=engine.world.tick,
             )
@@ -1348,7 +1360,7 @@ class AgentCognitionPhase(SimulationPhase):
 
         if hasattr(engine, "self_monitoring_engine"):
             if agent.last_action and agent.last_action != "spawned":
-                success = agent.energy > 0.2
+                success = engine.action_handler.last_success[agent.agent_id]
                 expected = len(agent.goal_stack) > 0
                 engine.self_monitoring_engine.record_action_result(
                     agent, agent.last_action, success, expected

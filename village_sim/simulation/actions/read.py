@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -20,12 +21,12 @@ def handle_read(handler: ActionHandler, agent: AgentState, decision: ActionPropo
         book = agent.artifacts[0]
     
     if not book:
-        return f"{agent.name:<5} read        -> failure        | no manuscripts available to read"
+        return Failed(f"{agent.name:<5} read        -> failure        | no manuscripts available to read")
     
     beliefs_in_book = book.get("beliefs", [])
     
     if not beliefs_in_book:
-        return f"{agent.name:<5} read        -> failure        | manuscript is empty"
+        return Failed(f"{agent.name:<5} read        -> failure        | manuscript is empty")
     
     # Process knowledge
     insights_gained = 0

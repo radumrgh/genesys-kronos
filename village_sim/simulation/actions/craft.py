@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -18,7 +19,7 @@ def handle_craft(handler: ActionHandler, agent: AgentState, decision: ActionProp
         recipe = recipes.get(recipe_name)
         if recipe:
             if not handler.experiment_engine.can_craft(recipe, agent):
-                return f"{agent.name:<5} craft       -> failure        | lacks materials for {recipe_name}"
+                return Failed(f"{agent.name:<5} craft       -> failure        | lacks materials for {recipe_name}")
             
             handler.experiment_engine.consume_inputs(agent, recipe.inputs)
             for output_item, count in recipe.outputs.items():
@@ -49,7 +50,7 @@ def handle_craft(handler: ActionHandler, agent: AgentState, decision: ActionProp
     wood_cost = 5
     # Since stone might not be in inventory, we assume they need at least wood
     if agent.inventory.get("wood", 0) < wood_cost:
-        return f"{agent.name:<5} craft       -> failure        | not enough wood"
+        return Failed(f"{agent.name:<5} craft       -> failure        | not enough wood")
     
     # Tool Types
     tool_types = [

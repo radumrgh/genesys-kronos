@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import random
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -176,7 +177,7 @@ def handle_pray(
         )
         return summary
 
-    return f"{agent.name} cannot pray yet - needs altar resources"
+    return Failed(f"{agent.name} cannot pray yet - needs altar resources")
 
 
 def get_messages() -> list[dict]:

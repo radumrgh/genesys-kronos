@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -9,7 +10,7 @@ if TYPE_CHECKING:
 def handle_tax(handler: ActionHandler, agent: AgentState, decision: ActionProposal) -> str:
     """The Elder collects taxes from nearby agents (Level 8)."""
     if agent.role != "elder":
-        return f"{agent.name:<5} tax         -> failure        | not the Elder"
+        return Failed(f"{agent.name:<5} tax         -> failure        | not the Elder")
 
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
@@ -21,7 +22,7 @@ def handle_tax(handler: ActionHandler, agent: AgentState, decision: ActionPropos
     ]
     
     if not nearby_agents:
-        return f"{agent.name:<5} tax         -> failure        | no citizens nearby"
+        return Failed(f"{agent.name:<5} tax         -> failure        | no citizens nearby")
     
     total_collected_food = 0
     total_collected_wood = 0

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.constants import _clamp
 from village_sim.cognition.corruption import CorruptionEngine
 
@@ -20,7 +21,7 @@ def handle_enforce(
     Corruption: Guards with high corruption_tendency may extort citizens.
     """
     if agent.role != "guard":
-        return f"{agent.name:<5} enforce     -> failure        | not a Guard"
+        return Failed(f"{agent.name:<5} enforce     -> failure        | not a Guard")
 
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
@@ -33,7 +34,7 @@ def handle_enforce(
     ]
 
     if not nearby_agents:
-        return f"{agent.name:<5} enforce     -> failure        | no citizens to enforce order on"
+        return Failed(f"{agent.name:<5} enforce     -> failure        | no citizens to enforce order on")
 
     # Phase 29: Check for emergent norm violations
     active_norms = []

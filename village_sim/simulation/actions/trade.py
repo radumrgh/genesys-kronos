@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_SOCIAL = COEFFICIENTS["social"]
@@ -13,11 +14,11 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
     state_before = handler._state_snapshot(agent)
     target_id = decision.target_agent_id
     if not target_id:
-        return f"{agent.name:<5} trade       -> failure        | no target"
+        return Failed(f"{agent.name:<5} trade       -> failure        | no target")
     
     target = next((a for a in handler.agents if a.agent_id == target_id), None)
     if not target or not target.is_alive:
-        return f"{agent.name:<5} trade       -> failure        | target invalid"
+        return Failed(f"{agent.name:<5} trade       -> failure        | target invalid")
 
     # Preparations for valuation
     agent_beliefs = handler.memory_store.list_beliefs(agent.agent_id)
@@ -52,7 +53,7 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
             want_item = ("resource", want_res)
 
     if not want_item:
-        return f"{agent.name:<5} trade       -> failure        | target has nothing wanted"
+        return Failed(f"{agent.name:<5} trade       -> failure        | target has nothing wanted")
 
     # 3. Calculate Target's asking price
     t_greed = CO_SOCIAL.TRADE_GREED_WEALTH_AMBITION if target.ambition == "wealth" else 1.0
@@ -135,7 +136,5 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
             "is_night": handler.world.is_night,
         },
     )
-    return (
-        f"economy     -> {agent.name:<8} | "
-        f"{trade_summary}"
-    )
+    line = f"economy     -> {agent.name:<8} | {trade_summary}"
+    return line if success else Failed(line)

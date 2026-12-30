@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.cognition.corruption import CorruptionEngine
 
 if TYPE_CHECKING:
@@ -13,7 +14,7 @@ def handle_welfare(
 ) -> str:
     """The Elder distributes public funds to those in need (Level 9)."""
     if agent.role != "elder":
-        return f"{agent.name:<5} welfare     -> failure        | not the Elder"
+        return Failed(f"{agent.name:<5} welfare     -> failure        | not the Elder")
 
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
@@ -28,12 +29,12 @@ def handle_welfare(
     ]
 
     if not needy_agents:
-        return (
+        return Failed(
             f"{agent.name:<5} welfare     -> failure        | no needy citizens nearby"
         )
 
     if handler.world.public_funds.get("food", 0) < len(needy_agents):
-        return (
+        return Failed(
             f"{agent.name:<5} welfare     -> failure        | insufficient public funds"
         )
 

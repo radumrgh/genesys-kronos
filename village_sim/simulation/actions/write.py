@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.coefficients import COEFFICIENTS
 from village_sim.cognition.corruption import CorruptionEngine
 
@@ -20,9 +21,9 @@ def handle_write(
     wood_cost = 3
     coin_cost = COEFFICIENTS["social"].WRITE_COIN_COST
     if agent.inventory.get("wood", 0) < wood_cost:
-        return f"{agent.name:<5} write       -> failure        | not enough wood"
+        return Failed(f"{agent.name:<5} write       -> failure        | not enough wood")
     if agent.inventory.get("coins", 0) < coin_cost:
-        return f"{agent.name:<5} write       -> failure        | not enough coins (needs {coin_cost})"
+        return Failed(f"{agent.name:<5} write       -> failure        | not enough coins (needs {coin_cost})")
 
     # Extract top 3 beliefs with high confidence
     beliefs = handler.memory_store.list_beliefs(agent.agent_id)
@@ -31,7 +32,7 @@ def handle_write(
     top_beliefs = significant_beliefs[:3]
 
     if not top_beliefs:
-        return f"{agent.name:<5} write       -> failure        | nothing significant to write about"
+        return Failed(f"{agent.name:<5} write       -> failure        | nothing significant to write about")
 
     # Corruption: fraudulently inflate confidence
     is_fraud = CorruptionEngine.should_act_corruptly(agent)

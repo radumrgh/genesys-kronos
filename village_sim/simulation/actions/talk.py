@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.memory.models import MemoryEvent
 from village_sim.cognition.psychological_aggression import PsychologicalAggressionEngine
 
@@ -20,21 +21,23 @@ def handle_talk(
     if target_agent_id is None:
         from village_sim.cognition import ActionProposal as AP
 
-        return handler._do_move(
-            agent,
-            AP(
-                action_type="move",
-                reason="looks for someone to talk to",
-                predicted_outcome="should reach a more social area",
-                target_location="well",
-            ),
+        return Failed(
+            handler._do_move(
+                agent,
+                AP(
+                    action_type="move",
+                    reason="looks for someone to talk to",
+                    predicted_outcome="should reach a more social area",
+                    target_location="well",
+                ),
+            )
         )
 
     target = next(
         (other for other in handler.agents if other.agent_id == target_agent_id), None
     )
     if target is None:
-        return f"{agent.name} cannot talk - {target_agent_id} not found"
+        return Failed(f"{agent.name} cannot talk - {target_agent_id} not found")
     mutual_trust = (
         agent.trust_of(target.agent_id) + target.trust_of(agent.agent_id)
     ) / 2

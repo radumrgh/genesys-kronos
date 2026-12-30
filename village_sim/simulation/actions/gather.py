@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.world.models import LocationType
 
 if TYPE_CHECKING:
@@ -15,7 +16,7 @@ def handle_gather(
 
     current_location = handler.world.location_key_at(agent.position)
     if not current_location:
-        return (
+        return Failed(
             f"{agent.name:<5} gather      -> failure        | not at a valid location"
         )
 
@@ -33,12 +34,12 @@ def handle_gather(
     )
 
     if not resource_type:
-        return f"{agent.name:<5} gather      -> failure        | nothing to gather here"
+        return Failed(f"{agent.name:<5} gather      -> failure        | nothing to gather here")
 
     # Check world resources
     available = handler.world.available_resource(current_location)
     if available < 0.1:
-        return f"{agent.name:<5} gather      -> scarcity       | {current_location} is depleted"
+        return Failed(f"{agent.name:<5} gather      -> scarcity       | {current_location} is depleted")
 
     # Role bonus (Level 5 Efficiency)
     from village_sim.agents.roles import get_role_profile
