@@ -1,0 +1,273 @@
+"""Farkas Minds: a mind is a ledger of sentences and its weights are the multipliers.
+
+A sentence removes possible minds from its listener: |sum_j a_j f(x_j) - b| <= eps.
+Each listener compiles it into its own body and projects its weights onto what the
+sentence allows (Hildreth's dual coordinate ascent). The dual objective, called
+tension here, can never exceed R^2/2 while some mind of size R satisfies everything
+heard. Above that bound the multipliers prove that the sentences cannot all be true.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+from kronos_lab.experiments.farkas.world import FEATURES, Sentences
+
+SWEEPS = 150
+STOP = 3.0  # keep looking for a proof until tension is this many times the bound
+TINY = 1e-9  # 'x beats x' has no direction to push in
+MARGIN = 1.3  # a quote must keep this much tension, or it does not travel
+
+
+class Body:
+    """A private random feature map. Width and features differ between villagers."""
+
+    def __init__(self, rng: np.random.Generator, width: int) -> None:
+        self.width = 2 * (width // 2)
+        self._directions = rng.normal(size=(width // 2, FEATURES))
+        self._scale = 1.0 / np.sqrt(width // 2)
+
+    def __call__(self, x: np.ndarray) -> np.ndarray:
+        angle = x @ self._directions.T
+        return np.concatenate([np.cos(angle), np.sin(angle)], axis=1) * self._scale
+
+    def compile(self, said: Sentences) -> np.ndarray:
+        """One row per sentence: the direction in which it can push this brain."""
+        n, terms, _ = said.x.shape
+        features = self(said.x.reshape(n * terms, FEATURES)).reshape(n, terms, -1)
+        return np.einsum("nt,ntd->nd", said.a, features)
+
+
+def tension_of(gradient: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: np.ndarray) -> float:
+    return float(lam @ target - eps @ np.abs(lam) - 0.5 * lam @ gradient)
+
+
+def project(
+    gram: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: np.ndarray, sweeps: int,
+    stop: float | None = None, tolerance: float = 1e-4,
+) -> tuple[np.ndarray, float]:
+    """Dual coordinate ascent. Sentences that already fit are never touched."""
+    lam = lam.copy()
+    size = np.maximum(gram.diagonal(), TINY)
+    pull, slack, root = 1.0 / size, eps / size, np.sqrt(size)
+    gradient = gram @ lam
+    for _ in range(sweeps):
+        z = lam + (target - gradient) * pull
+        wanted = np.sign(z) * np.maximum(np.abs(z) - slack, 0.0)
+        moving = np.flatnonzero(np.abs(wanted - lam) * root > tolerance)
+        if not len(moving):
+            break
+        for i in moving:
+            now = float(lam[i])
+            z_i = now + float(target[i] - gradient[i]) * float(pull[i])
+            new = max(abs(z_i) - float(slack[i]), 0.0) * (1.0 if z_i > 0 else -1.0)
+            if new != now:
+                lam[i] = new
+                gradient += (new - now) * gram[i]
+        if stop is not None and tension_of(gradient, target, eps, lam) > stop:
+            break
+    return lam, tension_of(gram @ lam, target, eps, lam)
+
+
+class Ledger:
+    """Attributed sentences, compiled into one body. Shared by minds and controls."""
+
+    def __init__(self, body: Body, birth: np.ndarray | None = None) -> None:
+        self.body = body
+        self.birth = np.zeros(body.width) if birth is None else birth
+        self.rows = np.zeros((0, body.width))
+        self.gram = np.zeros((0, 0))
+        self.said: Sentences | None = None
+        self.held = np.zeros(0, bool)  # False once the author is banned
+
+    def __len__(self) -> int:
+        return len(self.held)
+
+    def add(self, said: Sentences) -> None:
+        """Write sentences down. A public sentence already held is not added twice."""
+        if self.said is not None:
+            said = said.take((said.uid < 0) | ~np.isin(said.uid, self.said.uid))
+        if not len(said):
+            return
+        rows = self.body.compile(said)
+        cross = rows @ self.rows.T
+        self.gram = np.block([[self.gram, cross.T], [cross, rows @ rows.T]])
+        self.rows = np.concatenate([self.rows, rows])
+        old = [] if self.said is None else [self.said]
+        parts = [*old, said]
+        self.said = parts[0] if len(parts) == 1 else Sentences(
+            *(np.concatenate([getattr(p, k) for p in parts])
+              for k in ("x", "a", "b", "eps", "author", "uid"))
+        )
+        self.held = np.concatenate([self.held, np.ones(len(rows), bool)])
+
+    def forget(self, author: int) -> None:
+        self.held &= self.said.author != author
+
+    @property
+    def target(self) -> np.ndarray:
+        return self.said.b - self.rows @ self.birth
+
+
+class Mind(Ledger):
+    """The weights are never stored: they are compiled from ledger and multipliers."""
+
+    def __init__(self, body: Body, birth: np.ndarray | None = None) -> None:
+        super().__init__(body, birth)
+        self.multipliers = np.zeros(0)
+        self.tension = 0.0
+
+    def add(self, said: Sentences) -> None:
+        super().add(said)
+        grown = np.zeros(len(self))
+        grown[: len(self.multipliers)] = self.multipliers
+        self.multipliers = grown
+
+    def hear(self, said: Sentences) -> None:
+        """Take sentences in one at a time, one projection each."""
+        first = len(self)
+        self.add(said)
+        for i in range(first, len(self)):
+            size = max(self.gram[i, i], TINY)
+            z = self.multipliers[i] + (self.target[i] - self.gram[i] @ self.multipliers) / size
+            self.multipliers[i] = np.sign(z) * max(abs(z) - self.said.eps[i] / size, 0.0)
+        self._measure()
+
+    def ruminate(self, sweeps: int = SWEEPS, stop: float | None = None) -> None:
+        """Go over the ledger again until everything fits, or tension passes stop."""
+        held = np.flatnonzero(self.held)
+        lam, self.tension = project(
+            self.gram[np.ix_(held, held)], self.target[held], self.said.eps[held],
+            self.multipliers[held], sweeps, stop,
+        )
+        self.multipliers[held] = lam
+
+    def forget(self, author: int) -> None:
+        super().forget(author)
+        self.multipliers[~self.held] = 0.0
+        self._measure()
+
+    def _measure(self) -> None:
+        self.tension = tension_of(
+            self.gram @ self.multipliers, self.target, self.said.eps, self.multipliers
+        )
+
+    @property
+    def weights(self) -> np.ndarray:
+        return self.birth + self.multipliers @ self.rows
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        return self.body(x) @ self.weights
+
+
+def shrink_proof(mind: Mind, bound: float) -> Sentences:
+    """Drop the quietest quarter again and again while the proof keeps a margin."""
+    index = np.flatnonzero(mind.held & (mind.multipliers != 0))
+    lam = mind.multipliers[index]
+    goal = min(MARGIN * bound, bound + 0.5 * (mind.tension - bound))
+    drop = 0.25
+    while len(index) > 1:
+        quiet = np.argsort(np.abs(lam))[: max(1, int(len(index) * drop))]
+        kept = np.delete(np.arange(len(index)), quiet)
+        rest = index[kept]
+        lam_rest, tension = project(
+            mind.gram[np.ix_(rest, rest)], mind.target[rest], mind.said.eps[rest],
+            lam[kept], SWEEPS, STOP * bound,
+        )
+        if tension >= goal:
+            index, lam = rest, lam_rest
+        elif len(quiet) > 1:
+            drop /= 2  # a quarter was too much: try a smaller bite before stopping
+        else:
+            break
+    return mind.said.take(index)
+
+
+def rederives(body: Body, quote: Sentences, bound: float, birth: np.ndarray | None = None) -> bool:
+    """Recompile a quoted proof in another brain. The accuser is never trusted."""
+    judge = Mind(body, birth)
+    judge.add(quote)
+    judge.ruminate(300, stop=1.001 * bound)
+    return judge.tension > bound
+
+
+class FarkasMind(Mind):
+    """A mind that opens a trial above its bound and closes it below."""
+
+    def __init__(
+        self, body: Body, me: int, radius: float = np.inf, own_ratio: float | None = None,
+        check: str = "residual", birth: np.ndarray | None = None,
+    ) -> None:
+        super().__init__(body, birth)
+        self.me = me
+        self.radius = radius
+        self.own_ratio = own_ratio
+        self.check = check
+        self.checked: set[int] = set()
+        self.banned: set[int] = set()
+        self.quoted: Sentences | None = None
+
+    @property
+    def bound(self) -> float:
+        return self.radius**2 / 2
+
+    def believe_size_from_experience(self) -> None:
+        """Alternative to an inherited radius: scale up what my own senses needed."""
+        if self.own_ratio is None:
+            return
+        own = np.flatnonzero(self.said.author == self.me)
+        _, tension = project(
+            self.gram[np.ix_(own, own)], self.target[own], self.said.eps[own],
+            np.zeros(len(own)), SWEEPS,
+        )
+        self.radius = self.own_ratio * float(np.sqrt(2 * max(tension, 1e-9)))
+
+    def settle(self) -> None:
+        self.believe_size_from_experience()
+        self.ruminate(stop=STOP * self.bound if np.isfinite(self.bound) else None)
+
+    def alarmed(self) -> bool:
+        return self.tension > self.bound
+
+    def quote(self) -> Sentences:
+        self.quoted = shrink_proof(self, self.bound)
+        return self.quoted
+
+    def receive(self, quote: Sentences) -> bool:
+        """Accept a proof only if my own brain derives it again."""
+        if not rederives(self.body, quote, self.bound, self.birth):
+            return False
+        self.add(quote.take(~np.isin(quote.author, list(self.banned))))
+        self.settle()
+        return True
+
+    def suspicion(self) -> np.ndarray:
+        """How much I would like to go and measure each sentence again."""
+        excess = np.abs(self.gram @ self.multipliers - self.target) - self.said.eps
+        effort = np.abs(self.multipliers)
+        if self.check == "multiplier":
+            return effort
+        if self.check == "quote":  # residuals, but only inside the proof
+            return np.where(effort > 0, 1.0, 1e-6) * np.maximum(excess, 1e-9)
+        return np.maximum(excess, 1e-9 * (1 + effort))
+
+    def choose_check(self) -> int | None:
+        open_to_check = self.held & (self.said.author != self.me)
+        open_to_check[list(self.checked)] = False
+        if not open_to_check.any():
+            return None
+        return int(np.where(open_to_check, self.suspicion(), -1.0).argmax())
+
+    def record_check(self, index: int, measured: float, eps: float) -> None:
+        """My own measurement is the only evidence that can convict an author."""
+        self.checked.add(index)
+        sentence = self.said.take(np.array([index]))
+        if abs(measured - sentence.b[0]) > eps + sentence.eps[0]:
+            author = int(sentence.author[0])
+            self.banned.add(author)
+            self.forget(author)
+        self.add(Sentences(
+            sentence.x, sentence.a, np.array([measured]), np.array([eps]),
+            np.array([self.me]), np.array([-1]),
+        ))
+        self.settle()
