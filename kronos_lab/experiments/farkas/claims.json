@@ -1,0 +1,78 @@
+{
+  "key": "farkas",
+  "full_seeds": 20,
+  "claims": [
+    {
+      "name": "speech_halves_solo_regret",
+      "metric": "log2_regret_honest",
+      "contender": "farkas",
+      "opponent": "solo",
+      "min_gain": 1.0,
+      "higher_is_better": false
+    },
+    {
+      "name": "relations_halve_value_only_regret",
+      "metric": "log2_regret_honest",
+      "contender": "farkas",
+      "opponent": "value_only",
+      "min_gain": 1.0,
+      "higher_is_better": false
+    },
+    {
+      "name": "speech_halves_prediction_regret",
+      "metric": "log2_regret_honest",
+      "contender": "farkas",
+      "opponent": "predictions",
+      "min_gain": 1.0,
+      "higher_is_better": false
+    },
+    {
+      "name": "speech_halves_weight_averaging_regret",
+      "metric": "log2_regret_honest",
+      "contender": "farkas",
+      "opponent": "weight_average",
+      "min_gain": 1.0,
+      "higher_is_better": false
+    },
+    {
+      "name": "no_false_proofs",
+      "metric": "false_proof",
+      "contender": "farkas",
+      "opponent": null,
+      "min_gain": 0.01,
+      "higher_is_better": false
+    },
+    {
+      "name": "proofs_travel",
+      "metric": "quote_accepted",
+      "contender": "farkas",
+      "opponent": null,
+      "min_gain": 0.8,
+      "higher_is_better": true
+    },
+    {
+      "name": "proofs_beat_belief",
+      "metric": "regret_lies",
+      "contender": "farkas",
+      "opponent": "no_proof",
+      "min_gain": 0.02,
+      "higher_is_better": false
+    },
+    {
+      "name": "proofs_beat_robust_regression",
+      "metric": "regret_lies",
+      "contender": "farkas",
+      "opponent": "robust",
+      "min_gain": 0.02,
+      "higher_is_better": false
+    },
+    {
+      "name": "honest_talk_shrinks_quiet_lies",
+      "metric": "log2_quiet_lie",
+      "contender": "quiet_lie_dense",
+      "opponent": "quiet_lie_sparse",
+      "min_gain": 1.0,
+      "higher_is_better": false
+    }
+  ]
+}
