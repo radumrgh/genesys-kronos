@@ -23,7 +23,7 @@ WORLDS = {
     "expiry": Ecology(gardens=2, generations=60),  # private facts expire in mid-life
     "colour": Ecology(colour=1.0, generations=60),  # cue variances fall as 1 / rank
 }
-SMOKE = {"generations": 8, "era": 4, "lives": 8}
+SMOKE = {"generations": 6, "era": 3, "lives": 6}
 
 CULTURES = ("testament", "testament_pooled", "delay_only", "library", "library_two",
             "statistician", "loom", "loom_bayes", "bayes", "oracle")

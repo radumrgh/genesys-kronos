@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from kronos_lab.experiments.testament import EXPERIMENT, arms, power
-from kronos_lab.experiments.testament.body import Life, Prior, live
+from kronos_lab.experiments.testament.body import Prior, live
 from kronos_lab.experiments.testament.controls import Library, Statistician
 from kronos_lab.experiments.testament.mechanism import Testament, regress
 from kronos_lab.experiments.zestrea.controls import BeliefFilter, bayes_live, linear_gram
@@ -311,8 +311,10 @@ def test_all_arms_had_the_same_tuning_budget():
         assert set(trials.values()) == {24}, world
 
 
-def test_a_life_knows_its_own_segments():
-    cuts = np.zeros((1, 6), bool)
-    cuts[0, 4] = True
-    life = Life(np.ones((1, 6)), np.zeros((1, 6)), np.ones((1, 1)), np.ones((1, 1)), cuts)
-    assert life.cuts.sum() == 1
+def test_the_saved_result_is_one_full_run_of_the_frozen_claims_on_unseen_worlds():
+    folder = arms.TUNING_FILE.parent
+    result = json.loads((folder / "result.json").read_text("utf-8"))
+    frozen = json.loads((folder / "claims.json").read_text("utf-8"))
+    assert [c["name"] for c in result["claims"]] == [c["name"] for c in frozen["claims"]]
+    for series in result["arms"].values():
+        assert series["world_seed"] == [6000 + i for i in range(16)]

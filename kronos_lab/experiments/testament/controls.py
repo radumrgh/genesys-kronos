@@ -95,14 +95,13 @@ class Statistician:
     time. A life that the inborn prior explains better counts less, so lives from before a
     revolution drop out. Newborns read the estimate exactly as they read a testament.
     ``candour`` is the share of evenness in the prior of the expectation step, as in the
-    testament: with a narrow prior the iteration crawls.
+    testament: with a narrow prior the iteration crawls. ``sweeps`` was not tuned before the
+    full run, and 4 turned out to be too few (``diagnostics.fair_statistician``).
     """
 
-    SWEEPS = 4
-
     def __init__(self, ecology: Ecology, bonus: float, heresy: float, candour: float,
-                 stranger: float, window: int, hazard: float = 0.0) -> None:
-        self.ecology, self.bonus = ecology, bonus
+                 stranger: float, window: int, hazard: float = 0.0, sweeps: int = 4) -> None:
+        self.ecology, self.bonus, self.sweeps = ecology, bonus, sweeps
         self.heresy, self.candour = heresy, candour
         self.stranger, self.hazard = stranger, hazard
         self.archive: deque[tuple] = deque(maxlen=window)
@@ -168,7 +167,7 @@ class Statistician:
         alone, means, _ = explain(None, 1.0)
         fresh = means[-len(self.archive[-1][0]):]
         where = _leading(fresh.T @ fresh, eco.relevant)
-        for _ in range(self.SWEEPS):
+        for _ in range(self.sweeps):
             fit = explain(where, self.heresy)[0]
             _, means, left = explain(where, self.candour)
             trust = 1 / (1 + self.stranger / (1 - self.stranger)

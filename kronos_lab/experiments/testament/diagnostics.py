@@ -1,15 +1,19 @@
 """Where the result would change. Tuning seeds, settings tuned for the three worlds, no verdict.
 
     python -m kronos_lab.experiments.testament.diagnostics
+    python -m kronos_lab.experiments.testament.diagnostics statistician    # posthoc.json
 """
 
 from __future__ import annotations
 
+import json
+import sys
 from dataclasses import replace
 
 import numpy as np
+from scipy.stats import t as student_t
 
-from kronos_lab.experiments.testament.arms import WORLDS, curve, tuned
+from kronos_lab.experiments.testament.arms import TUNING_FILE, WORLDS, curve, tuned
 from kronos_lab.experiments.zestrea.arms import _score
 from kronos_lab.experiments.zestrea.review import BeliefLoom
 from kronos_lab.experiments.zestrea.world import Ecology, World
@@ -41,11 +45,42 @@ def reviewers(eco: Ecology, seed: int, settings: dict) -> np.ndarray:
     return _score(World(eco, seed), range(eco.generations), lambda g, s: loom.generation(s))
 
 
+def fair_statistician() -> None:
+    """After the full run: the statistician with enough sweeps and a longer archive.
+
+    Chosen on seeds 100 to 103, compared on seeds 200 to 207, which nothing else used.
+    """
+    out = {}
+    for world, eco in WORLDS.items():
+        eco, best = replace(eco, generations=60), tuned()[world]["statistician"]
+        trials = [{"window": window, "sweeps": sweeps, "score": round(float(np.mean(
+            [curve("statistician", eco, seed, {**best, "window": window, "sweeps": sweeps}).mean()
+             for seed in range(100, 104)])), 4)} for window, sweeps in ((5, 12), (5, 30), (8, 12))]
+        top = max(trials, key=lambda t: t["score"])
+        chosen = {**best, "window": top["window"], "sweeps": top["sweeps"]}
+        food = {"statistician": [float(curve("statistician", eco, s, chosen).mean())
+                                 for s in range(200, 208)]}
+        for arm in ("testament", "library"):
+            food[arm] = [float(curve(arm, eco, s, tuned()[world][arm]).mean())
+                         for s in range(200, 208)]
+        out[world] = {"trials": trials, "food": food}
+        for arm in ("testament", "library"):
+            gain = np.subtract(food[arm], food["statistician"])
+            half = student_t.ppf(0.975, 7) * gain.std(ddof=1) / 8**0.5
+            text = f"{gain.mean():+.4f} [{gain.mean() - half:+.4f}, {gain.mean() + half:+.4f}]"
+            out[world][f"{arm} against statistician"] = text
+            print(world, chosen["window"], chosen["sweeps"], arm, text, flush=True)
+    path = TUNING_FILE.with_name("posthoc.json")
+    path.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+
+
 def main() -> None:
     base = replace(WORLDS["base"], generations=60)
     for name, change in CHANGES.items():
         for arm in ("testament", "statistician", "library", "bayes", "oracle"):
             score(f"{name}, {arm}", arm, replace(base, **change))
+    score("4 relevant, less doubt", "testament", replace(base, relevant=4), doubt=0.2)
+    score("2 relevant, less doubt", "testament", base, doubt=0.2)
     score("4 relevant, object told 2", "testament", replace(base, relevant=4), rank=2)
     score("2 relevant, object told 4", "testament", base, rank=4)
     for name, settings in {
@@ -66,4 +101,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    fair_statistician() if sys.argv[1:] == ["statistician"] else main()
