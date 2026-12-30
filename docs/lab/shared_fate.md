@@ -170,7 +170,7 @@ What it says:
 - The boundary does move. With frozen weights, circles avoid new fate-mates (0.17 of
   chance, against 0.94 when R is zero, so this is not just the survival of good
   circles). But it bought no measurable energy over the blind arm.
-- The learned rule is no better than ten lines written by hand.
+- The learned rule is no better than the hand-written storage rule.
 - The central image is the failure. Sleep lets a cell overwrite a table that its circle
   still implies. Tables then drift into being held by no head, each use needs a council
   of many heads, and the bill grows. Over the 20 seeds, the share of headless tables
