@@ -1,6 +1,8 @@
 """The command line does what its flags say."""
 
 import json
+import os
+import signal
 import sqlite3
 import sys
 
@@ -8,8 +10,11 @@ import pytest
 
 import main
 from village_sim import cli_app
+from village_sim.config import SimulationConfig
+from village_sim.interrupt import StopAfterTick
 from village_sim.memory.store import saved_scenario
 from village_sim.simulation.engine import SimulationEngine
+from village_sim.simulation.pipeline import AgentCognitionPhase
 
 
 @pytest.fixture
@@ -77,6 +82,41 @@ def test_a_saved_village_goes_on_with_its_own_scenario(monkeypatch, front_end):
     assert len({(config.shortage_chance, config.conflict_chance) for config in seen}) == 1
     run("--reset")
     assert seen[-1].scenario_name == "baseline"
+
+
+@pytest.mark.parametrize("command", [["main.py"], ["cli.py"]])
+def test_ctrl_c_finishes_the_tick_and_saves(monkeypatch, tmp_path, command):
+    """The signal arrives in the middle of tick 3, long before the next regular save."""
+    phase_run = AgentCognitionPhase.run
+
+    def interrupted(self, engine):
+        if engine.world.tick == 3:
+            os.kill(os.getpid(), signal.SIGINT)
+        return phase_run(self, engine)
+
+    monkeypatch.setattr(AgentCognitionPhase, "run", interrupted)
+    arguments = ["--reset", "--ticks", "40", "--db", str(tmp_path / "v.db")]
+    before = signal.getsignal(signal.SIGINT)
+    if command == ["main.py"]:
+        monkeypatch.setattr(sys, "argv", ["main.py", "--quiet", *arguments])
+        main.main()
+    else:
+        cli_app.main(arguments)
+    assert signal.getsignal(signal.SIGINT) is before
+    monkeypatch.undo()
+    engine = SimulationEngine(SimulationConfig(database_path=tmp_path / "v.db"))
+    assert engine.world.tick == 3
+    assert engine.memory_store.list_events()[-1].tick == 3
+    engine.close()
+
+
+def test_a_second_ctrl_c_stops_at_once():
+    with pytest.raises(KeyboardInterrupt):
+        with StopAfterTick() as stop:
+            os.kill(os.getpid(), signal.SIGINT)
+            assert stop.requested
+            os.kill(os.getpid(), signal.SIGINT)
+            pytest.fail("the second Ctrl+C was ignored")
 
 
 def test_reading_the_scenario_leaves_the_file_alone(tmp_path):

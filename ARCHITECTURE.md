@@ -39,6 +39,7 @@ web server   TUI   CLI   your script
 | `village_sim/memory/` | Events, beliefs, rules, relationships and saved state |
 | `village_sim/web/` | Web server and page |
 | `village_sim/tui_app.py`, `village_sim/cli_app.py` | Terminal interfaces |
+| `village_sim/interrupt.py` | Ctrl+C that waits for the end of the tick |
 | `kronos_lab/` | Experiments that do not use the village; results in `docs/lab/` |
 
 ## A tick

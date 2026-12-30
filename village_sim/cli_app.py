@@ -11,6 +11,7 @@ from rich.panel import Panel
 from rich.table import Table
 
 from village_sim.config import SimulationConfig
+from village_sim.interrupt import StopAfterTick
 from village_sim.sdk import ConfigBuilder, Simulation
 from village_sim.simulation.scenarios import scenario_to_run
 
@@ -179,15 +180,16 @@ def main(argv: list[str] | None = None) -> None:
     steps = count() if args.ticks is None else range(args.ticks)
 
     try:
-        for _ in steps:
-            sim.step()
-            if sim.world.tick % 5 == 0:
-                print_dashboard(sim, sim.world.tick)
-                time.sleep(0.1)
-            if sim.agents.count(alive_only=True) == 0:
-                break
-    except KeyboardInterrupt:
-        pass
+        with StopAfterTick() as stop:
+            for _ in steps:
+                if stop.requested:
+                    break
+                sim.step()
+                if sim.world.tick % 5 == 0:
+                    print_dashboard(sim, sim.world.tick)
+                    time.sleep(0.1)
+                if sim.agents.count(alive_only=True) == 0:
+                    break
     finally:
         tick = sim.world.tick
         console.print(f"\n[yellow]Simulation ended at tick {tick}[/yellow]")

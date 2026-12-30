@@ -56,7 +56,8 @@ pip install -e ".[dev]"
 
 The web server, the CLI and `main.py` **continue the saved village** if there is
 one. `--reset` starts a new one. `--ticks` is the number of ticks to run now.
-Every command has `--help`.
+Every command has `--help`. Ctrl+C finishes the current tick and saves; pressed
+a second time, it stops at once and the village goes back to its last save.
 
 ```bash
 genesys-kronos-cli --ticks 200 --reset --seed 11

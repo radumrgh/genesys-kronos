@@ -7,6 +7,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from village_sim.config import SimulationConfig
+from village_sim.interrupt import StopAfterTick
 from village_sim.simulation import SimulationEngine, run_benchmarks, write_snapshot
 from village_sim.simulation.scenarios import (
     ScenarioResolutionError,
@@ -89,7 +90,12 @@ def main() -> None:
     config = apply_scenario_config(base_config, scenario)
     engine = SimulationEngine(config=config, reset=args.reset)
     try:
-        engine.run(args.ticks)
+        with StopAfterTick() as stop:
+            for _ in range(args.ticks):
+                if stop.requested:
+                    logging.info("system      -> stopped after tick %d", engine.world.tick)
+                    break
+                engine.run(1)
         if args.snapshot is not None:
             write_snapshot(engine, args.snapshot)
     finally:

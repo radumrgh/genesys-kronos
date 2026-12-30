@@ -15,6 +15,7 @@ from rich.text import Text
 from rich.columns import Columns
 from rich import box
 
+from village_sim.interrupt import StopAfterTick
 from village_sim.sdk import Simulation, ConfigBuilder
 from village_sim.simulation.snapshot import write_snapshot
 from village_sim.simulation.benchmark import run_benchmarks
@@ -215,14 +216,15 @@ class TUIApp:
             f"[cyan]Running live: {ticks} ticks, refresh every {interval} ticks, "
             f"delay {delay}s. Press Ctrl+C to stop.[/cyan]"
         )
-        try:
+        with StopAfterTick() as stop:
             for i in range(ticks):
+                if stop.requested:
+                    console.print("[yellow]Live run interrupted.[/yellow]")
+                    break
                 self.sim.step()
                 if (i + 1) % interval == 0:
                     self._render_dashboard()
                     time.sleep(delay)
-        except KeyboardInterrupt:
-            console.print("[yellow]Live run interrupted.[/yellow]")
         console.print(f"[green]Live run ended at T{self.sim.world.tick}.[/green]")
         self._render_dashboard()
 
