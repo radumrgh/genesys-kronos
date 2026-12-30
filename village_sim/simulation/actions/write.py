@@ -1,13 +1,48 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 from village_sim.simulation.actions.result import Failed
-from village_sim.simulation.coefficients import COEFFICIENTS
+from village_sim.cognition.manuscripts import (
+    COIN_COST,
+    WOOD_COST,
+    news_for,
+    unpublished,
+)
 from village_sim.cognition.corruption import CorruptionEngine
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
     from village_sim.cognition import ActionProposal
     from village_sim.simulation.action_handler import ActionHandler
+
+
+def _hand_in(
+    handler: ActionHandler,
+    agent: AgentState,
+    decision: ActionProposal,
+    state_before: dict[str, float],
+) -> str:
+    """Leave manuscripts written elsewhere at the archive, for others to read."""
+    books = unpublished(agent)
+    agent.artifacts = [a for a in agent.artifacts if not any(a is b for b in books)]
+    handler.world.shared_manuscripts.extend(books)
+    agent.goal = "write"
+    summary = (
+        f"culture     -> {agent.name:<8} | handed {len(books)} manuscripts "
+        "to The Great Archive."
+    )
+    handler._record_agent_event(
+        agent=agent,
+        event_type="action_write",
+        location="archive",
+        emotional_intensity=0.6,
+        summary=summary,
+        decision=decision,
+        metadata_extra={
+            "book_ids": [book["id"] for book in books],
+            **handler._action_outcome_metadata(agent, state_before, decision),
+        },
+    )
+    return summary
 
 
 def handle_write(
@@ -17,9 +52,11 @@ def handle_write(
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
 
-    # Costs
-    wood_cost = 3
-    coin_cost = COEFFICIENTS["social"].WRITE_COIN_COST
+    at_archive = current_location == "archive"
+    if at_archive and unpublished(agent):
+        return _hand_in(handler, agent, decision, state_before)
+
+    wood_cost, coin_cost = WOOD_COST, COIN_COST
     if agent.inventory.get("wood", 0) < wood_cost:
         return Failed(f"{agent.name:<5} write       -> failure        | not enough wood")
     if agent.inventory.get("coins", 0) < coin_cost:
@@ -27,9 +64,8 @@ def handle_write(
 
     # Extract top 3 beliefs with high confidence
     beliefs = handler.memory_store.list_beliefs(agent.agent_id)
-    # Filter for significant beliefs
-    significant_beliefs = [b for b in beliefs if b.confidence > 0.6]
-    top_beliefs = significant_beliefs[:3]
+    archive = handler.world.shared_manuscripts if at_archive else []
+    top_beliefs = news_for(archive, beliefs)[:3]
 
     if not top_beliefs:
         return Failed(f"{agent.name:<5} write       -> failure        | nothing significant to write about")
@@ -74,7 +110,7 @@ def handle_write(
     agent.inventory["coins"] = agent.inventory.get("coins", 0) - coin_cost
 
     # If at Archive, add to global collection, otherwise keep in inventory
-    if current_location == "archive":
+    if at_archive:
         handler.world.shared_manuscripts.append(manuscript)
         summary = f"culture     -> {agent.name:<8} | donated '{manuscript['title']}' to The Great Archive."
     else:

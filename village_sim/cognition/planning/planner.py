@@ -477,6 +477,7 @@ class HTNPlanner:
             "explore": self._decompose_explore,
             "accumulate_wealth": self._decompose_accumulate_wealth,
             "seek_knowledge": self._decompose_seek_knowledge,
+            "study": self._decompose_study,
             "compound_form_family": self._decompose_form_family,
             "experiment": self._decompose_experiment,
             "pray": self._decompose_pray,
@@ -922,13 +923,23 @@ class HTNPlanner:
         goal: Goal,
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        # Level 10: Centralized Knowledge
-        # 1. If at Archive and it has books, read them
         from village_sim.cognition.planning.decomposers.knowledge import (
             decompose_seek_knowledge as decompose_seek_knowledge_func,
         )
 
         return decompose_seek_knowledge_func(self, agent, goal, context)
+
+    def _decompose_study(
+        self,
+        agent: AgentState,
+        goal: Goal,
+        context: DecisionContext | None = None,
+    ) -> Optional[dict]:
+        from village_sim.cognition.planning.decomposers.knowledge import (
+            decompose_study as decompose_study_func,
+        )
+
+        return decompose_study_func(self, agent, goal, context)
 
     def _decompose_form_family(
         self,

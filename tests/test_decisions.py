@@ -377,6 +377,60 @@ def test_a_tired_agent_near_home_goes_home_to_rest(make_engine):
     assert action["metadata"]["target"] in {agent.home_key, "tavern"}
 
 
+def _scholar(engine, **inventory):
+    agent = engine.agents[0]
+    _alone(engine, agent)
+    agent.ambition, agent.curiosity, agent.artifacts = "knowledge", 0.2, []
+    agent.inventory = {"food": 9, "wood": 0, "coins": 0, **inventory}
+    agent.position = _farthest_from_home(engine, agent)
+    return agent
+
+
+def _actions(engine, agent, ticks):
+    taken = []
+    for _ in range(ticks):
+        engine.step()
+        taken.append((agent.last_action, engine.world.location_key_at(agent.position)))
+    return taken
+
+
+def test_a_scholar_goes_to_the_archive_only_with_something_to_do_there(make_engine):
+    """It used to walk there, find nothing, and set out again: 440 moves, no book."""
+    engine = make_engine()
+    agent = _scholar(engine)
+    for _ in range(60):
+        engine.step()
+        assert not any(g.name == "seek_knowledge" for g in agent.goal_stack)
+
+
+def test_what_one_agent_writes_another_can_read(make_engine):
+    engine = make_engine()
+    agent = _scholar(engine)
+    claim = {"s": "herb", "p": "reacts_with", "o": "stone", "c": 1.0}
+    book = {"id": "b", "type": "manuscript", "title": "t", "author_id": agent.agent_id,
+            "author_name": agent.name, "beliefs": [claim]}
+    agent.artifacts = [book]
+    engine.belief_engine.observe(
+        agent=agent, subject="herb", predicate="reacts_with", object_value="stone",
+        confidence=0.9, current_tick=0,
+    )
+    _actions(engine, agent, 90)
+    assert book in engine.world.shared_manuscripts
+    assert book not in agent.artifacts
+
+    reader = engine.agents[1]
+    reader.is_alive, reader.ambition, reader.artifacts = True, "knowledge", []
+    reader.inventory.update(food=9, wood=0)
+    taken = _actions(engine, reader, 140)  # the archive is two rests away
+    assert ("read", "archive") in taken
+    known = engine.memory_store.load_beliefs(reader.agent_id)
+    assert any(
+        all((c["s"], c["p"], c["o"]) in known for c in shared["beliefs"])
+        for shared in engine.world.shared_manuscripts
+    )
+    assert taken.count(("read", "archive")) < 5, "nobody rereads what they know"
+
+
 def test_agreements_do_not_pile_up_on_top_of_survival(make_engine):
     """An agent once ran 16 errands agreed while it was resting, and starved."""
     engine = make_engine(seed=1)

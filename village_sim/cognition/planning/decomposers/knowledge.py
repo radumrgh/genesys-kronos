@@ -1,10 +1,8 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 from village_sim.agents.models import Goal
+from village_sim.cognition import manuscripts
 from village_sim.cognition.utility import DecisionContext
-from village_sim.simulation.coefficients import COEFFICIENTS
-
-CO_HTN = COEFFICIENTS["htn"]
 
 if TYPE_CHECKING:
     from village_sim.cognition.planning.planner import HTNPlanner
@@ -17,47 +15,43 @@ def decompose_seek_knowledge(
     goal: Goal,
     context: DecisionContext | None = None,
 ) -> Optional[dict]:
-    # Level 10: Centralized Knowledge
-    # 1. If at Archive and it has books, read them
-    is_at_archive = planner.world.location_key_at(agent.position) == "archive"
-    if is_at_archive and planner.world.shared_manuscripts:
+    known = context.beliefs if context is not None else {}
+    if manuscripts.unread(agent.artifacts, known):
         goal.add_subgoal(
-            planner._goal_step(
-                "op_read", goal.depth + 1, "Reading from Public Archive"
-            )
+            planner._goal_step("op_read", goal.depth + 1, "Reading the book in hand")
         )
         return None
 
-    # 2. If at Archive and we have our own books, DONATE them
-    if is_at_archive and agent.artifacts:
-        goal.add_subgoal(
-            planner._goal_step("op_write", goal.depth + 1, "Donating work to Archive")
-        )
-        return None
-
-    # 3. If we have own books, read them anywhere
-    if agent.artifacts:
-        goal.add_subgoal(
-            planner._goal_step(
-                "op_read", goal.depth + 1, "Studying personal collection"
-            )
-        )
-        return None
-
-    # 4. If we are smart but have no books, move to Archive
-    if not is_at_archive:
-        goal.add_subgoal(
-            planner._goal_step(
-                "op_move",
-                goal.depth + 1,
-                "Heading to the Great Archive",
-                metadata={"target": "archive"},
-            )
-        )
-        return None
-
-    # Fallback: Talk
-    goal.add_subgoal(
-        planner._goal_step("op_talk", goal.depth + 1, "Seeking wisdom from others")
+    planner._add_sibling_goals(
+        goal,
+        planner._goal_step(
+            "op_move",
+            goal.depth + 1,
+            "Hop 1: Go to the Great Archive",
+            metadata={"target": "archive"},
+        ),
+        planner._goal_step("study", goal.depth + 1, "Hop 2: Study there"),
     )
+    return None
+
+
+def decompose_study(
+    planner: "HTNPlanner",
+    agent: AgentState,
+    goal: Goal,
+    context: DecisionContext | None = None,
+) -> Optional[dict]:
+    """At the archive: read what is new, else add what is missing."""
+    known = context.beliefs if context is not None else {}
+    archive = planner.world.shared_manuscripts
+    if manuscripts.unread(archive, known):
+        step, why = "op_read", "Reading from the archive"
+    elif manuscripts.unpublished(agent) or (
+        manuscripts.can_afford_writing(agent)
+        and manuscripts.news_for(archive, known.values())
+    ):
+        step, why = "op_write", "Adding to the archive"
+    else:
+        return None  # nothing to learn or tell: the visit was in vain
+    goal.add_subgoal(planner._goal_step(step, goal.depth + 1, why))
     return None

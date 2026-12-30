@@ -3,6 +3,7 @@ import math
 from typing import TYPE_CHECKING, Any, Optional
 from village_sim.agents.models import Goal, GoalStatus
 from village_sim.simulation.coefficients import COEFFICIENTS
+from village_sim.cognition.manuscripts import can_study, unpublished
 from village_sim.cognition.strategy import StrategyManager
 from village_sim.cognition.narrative_identity import IdentityInfluence
 
@@ -45,6 +46,13 @@ def generate_high_level_goals(
                 goal_metadata.get(forced_goal_name),
                 forced_goal_metadata,
             )
+
+    if not can_study(
+        agent,
+        planner.world.shared_manuscripts,
+        context.beliefs if context is not None else {},
+    ):
+        weights["seek_knowledge"] = 0.0
 
     planner._add_role_goals(root, agent)
     planner._add_weighted_survival_goals(root, weights, goal_metadata)
@@ -124,7 +132,7 @@ def apply_ambition_weights(
             if inventory_total < CO_HTN.WEALTH_AMBITION_THRESHOLD
             else CO_HTN.WEALTH_AMBITION_WEIGHT_HIGH
         )
-    elif agent.ambition == "knowledge":
+    elif agent.ambition == "knowledge" or unpublished(agent):
         weights["seek_knowledge"] = (
             CO_HTN.KNOWLEDGE_AMBITION_WEIGHT_LOW
             if len(agent.lexicon) < CO_HTN.KNOWLEDGE_AMBITION_THRESHOLD
