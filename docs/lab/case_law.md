@@ -203,6 +203,119 @@ Everything in this section was looked at after the verdict and is exploratory.
   coining words, the learned jurist and neural deviants were not built.
 - Choosing good teachers, a baseline the design still wanted, was not run.
 
+## Independent review
+
+By an agent that did not build it. **The verdict stands: killed.** One control was broken and
+is fixed; no bug was found that explains the failure. Arms and worlds are in `review.py`,
+runs in `review_runs.jsonl`. Everything here is exploratory: many comparisons, no correction.
+
+**Freezing.** Claims entered git in 6c2a56a, 54 minutes before `result.json` (3a7f6f0).
+Neither the code nor the claims changed between the two. K1 to K4 and K6 match the inventor's
+kill test; K0 and the apprentice claim are declared additions. Git cannot show whether the
+full run was started once.
+
+**Reproduction.** Stored values of four arms were recomputed for one or two seeds each and
+are bit-identical. The committed code on 12 fresh seeds, 5000 to 5011:
+
+| claim | gain | 95% interval | status |
+|---|---|---|---|
+| K0 neural reading | 0.969 | 0.953 to 0.986 | supported |
+| K1 against fossil | -0.029 | -0.122 to 0.064 | refuted |
+| K1 against random case | -0.031 | -0.135 to 0.072 | refuted |
+| K1 against fossil, 1.5x memory | -0.056 | -0.119 to 0.006 | undecided |
+| K1 against apprentice (broken, see below) | 0.218 | 0.145 to 0.291 | supported |
+| K2 against archive | -0.113 | -0.183 to -0.042 | refuted |
+| K3 against frozen | 0.142 | 0.068 to 0.216 | supported |
+| K4 recovery | 0.854 | 0.799 to 0.909 | undecided |
+| K6 reactive | 0.038 | 0.030 to 0.046 | supported |
+
+Over all 28 seeds case law trails the fossil by 0.058 (-0.001 to 0.118), so "no better" is
+established and "worse" is not.
+
+**Bug found and fixed: the apprentice was taught the old meaning.** After food overruled a
+word, the carriers that contradicted it were taught again from a ruling cached before the
+change, and the old answers went back into public memory. The apprentice could therefore
+hardly follow a season. A test covers it. Checked arms stay bit-identical (case law, random
+case, fossil, archive, one voice), but the apprentice rises from 0.437 to 0.513 on seeds 1000
+to 1015 and from 0.429 to 0.527 on the fresh ones. Its rows in the tables and tuning record
+above, and in `result.json`, are from before the fix. Case law's lead over it is 0.084
+(-0.002 to 0.171) on the original seeds and 0.119 (0.014 to 0.225) on the fresh ones:
+undecided, as before. The error favoured case law, so it does not touch the verdict.
+
+**Stronger control: `Canon`.** The same dreams, all on the first night while the founders
+still know everything; afterwards only food edits a docket. It dreams 30 times per word where
+case law may dream 80 times. **Rescue attempt: `Careful`.** A disputed case is admitted only
+if a second stranger already rules it as the elders do, and sleep comes every third
+generation. Each had six settings on seeds 100 to 105:
+
+| family | settings | harvest |
+|---|---|---|
+| canon | 10 / **30** / 80 dreams, call-site inputs | 0.739 / **0.742** / 0.638 |
+| canon | 10 / 30 / 80 dreams, inputs from anywhere | 0.725 / 0.726 / 0.720 |
+| careful | 2 strangers: majority 0.6 / 0.8 / 0.6 every third generation | 0.656 / 0.699 / **0.709** |
+| careful | 3 strangers: the same three | 0.622 / 0.700 / 0.641 |
+| apprentice, fixed | call-site: plain / agreed 0.6 / pooled | 0.364 / 0.368 / 0.486 |
+| apprentice, fixed | anywhere: plain / agreed 0.6 / pooled | 0.518 / 0.517 / 0.521 |
+
+**Three worlds**, 12 fresh seeds. "Gain" is case law minus the arm.
+
+- *Turning*: the builder's world.
+- *Wandering*, which the builder did not consider: at generations 12, 27, 42, 57 and 72 the
+  village moves to a land where each register of a raw material shows only three of its six
+  values. Founding cases go stale and sleep sees the new inputs, which should favour case law.
+- *Three cases* per word instead of six: the regime the builder named as untested. All arms
+  keep the settings tuned for six.
+
+| world | arm | harvest | gain of case law | 95% interval |
+|---|---|---|---|---|
+| turning | case_law | 0.646 | | |
+| turning | random_case | 0.678 | -0.031 | -0.135 to 0.072 |
+| turning | fossil | 0.675 | -0.029 | -0.122 to 0.064 |
+| turning | archive | 0.759 | -0.113 | -0.183 to -0.042 |
+| turning | apprentice, fixed | 0.527 | 0.119 | 0.014 to 0.225 |
+| turning | apprentice, fixed and pooled | 0.506 | 0.140 | 0.036 to 0.244 |
+| turning | canon | 0.715 | -0.069 | -0.146 to 0.009 |
+| turning | careful | 0.669 | -0.022 | -0.081 to 0.036 |
+| turning | truthful case_law | 0.716 | -0.069 | -0.138 to -0.000 |
+| turning | truthful random_case | 0.713 | -0.067 | -0.140 to 0.006 |
+| wandering | case_law | 0.609 | | |
+| wandering | random_case | 0.648 | -0.039 | -0.150 to 0.071 |
+| wandering | fossil | 0.614 | -0.005 | -0.084 to 0.074 |
+| wandering | fossil, cases from anywhere | 0.644 | -0.035 | -0.086 to 0.016 |
+| wandering | archive | 0.771 | -0.162 | -0.260 to -0.064 |
+| wandering | canon | 0.698 | -0.089 | -0.197 to 0.020 |
+| three cases | case_law | 0.527 | | |
+| three cases | random_case | 0.561 | -0.034 | -0.146 to 0.078 |
+| three cases | fossil | 0.573 | -0.046 | -0.149 to 0.058 |
+| three cases | canon | 0.639 | -0.112 | -0.201 to -0.022 |
+
+**Why it failed, now tested.** The "truthful" arms are impossible ones in which a wrong
+ruling never enters a docket through a dream. That adds 0.069 (0.000 to 0.138) to case law, so
+wrong rulings do cost it. They are not the whole story: with every admitted ruling true,
+disputed cases still equal random ones (0.003, -0.052 to 0.057) and gain only 0.041 (-0.003
+to 0.084) on the fossil, below the required 0.10. No repair of the rulings alone would have
+passed K1 here.
+
+**What the evidence supports.** The best docket arm chose its cases once, while people who
+knew were alive, and then let only food change them. With three cases it beats case law; with
+six the interval includes zero, and its lead over the plain fossil is never clear (0.040,
+-0.038 to 0.119, turning; 0.066, -0.005 to 0.138, three cases). Continuous sleep, the
+distinctive part of the idea, shows no benefit in any world tried.
+
+**Still open.** Villages with no symbolic members, words longer than three instructions, and
+libraries that must be invented. The review's 12 seeds cannot resolve gains below about 0.1.
+
+**Prior work found by the review**, from abstracts. Choosing examples because a synthesiser
+would otherwise misread them is studied as pragmatic program synthesis
+([Pu and others, 2020](https://arxiv.org/abs/2007.05060);
+[Vaduguru and others, 2023](https://arxiv.org/abs/2311.05740)).
+[TiCoder](https://arxiv.org/abs/2208.05950) turns user intent into tests that prune candidate
+programs. [Jha and Seshia](https://arxiv.org/abs/1505.03953) relate counterexample-guided
+synthesis to teaching dimension. arXiv phrase searches for "iterated learning" with "program
+synthesis" or "program induction" returned nothing. What appears new is only the setting: a
+bounded example memory kept by mortal, fallible, mixed learners. In that setting the review
+finds that choosing by dispute did not pay.
+
 ## Closest prior work
 
 From the inventor's notes, which rest on abstracts, not full papers: oracle-guided synthesis
@@ -216,3 +329,5 @@ outputs instead of weights.
     python -m kronos_lab full case_law
     python -m kronos_lab.experiments.case_law.tune
     python -m kronos_lab.experiments.case_law.probes
+    python -m kronos_lab.experiments.case_law.review tune
+    python -m kronos_lab.experiments.case_law.review table kronos_lab/experiments/case_law/review_runs.jsonl

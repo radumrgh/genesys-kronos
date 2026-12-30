@@ -56,7 +56,7 @@ class Careful(CaseLaw):
     ruling needs a second stranger's support before it can become law.
     """
 
-    def __init__(self, settings: LawSettings = LAW, strangers: int = 2, rest: int = 1) -> None:
+    def __init__(self, settings: LawSettings = LAW, strangers: int = 2, rest: int = 3) -> None:
         super().__init__(settings)
         self.strangers = strangers
         self.rest = rest  # dream only every so many generations
@@ -160,6 +160,7 @@ COMPARED = {
         "fossil": lambda: c.Fossil(LAW),
         "archive": lambda: c.Archive(questions=200),
         "apprentice": lambda: c.Apprentice(ASKING),
+        "apprentice_pooled": lambda: c.Apprentice(replace(LAW, anywhere=True, pooled=True)),
         "canon": lambda: Canon(),
         "careful": lambda: Careful(),
         "truthful_case_law": lambda: truthful(CaseLaw)(LAW),
