@@ -29,7 +29,6 @@ from village_sim.cognition.extended_world_model import ExtendedWorldModelManager
 from village_sim.cognition.action_invention import AgentActionInvention
 from village_sim.cognition.checkpoint_manager import NeuralCheckpointManager
 from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
-from village_sim.cognition.neural_causal import NeuralCausalManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
 from village_sim.cognition.learned_tom import ToMManager
@@ -166,7 +165,6 @@ class SimulationEngine:
         # Phase 36: Extended World Model (replaces Neural Forward Model)
         self.forward_model_manager = ExtendedWorldModelManager()
         self.deep_meta_manager = DeepMetaLearningManager()
-        self.neural_causal_manager = NeuralCausalManager()
         # Phase 5: Open-Ended Goal Generation & Self-Modification
         self.goal_generator_manager = GoalGeneratorManager()
         self.self_modifier = SelfModifier()
@@ -212,7 +210,6 @@ class SimulationEngine:
             counterfactual_engine=self.counterfactual_engine,
             norms_engine=self.norms_engine,
             emergent_norms_engine=self.emergent_norms_engine,
-            neural_causal_manager=self.neural_causal_manager,
             concept_formation_engine=self.concept_formation_engine,
             global_workspace=self.global_workspace,
         )

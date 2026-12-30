@@ -36,18 +36,6 @@ class TestCausalEngine:
         assert "B" in engine.causal_dag["A"]
         assert "C" in engine.causal_dag["B"]
 
-    def test_build_dag_from_neural(self):
-        engine = CausalEngine()
-        neural_graph = {
-            ("hunger", "energy"): 0.5,
-            ("fatigue", "energy"): 0.3,
-        }
-        engine.build_dag_from_neural(neural_graph)
-        assert "energy" in engine.causal_dag["hunger"]
-        assert "energy" in engine.causal_dag["fatigue"]
-        # Should also create symbolic links
-        assert "energy" in engine.causal_links.get("hunger", {})
-
     def test_do_with_symbolic_fallback(self):
         engine = CausalEngine()
         engine.observe("move", "failure_move")

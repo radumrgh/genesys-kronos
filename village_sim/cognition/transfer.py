@@ -40,7 +40,6 @@ class AgentCognitiveState:
         self.agent_id = agent_id
         self.forward_model_state: dict[str, Any] | None = None
         self.meta_learning_state: dict[str, Any] | None = None
-        self.causal_state: dict[str, Any] | None = None
         self.action_invention_state: dict[str, Any] | None = None
         self.goal_generator_state: dict[str, Any] | None = None
         self.beliefs_snapshot: list[dict[str, Any]] = []
@@ -70,11 +69,6 @@ class AgentCognitiveState:
             meta = engine.deep_meta_manager.get(agent.agent_id)
             if meta is not None:
                 cs.meta_learning_state = meta.state_dict()
-
-        if hasattr(engine, "neural_causal_manager"):
-            causal = engine.neural_causal_manager.get(agent.agent_id)
-            if causal is not None:
-                cs.causal_state = causal.state_dict()
 
         if hasattr(engine, "action_invention"):
             inv = engine.action_invention.get(agent.agent_id)
@@ -142,7 +136,6 @@ class AgentCognitiveState:
             "agent_id": self.agent_id,
             "forward_model_state": self.forward_model_state,
             "meta_learning_state": self.meta_learning_state,
-            "causal_state": self.causal_state,
             "action_invention_state": self.action_invention_state,
             "goal_generator_state": self.goal_generator_state,
             "beliefs_snapshot": self.beliefs_snapshot,
@@ -167,10 +160,6 @@ class AgentCognitiveState:
         if self.meta_learning_state and hasattr(engine, "deep_meta_manager"):
             meta = engine.deep_meta_manager.get_or_create(agent.agent_id)
             meta.load_state_dict(self.meta_learning_state)
-
-        if self.causal_state and hasattr(engine, "neural_causal_manager"):
-            causal = engine.neural_causal_manager.get_or_create(agent.agent_id)
-            causal.load_state_dict(self.causal_state)
 
         if self.action_invention_state and hasattr(engine, "action_invention"):
             inv = engine.action_invention.get_or_create(agent.agent_id)

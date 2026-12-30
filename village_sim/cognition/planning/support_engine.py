@@ -188,9 +188,6 @@ def causal_bias(planner: "HTNPlanner", agent: AgentState, action_type: str) -> f
     if planner._causal_engine is None:
         return 0.0
 
-    # Phase 32: sync neural DAG periodically
-    planner._sync_neural_dag(agent)
-
     bias = 0.0
 
     # Try interventional estimates first for success/failure

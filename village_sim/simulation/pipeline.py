@@ -1215,38 +1215,6 @@ class AgentCognitionPhase(SimulationPhase):
                     gen.update_progress(goal_name, 1.0)
                 agent.completed_intrinsic_goals.clear()
 
-        # Phase 3: Neural Causal Discovery recording
-        if hasattr(engine, "neural_causal_manager"):
-            state_delta = torch.tensor(
-                [
-                    ts.state_after["hunger"] - ts.state_before["hunger"],
-                    ts.state_after["fatigue"] - ts.state_before["fatigue"],
-                    ts.state_after["energy"] - ts.state_before["energy"],
-                    ts.state_after["health"] - ts.state_before["health"],
-                    ts.state_after["fear"] - ts.state_before["fear"],
-                    ts.state_after["calm"] - ts.state_before["calm"],
-                    ts.state_after.get("curiosity", 0.0)
-                    - ts.state_before.get("curiosity", 0.0),
-                ],
-                dtype=torch.float32,
-            )
-            state_before_vec = torch.tensor(
-                [
-                    ts.state_before["hunger"],
-                    ts.state_before["fatigue"],
-                    ts.state_before["energy"],
-                    ts.state_before["health"],
-                    ts.state_before["fear"],
-                    ts.state_before["calm"],
-                    ts.state_before.get("curiosity", 0.0),
-                ],
-                dtype=torch.float32,
-            )
-            causal_engine = engine.neural_causal_manager.get_or_create(
-                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
-            )
-            causal_engine.record_transition(state_before_vec, state_delta)
-
         # Phase 2: Action Invention tracking
         if hasattr(engine, "action_invention"):
             tracker = engine.action_invention.get_or_create(agent.agent_id)
@@ -1595,25 +1563,6 @@ class AgentCognitionPhase(SimulationPhase):
                         (a.name for a in engine.agents if a.agent_id == aid), aid
                     )
                     lines.append(f"meta_train  -> {agent_name:<8} | loss={loss:.4f}")
-
-        # Phase 3: Neural Causal Discovery training step (staggered: every 7 ticks)
-        if hasattr(engine, "neural_causal_manager") and engine.world.tick % 7 == 0:
-            causal_losses = engine.neural_causal_manager.train_all()
-            for aid, loss in causal_losses.items():
-                if loss is not None and loss > 0.0:
-                    agent_name = next(
-                        (a.name for a in engine.agents if a.agent_id == aid), aid
-                    )
-                    lines.append(f"causal_train-> {agent_name:<8} | loss={loss:.4f}")
-                    # Log learned causal edges if available
-                    engine_causal = engine.neural_causal_manager.get(aid)
-                    if engine_causal is not None:
-                        graph = engine_causal.get_causal_graph()
-                        if graph:
-                            top_edge = max(graph.items(), key=lambda x: x[1])
-                            lines.append(
-                                f"causal_edge -> {agent_name:<8} | {top_edge[0][0]} -> {top_edge[0][1]} ({top_edge[1]:.2f})"
-                            )
 
     def _step_curriculum(
         self,
