@@ -127,7 +127,8 @@ class ElderLibrary:
     """
 
     def __init__(self, ecology: Ecology, spread: float, memory: int, keep: float,
-                 stranger: float, bonus: float) -> None:
+                 stranger: float, bonus: float, delay_votes: bool = True) -> None:
+        self.pass_on_delay = delay_votes  # off: only facts about gardens are inherited
         self.ecology, self.spread, self.bonus = ecology, spread, bonus
         self.keep, self.stranger = keep, stranger
         self.memos: deque[np.ndarray] = deque(maxlen=memory)
@@ -143,7 +144,9 @@ class ElderLibrary:
         memos = None
         if self.memos:
             memos = np.concatenate(self.memos)
-            votes = 0.8 * np.mean(self.delay_votes, 0) + 0.2 * even
+            votes = even
+            if self.pass_on_delay:
+                votes = 0.8 * np.mean(self.delay_votes, 0) + 0.2 * even
             guess = season.cues @ memos.T
             filters.append(
                 BeliefFilter(gram * self.spread, guess, eco.delays, eco.noise)

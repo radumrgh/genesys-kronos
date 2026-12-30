@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from kronos_lab.experiments.zestrea import arms, society
+from kronos_lab.experiments.zestrea import EXPERIMENT, arms, society
 from kronos_lab.experiments.zestrea.controls import BeliefFilter, ElderLibrary, linear_gram
 from kronos_lab.experiments.zestrea.mechanism import Loom, Rule, live, neutral_rule
 from kronos_lab.experiments.zestrea.network import NetCulture, NetSettings, interaction_gram
@@ -221,3 +221,11 @@ def test_an_elder_who_never_ate_leaves_a_silent_memory_and_not_a_poisoned_one():
     assert np.isfinite(library.memos[0]).all()
     library.bonus = 0.5
     assert library.generation(world.season(1)).sum() > 0
+
+
+def test_every_arm_is_tuned_and_the_run_is_a_pure_function():
+    assert set(arms.tuned()) == set(EXPERIMENT.arms)
+    for arm in ("loom", "loom_shuffled", "library", "net_loom", "genes"):
+        first = EXPERIMENT.run(arm, 1, "smoke")
+        arms._played.cache_clear()
+        assert first == EXPERIMENT.run(arm, 1, "smoke")

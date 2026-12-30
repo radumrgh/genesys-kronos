@@ -38,6 +38,7 @@ def main() -> None:
         cells = [f"{arm} {score(arm, world)}" for arm in (*CULTURES, "bayes", "oracle")]
         print(f"{name}: " + ", ".join(cells), flush=True)
     print("loom of rank 4 in a world of 2:", score("loom", base, rank=4), flush=True)
+    print("library that passes on no delay:", score("library", base, delay_votes=False), flush=True)
     print("rl2 told the true food:", score("rl2", base, signal="told"), flush=True)
     longer = replace(base, era=300, generations=300)
     print("one era of 300 generations: rl2", score("rl2", longer), "loom",
