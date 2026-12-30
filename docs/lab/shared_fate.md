@@ -217,3 +217,95 @@ What it says:
 
     python -m kronos_lab.experiments.shared_fate.tuning   # about 16 CPU minutes
     python -m kronos_lab full shared_fate                 # about 11 CPU minutes
+
+## Independent review
+
+Written by someone who did not build the experiment. Code: `review.py`, numbers:
+`review.json` (`reproduction` holds the `run()` output, `fresh` the rest). The frozen claims and result were not touched. **The verdict stands:
+killed.** What fails is this mechanism, not every form of coding.
+
+**Order of events.** Claims, predictors and settings were committed at 14:02, the result
+at 14:42. Only this document and `result.json` changed after the freeze. The thresholds
+are the inventor's. Seed 1003 gives the stored numbers again for three arms.
+
+**Reproduction**, `run()` with the frozen settings, seeds 5000 to 5015, then pooled with
+the 20 frozen seeds:
+
+| claim | 16 fresh seeds | all 36 seeds | needed |
+|---|---|---|---|
+| coding beats copying | 0.045 (0.019 to 0.071), undecided | 0.032 (0.015 to 0.049), refuted | 0.05 |
+| coding beats specialists | 0.028 (0.003 to 0.054), undecided | 0.023 (0.007 to 0.040), refuted | 0.05 |
+| seeing shared fate pays when it changes | 0.005 (-0.052 to 0.062), undecided | 0.010 (-0.026 to 0.047), refuted | 0.05 |
+
+The other four claims are supported again (mixing with new fate-mates 0.159 of chance).
+The fresh seeds alone would read "undecided", not "killed": the edge is real, about
+0.02 to 0.03, and too small. Pooling was decided after seeing both sets. The link between
+headless tables and a lost advantage holds on fresh seeds (correlation -0.89).
+
+**Bugs looked for.**
+
+- Repairs are billed per cell that sends, councils per head that speaks. Two senders in
+  one head are therefore billed twice. It costs coding 0.0005 of net, so it was left
+  alone: a fix would only make `result.json` impossible to reproduce.
+- The author blamed tuning lives that were too short (180 generations against 300). Tuned
+  again over 300, `full` picks exactly the frozen settings (0.7307 against 0.7285 for
+  `hold` 1). The short lives are not the explanation.
+- The harm from sleep is real and is a design fault, not a coding error: the rule does
+  not price the councils that it makes necessary. Forbidding sleep to erase the last
+  plain copy of a table (`keeps_plain`) repairs the target world only.
+
+**Stronger copying control.** `Librarian` ranks tables by value, gives the dearest 30 two
+copies with separate fates, and overwrites the cheapest single copies to do so. It sees what
+the specialists see. It had 12 settings on the author's tuning seeds, over 300 generations, as
+had `full`, `specialists`, `no_sleep`, `keeps_plain` and `blind_no_sleep`; `blind`, `copy` and
+`storage_rule` keep their frozen settings. It is no better than the author's specialists
+(0.007 in target, -0.007 in shifting, both intervals include 0). So the author's control was
+not weak, and copying seems to stop near 0.77 here.
+
+**Two worlds the author did not try**, with the same settings and frozen predictors:
+`strata`, where a hidden group of six cells spread over many heads dies together, and
+`plague`, with as many deaths, but three unrelated heads at once every third generation.
+
+Mean net, seeds 5000 to 5019:
+
+| arm | target | shifting | strata | plague |
+|---|---|---|---|---|
+| full | 0.796 | 0.615 | 0.804 | 0.542 |
+| no_sleep | 0.812 | 0.677 | 0.822 | 0.588 |
+| keeps_plain | 0.811 | 0.643 | 0.823 | 0.515 |
+| blind | 0.814 | 0.603 | 0.768 | 0.584 |
+| blind_no_sleep | 0.817 | 0.623 | 0.795 | 0.592 |
+| copy | 0.758 | 0.661 | 0.767 | 0.524 |
+| specialists | 0.758 | 0.688 | 0.769 | 0.617 |
+| librarian | 0.765 | 0.681 | 0.768 | 0.573 |
+| storage_rule | 0.789 | 0.635 | 0.776 | 0.624 |
+
+- `full` against specialists: 0.039 (0.016 to 0.062) in target, -0.073 (-0.116 to -0.031)
+  in shifting, 0.035 (0.011 to 0.058) in strata, -0.075 (-0.111 to -0.040) in plague.
+  The small edge survives a change in *who* shares a fate. It turns into a loss when
+  several heads die at once, which is what an epidemic, a raid or a famine does.
+- The shared-fate statistic does carry something once sleep is out of the way.
+  `no_sleep` against `blind_no_sleep`: 0.054 (0.019 to 0.089) in shifting, 0.027 (0.009
+  to 0.045) in strata, and nothing in target (-0.005) or plague (-0.005). But in shifting,
+  where it helps most, coding without sleep only ties with specialists (-0.011, -0.030 to
+  0.007).
+- `no_sleep` beats specialists by 0.054 (0.043 to 0.066) in target and 0.052 (0.037 to
+  0.068) in strata. Even here the lower bound is under 0.05. `blind_no_sleep` does as
+  well in target, so that gain is ordinary erasure coding, not the shared-fate idea.
+
+These comparisons are exploratory: many arms, no correction for their number.
+
+**Closest published work**, searched again. Only search extracts were read,
+because the pages themselves could not be reached; the title of the second is from memory:
+
+- Rodrigues and Liskov 2005, *High Availability in DHTs: Erasure Coding vs. Replication*
+  (https://pmg.csail.mit.edu/pubs/IPTPS05-abstract.html): the benefits of coding are limited
+  in some cases and may not be worth its disadvantages. The main result here is an
+  instance of that.
+- Nath et al. 2006, NSDI, *Subtleties in Tolerating Correlated Failures in Wide-area Storage
+  Systems* (https://www.comp.nus.edu.sg/~yuhf/nsdi06-irisstore.pdf): predicting failure
+  patterns from observed failure history, as proposed in OceanStore, gives negligible benefit
+  on real traces. So "bodies inferred from shared losses" has a direct ancestor in storage,
+  and so does its disappointing payoff.
+- No paper was found that uses erasure groups as the unit of self or culture in a simulated
+  society. That framing is new as far as a short search can tell. The algorithm is not.
