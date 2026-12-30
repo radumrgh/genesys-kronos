@@ -241,6 +241,11 @@ class WorldState:
             kind: tuple(areas) for kind, areas in locations_by_kind.items() if areas
         }
 
+    def add_location(self, area: LocationArea) -> None:
+        """Put a new place on the map, where lookups by cell and by kind find it."""
+        self.locations[area.key] = area
+        self._rebuild_location_indexes()
+
     def advance_tick(self) -> None:
         self.tick += 1
         self.active_stimuli = [
