@@ -5,7 +5,6 @@ import torch
 
 from village_sim.agents.reputation import ReputationManager
 from village_sim.cognition.evolution import EvolutionEngine
-from village_sim.cognition.meta_learning import ContextOutcome
 from village_sim.cognition.strategy import StrategyManager
 from village_sim.cognition.tom import TheoryOfMind
 from village_sim.cognition.metacognition import StrategySwitcher
@@ -22,7 +21,6 @@ from village_sim.cognition.suicide import SuicideEngine
 if TYPE_CHECKING:
     from village_sim.simulation.engine import SimulationEngine
     from village_sim.agents.models import AgentState
-    from village_sim.cognition.meta_learning import ContextOutcome
 
 
 def _enrich_state_for_world_model(
@@ -286,6 +284,8 @@ class _AgentTickState:
 
 
 class AgentCognitionPhase(SimulationPhase):
+    HABITUATION_TRAITS = {"eat": "hunger", "rest": "fatigue"}
+    HABITUATION_STEP = -0.08 * 0.05
     PLAN_RULE_VETO_THRESHOLD = -0.12
     REACTIVE_RULE_OVERRIDE_THRESHOLD = 0.10
     REACTIVE_RULE_OVERRIDE_SCORE = 0.85
@@ -1254,27 +1254,15 @@ class AgentCognitionPhase(SimulationPhase):
         if evolution_log:
             lines.append(f"evolve      -> {agent.name:<8} | {evolution_log}")
 
-        # 8. Level 8: Proto-AGI Engines (Meta-Learning & Curiosity)
-        if hasattr(engine, "meta_learning_engine") and hasattr(
-            engine, "curiosity_engine"
-        ):
-            # Track outcome for meta-learning
-            outcome = ContextOutcome(
-                tick=engine.world.tick,
-                action_type=agent.last_action,
-                success_score=1.0 if agent.last_action != "death" else 0.0,
-                primary_need_before=agent.hunger,
-                energy_before=agent.energy,
-                location=engine.world.location_key_at(agent.position) or "unknown",
+        # 8. Habituation: satisfying a need slightly lowers its genetic weight
+        trait = self.HABITUATION_TRAITS.get(agent.last_action)
+        if trait in agent.genetic_weights:
+            agent.genetic_weights[trait] = max(
+                0.1,
+                min(3.0, agent.genetic_weights[trait] + self.HABITUATION_STEP),
             )
-            weight_adj = engine.meta_learning_engine.compute_inverse_weight_adjustment(
-                agent, outcome
-            )
-            if weight_adj:
-                engine.meta_learning_engine.apply_weight_gradients(
-                    agent, weight_adj, learning_rate=0.05
-                )
 
+        if hasattr(engine, "curiosity_engine"):
             # Curiosity-driven hypothesis testing
             if agent.curiosity > 0.5 and engine.world.tick % 10 == 0:
                 hypothesis, possible_actions = self._build_curiosity_probe(

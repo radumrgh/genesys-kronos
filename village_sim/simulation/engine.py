@@ -16,7 +16,6 @@ from village_sim.cognition import (
 )
 from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.norms import NormsEngine
-from village_sim.cognition.meta_learning import MetaLearningEngine
 from village_sim.cognition.curiosity import CuriosityEngine
 from village_sim.cognition.experiment import ExperimentEngine
 from village_sim.cognition.attention import AttentionEngine
@@ -149,7 +148,6 @@ class SimulationEngine:
         self.rule_inducer = DirectExperienceRuleInducer(self.memory_store)
         self.event_orchestrator = WorldEventOrchestrator(config=config, rng=self.rng)
         # Level 8: Proto-AGI Engines
-        self.meta_learning_engine = MetaLearningEngine(self.rng)
         self.curiosity_engine = CuriosityEngine(self.rng)
         # Level 9: Scientific Method
         self.experiment_engine = ExperimentEngine(

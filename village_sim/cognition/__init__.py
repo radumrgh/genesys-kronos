@@ -18,12 +18,6 @@ from village_sim.cognition.language import (
     HypothesisTokenBuilder,
     GeneratedToken,
 )
-from village_sim.cognition.meta_learning import (
-    MetaLearningEngine,
-    OutcomeTracker,
-    ContextOutcome,
-    StrategyEffectiveness,
-)
 from village_sim.cognition.curiosity import (
     CuriosityEngine,
     Hypothesis,
@@ -37,7 +31,6 @@ __all__ = [
     "BeliefRevisionEngine",
     "BeliefRevisionResult",
     "CompositionalTokenGenerator",
-    "ContextOutcome",
     "CuriosityAction",
     "CuriosityEngine",
     "DecisionContext",
@@ -47,12 +40,9 @@ __all__ = [
     "HypothesisTokenBuilder",
     "InformationValueCalculator",
     "InductionResult",
-    "MetaLearningEngine",
-    "OutcomeTracker",
     "PatternReflector",
     "ReflectionResult",
     "RuleEvaluationResult",
-    "StrategyEffectiveness",
     "UtilityDecisionEngine",
     "reflect",
 ]
