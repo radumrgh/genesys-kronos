@@ -29,7 +29,7 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Goal-HTN Bridge** (Phase 31): `IntrinsicGoal` gains composable subgoals (`AND`/`THEN`/`OR`) and dynamic target resolution from context. `OpenEndedGoalGenerator.to_htn_goal()` bridges into `HTNPlanner.submit_intrinsic_goal()`, integrating self-generated goals into the hierarchical stack with progress feedback.
 - **Interventional Causal Reasoning** (Phase 32): `CausalEngine` now maintains a `causal_dag` built from observed links. Supports `do()` operator for intervention simulation (with NFM when warm), interventional flag on observations (3x weight), and simplified backdoor-criterion interventional effect estimation. HTN planner prefers interventional over observational causal bias.
 - **Belief-Conditioned Inner Monologue** (Phase 33): `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by agent state: need state (hunger/fatigue/energy/fear), beliefs (high-confidence world beliefs), goal progress (top of goal_stack), social assessment (attachment/trust), and temporal context (performance trend). Bugfix: missing `return` on "Things didn't go as expected" line.
-- **Learned Self-Modification** (Phase 34): `SelfModifier` gains `SelfModificationHistory` for meta-gradient learning (least-squares linear model), counterfactual NFM check before applying adjustments, and causal rule proposals with diverse types (restrict, encourage, conditional, temporal) using `CausalEngine`.
+- **Rule Proposals** (Phase 34): `SelfModifier` makes causal rule proposals with diverse types (restrict, encourage, conditional, temporal) using `CausalEngine`.
 - **Compositional Language + Grounding** (Phase 35): `CompositionalTokenGenerator` adds type signatures (AGENT/LOCATION/RESOURCE/STATE/RELATION) and type-checked composition. Atoms are grounded from agent beliefs, sensory field, and social context. `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens. `TokenParser` parses agent-generated tokens into S/P/O for belief inference. `handle_talk()` now generates grounded tokens, shares them with listener, and creates beliefs from parsed semantics.
 - **Extended World Model** (Phase 36): one `ExtendedWorldModel` per agent, trained online — shared encoder + 4 prediction heads (`self_delta`, `terrain_delta`, `agent_delta`, `resource_delta`). Curriculum training auto-advances through phases as each head converges. `imagine_rollout()` supports 5-10 step prediction with uncertainty accumulation. Pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, and inventory size.
 - **Abductive Causal Reasoning** (Phase 37): `CausalEngine` now supports Pearl's rung 3 — `abduct()` infers exogenous noise variables from prediction error, `what_if()` performs full counterfactual queries (abduction → do → prediction), and `deep_regret()` computes utility difference between counterfactual and actual outcomes. `CounterfactualEngine.analyze_failure()` uses deep regret when `CausalEngine` and actual deltas are available.
@@ -228,7 +228,7 @@ python -m pytest tests/test_phase30.py -v           # Learned Attention
 python -m pytest tests/test_phase31.py -v           # Goal-HTN Bridge
 python -m pytest tests/test_phase32.py -v           # Interventional Causal Reasoning
 python -m pytest tests/test_phase33.py -v           # Belief-Conditioned Monologue
-python -m pytest tests/test_phase34.py -v           # Learned Self-Modification
+python -m pytest tests/test_phase34.py -v           # Self-Modification
 python -m pytest tests/test_phase35.py -v           # Compositional Language
 python -m pytest tests/test_phase36.py -v           # Extended World Model
 python -m pytest tests/test_phase37.py -v           # Abductive Causal Reasoning
@@ -271,7 +271,7 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 31 | Goal-HTN Bridge: Composable intrinsic goals with dynamic targets | ✅ Done |
 | 32 | Interventional Causal Reasoning: DAG + do-calculus + backdoor criterion | ✅ Done |
 | 33 | Belief-Conditioned Inner Monologue: Template-based self-narrative | ✅ Done |
-| 34 | Learned Self-Modification: Meta-gradient, causal proposals, counterfactual check | ✅ Done |
+| 34 | Self-Modification: causal rule proposals | ✅ Done |
 | 35 | Compositional Language + Grounding: Type-checked, belief-grounded tokens | ✅ Done |
 | 36 | Extended World Model: Multi-head prediction with curriculum training | ✅ Done |
 | 37 | Abductive Causal Reasoning: Pearl rung 3 counterfactuals | ✅ Done |

@@ -155,7 +155,6 @@ For each alive agent, in order:
   25. **Intrinsic goal progress** (Phase 31) — read `completed_intrinsic_goals` from agent and update `OpenEndedGoalGenerator` progress
   26. **Interventional causal recording** (Phase 32) — mark causal observations as interventional when agent pursues "experiment" goals; `CausalEngine` gives 3x weight to interventional evidence
   27. **Belief-conditioned monologue** (Phase 33) — `SelfMonitoringEngine` generates narratives from agent needs, beliefs, goals, social state, and performance trend; pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models`
-  28. **Self-modification outcome tracking** (Phase 34) — store perf snapshot before adjustment, update `outcome_delta` after 25 ticks for meta-gradient learning
   29. **Token-based talk** (Phase 35) — speaker generates grounded tokens via `CompositionalTokenGenerator.generate_grounded_token()`; listener parses with `TokenParser` and infers beliefs; lexicons expand bidirectionally
    30. **Extended world model recording** (Phase 36) — pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, inventory size; `ExtendedWorldModel` trains shared encoder + 4 heads with curriculum auto-advance
    31. **Concept formation** (Phase 38) — ingest beliefs into `ConceptFormationEngine` every 50 ticks; formed concepts modulate HTN evaluation
@@ -466,7 +465,7 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 31** ✅: Goal-HTN Bridge — composable intrinsic goals with dynamic targets
 - **Phase 32** ✅: Interventional Causal Reasoning — DAG + do-calculus + backdoor criterion
 - **Phase 33** ✅: Belief-Conditioned Inner Monologue — template-based self-narrative
-- **Phase 34** ✅: Learned Self-Modification — meta-gradient, causal proposals, counterfactual check
+- **Phase 34** ✅: Self-Modification — causal rule proposals
 - **Phase 35** ✅: Compositional Language + Grounding — type-checked, belief-grounded tokens
 - **Phase 36** ✅: Extended World Model — multi-head prediction with curriculum training
 - **Phase 37** ✅: Abductive Causal Reasoning — Pearl rung 3 counterfactuals

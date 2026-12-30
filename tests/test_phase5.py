@@ -187,7 +187,7 @@ class MockAgentMod:
 class TestSelfModifier:
     def test_adjust_cognitive_weights_low_success(self):
         agent = MockAgentMod()
-        adj = SelfModifier.adjust_cognitive_weights(agent)
+        adj = SelfModifier().adjust_cognitive_weights(agent)
         assert adj is not None
         assert agent.genetic_weights["curiosity"] > 1.0
         assert agent.genetic_weights["fear"] < 1.0

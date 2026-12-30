@@ -60,3 +60,23 @@ def test_streams_are_independent():
     streams = RngStreams(7)
     streams.get("speech").random()
     assert streams.get("weather").random() == lone
+
+
+def test_an_engine_does_not_depend_on_those_before_it(tmp_path):
+    """Self-modification had one budget of changes per process, not per engine."""
+    from village_sim.config import SimulationConfig
+    from village_sim.simulation.engine import SimulationEngine
+
+    def weights_after_a_review(name):
+        engine = SimulationEngine(
+            SimulationConfig(database_path=tmp_path / name, seed=7), reset=True
+        )
+        for agent in engine.agents:
+            agent.efficiency_history = [1.0] * 20  # doing well, so weights change
+        engine.world.tick = 24  # the review is due on tick 25
+        engine.step()
+        engine.close()
+        return [agent.genetic_weights for agent in engine.agents]
+
+    runs = [weights_after_a_review(f"{n}.db") for n in range(5)]
+    assert all(run == runs[0] for run in runs)

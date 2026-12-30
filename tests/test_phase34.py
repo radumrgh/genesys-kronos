@@ -1,34 +1,8 @@
 from __future__ import annotations
 
-
-from village_sim.cognition.self_modification import (
-    SelfModifier,
-    SelfModificationHistory,
-)
+from village_sim.cognition.self_modification import SelfModifier
 from village_sim.agents.models import AgentState
 from village_sim.world.models import GridPosition
-
-
-class MockNFM:
-    def __init__(self, warm=True, prediction=None, second_prediction=None):
-        self.is_warm = warm
-        self._prediction = prediction or {
-            "delta_hunger": 0.0,
-            "delta_fatigue": 0.0,
-            "delta_energy": 0.0,
-            "delta_health": 0.0,
-            "delta_fear": 0.0,
-            "delta_calm": 0.0,
-            "delta_curiosity": 0.0,
-        }
-        self._second_prediction = second_prediction
-        self._call_count = 0
-
-    def predict(self, state, action, location):
-        self._call_count += 1
-        if self._call_count == 2 and self._second_prediction is not None:
-            return dict(self._second_prediction)
-        return dict(self._prediction)
 
 
 class MockCausalEngine:
@@ -36,7 +10,7 @@ class MockCausalEngine:
         return [("low_energy", 0.7)]
 
 
-class TestLearnedSelfModification:
+class TestSelfModification:
     def _make_agent(self, name="Test", **overrides) -> AgentState:
         defaults = {
             "agent_id": f"agent_{name}",
@@ -56,121 +30,7 @@ class TestLearnedSelfModification:
         defaults.update(overrides)
         return AgentState(**defaults)
 
-    def test_history_records_entries(self):
-        hist = SelfModificationHistory(min_samples=3)
-        assert not hist.is_warm()
-        hist.record(
-            {"efficiency": 0.5, "plan_success": 0.3},
-            {"curiosity": 0.02},
-            0.1,
-        )
-        hist.record(
-            {"efficiency": 0.6, "plan_success": 0.4},
-            {"curiosity": 0.02},
-            0.15,
-        )
-        hist.record(
-            {"efficiency": 0.7, "plan_success": 0.5},
-            {"curiosity": 0.02},
-            0.2,
-        )
-        assert hist.is_warm()
-
-    def test_history_features_and_targets(self):
-        hist = SelfModificationHistory(min_samples=2)
-        hist.record(
-            {"efficiency": 0.5, "plan_success": 0.3},
-            {"curiosity": 0.02},
-            0.1,
-        )
-        hist.record(
-            {"efficiency": 0.6, "plan_success": 0.4},
-            {"curiosity": 0.02},
-            0.15,
-        )
-        X, y = hist.get_features_and_targets()
-        assert X.shape == (2, 3)  # 2 metrics + 1 adjustment
-        assert y.shape == (2,)
-
-    def test_meta_model_fits_and_predicts(self):
-        modifier = SelfModifier()
-        agent = self._make_agent()
-        hist = modifier._get_history(agent.agent_id)
-
-        # Seed history with clear pattern: higher curiosity -> better outcome
-        for i in range(5):
-            hist.record(
-                {"efficiency": 0.5, "plan_success": 0.3 + i * 0.05},
-                {"curiosity": 0.02},
-                0.1 + i * 0.02,
-            )
-
-        w = modifier._fit_meta_model(agent.agent_id)
-        assert w is not None
-
-        pred = modifier._predict_outcome_delta(
-            agent.agent_id,
-            {"efficiency": 0.5, "plan_success": 0.5},
-            {"curiosity": 0.02},
-        )
-        assert pred is not None
-
-    def test_counterfactual_check_blocks_bad_adjustment(self):
-        modifier = SelfModifier()
-        agent = self._make_agent()
-
-        # First call (baseline) returns neutral, second call (adjusted) returns worse
-        nfm = MockNFM(
-            warm=True,
-            prediction={
-                "delta_hunger": 0.0,
-                "delta_fatigue": 0.0,
-                "delta_energy": 0.0,
-                "delta_health": 0.0,
-                "delta_fear": 0.0,
-                "delta_calm": 0.0,
-                "delta_curiosity": 0.0,
-            },
-            second_prediction={
-                "delta_hunger": 0.3,
-                "delta_fatigue": 0.1,
-                "delta_energy": -0.2,
-                "delta_health": 0.0,
-                "delta_fear": 0.0,
-                "delta_calm": 0.0,
-                "delta_curiosity": 0.0,
-            },
-        )
-
-        adjustments = {"curiosity": 0.02}
-        proceed = modifier._counterfactual_check(agent, adjustments, nfm)
-        # The adjusted prediction should be worse (hunger up, energy down)
-        # so counterfactual check should block it
-        assert proceed is False
-
-    def test_counterfactual_check_allows_good_adjustment(self):
-        modifier = SelfModifier()
-        agent = self._make_agent()
-
-        # NFM predicts better outcome with adjusted weights
-        nfm = MockNFM(
-            warm=True,
-            prediction={
-                "delta_hunger": -0.1,
-                "delta_fatigue": -0.1,
-                "delta_energy": 0.2,
-                "delta_health": 0.0,
-                "delta_fear": 0.0,
-                "delta_calm": 0.1,
-                "delta_curiosity": 0.0,
-            },
-        )
-
-        adjustments = {"curiosity": 0.02}
-        proceed = modifier._counterfactual_check(agent, adjustments, nfm)
-        assert proceed is True
-
-    def test_adjust_cognitive_weights_fallback_when_cold(self):
+    def test_a_struggling_agent_adjusts_its_weights(self):
         modifier = SelfModifier()
         agent = self._make_agent(plan_success_rate=0.2)
         agent.energy = 0.2  # low survival
@@ -179,21 +39,6 @@ class TestLearnedSelfModification:
         adj = modifier.adjust_cognitive_weights(agent)
         assert adj is not None
         assert "curiosity" in adj or "hunger" in adj
-
-    def test_update_outcome(self):
-        modifier = SelfModifier()
-        agent = self._make_agent()
-
-        # Simulate an adjustment being recorded
-        hist = modifier._get_history(agent.agent_id)
-        hist.record(
-            {"efficiency": 0.5, "plan_success": 0.3},
-            {"curiosity": 0.02},
-            0.0,  # placeholder
-        )
-
-        modifier.update_outcome(agent.agent_id, 0.15)
-        assert hist.entries[-1]["outcome_delta"] == 0.15
 
     def test_propose_rule_change_with_causal_engine(self):
         modifier = SelfModifier()

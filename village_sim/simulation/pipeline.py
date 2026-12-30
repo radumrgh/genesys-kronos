@@ -1505,27 +1505,8 @@ class AgentCognitionPhase(SimulationPhase):
                     if not agent.is_alive:
                         continue
 
-                    # Phase 34: Update previous adjustment outcome
-                    last_perf = getattr(agent, "_last_self_mod_perf", None)
-                    if last_perf is not None:
-                        current_perf = engine.self_modifier.evaluate_recent_performance(
-                            agent
-                        )
-                        outcome_delta = current_perf["plan_success"] - last_perf.get(
-                            "plan_success", 0.5
-                        )
-                        engine.self_modifier.update_outcome(
-                            agent.agent_id, outcome_delta
-                        )
-                        agent._last_self_mod_perf = None
-
-                    # Phase 34: Pass NFM and causal engine for counterfactual + causal proposals
-                    nfm = None
-                    if hasattr(engine, "forward_model_manager"):
-                        nfm = engine.forward_model_manager.get(agent.agent_id)
-                    loc = engine.world.location_key_at(agent.position) or "unknown"
                     adj = engine.self_modifier.adjust_cognitive_weights(
-                        agent, nfm=nfm, location=loc, tick=engine.world.tick
+                        agent, tick=engine.world.tick
                     )
                     if adj:
                         if adj.get("__rollback__"):
@@ -1536,10 +1517,6 @@ class AgentCognitionPhase(SimulationPhase):
                             lines.append(
                                 f"self_mod    -> {agent.name:<8} | adjusted: {', '.join(f'{k}={v:+.3f}' for k, v in adj.items())}"
                             )
-                        # Phase 34: Store perf snapshot for future outcome update
-                        agent._last_self_mod_perf = (
-                            engine.self_modifier.evaluate_recent_performance(agent)
-                        )
 
         # Phase 5/34: Democratic rule proposals
         if engine.world.tick % 100 == 0:

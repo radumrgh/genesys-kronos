@@ -204,13 +204,9 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Pipeline integration**: `AgentCognitionPhase` calls `generate_self_commentary(agent, beliefs=memory_store.list_beliefs(...), goal_stack=agent.goal_stack, mental_models=agent.mental_models)` so the monologue is grounded in current cognition
 - **Bugfix**: restored missing `return` on the "Things didn't go as expected." line in the legacy hardcoded fallback
 
-### Learned Self-Modification (Phase 34)
+### Self-Modification rules (Phase 34)
 
-`SelfModifier` upgraded from 3 hardcoded if-then rules to a meta-learning system:
-- **SelfModificationHistory**: per-agent ring buffer of `(metrics, adjustments, outcome_delta)` tuples. Minimum 5 samples for "warm" status, maximum 100
-- **Meta-gradient**: `_fit_meta_model()` uses `numpy.linalg.lstsq` to fit a linear model `(metrics + adjustments) → outcome_delta`. When warm, candidate adjustments are scored by the meta-model; only applied if predicted `outcome_delta > 0`
-- **Counterfactual check**: `_counterfactual_check()` uses NFM to predict outcome with adjusted weights vs. baseline. If predicted outcome is worse, adjustment is rejected before applying
-- **Outcome tracking**: pipeline stores a perf snapshot before adjustment and calls `update_outcome()` 25 ticks later to compute actual `plan_success` delta for meta-learning
+- **Weight adjustments** follow three fixed rules, limited by `SelfModificationSafety`. Nothing is learned: the former meta-model was only ever trained on a placeholder outcome of 0, and the forward model it consulted does not see the weights
 - **Causal rule proposals**: `propose_rule_change()` queries `CausalEngine.infer_probable_cause()` for the root cause of repeated failures. Generates 4 proposal types deterministically per `agent_id` hash: `restrict_X`, `encourage_alt`, `avoid_X_when_cause`, `delay_X`
 - **Backward compatibility**: `adjust_cognitive_weights()` and `propose_rule_change()` remain `@classmethod` callable; a shared `_default_instance()` provides per-agent history storage
 
