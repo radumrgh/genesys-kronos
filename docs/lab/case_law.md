@@ -2,6 +2,10 @@
 
 Package: `kronos_lab/experiments/case_law`. Tests: `tests/lab/test_case_law.py`.
 
+**Verdict: killed.** Random founding cases and a written archive both did better than
+disputed cases. Two parts of the idea held up: networks can learn a word from six cases, and
+a law that food can amend beats a frozen one.
+
 ## The idea
 
 A culture inherits no code and no weights. Each word of the village keeps a docket: six
@@ -55,8 +59,8 @@ chosen for reading accuracy on random programs, before any arm was compared.
 
 **One change to overruling, for every arm.** In the toy a deviant was judged on one pipeline.
 Here that let wrong words win by cancelling another error, and law decayed even in a still
-world (harvest about 0.39 on two tuning seeds). Now a deviant must also pay over all the
-pipelines that use the word (about 0.8 on the same seeds). Witnesses learn a deviant from
+world (harvest 0.39 on tuning seeds 0 and 1). Now a deviant must also pay over all the
+pipelines that use the word (0.73 on seeds 0 to 2). Witnesses learn a deviant from
 what it did, never from its code.
 
 ## Arms
@@ -128,3 +132,87 @@ against the level before the first season, because against the level just before
 a village that never recovers would look healthy.
 
 After tuning, before the full run, the author expected K1 (random cases) and K2 to fail.
+
+## Result
+
+One full run, seeds 1000 to 1015, 858 CPU seconds. Gains are paired by seed.
+
+| claim | status | gain | 95% interval | needed |
+|---|---|---|---|---|
+| K0 networks can read the law (still world, absolute) | supported | 0.955 | 0.936 to 0.974 | 0.90 |
+| K1 against random cases kept for ever | **refuted** | -0.081 | -0.166 to 0.005 | 0.10 |
+| K1 against a random case, same trigger | **refuted** | -0.071 | -0.167 to 0.024 | 0.10 |
+| K1 against random cases, 1.5x memory | undecided | -0.085 | -0.174 to 0.005 | 0 |
+| K1 against asking the living as often | undecided | 0.161 | 0.072 to 0.250 | 0.10 |
+| K2 against written code and translator | **refuted** | -0.169 | -0.255 to -0.084 | 0.05 |
+| K3 against a law frozen at generation 10 | supported | 0.119 | 0.056 to 0.181 | 0.05 |
+| K4 recovery (absolute) | undecided | 0.826 | 0.742 to 0.911 | 0.80 |
+| K6 reactive harvest (absolute, a maximum) | supported | 0.036 | 0.027 to 0.044 | 0.10 |
+
+| arm | harvest, turning world | harvest, still world | recovery | neural right per call | symbolic right per call |
+|---|---|---|---|---|---|
+| oracle | 0.892 | | 1.00 | 1.00 | 1.00 |
+| archive | 0.767 | 0.888 | 0.91 | 0.92 | 0.94 |
+| fossil_x1.5 | 0.682 | | 0.93 | 0.90 | 0.91 |
+| fossil | 0.678 | 0.819 | 0.93 | 0.90 | 0.91 |
+| random_case | 0.669 | 0.819 | 0.90 | 0.88 | 0.90 |
+| one_voice | 0.626 | | 0.88 | 0.88 | 0.91 |
+| **case_law** | 0.598 | 0.796 | 0.83 | 0.86 | 0.92 |
+| frozen | 0.479 | | 0.67 | 0.82 | 0.79 |
+| apprentice | 0.437 | 0.635 | 0.62 | 0.80 | 0.83 |
+| no_overruling | 0.313 | | 0.50 | 0.77 | 0.88 |
+| reactive | 0.036 | | | | |
+
+### What the numbers say
+
+Everything in this section was looked at after the verdict and is exploratory.
+
+- **Dreaming misreadings did not help.** Its gain over the same docket left alone was
+  negative, though the interval just includes zero. The K3 result is not a win for dreams:
+  `fossil`, which never dreams but can be amended by food, beats the frozen law by more
+  (0.199, 0.132 to 0.266) than `case_law` does.
+- **Overruling by food is the part that works.** Without it case law loses 0.285 (0.215 to
+  0.356), on 16 seeds of 16.
+- **The quorum showed no benefit**: 0.029 worse than one voice (-0.105 to 0.047).
+- **The archive is not free of the problem of change.** It loses 0.12 between the still and
+  the turning world, because it too must find the new meaning by trial. It still beats the
+  best docket arm by 0.089 (0.028 to 0.149).
+- **The implementation does find the toy's effect in the toy's world.** With one symbolic
+  body, no seasons and no deviants (`probes.py`, six tuning seeds), disputed cases beat
+  random ones: 0.795 against 0.471 with 3 cases, 0.846 against 0.666 with 4. So the failure
+  is about the target world, not a broken mechanism.
+- **A likely cause.** Asking where a reading and the carriers disagree also finds the places
+  where the carriers are wrong. On four tuning seeds 10.9% of the disputed cases entered the
+  law with a wrong ruling, against 5.0% of random ones (6.6% against 4.1% in a still world).
+  This fits the result but was not tested as its cause.
+
+## What this does not show
+
+- It does not show that dockets are useless where code cannot be written down at all. The
+  archive here can be filed because symbolic villagers exist. In a village without any
+  writable code the rival would be `fossil`, and disputed cases did not beat that either.
+- The neural villagers are a favourable case: their dreams are drawn from the same family of
+  short programs as the village's words, as is the order of the symbolic search.
+- Only six cases per word were tried in the target world. With 3 or 4 the choice of case may
+  matter more, as it does in the toy's world.
+- Tuning used six seeds per setting, with standard errors of 0.02 to 0.11, so the chosen
+  settings are not sharply determined.
+- `one_voice` keeps the same voice for a word within a generation, unless its carriers
+  change, instead of drawing one per call. The quorum is also drawn once.
+- Founders know everything. Nothing here invents a library, and splitting, merging and
+  coining words, the learned jurist and neural deviants were not built.
+- Choosing good teachers, a baseline the design still wanted, was not run.
+
+## Closest prior work
+
+From the inventor's notes, which rest on abstracts, not full papers: oracle-guided synthesis
+with distinguishing inputs (Jha and others, 2010) is the core trick; teaching dimension (Jha
+and Seshia); DreamCoder and Stitch, which store and compress code; iterated learning with a
+bottleneck; social learning as program induction; FedMD, where different networks share
+outputs instead of weights.
+
+## Reproduce
+
+    python -m kronos_lab full case_law
+    python -m kronos_lab.experiments.case_law.tune
+    python -m kronos_lab.experiments.case_law.probes
