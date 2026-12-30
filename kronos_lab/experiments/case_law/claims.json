@@ -1,0 +1,78 @@
+{
+  "key": "case_law",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "K0 networks can read the law",
+      "metric": "neural_fidelity_still",
+      "contender": "case_law",
+      "opponent": null,
+      "min_gain": 0.9,
+      "higher_is_better": true
+    },
+    {
+      "name": "K1 beats random cases kept forever",
+      "metric": "harvest",
+      "contender": "case_law",
+      "opponent": "fossil",
+      "min_gain": 0.1,
+      "higher_is_better": true
+    },
+    {
+      "name": "K1 beats a random case, same trigger",
+      "metric": "harvest",
+      "contender": "case_law",
+      "opponent": "random_case",
+      "min_gain": 0.1,
+      "higher_is_better": true
+    },
+    {
+      "name": "K1 beats random cases, 1.5x memory",
+      "metric": "harvest",
+      "contender": "case_law",
+      "opponent": "fossil_x1.5",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "K1 beats asking the living as often",
+      "metric": "harvest",
+      "contender": "case_law",
+      "opponent": "apprentice",
+      "min_gain": 0.1,
+      "higher_is_better": true
+    },
+    {
+      "name": "K2 beats written code + translator",
+      "metric": "harvest",
+      "contender": "case_law",
+      "opponent": "archive",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K3 beats a law frozen at gen 10",
+      "metric": "harvest",
+      "contender": "case_law",
+      "opponent": "frozen",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K4 recovers after each season",
+      "metric": "recovery",
+      "contender": "case_law",
+      "opponent": null,
+      "min_gain": 0.8,
+      "higher_is_better": true
+    },
+    {
+      "name": "K6 eating at random starves",
+      "metric": "harvest",
+      "contender": "reactive",
+      "opponent": null,
+      "min_gain": 0.1,
+      "higher_is_better": false
+    }
+  ]
+}
