@@ -236,6 +236,9 @@ def test_a_place_learns_its_rhythm_keeps_it_alone_and_loses_it_when_wiped():
     memory.forget()
     pass_time(6 * period + 7, 7 * period + 7, watched=False)
     assert memory.dream.max() == 0 and memory.beyond().max() == 0
+    assert memory.trace.max() > 0  # the wipe took the memory, not the running activity
+    memory.amnesia()
+    assert not any(field.any() for field in (memory.memory, memory.trace, memory.dream))
 
 
 # --- the learned part ----------------------------------------------------------------
@@ -281,9 +284,9 @@ def test_flat_automaton_uses_no_law_and_no_descent(monkeypatch):
 def test_training_changes_the_rule_and_its_loss_falls(kind, helper):
     spec = Spec(worlds=2, size=6, sites=2, mass=4, quorum=2, ticks=6, signs="all")
     losses = []
-    recipe = Recipe(updates=8 if kind == "flat" else 3, worlds=2, window=6, step=1e-2, helper=helper, taught=1.0)
+    recipe = Recipe(ticks=48 if kind == "flat" else 18, worlds=2, window=6, lesson=2, step=1e-2, helper=helper, taught=1.0)
     rule = train(kind, Law(horizon=4, sweeps=3, quorum=2), spec, recipe, 0,
-                 log=lambda update, harvest, loss: losses.append(loss))
+                 log=lambda done, harvest, loss: losses.append(loss))
     start = Rule(zero=kind == "tissue", seed=0)
     assert not torch.equal(rule.write, start.write)
     assert all(np.isfinite(losses))

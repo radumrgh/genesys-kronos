@@ -34,9 +34,10 @@ TRAINING_SEEDS = range(100, 1000)
 
 @dataclass(frozen=True)
 class Recipe:
-    updates: int = 300
+    ticks: int = 1600  # real ticks of training, in each of ``worlds`` worlds at a time
     worlds: int = 4
     window: int = 10  # real ticks per backpropagation
+    lesson: int = 2  # the same while a teacher is followed: many small steps
     step: float = 3e-3
     helper: float = 0.0  # weight of the helper signal
     taught: float = 0.5  # part of training in which the flat automaton has a teacher
@@ -59,25 +60,26 @@ def _opening(world: Worlds, time: int) -> Tensor:
 def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
           strands: int = 2, log=None) -> Rule:
     rule = Rule(zero=kind == "tissue", seed=replicate)
+    done = 0
     optimiser = torch.optim.Adam(rule.parameters(), lr=recipe.step)
     schedule = torch.optim.lr_scheduler.LambdaLR(
         optimiser,
-        lambda i: min(1, (i + 1) / 10) * 0.5 * (1 + math.cos(math.pi * i / recipe.updates)),
+        lambda i: min(1, (i + 1) / 10) * 0.5 * (1 + math.cos(math.pi * done / recipe.ticks)),
     )
-    seeds = iter(TRAINING_SEEDS[(300 * replicate) % 900 :])
+    seeds = iter(TRAINING_SEEDS[(100 * replicate) % 900 :])
     labels = torch.arange(spec.mass).expand(spec.worlds, -1) % strands
     world = None
-    for update in range(recipe.updates):
-        if world is None or world.time + recipe.window > spec.ticks:
+    while done < recipe.ticks:
+        taught = kind == "flat" and recipe.helper > 0 and done < recipe.taught * recipe.ticks
+        window = recipe.lesson if taught else recipe.window
+        if world is None or world.time + window > spec.ticks:
             seed = next(seeds)
             world = Worlds(spec, seed)
             mind = make(kind, law, spec.worlds, strands, spec.size, seed, rule)
             bodies = world.bodies(labels, strands)
-            teach = kind == "flat" and recipe.helper > 0
-            teacher = Tissue(law, spec.worlds, strands, spec.size, seed) if teach else None
+            teacher = Tissue(law, spec.worlds, strands, spec.size, seed) if taught else None
         loss = torch.zeros(())
-        taught = teacher is not None and update < recipe.taught * recipe.updates
-        for _ in range(recipe.window):
+        for _ in range(window):
             view = world.observe(law.horizon)
             mind.attend(bodies, view)
             prob = mind.flow_at(world.pos, labels)
@@ -92,7 +94,7 @@ def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
                     [_opening(world, world.time + k) for k in range(1, law.horizon + 1)], 1)
                 imagined = mind.by_strand(mind.mass[:, 1:]).sum(1)
                 loss = loss - recipe.helper * (future * _quorum(imagined, spec)).sum() / (
-                    spec.worlds * recipe.window)
+                    spec.worlds * window)
             ground = bodies.reshape(-1, 1, spec.size, spec.size)
             expected = push(ground, mind.flow[:, :, :1]).view_as(bodies)
             world.step(prob.detach())
@@ -105,11 +107,12 @@ def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
         loss.backward()
         torch.nn.utils.clip_grad_norm_(rule.parameters(), 1.0)
         optimiser.step()
+        done += window
         schedule.step()
         mind.detach()
         bodies = bodies.detach()
         if log is not None and world.time >= spec.ticks:
-            log(update, world.harvest().mean().item(), loss.item())
+            log(done, world.harvest().mean().item(), loss.item())
     return rule
 
 
@@ -138,9 +141,9 @@ def main() -> None:
     recipe = RECIPES[args.kind]
     started = time.process_time()
 
-    def log(update: int, harvest: float, loss: float) -> None:
+    def log(done: int, harvest: float, loss: float) -> None:
         spent = time.process_time() - started
-        print(f"{update:4d} harvest {harvest:.3f} loss {loss:.3f} {spent:.0f}s", flush=True)
+        print(f"{done:5d} harvest {harvest:.3f} loss {loss:.3f} {spent:.0f}s", flush=True)
 
     rule = train(args.kind, LAWS["hand"], replace(HIDDEN, worlds=recipe.worlds), recipe,
                  args.replicate, log=log)

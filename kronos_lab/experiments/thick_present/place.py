@@ -58,3 +58,9 @@ class PlaceMemory:
         """Wipe the slow memory (h) only. Trace and dream are activity and run on."""
         keep = 0.0 if where is None else (~where).float()[:, None]
         self.memory = self.memory * keep
+
+    def amnesia(self) -> None:
+        """Lose everything the place holds: memory, trace and dream."""
+        self.memory, self.trace, self.dream = (
+            torch.zeros_like(f) for f in (self.memory, self.trace, self.dream)
+        )

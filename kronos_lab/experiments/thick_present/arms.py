@@ -61,7 +61,7 @@ KNOWN_BUILDS = {
     "thin_6": Build(horizon=6, sweeps=12),
     "thick_18": Build(horizon=18, sweeps=4),
 }
-PLACE_ARMS = ("place", "place_wiped", "told_by_the_living", "schedule_given")
+PLACE_ARMS = ("place", "place_wiped", "place_amnesia", "told_by_the_living", "schedule_given")
 HIDDEN_ARMS = ("learned", "learned_frozen", "hand", "flat", "script_hidden", "script_oracle")
 ARMS = (*KNOWN_BUILDS, "script_known", "budding", "best_fixed", "two_selves",
         *HIDDEN_ARMS, *PLACE_ARMS)
@@ -127,9 +127,9 @@ def run_mind(kind: str, law: Law, spec: Spec, seed: int, contact: str = "future"
     return world
 
 
-def run_place(law: Law, spec: Spec, seed: int, wipe: bool = False, oral: bool = False,
+def run_place(law: Law, spec: Spec, seed: int, wipe: str = "", oral: bool = False,
               wipe_at: int = WIPE_AT) -> Worlds:
-    """``wipe`` clears the slow memory once. With ``oral`` the memory of a site belongs to
+    """``wipe`` clears the slow "memory" once, or "all" the place holds. With ``oral`` the memory of a site belongs to
     the living bodies that witnessed an opening there, and dies with the last of them."""
     world = Worlds(spec, seed)
     labels = even_labels(spec, 2)
@@ -138,7 +138,7 @@ def run_place(law: Law, spec: Spec, seed: int, wipe: bool = False, oral: bool = 
     knows = torch.zeros(spec.worlds, spec.sites, spec.mass, dtype=torch.bool)
     for tick in range(spec.ticks):
         if wipe and tick == wipe_at:
-            memory.forget()
+            memory.forget() if wipe == "memory" else memory.amnesia()
         view = world.observe(law.horizon)
         blank = view.sites * (1 - memory.known())
         belief = memory.dream + law.prior * blank[:, None]
@@ -210,9 +210,10 @@ def _places(arm: str, spec: Spec, seed: int) -> dict[str, float]:
     if arm == "schedule_given":
         world = run_tissue(Build(), LAWS["full"], replace(spec, signs="all"), seed)
     else:
-        world = run_place(LAWS["told_by_the_living" if arm == "told_by_the_living" else "place"],
-                          spec, seed, wipe=arm == "place_wiped",
-                          oral=arm == "told_by_the_living", wipe_at=since)
+        oral = arm == "told_by_the_living"
+        wipe = {"place_wiped": "memory", "place_amnesia": "all"}.get(arm, "")
+        world = run_place(LAWS["told_by_the_living" if oral else "place"], spec, seed, wipe,
+                          oral, wipe_at=since)
     return {"harvest_after_turnover": world.harvest(since).mean().item()}
 
 

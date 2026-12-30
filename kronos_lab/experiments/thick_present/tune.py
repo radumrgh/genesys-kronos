@@ -27,6 +27,8 @@ from .train import Recipe, train
 
 BUDGET = 16  # settings per arm
 SEEDS = (0, 1, 2)  # of eight worlds each
+CROWD_SEEDS = (0, 1)  # of three crowd sizes with eight worlds each
+CROWD_ARMS = ("fixed_6", "fixed_12", "fixed_20", "two_selves", "budding")
 
 SPACE = {
     "temperature": (0.005, 0.01, 0.02, 0.04),
@@ -40,10 +42,24 @@ SPACE = {
 BUD_SPACE = {"bud": (0.15, 0.25, 0.4), "fuse": (0.04, 0.08, 0.15), "patience": (6, 12)}
 
 
-# The learned arms cost minutes per setting, so they get four short trainings each.
-TRIAL_UPDATES = 80
-RECIPES = [Recipe(updates=TRIAL_UPDATES, step=step, helper=helper)
-           for step in (1e-3, 3e-3) for helper in (0.0, 1.0)]
+# The learned arms cost minutes per setting, so each got two rounds of four short trainings.
+# Round one varied step (1e-3, 3e-3) and helper (0, 1) at a window of ten ticks for both.
+# This is round two.
+TRIAL_TICKS = 400
+RECIPES = {
+    "tissue": [
+        Recipe(ticks=TRIAL_TICKS, step=1e-2, helper=0.0),
+        Recipe(ticks=TRIAL_TICKS, step=1e-2, helper=1.0),
+        Recipe(ticks=TRIAL_TICKS, step=3e-3, helper=1.0, window=5),
+        Recipe(ticks=TRIAL_TICKS, step=3e-3, helper=0.0, window=20),
+    ],
+    "flat": [
+        Recipe(ticks=TRIAL_TICKS, step=3e-3, helper=1.0, taught=1.0),
+        Recipe(ticks=TRIAL_TICKS, step=1e-2, helper=1.0, taught=1.0),
+        Recipe(ticks=TRIAL_TICKS, step=1e-2, helper=1.0, taught=1.0, lesson=1),
+        Recipe(ticks=TRIAL_TICKS, step=1e-2, helper=1.0, taught=0.75),
+    ],
+}
 
 
 def _draw(space: dict, seed: int, first: dict) -> list[dict]:
@@ -68,7 +84,7 @@ def candidates(arm: str) -> list:
         grid = itertools.product(teams, choice, scout, compact)
         return [Script(*setting) for setting in grid]
     if arm in ("tissue", "flat"):
-        return RECIPES
+        return RECIPES[arm]
     if arm == "budding":
         rules = [Budding(**s) for s in _draw(BUD_SPACE, 1, asdict(Budding()))]
         return list(zip(laws(), rules, strict=True))
@@ -119,8 +135,7 @@ def score(arm: str, setting, seed: int) -> float:
 
 
 ALL = (*arms.KNOWN_BUILDS, "script_known", "script_hidden", "hand", "place",
-       "told_by_the_living", "fixed_6", "fixed_12", "fixed_20", "two_selves", "budding",
-       "tissue", "flat")
+       "told_by_the_living", *CROWD_ARMS, "tissue", "flat")
 
 
 def main() -> None:
@@ -130,12 +145,13 @@ def main() -> None:
         started = time.process_time()
         with torch.no_grad():
             table = []
+            seeds = CROWD_SEEDS if arm in CROWD_ARMS else SEEDS
             for i, setting in enumerate(candidates(arm)):
                 if arm in ("tissue", "flat"):
                     value = score_recipe(arm, setting)
                     print(f"# {arm} {setting} {value:.3f}", flush=True)
                 else:
-                    value = mean(score(arm, setting, seed) for seed in SEEDS)
+                    value = mean(score(arm, setting, seed) for seed in seeds)
                 table.append((value, i, setting))
         table.sort(key=lambda row: -row[0])
         print(json.dumps({
