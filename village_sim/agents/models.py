@@ -9,6 +9,18 @@ from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_AGENT = COEFFICIENTS["agent"]
 
+# Planner operators that old saves may still hold but that no longer exist.
+RETIRED_OPERATORS = frozenset({"op_place"})
+
+# Modules that can describe themselves in JSON; networks live in the checkpoint.
+_JSON_MODULES = (
+    "metacognitive_monitor",
+    "narrative_self",
+    "experiment_designer",
+    "meta_reasoner",
+    "emergent_grammar",
+)
+
 
 def _clamp(value: float) -> float:
     return max(0.0, min(1.0, value))
@@ -83,6 +95,10 @@ class Goal:
         for sg_data in data.get("subgoals", []):
             goal.add_subgoal(cls.from_dict(sg_data, parent=goal))
         return goal
+
+    def contains(self, names: frozenset[str]) -> bool:
+        """True if this goal or any goal below it has one of these names."""
+        return self.name in names or any(g.contains(names) for g in self.subgoals)
 
     def is_finished(self) -> bool:
         return self.status in {GoalStatus.COMPLETED, GoalStatus.FAILED}
@@ -194,13 +210,17 @@ class AgentState:
     # Phase 2: Action invention
     discovered_macros: list[dict[str, Any]] = field(default_factory=list)
     recent_primitive_actions: list[str] = field(default_factory=list)
-    # Phase 6: Continuous physics-based movement
-    use_continuous_movement: bool = False
-    physics_body: Any | None = None
-    # Phase 20: Metacognition
+    # Modules of the agent's mind; simulation/population.py fills them in
     metacognitive_monitor: Any | None = None
-    # Phase 22: Redstone learning
-    redstone_learner: Any | None = None
+    tom_manager: Any | None = None
+    narrative_self: Any | None = None
+    experiment_designer: Any | None = None
+    meta_reasoner: Any | None = None
+    autonomous_curriculum: Any | None = None
+    emergent_grammar: Any | None = None
+    # What the agent sees this tick, and performance at its last self-modification
+    sensory_field: Any | None = None
+    last_self_mod_perf: dict[str, float] | None = None
     # Phase 29: Norm enforcement
     norm_violations: list[str] = field(default_factory=list)
     internalized_norms: set[str] = field(default_factory=set)
@@ -211,15 +231,9 @@ class AgentState:
     current_goal_name: str = ""
     recurring_dreams: list[str] = field(default_factory=list)
     last_dream_insight: str | None = None
-    # Phase 52a: Emergent Grammar
-    emergent_grammar: Any | None = None
-    # Phase 53b: Inter-Village Trade
-    source_village_id: str | None = None
-    is_caravan: bool = False
-    caravan_target_village_id: str | None = None
-    caravan_inventory_delta: dict[str, int] = field(default_factory=dict)
 
-    def apply_passive_drift(self, is_night: bool, tick: int = 0) -> None:
+    def apply_passive_drift(self, is_night: bool) -> None:
+        """Age by one tick. The caller lets the agent die when health runs out."""
         if not self.is_alive:
             return
 
@@ -250,30 +264,20 @@ class AgentState:
             self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_SENIOR * 1.5)
 
         # Level 9 Succession: Elder abdication
-        if self.role == "elder":
-            if self.age > (self.max_age * 0.9) or (
-                self.energy < 0.1 and self.health < 0.5
-            ):
-                self.role = "balanced"
-                self.inner_monologue.append(
-                    "I am too old and weary to lead. It is time for others."
-                )
-
-        if self.health <= 0:
-            self.is_alive = False
-            self.goal = "dead"
-            if self.hunger > 0.95:
-                self.experiences.append(
-                    {
-                        "type": "starvation",
-                        "tick": tick,
-                    }
-                )
+        if self.role == "elder" and not self.is_fit_to_lead():
+            self.role = "balanced"
+            self.inner_monologue.append(
+                "I am too old and weary to lead. It is time for others."
+            )
 
         if self.hunger > 0.70 or self.fatigue > 0.75:
             self.calm = _clamp(self.calm - 0.04)
         if self.fear > 0.70:
             self.calm = _clamp(self.calm - 0.02)
+
+    def is_fit_to_lead(self) -> bool:
+        exhausted = self.energy < 0.1 and self.health < 0.5
+        return self.age <= self.max_age * 0.9 and not exhausted
 
     def can_reproduce(self, current_tick: int) -> bool:
         is_adult = self.age > 25
@@ -487,122 +491,16 @@ class AgentState:
             "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
             "goal_lifetime_ticks": self.goal_lifetime_ticks,
             "current_goal_name": self.current_goal_name,
-            "use_continuous_movement": self.use_continuous_movement,
-            "source_village_id": self.source_village_id,
-            "is_caravan": self.is_caravan,
-            "caravan_target_village_id": self.caravan_target_village_id,
-            "caravan_inventory_delta": dict(self.caravan_inventory_delta),
         }
 
     def to_persisted_dict(self) -> dict[str, object]:
-        return {
-            "agent_id": self.agent_id,
-            "name": self.name,
-            "home_key": self.home_key,
-            "role": self.role,
-            "position": self.position.to_dict(),
-            "energy": self.energy,
-            "hunger": self.hunger,
-            "fatigue": self.fatigue,
-            "fear": self.fear,
-            "curiosity": self.curiosity,
-            "calm": self.calm,
-            "grief": self.grief,
-            "joy": self.joy,
-            "despair": self.despair,
-            "anger": self.anger,
-            "ego_identity": dict(self.ego_identity),
-            "cognitive_dissonance": self.cognitive_dissonance,
-            "gender": self.gender,
-            "offspring_count": self.offspring_count,
-            "combat_skill": self.combat_skill,
-            "violence_tendency": self.violence_tendency,
-            "corruption_tendency": self.corruption_tendency,
-            "combat_wins": self.combat_wins,
-            "combat_losses": self.combat_losses,
-            "detected_corruptions": list(self.detected_corruptions),
-            "suicidal_ideation": self.suicidal_ideation,
-            "suicidal_ideation_start_tick": self.suicidal_ideation_start_tick,
-            "trust": dict(self.trust),
-            "familiarity": dict(self.familiarity),
-            "resentment": dict(self.resentment),
-            "attachment": self.attachment,
-            "health": self.health,
-            "age": self.age,
-            "max_age": self.max_age,
-            "is_alive": self.is_alive,
-            "last_reproduction_tick": self.last_reproduction_tick,
-            "inventory": self.inventory,
-            "artifacts": self.artifacts,
-            "goal_stack": [goal.to_persisted_dict() for goal in self.goal_stack],
-            "mental_models": {k: dict(v) for k, v in self.mental_models.items()},
-            "strategy": self.strategy,
-            "genetic_weights": dict(self.genetic_weights),
-            "lexicon": {k: dict(v) for k, v in self.lexicon.items()},
-            "plan_success_rate": self.plan_success_rate,
-            "efficiency_history": list(self.efficiency_history[-20:]),
-            "goal": self.goal,
-            "last_action": self.last_action,
-            "ambition": self.ambition,
-            "ambition_progress": self.ambition_progress,
-            "planning_depth": self.planning_depth,
-            "planning_chain": list(self.planning_chain),
-            "controller_type": self.controller_type,
-            "discovered_macros": [dict(m) for m in self.discovered_macros],
-            "recent_primitive_actions": list(self.recent_primitive_actions[-20:]),
-            "recurring_dreams": list(self.recurring_dreams),
-            "last_dream_insight": self.last_dream_insight,
-            "experiences": [dict(e) for e in self.experiences],
-            "working_memory": [dict(m) for m in self.working_memory]
-            if self.working_memory
-            else [],
-            "attention_focus": list(self.attention_focus),
-            "inner_monologue": list(self.inner_monologue),
-            "norm_violations": list(self.norm_violations),
-            "internalized_norms": list(self.internalized_norms),
-            "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
-            "goal_lifetime_ticks": self.goal_lifetime_ticks,
-            "current_goal_name": self.current_goal_name,
-            "use_continuous_movement": self.use_continuous_movement,
-            "source_village_id": self.source_village_id,
-            "is_caravan": self.is_caravan,
-            "caravan_target_village_id": self.caravan_target_village_id,
-            "caravan_inventory_delta": dict(self.caravan_inventory_delta),
-            # Phase 20-22 persistence
-            "metacognitive_monitor": (
-                self.metacognitive_monitor.state_dict()
-                if self.metacognitive_monitor is not None
-                else None
-            ),
-            "redstone_learner": (
-                self.redstone_learner.state_dict()
-                if self.redstone_learner is not None
-                else None
-            ),
-            "narrative_self": (
-                self.narrative_self.state_dict()
-                if getattr(self, "narrative_self", None) is not None
-                else None
-            ),
-            "current_tick": 0,
-            # NOTE: tom_manager contains PyTorch tensors (not JSON serializable)
-            # so we do not persist its weights. It is re-initialised on load.
-            "experiment_designer": (
-                self.experiment_designer.state_dict()
-                if getattr(self, "experiment_designer", None) is not None
-                else None
-            ),
-            "meta_reasoner": (
-                self.meta_reasoner.state_dict()
-                if getattr(self, "meta_reasoner", None) is not None
-                else None
-            ),
-            "emergent_grammar": (
-                self.emergent_grammar.state_dict()
-                if getattr(self, "emergent_grammar", None) is not None
-                else None
-            ),
-        }
+        """What the village file keeps as readable JSON, next to the exact checkpoint."""
+        payload = self.to_dict()
+        payload["goal_stack"] = [goal.to_persisted_dict() for goal in self.goal_stack]
+        for name in _JSON_MODULES:
+            module = getattr(self, name)
+            payload[name] = module.state_dict() if module is not None else None
+        return payload
 
     @classmethod
     def from_dict(cls, payload: dict[str, object]) -> "AgentState":
@@ -701,35 +599,29 @@ class AgentState:
             ),  # type: ignore[arg-type]
             goal_lifetime_ticks=int(payload.get("goal_lifetime_ticks", 0)),
             current_goal_name=str(payload.get("current_goal_name", "")),
-            use_continuous_movement=bool(payload.get("use_continuous_movement", False)),
-            source_village_id=payload.get("source_village_id"),
-            is_caravan=bool(payload.get("is_caravan", False)),
-            caravan_target_village_id=payload.get("caravan_target_village_id"),
-            caravan_inventory_delta=dict(payload.get("caravan_inventory_delta", {})),
             metacognitive_monitor=None,
-            redstone_learner=None,
         )
         # Phase 20-22: Restore cognitive extensions if present
-        from village_sim.cognition.metacognition import MetacognitiveMonitor
-        from village_sim.cognition.redstone_learner import RedstoneLearner
+        from village_sim.cognition.metacognition import (
+            RETIRED_CONTROLLERS,
+            MetacognitiveMonitor,
+        )
         from village_sim.cognition.narrative_identity import NarrativeSelf
-        from village_sim.cognition.learned_tom import ToMManager
         from village_sim.cognition.experiment_designer import ExperimentDesigner
         from village_sim.cognition.meta_reasoner import MetaReasoner
 
+        if agent.controller_type in RETIRED_CONTROLLERS:
+            agent.controller_type = "cognitive"
+        if any(goal.contains(RETIRED_OPERATORS) for goal in agent.goal_stack):
+            agent.goal_stack = []  # the planner makes a new plan on the next tick
         if payload.get("metacognitive_monitor"):
             agent.metacognitive_monitor = MetacognitiveMonitor()
             agent.metacognitive_monitor.load_state_dict(
                 payload["metacognitive_monitor"]
             )
-        if payload.get("redstone_learner"):
-            agent.redstone_learner = RedstoneLearner()
-            agent.redstone_learner.load_state_dict(payload["redstone_learner"])
         if payload.get("narrative_self"):
             agent.narrative_self = NarrativeSelf()
             agent.narrative_self.load_state_dict(payload["narrative_self"])
-        # tom_manager is re-initialised fresh (weights are not JSON serializable)
-        agent.tom_manager = ToMManager(agent.agent_id)
         if payload.get("experiment_designer"):
             agent.experiment_designer = ExperimentDesigner()
             agent.experiment_designer.load_state_dict(payload["experiment_designer"])

@@ -42,8 +42,9 @@ DEFAULT_NAMES = [
 
 
 def create_initial_agents(
-    world: WorldState, count: int, rng: random.Random
+    world: WorldState, count: int, rng: random.Random, id_prefix: str = "agent_"
 ) -> list[AgentState]:
+    """Create a group of adults who know each other: founders or migrants."""
     houses = [
         area for area in world.locations.values() if area.kind == LocationType.HOUSE
     ]
@@ -61,7 +62,7 @@ def create_initial_agents(
             "" if index < len(DEFAULT_NAMES) else f" {index // len(DEFAULT_NAMES) + 1}"
         )
         agent = AgentState(
-            agent_id=f"agent_{index}",
+            agent_id=f"{id_prefix}{index}",
             name=f"{name_base}{name_suffix}",
             home_key=home.key,
             role=DEFAULT_ROLE_CYCLE[index % len(DEFAULT_ROLE_CYCLE)],
@@ -103,7 +104,8 @@ def create_child_agent(
     agents: list[AgentState],
 ) -> AgentState:
     # Simple inheritance
-    new_id = f"child_{current_tick}_{rng.randint(0, 1000)}"
+    prefix = f"child_{current_tick}_"
+    new_id = f"{prefix}{sum(a.agent_id.startswith(prefix) for a in agents)}"
 
     # Generate unique name
     p1_base = parent1.name.split(" ")[0]
@@ -129,6 +131,8 @@ def create_child_agent(
 
     # Inherit role from one parent or random
     role = rng.choice([parent1.role, parent2.role])
+    if role == "elder":  # an elected office, not a trade
+        role = "balanced"
 
     # Child starts at home of parent 1
     agent = AgentState(

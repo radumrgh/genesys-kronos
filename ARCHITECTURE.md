@@ -10,7 +10,7 @@ Genesys Kronos is a **hybrid cognitive architecture**: hand-crafted symbolic sys
 
 Key architectural principles:
 - **Modularity**: each cognitive capability is a self-contained module with a clear interface
-- **Composability**: agents can switch between decision architectures (`cognitive`, `mbrl`, `random`, `greedy`, `oracle`) via `controller_type`
+- **Composability**: agents can switch between decision architectures (`cognitive`, `random`, `greedy`, `oracle`) via `controller_type`
 - **Online Learning**: all neural components train continuously from the agent's own experience
 - **Testability**: every module has focused unit tests; integration tests validate tick-level behavior
 - **Stable Surface**: external consumers use `village_sim.sdk` — internal refactoring does not break CLI/TUI/Web UI/tests
@@ -46,29 +46,29 @@ Key architectural principles:
 │  │  │ + Plan Repair│ │ Decision    │ │ + Rule Inducer│ │ + Cross-Mod │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ MBRLPlanner │ │ Extended    │ │ CausalEngine  │ │ Counterfact │  │    │
-│  │  │ (learned)   │ │ World Model │ │ + Abstraction │ │ Engine      │  │    │
+│  │  │ Sensory     │ │ Extended    │ │ CausalEngine  │ │ Counterfact │  │    │
+│  │  │ Field       │ │ World Model │ │ + Abstraction │ │ Engine      │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Deep Meta   │ │ Neural      │ │ Hierarchical  │ │ Global      │  │    │
-│  │  │ Learning    │ │ Causal      │ │ Memory        │ │ Workspace   │  │    │
-│  │  └─────────────┘ │ Discovery   │ │ + Forgetting  │ └─────────────┘  │    │
+│  │  │ Deep Meta   │ │ Learned     │ │ Hierarchical  │ │ Global      │  │    │
+│  │  │ Learning    │ │ Theory of   │ │ Memory        │ │ Workspace   │  │    │
+│  │  └─────────────┘ │ Mind        │ │ + Forgetting  │ └─────────────┘  │    │
 │  │                  └─────────────┘ └───────────────┘                  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
 │  │  │ Social      │ │ Recursive   │ │ Open-Ended    │ │ Structural  │  │    │
 │  │  │ Network     │ │ ToM         │ │ Goal Gen      │ │ Analogy     │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Self-Mod    │ │ + Safety    │ │ Multi-World   │ │ Visual      │  │    │
-│  │  │ + History   │ │ Constraints │ │ Transfer      │ │ Perception  │  │    │
+│  │  │ Self-Mod    │ │ + Safety    │ │ Cognitive     │ │ Concept     │  │    │
+│  │  │ + History   │ │ Constraints │ │ Transfer      │ │ Formation   │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
 │  │  │ Narrative   │ │ MythEngine  │ │ Cultural      │ │ Coalition   │  │    │
 │  │  │ Self + Crisis│ │ + Evolution │ │ Revolution    │ │ Negotiator  │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐                  │    │
-│  │  │ Experiment  │ │ Autonomous  │ │ Redstone      │                  │    │
-│  │  │ Designer    │ │ Curriculum  │ │ Learning      │                  │    │
+│  │  │ Experiment  │ │ Autonomous  │ │ Dreaming      │                  │    │
+│  │  │ Designer    │ │ Curriculum  │ │ + Consolid.   │                  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘                  │    │
 │  └──────────────────────────────────────────────────────────────────────┘    │
 └─────────────────────────────────────────────────────────────────────────────┘
@@ -84,12 +84,12 @@ Key architectural principles:
 AgentCognitionPhase.run(engine)
   └─ for each alive agent:
        ├─ _step_init()        → biology drift, goal lifetime, belief decay
-       ├─ _step_perception()  → sensory field (5x5), CNN (11x11), voxel (8³)
+       ├─ _step_perception()  → sensory field (5x5)
        ├─ _step_social_modeling() → ToM, norm violations, ritual sync
        ├─ _step_metacognition()   → strategy evaluation, ego bias
-       ├─ _step_planning()        → HTN / utility / MBRL controller selection
+       ├─ _step_planning()        → HTN / utility / baseline controller selection
        ├─ _step_action_execution()→ ActionHandler.dispatch → world mutation
-       ├─ _step_learning()        → NFM, MBRL, causal, experiment recording
+       ├─ _step_learning()        → world model, causal, experiment recording
        ├─ _step_advanced_cognition() → attention, causal, counterfactual
        └─ _step_curriculum()      → gap assessment, learning objective
 ```
@@ -110,9 +110,7 @@ Events (episodic)
 ```
 PopulationTrainingPhase (every tick)
   ├─ forward_model_manager.train_all()   if tick % 2 == 0
-  ├─ mbrl_manager.train_all()            if tick % 3 == 0
-  ├─ deep_meta_manager.train_all()       if tick % 5 == 0
-  └─ neural_causal_manager.train_all()   if tick % 7 == 0
+  └─ deep_meta_manager.train_all()       if tick % 5 == 0
 ```
 
 ---
@@ -120,7 +118,7 @@ PopulationTrainingPhase (every tick)
 ## Module Boundaries
 
 ### World (`village_sim/world/`)
-- **Responsibility**: Spatial grid, locations, resources, pathfinding, physics
+- **Responsibility**: Spatial grid, locations, resources, pathfinding
 - **Key classes**: `WorldState`, `SpatialGrid`, `GridPosition`
 - **No dependencies on**: agents, cognition, memory
 
@@ -175,7 +173,6 @@ PopulationTrainingPhase (every tick)
 
 | Bottleneck | Cost | Mitigation |
 |------------|------|------------|
-| Per-agent CNN forward (11x11) | ~2ms/agent | Batched evaluation; skipped if `visual_perception_manager` absent |
 | Per-agent NFM training | ~5ms/agent | Staggered (every 2 ticks) |
 | SQLite writes (per tick) | ~3ms | `persist_interval` config; WAL mode |
 | Social network rebuild | ~1ms | Every 20 ticks, not every tick |
@@ -183,9 +180,8 @@ PopulationTrainingPhase (every tick)
 
 Comfortable scale: **~20 agents** on a 40×40 grid with all modules enabled.
 For larger populations, consider:
-- Disabling voxel world (`use_voxel_world=False`)
 - Increasing `persist_interval`
-- Using `ProcessPoolExecutor` for CNN/NFM phases
+- Using `ProcessPoolExecutor` for world-model training
 
 ---
 
@@ -206,7 +202,7 @@ semantic_facts      → agent_id, subject, predicate, object, confidence, suppor
 ### Neural Checkpoints
 
 - Saved to `data/checkpoints/<agent_id>/`
-- Files: `forward_model.pt`, `mbrl.pt`, `meta.pt`, `voxel_cnn.pt`
+- Files: `forward_model.pt`
 - Managed by `NeuralCheckpointManager`
 - Loaded on engine startup if `persist=True`
 

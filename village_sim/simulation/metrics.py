@@ -8,51 +8,15 @@ from village_sim.simulation.run_stats import CHILD_PREFIX, MIGRANT_PREFIX
 
 
 def compute_metrics(engine) -> MetricsSummary:
-    events = engine.memory_store.list_events()
-    investigations = [
-        event for event in events if event.event_type == "action_investigate"
-    ]
-    world_signals = [
-        event
-        for event in events
-        if event.event_type
-        in {"noise_in_forest", "resource_shortage", "agent_conflict"}
-    ]
-    action_events = [
-        event for event in events if event.event_type.startswith("action_")
-    ]
-    goal_changes = sum(1 for event in events if event.event_type == "goal_change")
-    conflict_events = sum(1 for event in events if event.event_type == "agent_conflict")
-
-    confirmed = 0
-    false_alarms = 0
-    for investigation in investigations:
-        matched = any(
-            signal.location == investigation.location
-            and signal.tick <= investigation.tick
-            and signal.tick >= investigation.tick - 3
-            for signal in world_signals
-        )
-        if matched:
-            confirmed += 1
-        else:
-            false_alarms += 1
-    curiosity_precision = confirmed / max(1, confirmed + false_alarms)
-
-    belief_influenced_actions = 0
-    rule_influenced_actions = 0
-    for event in action_events:
-        trace = event.metadata.get("decision_trace", {})
-        belief_modifier = abs(float(trace.get("belief_modifier", 0.0)))
-        rule_modifier = abs(float(trace.get("rule_modifier", 0.0)))
-        if belief_modifier >= 0.05:
-            belief_influenced_actions += 1
-        if rule_modifier >= 0.05:
-            rule_influenced_actions += 1
-    total_actions = len(action_events)
-    belief_influence_rate = belief_influenced_actions / max(1, total_actions)
-    rule_influence_rate = rule_influenced_actions / max(1, total_actions)
-    goal_churn_rate = goal_changes / max(1, total_actions)
+    tally = engine.memory_store.event_tally()
+    conflict_events = tally.conflicts
+    total_actions = tally.total_actions
+    curiosity_precision = tally.confirmed_investigations / max(
+        1, tally.confirmed_investigations + tally.false_alarms
+    )
+    belief_influence_rate = tally.belief_influenced_actions / max(1, total_actions)
+    rule_influence_rate = tally.rule_influenced_actions / max(1, total_actions)
+    goal_churn_rate = tally.goal_changes / max(1, total_actions)
 
     rules_by_agent = {
         agent.agent_id: engine.memory_store.list_rules(agent.agent_id, limit=50)
@@ -112,15 +76,6 @@ def compute_metrics(engine) -> MetricsSummary:
         if engine.agents
         else 0.0
     )
-    context_sensitive_decisions = 0
-    for event in action_events:
-        trace = event.metadata.get("decision_trace", {})
-        if trace.get("applied_rules") and (
-            event.metadata.get("context_tags", {}).get("is_night") is not None
-            or event.metadata.get("context_tags", {}).get("scenario_name")
-        ):
-            context_sensitive_decisions += 1
-
     # Phase 20-22 metrics
     norm_crystallization_count = 0
     if hasattr(engine, "emergent_norms_engine"):
@@ -158,14 +113,14 @@ def compute_metrics(engine) -> MetricsSummary:
         )
 
     return MetricsSummary(
-        investigations_confirmed=confirmed,
-        false_alarms=false_alarms,
+        investigations_confirmed=tally.confirmed_investigations,
+        false_alarms=tally.false_alarms,
         curiosity_precision=curiosity_precision,
-        goal_changes=goal_changes,
+        goal_changes=tally.goal_changes,
         goal_churn_rate=goal_churn_rate,
-        belief_influenced_actions=belief_influenced_actions,
+        belief_influenced_actions=tally.belief_influenced_actions,
         belief_influence_rate=belief_influence_rate,
-        rule_influenced_actions=rule_influenced_actions,
+        rule_influenced_actions=tally.rule_influenced_actions,
         rule_influence_rate=rule_influence_rate,
         total_actions=total_actions,
         conflict_events=conflict_events,
@@ -184,7 +139,7 @@ def compute_metrics(engine) -> MetricsSummary:
         average_rule_specificity=average_rule_specificity,
         average_plan_success_rate=average_plan_success_rate,
         overgeneralized_rules_deprecated=overgeneralized_rules_deprecated,
-        context_sensitive_decision_rate=context_sensitive_decisions
+        context_sensitive_decision_rate=tally.context_sensitive_actions
         / max(1, total_actions),
         trust_distribution=trust_distribution,
         strategy_switches=stats.strategy_switches,

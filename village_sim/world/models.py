@@ -191,7 +191,6 @@ class WorldState:
     public_funds: dict[str, int] = field(default_factory=lambda: {"food": 0, "wood": 0})
     shared_manuscripts: list[dict[str, Any]] = field(default_factory=list)
     depth: int = 16
-    voxel_world: Any | None = None
     _stimuli_grid: SpatialGrid[WorldStimulus] | None = field(
         default=None, init=False, repr=False
     )
@@ -241,6 +240,11 @@ class WorldState:
         self._locations_by_kind_index = {
             kind: tuple(areas) for kind, areas in locations_by_kind.items() if areas
         }
+
+    def add_location(self, area: LocationArea) -> None:
+        """Put a new place on the map, where lookups by cell and by kind find it."""
+        self.locations[area.key] = area
+        self._rebuild_location_indexes()
 
     def advance_tick(self) -> None:
         self.tick += 1
@@ -326,57 +330,6 @@ class WorldState:
         self, position: GridPosition, radius: int = 5
     ) -> list[WorldStimulus]:
         return self.stimuli_grid.query_radius(position, radius)
-
-    # --- Voxel World helpers ---
-
-    def block_at(self, position: GridPosition) -> Any:
-        """Return the block type at the given position if voxel_world is set."""
-        if self.voxel_world is None:
-            return None
-
-        return self.voxel_world.get_block(position.x, position.y, position.z)
-
-    def is_solid(self, position: GridPosition) -> bool:
-        """Check if the block at position is solid."""
-        if self.voxel_world is None:
-            return False
-        return self.voxel_world.is_solid(position.x, position.y, position.z)
-
-    def set_block(self, position: GridPosition, block: Any) -> None:
-        """Set a block at the given position."""
-        if self.voxel_world is not None:
-            self.voxel_world.set_block(position.x, position.y, position.z, block)
-
-    def harvest_block(self, position: GridPosition) -> str | None:
-        """Harvest the block at position, returning the item name or None."""
-        if self.voxel_world is None:
-            return None
-        from village_sim.voxel import BLOCK_PROPERTIES, BlockType
-
-        block = self.voxel_world.get_block(position.x, position.y, position.z)
-        if block is None or block == BlockType.AIR:
-            return None
-        props = BLOCK_PROPERTIES.get(block, {})
-        if not props.get("harvestable", False):
-            return None
-        # Map block types to inventory items
-        block_to_item = {
-            BlockType.DIRT: "dirt",
-            BlockType.STONE: "stone",
-            BlockType.GRASS: "dirt",
-            BlockType.WOOD: "wood",
-            BlockType.LEAVES: "leaves",
-            BlockType.SAND: "sand",
-            BlockType.ORE_COAL: "coal",
-            BlockType.ORE_IRON: "iron_ore",
-        }
-        item = block_to_item.get(block)
-        if item is not None:
-            # Replace with AIR
-            self.voxel_world.set_block(
-                position.x, position.y, position.z, BlockType.AIR
-            )
-        return item
 
     def to_dict(self) -> dict[str, object]:
         d: dict[str, object] = {

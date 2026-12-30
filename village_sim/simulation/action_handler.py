@@ -4,7 +4,7 @@ import random
 from typing import Any, Optional
 
 from village_sim.agents import AgentState, get_role_profile
-from village_sim.world.grid import SpatialGrid
+from village_sim.simulation.population import Population
 from village_sim.cognition import (
     ActionProposal,
     BeliefRevisionEngine,
@@ -37,7 +37,6 @@ from village_sim.simulation.actions.enforce import handle_enforce
 from village_sim.simulation.actions.welfare import handle_welfare
 from village_sim.simulation.actions.craft import handle_craft
 from village_sim.simulation.actions.build import handle_build
-from village_sim.simulation.actions.place import handle_place
 from village_sim.simulation.actions.experiment import handle_experiment
 from village_sim.simulation.actions.pray import handle_pray
 from village_sim.simulation.actions.attack import handle_attack
@@ -53,22 +52,20 @@ class ActionHandler:
         belief_engine: BeliefRevisionEngine,
         config: SimulationConfig,
         rng: random.Random,
-        agents: list[AgentState],
-        agent_grid: SpatialGrid[AgentState],
+        population: Population,
         experiment_engine: Optional[Any] = None,
         pathfinder: Optional[AStarPathfinder] = None,
         emergent_norms_engine=None,
         gender_engine=None,
-        on_agent_joined=None,
     ) -> None:
-        self.on_agent_joined = on_agent_joined
         self.world = world
         self.memory_store = memory_store
         self.belief_engine = belief_engine
         self.config = config
         self.rng = rng
-        self.agents = agents
-        self.agent_grid = agent_grid
+        self.population = population
+        self.agents = population.agents
+        self.agent_grid = population.agent_grid
         self.experiment_engine = experiment_engine
         self.pathfinder = pathfinder
         self.emergent_norms_engine = emergent_norms_engine
@@ -109,12 +106,6 @@ class ActionHandler:
             return handle_craft(self, agent, decision)
         if action_type == "build":
             return handle_build(self, agent, decision)
-        if action_type == "place":
-            return handle_place(self, agent, decision)
-        if action_type == "trade_caravan":
-            return self._handle_start_caravan(agent, decision)
-        if action_type == "return_home":
-            return self._handle_return_caravan(agent, decision)
         if action_type == "experiment":
             return handle_experiment(self, agent, decision)
         if action_type == "welfare":
@@ -280,39 +271,6 @@ class ActionHandler:
                 if rule_success
                 else self.world.tick,
             )
-
-    def _handle_start_caravan(self, agent: AgentState, decision: ActionProposal) -> str:
-        from village_sim.simulation.federation import FederationBus
-
-        bus = FederationBus.get_instance()
-        peers = bus.get_peers(self.config.simulation_id)
-        if not peers:
-            return f"{agent.name} cannot start caravan - no peer villages"
-
-        target_vid = self.rng.choice(peers)
-        # For now, trade fixed amount
-        to_trade = {"coins": 5, "herb": 1}
-        success = bus.start_caravan(
-            agent.agent_id, self.config.simulation_id, target_vid, to_trade
-        )
-        if success:
-            return f"{agent.name:<5} caravan      -> {target_vid:<8} | score={decision.score:.2f} | trading={to_trade}"
-        return f"{agent.name} failed to start caravan."
-
-    def _handle_return_caravan(
-        self, agent: AgentState, decision: ActionProposal
-    ) -> str:
-        from village_sim.simulation.federation import FederationBus
-
-        bus = FederationBus.get_instance()
-        target_vid = agent.source_village_id
-        if not target_vid:
-            return f"{agent.name} cannot return - no source village"
-
-        success = bus.return_caravan(agent.agent_id, self.config.simulation_id)
-        if success:
-            return f"{agent.name:<5} caravan ret   -> {target_vid:<8} | score={decision.score:.2f}"
-        return f"{agent.name} failed to return from caravan."
 
     @staticmethod
     def _next_rule_status(rule, success: bool) -> str:

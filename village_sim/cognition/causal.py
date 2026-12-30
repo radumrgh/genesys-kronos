@@ -44,8 +44,8 @@ class CausalEngine:
     """Causal reasoning with DAG, do-calculus, and interventional inference.
 
     Phase 32 upgrades:
-    - Causal DAG built from NeuralCausalDiscovery adjacency + observed links
-    - do() operator for simulating interventions with NeuralForwardModel
+    - Causal DAG built from observed links
+    - do() operator for simulating interventions with the learned world model
     - Interventional flag on observations (3x evidential weight)
     - Backdoor-criterion-based interventional effect estimation
     """
@@ -101,27 +101,6 @@ class CausalEngine:
             self.observe(action, f"failure_{action}", is_interventional)
 
     # ------------------------------------------------------------------
-    # Neural DAG integration
-    # ------------------------------------------------------------------
-
-    def build_dag_from_neural(self, neural_graph: dict[tuple[str, str], float]) -> None:
-        """Populate causal_dag from NeuralCausalDiscovery learned graph.
-
-        Args:
-            neural_graph: mapping of (cause_var, effect_var) -> strength
-        """
-        if neural_graph is None:
-            return
-        for (cause, effect), strength in neural_graph.items():
-            if strength > 0.2:
-                self.causal_dag[cause].add(effect)
-                # Also create/update symbolic link if it doesn't exist
-                if effect not in self.causal_links.get(cause, {}):
-                    self.observe(cause, effect)
-                    # Override strength with neural estimate
-                    self.causal_links[cause][effect].strength = min(1.0, strength)
-
-    # ------------------------------------------------------------------
     # do-calculus
     # ------------------------------------------------------------------
 
@@ -134,13 +113,13 @@ class CausalEngine:
     ) -> dict[str, float] | None:
         """Simulate an intervention: set 'cause' and propagate effects.
 
-        Uses the NeuralForwardModel to predict downstream biological deltas
+        Uses the learned world model to predict downstream biological deltas
         when available. Falls back to symbolic link propagation.
 
         Args:
             cause: The action or variable to intervene on.
             state: Current state dict (for NFM prediction).
-            nfm: NeuralForwardModel for simulation.
+            model: World model for simulation.
             location: Current location (for NFM).
 
         Returns:
@@ -228,7 +207,7 @@ class CausalEngine:
         Args:
             actual_history: The observed state including actual deltas.
             alternative_action: The action to counterfactually evaluate.
-            model: Predictive model (NeuralForwardModel or ExtendedWorldModel).
+            model: Predictive model (ExtendedWorldModel).
             location: Current location.
             steps: Number of steps to roll forward.
 

@@ -7,7 +7,7 @@ draw no random numbers and change nothing in the simulation.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from village_sim.agents.models import AgentState
@@ -90,19 +90,3 @@ class RunStats:
         """Founders alive now, divided by all founders."""
         alive = {agent.agent_id for agent in agents if agent.is_alive}
         return sum(i in alive for i in self.founder_ids) / max(1, len(self.founder_ids))
-
-    def state_dict(self) -> dict[str, Any]:
-        return {
-            "founder_ids": list(self.founder_ids),
-            "ticks": self.ticks,
-            "living_agent_ticks": self.living_agent_ticks,
-            "strategy_switches": self.strategy_switches,
-            "part_sums": list(self._part_sums),
-        }
-
-    def load_state_dict(self, state: dict[str, Any]) -> None:
-        self.founder_ids = list(state["founder_ids"])
-        self.ticks = int(state["ticks"])
-        self.living_agent_ticks = int(state["living_agent_ticks"])
-        self.strategy_switches = int(state["strategy_switches"])
-        self._part_sums = [float(value) for value in state["part_sums"]]

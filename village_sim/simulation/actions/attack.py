@@ -94,8 +94,7 @@ def handle_attack(
 
     # Check for death
     if target.health <= 0:
-        target.is_alive = False
-        target.goal = "dead"
+        handler.population.kill(target, "killed", killer=agent)
         agent.combat_skill = _clamp(agent.combat_skill + 0.02)  # Learn from kill
         agent.combat_wins += 1
         target.combat_losses += 1

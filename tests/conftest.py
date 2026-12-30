@@ -17,13 +17,10 @@ def mock_config():
             height=20,
             forest_noise_chance=0.0,
             shortage_chance=0.0,
-            conflict_chance=0.0
+            conflict_chance=0.0,
+            persist_interval=0,
         )
         yield config
-        
-        # Shutdown any background threads to release file handles before temp_dir cleanup
-        from village_sim.simulation.parallel import ParallelTaskExecutor
-        ParallelTaskExecutor.shutdown()
 
 @pytest.fixture
 def mock_engine(mock_config):

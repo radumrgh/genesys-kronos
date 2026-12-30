@@ -187,7 +187,7 @@ class MockAgentMod:
 class TestSelfModifier:
     def test_adjust_cognitive_weights_low_success(self):
         agent = MockAgentMod()
-        adj = SelfModifier.adjust_cognitive_weights(agent)
+        adj = SelfModifier().adjust_cognitive_weights(agent)
         assert adj is not None
         assert agent.genetic_weights["curiosity"] > 1.0
         assert agent.genetic_weights["fear"] < 1.0
@@ -273,9 +273,7 @@ class MockEngineTransfer:
     def __init__(self):
         self.memory_store = _MockMemoryStore()
         self.forward_model_manager = _MockManager()
-        self.mbrl_manager = _MockManager()
         self.deep_meta_manager = _MockManager()
-        self.neural_causal_manager = _MockManager()
         self.action_invention = _MockManager()
 
 
@@ -327,7 +325,6 @@ class TestAgentCognitiveState:
         cs = AgentCognitiveState("source_a1")
         cs.forward_model_state = {"weights": [1, 2, 3]}
         cs.meta_learning_state = {"meta": [4]}
-        cs.causal_state = {"causal": [5]}
         cs.action_invention_state = {"action": [6]}
         
         cs.apply_to_agent(target_agent, engine)
@@ -335,7 +332,6 @@ class TestAgentCognitiveState:
         # Verify neural managers were queried with target_agent.agent_id
         assert engine.forward_model_manager.requested_id == "target_a2"
         assert engine.deep_meta_manager.requested_id == "target_a2"
-        assert engine.neural_causal_manager.requested_id == "target_a2"
         assert engine.action_invention.requested_id == "target_a2"
 
     def test_json_sanitization(self):

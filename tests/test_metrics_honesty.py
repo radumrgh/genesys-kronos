@@ -17,7 +17,6 @@ def config(tmp_path):
         starting_agents=4,
         width=20,
         height=20,
-        enable_parallel_tasks=False,
         persist_interval=50,
     )
 
@@ -65,7 +64,7 @@ def test_births_are_reported_apart_from_survival(engine):
     child = create_child_agent(
         mother, father, engine.world, engine.rng, 0, engine.agents
     )
-    engine.agents.append(child)
+    engine.population.add(child)
     engine.agents[3].is_alive = False
     metrics = compute_metrics(engine)
     assert metrics.births == 1

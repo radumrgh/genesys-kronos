@@ -15,7 +15,6 @@ from village_sim.simulation.evaluation import (
     summarize_benchmark_payload,
 )
 from village_sim.simulation.engine import SimulationEngine
-from village_sim.simulation.isolation import reset_process_state
 from village_sim.simulation.scenarios import (
     apply_scenario_config,
     list_benchmark_scenarios,
@@ -55,7 +54,6 @@ def run_benchmarks(
                 replace(base_config, database_path=run_db, seed=seed),
                 scenario.key,
             )
-            reset_process_state()
             engine = SimulationEngine(config=scenario_config, reset=True)
             try:
                 engine.run(ticks)
@@ -166,7 +164,6 @@ def run_baseline_comparison(
                     replace(base_config, database_path=run_db, seed=seed),
                     scenario.key,
                 )
-                reset_process_state()
                 engine = SimulationEngine(config=scenario_config, reset=True)
                 engine.set_controller(controller)
                 try:

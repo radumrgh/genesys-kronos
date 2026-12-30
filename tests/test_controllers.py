@@ -24,7 +24,6 @@ def make_engine(tmp_path):
             starting_agents=agents,
             width=20,
             height=20,
-            enable_parallel_tasks=False,
             persist_interval=50,
             **overrides,
         )

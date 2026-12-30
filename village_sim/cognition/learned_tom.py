@@ -145,6 +145,10 @@ class ToMManager:
         self.agent_id = agent_id
         self._predictors: dict[str, ToMPredictor] = {}
 
+    def forget(self, target_id: str) -> None:
+        """Drop the network of an agent that nobody can meet again."""
+        self._predictors.pop(target_id, None)
+
     def get_or_create(self, target_id: str, seed: int = 42) -> ToMPredictor:
         if target_id not in self._predictors:
             self._predictors[target_id] = ToMPredictor(self.agent_id, seed=seed)

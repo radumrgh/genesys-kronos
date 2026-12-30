@@ -5,7 +5,6 @@ from dataclasses import replace
 
 import pytest
 
-from village_sim.cognition.self_modification import SelfModifier
 from village_sim.config import SimulationConfig
 from village_sim.simulation import ablation
 from village_sim.simulation.ablation import (
@@ -74,22 +73,14 @@ def test_an_effect_is_found_at_the_tick_it_starts():
 
 
 def test_a_run_does_not_inherit_state_from_an_earlier_run():
-    """Agents of every run are called agent_0, agent_1, ..., in shared singletons."""
-    engines = []
+    """Agents of every run are called agent_0, agent_1, ..."""
 
-    def capture(engine):
-        engines.append(engine)
+    def run(seed, ticks):
+        return ablation.run_condition(ablation.unchanged, replace(SMALL, seed=seed), ticks)
 
-    def run():
-        ablation.run_condition(capture, replace(SMALL, seed=7), 26)
-        return [dict(agent.genetic_weights) for agent in engines[-1].agents]
-
-    clean = run()
-    safety = SelfModifier._default_instance()._safety
-    for index in range(3):  # what a long earlier run leaves behind
-        safety._last_perf[f"agent_{index}"] = 10.0
-        safety._rollback_snapshots[f"agent_{index}"] = {"curiosity": 0.123}
-    assert run() == clean
+    clean = run(7, 26)["hashes"]
+    run(11, 60)
+    assert run(7, 26)["hashes"] == clean
 
 
 def test_the_placebo_changes_luck_for_good():
@@ -137,8 +128,7 @@ def _engine_under(name, tmp_path, ticks):
             SMALL,
             starting_agents=6,
             database_path=tmp_path / f"{name}.db",
-            enable_parallel_tasks=False,
-            persist_interval=50,
+            persist_interval=0,
         ),
         reset=True,
     )

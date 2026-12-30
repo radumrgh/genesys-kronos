@@ -51,7 +51,6 @@ def generate_high_level_goals(
     planner._add_prayer_goal(root, agent, goal_metadata.get("pray"))
     planner._add_reproduction_goal(root, agent, agents)
     planner._add_social_and_explore_goals(root, agent, weights, goal_metadata)
-    planner._add_redstone_goal(root, agent)
     planner._add_attack_goal(root, agent)
     planner._add_intrinsic_goals(root, agent)
 
@@ -400,22 +399,6 @@ def add_social_and_explore_goals(
         threshold=0.1,
         metadata=goal_metadata.get("explore"),
     )
-
-
-def add_redstone_goal(planner: "HTNPlanner", root: Goal, agent: AgentState) -> None:
-    """Phase 18: Inject redstone construction goal if agent has learned patterns."""
-    if agent.redstone_learner is None:
-        return
-    from village_sim.cognition.redstone_planner import RedstonePlanner
-
-    if not RedstonePlanner.should_plan_redstone(agent, agent.redstone_learner):
-        return
-    best = RedstonePlanner.select_best_pattern(agent, agent.redstone_learner)
-    if best is None:
-        return
-    goal = RedstonePlanner.plan_circuit(best, agent)
-    if goal is not None:
-        root.add_subgoal(goal)
 
 
 def add_attack_goal(planner: "HTNPlanner", root: Goal, agent: AgentState) -> None:

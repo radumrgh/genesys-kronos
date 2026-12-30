@@ -118,15 +118,6 @@ def build_snapshot(
                 },
                 "is_well_calibrated": agent.metacognitive_monitor.is_well_calibrated,
             }
-        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
-            agent_payload["redstone_patterns"] = [
-                {
-                    "pattern_id": p.pattern_id,
-                    "confidence": round(p.confidence, 4),
-                    "observed_count": p.observed_count,
-                }
-                for p in agent.redstone_learner.patterns.values()
-            ]
         
         # Phase 43-50: Narrative and Emotional data
         agent_payload["emotions"] = {
@@ -245,19 +236,6 @@ def build_snapshot(
                 ).rituals.values()
             ]
             if hasattr(engine, "ritual_transmission")
-            else [],
-            "redstone_projects": [
-                {
-                    "project_id": p.project_id,
-                    "pattern_id": p.pattern_id,
-                    "status": p.status,
-                    "members": list(p.members),
-                }
-                for p in getattr(
-                    engine, "redstone_project_manager", object()
-                ).projects.values()
-            ]
-            if hasattr(engine, "redstone_project_manager")
             else [],
             "active_myth": next((m.name for m in engine.myth_engine.get_resonant_myths()), "None") if hasattr(engine, "myth_engine") else "None",
             "myth_cycles": len(engine.myth_engine.myths) if hasattr(engine, "myth_engine") else 0,

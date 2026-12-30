@@ -44,7 +44,6 @@ from village_sim.rng import stable_seed
 from village_sim.simulation.baselines import CONTROLLERS
 from village_sim.simulation.engine import SimulationEngine
 from village_sim.simulation.fingerprint import state_fingerprint
-from village_sim.simulation.isolation import reset_process_state
 from village_sim.simulation.scenarios import apply_scenario_config
 
 if TYPE_CHECKING:
@@ -91,8 +90,7 @@ def _disable(target: Any, **results: Any) -> None:
 
 
 def _disable_grammar(agent: AgentState) -> None:
-    if agent.emergent_grammar is not None:
-        _disable(agent.emergent_grammar, discover_patterns=[])
+    _disable(agent.emergent_grammar, discover_patterns=[])
 
 
 def culture_off_except_emergent_norms(engine: SimulationEngine) -> None:
@@ -119,9 +117,7 @@ def culture_off(engine: SimulationEngine) -> None:
 
 
 def _freeze_theory_of_mind(agent: AgentState) -> None:
-    manager = getattr(agent, "tom_manager", None)  # agents born later have none
-    if manager is None:
-        return
+    manager = agent.tom_manager
     get_or_create = manager.get_or_create
 
     def frozen(*args: Any, **kwargs: Any) -> Any:
@@ -134,14 +130,7 @@ def _freeze_theory_of_mind(agent: AgentState) -> None:
 
 def neural_training_off(engine: SimulationEngine) -> None:
     """Networks keep their initial weights but are still consulted."""
-    if engine.world.voxel_world is not None:
-        raise ValueError("neural_training_off does not cover the voxel networks")
-    for manager in (
-        engine.forward_model_manager,
-        engine.mbrl_manager,
-        engine.deep_meta_manager,
-        engine.neural_causal_manager,
-    ):
+    for manager in (engine.forward_model_manager, engine.deep_meta_manager):
         _disable(manager, train_all={})
     engine.for_every_agent(_freeze_theory_of_mind)
 
@@ -184,19 +173,16 @@ def run_condition(
 ) -> dict[str, Any]:
     """Run one condition on one seed in a throwaway directory."""
     started = time.perf_counter()
-    reset_process_state()
     with tempfile.TemporaryDirectory() as folder:
         engine = SimulationEngine(
             replace(
                 config,
                 database_path=Path(folder) / "village.db",
-                enable_parallel_tasks=False,
+                persist_interval=0,  # some conditions cannot be saved
             ),
             reset=True,
         )
         try:
-            # Weights saved to disk are never read back during a run.
-            _disable(engine.checkpoint_manager, save=None)
             condition(engine)
             hashes = []
             for _ in range(ticks):
@@ -242,11 +228,9 @@ def run_ablation(
 ) -> dict[str, Any]:
     """Run every condition on every seed and compare it with ``reference``.
 
-    Every run gets a new process, so no run can inherit state from another. The
-    conditions must then be picklable: functions defined at the top level of a
-    module, or ``functools.partial`` of one. ``workers=0`` runs everything in this
-    process instead. It accepts any function, but only resets the shared state
-    listed in ``isolation.py``.
+    Every run gets a new process. The conditions must then be picklable: functions
+    defined at the top level of a module, or ``functools.partial`` of one.
+    ``workers=0`` runs everything in this process instead and accepts any function.
     """
     if reference not in conditions:
         raise ValueError(f"reference {reference!r} is not one of {list(conditions)}")

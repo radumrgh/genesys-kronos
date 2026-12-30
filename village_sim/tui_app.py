@@ -152,10 +152,6 @@ class TUIApp:
             if norms:
                 norm_text = ", ".join(n.rule[:30] for n in norms[:2])
                 console.print(f"[dim]Norms:[/dim] {norm_text}")
-        if hasattr(engine, "redstone_project_manager"):
-            projects = engine.redstone_project_manager.active_projects()
-            if projects:
-                console.print(f"[dim]Redstone projects:[/dim] {len(projects)} active")
 
     # ------------------------------------------------------------------
     # Command handlers

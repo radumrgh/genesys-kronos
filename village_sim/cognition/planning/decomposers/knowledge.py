@@ -1,7 +1,7 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Any
+from typing import TYPE_CHECKING, Optional
 from village_sim.agents.models import Goal
-from village_sim.cognition.utility import ActionProposal, DecisionContext
+from village_sim.cognition.utility import DecisionContext
 from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_HTN = COEFFICIENTS["htn"]
@@ -61,60 +61,3 @@ def decompose_seek_knowledge(
         planner._goal_step("op_talk", goal.depth + 1, "Seeking wisdom from others")
     )
     return None
-
-
-def choose_knowledge_route(
-    planner: "HTNPlanner",
-    agent: AgentState,
-    context: DecisionContext,
-) -> dict[str, Any]:
-    options: list[dict[str, Any]] = []
-    current_location = context.current_location
-
-    if agent.artifacts:
-        read_here = planner._evaluate_support(
-            agent,
-            context,
-            ActionProposal(
-                action_type="read",
-                reason="studies artifacts at hand",
-                predicted_outcome="should learn directly from existing knowledge",
-                target_location=current_location,
-            ),
-            "artifacts already support a reading step",
-            situational_bonus=0.10,
-        )
-        options.append({"branch": "read_here", **read_here})
-
-    if agent.inventory.get("wood", 0) >= 5 and agent.calm > 0.6:
-        write_here = planner._evaluate_support(
-            agent,
-            context,
-            ActionProposal(
-                action_type="write",
-                reason="writes while calm and supplied",
-                predicted_outcome="should crystallize knowledge into text",
-                target_location=current_location,
-            ),
-            "current conditions support writing",
-            situational_bonus=0.08,
-        )
-        options.append({"branch": "write_here", **write_here})
-
-    move_tavern = planner._evaluate_support(
-        agent,
-        context,
-        ActionProposal(
-            action_type="move",
-            reason="moves where rumors and stories circulate",
-            predicted_outcome="should hear new information",
-            target_location="tavern",
-        ),
-        "tavern looks like the best information market",
-        situational_bonus=0.04,
-    )
-    options.append(
-        {"branch": "move_then_talk", "target_location": "tavern", **move_tavern}
-    )
-
-    return max(options, key=lambda option: option["score"])

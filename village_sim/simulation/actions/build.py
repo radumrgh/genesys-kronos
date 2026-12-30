@@ -58,11 +58,13 @@ def handle_build(
                 GridPosition(hx, hy + 1),
                 GridPosition(hx + 1, hy + 1),
             ]
-            handler.world.locations[new_house_key] = LocationArea(
-                new_house_key,
-                LocationType.HOUSE,
-                f"New House {len(current_houses)}",
-                cells,
+            handler.world.add_location(
+                LocationArea(
+                    new_house_key,
+                    LocationType.HOUSE,
+                    f"New House {len(current_houses)}",
+                    cells,
+                )
             )
             # Update public funds
             handler.world.public_funds["wood"] -= wood_cost

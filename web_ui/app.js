@@ -343,14 +343,6 @@ function renderCulture(state) {
             <div style="font-size: 0.7rem; margin-top: 5px">Shared ${r.transmissions} times</div>
         </div>
     `).join('') : '<p class="text-muted italic">No shared rituals discovered.</p>';
-
-    // Redstone
-    document.getElementById('redstone-content').innerHTML = cm.redstone_projects.length ? cm.redstone_projects.map(p => `
-        <div class="project-card" style="border-left-color: var(--accent-cyan)">
-            <span>${escapeHTML(p.project_id)} (using ${escapeHTML(p.pattern_id)})</span>
-            <span class="status">${escapeHTML(p.status)}</span>
-        </div>
-    `).join('') : '<p class="text-muted italic">No engineering projects active.</p>';
 }
 
 // --- Tab: Analytics ---

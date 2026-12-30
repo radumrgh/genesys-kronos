@@ -81,8 +81,6 @@ class HTNPlanner:
         counterfactual_engine: Optional[CounterfactualEngine] = None,
         norms_engine=None,
         emergent_norms_engine=None,
-        neural_causal_manager=None,
-        forward_model_manager=None,
         concept_formation_engine=None,
         global_workspace=None,
     ):
@@ -92,24 +90,11 @@ class HTNPlanner:
         self._counterfactual_engine = counterfactual_engine
         self._norms_engine = norms_engine
         self._emergent_norms_engine = emergent_norms_engine
-        self._neural_causal_manager = neural_causal_manager
-        self._forward_model_manager = forward_model_manager
         self._concept_formation_engine = concept_formation_engine
         self._global_workspace = global_workspace
         self.rule_engine = ActionRuleEngine()
         # Phase 31: pending intrinsic goals from OpenEndedGoalGenerator
         self._pending_intrinsic_goals: list[tuple[dict[str, Any], float]] = []
-
-    def _sync_neural_dag(self, agent: AgentState) -> None:
-        """Phase 32: Sync NeuralCausalDiscovery graph into CausalEngine DAG."""
-        if self._causal_engine is None or self._neural_causal_manager is None:
-            return
-        neural = self._neural_causal_manager.get(agent.agent_id)
-        if neural is None:
-            return
-        graph = neural.get_causal_graph()
-        if graph is not None:
-            self._causal_engine.build_dag_from_neural(graph)
 
     def get_next_action(
         self,
@@ -357,13 +342,6 @@ class HTNPlanner:
         return add_social_and_explore_goals_func(
             self, root, agent, weights, goal_metadata
         )
-
-    def _add_redstone_goal(self, root: Goal, agent: AgentState) -> None:
-        from village_sim.cognition.planning.goal_builder import (
-            add_redstone_goal as add_redstone_goal_func,
-        )
-
-        return add_redstone_goal_func(self, root, agent)
 
     def _add_attack_goal(self, root: Goal, agent: AgentState) -> None:
         from village_sim.cognition.planning.goal_builder import (
@@ -871,17 +849,6 @@ class HTNPlanner:
         )
 
         return choose_wealth_route_func(self, agent, context)
-
-    def _choose_knowledge_route(
-        self,
-        agent: AgentState,
-        context: DecisionContext,
-    ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.knowledge import (
-            choose_knowledge_route as choose_knowledge_route_func,
-        )
-
-        return choose_knowledge_route_func(self, agent, context)
 
     def _choose_explore_route(
         self,

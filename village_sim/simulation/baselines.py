@@ -173,12 +173,6 @@ def validate_controller(controller_type: str) -> None:
     if controller_type == "cognitive" or controller_type in CONTROLLERS:
         return
     available = ", ".join(["cognitive", *CONTROLLERS])
-    if controller_type == "mbrl":
-        raise ValueError(
-            "Controller 'mbrl' cannot run: its policy proposes actions the engine "
-            "does not support (for example 'socialize') and it has no way to choose "
-            f"a target. Available controllers: {available}"
-        )
     raise ValueError(
         f"Unknown controller {controller_type!r}. Available controllers: {available}"
     )

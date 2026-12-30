@@ -16,7 +16,6 @@ class SimulationConfig:
     shortage_chance: float = 0.03
     conflict_chance: float = 0.05
     scenario_name: str = "baseline"
-    simulation_id: str = "village_1"
     enable_reflection: bool = True
     enable_rumor_propagation: bool = True
     enable_rule_usage: bool = True
@@ -42,30 +41,17 @@ class SimulationConfig:
     min_trust_for_offspring: float = 0.30
 
     # Level 9: Crafting & Experiment
-    enable_crafting: bool = True
-    experiment_tick_interval: int = 12
     discover_chance: float = 0.25
 
-    # Phase 10: Voxel World
-    use_voxel_world: bool = False
-    voxel_seed: int = 42
-    voxel_depth: int = 32
-
     # Phase 26: Performance
-    persist_interval: int = 1  # Save state every N ticks (1 = every tick)
+    # Save the village every N ticks and on closing; 0 = never (it cannot be resumed)
+    persist_interval: int = 25
 
     # Fix 1: Goal churn reduction
     min_goal_lifetime: int = 5  # Minimum ticks before goal can be reevaluated
 
     # Fix 4: Rule induction frequency
     rule_induction_interval: int = 10  # Run rule induction every N ticks
-
-    # Phase 52b: Multi-Village Federation
-    federation_enabled: bool = False
-    migration_despair_threshold: float = 0.8
-
-    # Phase 52d: Multi-threading
-    enable_parallel_tasks: bool = True
 
     def __post_init__(self) -> None:
         errors: list[str] = []
@@ -86,10 +72,8 @@ class SimulationConfig:
             errors.append(f"height must be >= 12, got {self.height}")
         if self.starting_agents <= 0:
             errors.append(f"starting_agents must be > 0, got {self.starting_agents}")
-        if self.persist_interval <= 0:
-            errors.append(f"persist_interval must be > 0, got {self.persist_interval}")
-        if self.voxel_depth <= 0:
-            errors.append(f"voxel_depth must be > 0, got {self.voxel_depth}")
+        if self.persist_interval < 0:
+            errors.append(f"persist_interval must be >= 0, got {self.persist_interval}")
         if self.min_goal_lifetime < 0:
             errors.append(
                 f"min_goal_lifetime must be >= 0, got {self.min_goal_lifetime}"
@@ -117,7 +101,6 @@ class SimulationConfig:
             "starvation_health_penalty",
             "max_health",
             "min_trust_for_offspring",
-            "migration_despair_threshold",
         ]:
             val = getattr(self, name)
             if not (0.0 <= val <= 1.0):

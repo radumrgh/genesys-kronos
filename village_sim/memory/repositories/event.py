@@ -5,6 +5,7 @@ import json
 import sqlite3
 from typing import Any
 
+from village_sim.memory.event_tally import EventTally
 from village_sim.memory.models import MemoryEvent
 from village_sim.memory.repositories.base import BaseRepository
 
@@ -20,9 +21,22 @@ class EventRepository(BaseRepository):
         super().__init__(connection)
         self._recent_events: deque[MemoryEvent] = deque(maxlen=self.RECENT_EVENT_CACHE_SIZE)
         self._pending_events: list[MemoryEvent] = []
+        self._tally: EventTally | None = None
+
+    def tally(self) -> EventTally:
+        """Counts over the whole history; only the first call reads it."""
+        if self._tally is None:
+            tally = EventTally()
+            for row in self.connection.execute("SELECT * FROM events ORDER BY tick, id"):
+                tally.add(self._row_to_event(row, []))
+            for event in self._pending_events:
+                tally.add(event)
+            self._tally = tally
+        return self._tally
 
     def prime_recent_cache(self) -> None:
         self._pending_events.clear()
+        self._tally = None
         if not self._table_exists("events"):
             self._recent_events.clear()
             return
@@ -50,6 +64,7 @@ class EventRepository(BaseRepository):
     def clear_recent_cache(self) -> None:
         self._recent_events.clear()
         self._pending_events.clear()
+        self._tally = None
 
     def _event_row(self, event: MemoryEvent) -> tuple[int, str, str, str, float, str, str]:
         return (
@@ -77,6 +92,8 @@ class EventRepository(BaseRepository):
         else:
             self._pending_events.append(event)
         self._recent_events.append(event)
+        if self._tally is not None:
+            self._tally.add(event)
         if commit:
             self.connection.commit()
 
@@ -97,11 +114,6 @@ class EventRepository(BaseRepository):
         self._pending_events.clear()
         if commit:
             self.connection.commit()
-
-    def rollback_pending_events(self) -> None:
-        if not self._pending_events:
-            return
-        self.prime_recent_cache()
 
     def recent_events_for_agent(self, agent_id: str, limit: int = 6) -> list[MemoryEvent]:
         events: list[MemoryEvent] = []

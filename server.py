@@ -27,6 +27,8 @@ def get_simulation(reset=False, scenario="baseline"):
             ConfigBuilder().database("data/village_ui.db").seed(7).agents(8).build()
         )
         _current_config = apply_scenario_config(base_config, scenario)
+        if _sdk_sim is not None:
+            _sdk_sim.close()  # until then it holds the database
         _sdk_sim = Simulation.create(config=_current_config, reset=True)
     return _sdk_sim
 

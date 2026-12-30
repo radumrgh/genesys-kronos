@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import shutil
+from dataclasses import replace
 import unittest
 import uuid
 from pathlib import Path
@@ -1093,7 +1094,7 @@ class V4Tests(unittest.TestCase):
         self.assertEqual(findings[0].belief_payload["object_value"], "safe")
 
     def test_active_rule_can_veto_planned_action(self) -> None:
-        engine = SimulationEngine(self.config, reset=True)
+        engine = SimulationEngine(replace(self.config, persist_interval=0), reset=True)
         try:
             agent = engine.agents[0]
             for other in engine.agents[1:]:
@@ -1137,7 +1138,7 @@ class V4Tests(unittest.TestCase):
             engine.close()
 
     def test_planner_trace_metadata_is_recorded_on_planned_action(self) -> None:
-        engine = SimulationEngine(self.config, reset=True)
+        engine = SimulationEngine(replace(self.config, persist_interval=0), reset=True)
         try:
             agent = engine.agents[0]
             for other in engine.agents[1:]:

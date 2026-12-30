@@ -8,7 +8,7 @@ Genesys Kronos is built as a **hybrid cognitive architecture**: hand-crafted sym
 
 Key architectural principles:
 - **Modularity**: each cognitive capability is a self-contained module with a clear interface
-- **Composability**: agents can switch between decision architectures (`cognitive`, `mbrl`, `random`, `greedy`, `oracle`) via `controller_type`
+- **Composability**: agents can switch between decision architectures (`cognitive`, `random`, `greedy`, `oracle`) via `controller_type`
 - **Online Learning**: all neural components train continuously from the agent's own experience
 - **Testability**: every module has focused unit tests; integration tests validate tick-level behavior
 
@@ -37,35 +37,27 @@ Key architectural principles:
 │  │  │ (symbolic)  │ │ Decision    │ │ + Rule Inducer│  │   │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘  │   │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
-│  │  │ MBRLPlanner │ │ Neural      │ │ Hierarchical  │  │   │
-│  │  │ (learned)   │ │ Forward     │ │ Memory        │  │   │
+│  │  │ Global      │ │ Neural      │ │ Hierarchical  │  │   │
+│  │  │ Workspace   │ │ World       │ │ Memory        │  │   │
 │  │  └─────────────┘ │ Model       │ └───────────────┘  │   │
 │  │                  └─────────────┘                     │   │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
-│  │  │ Deep Meta   │ │ Neural      │ │ Sensory Field │  │   │
-│  │  │ Learning    │ │ Causal      │ │ Generator     │  │   │
-│  │  └─────────────┘ │ Discovery   │ └───────────────┘  │   │
+│  │  │ Deep Meta   │ │ Learned     │ │ Sensory Field │  │   │
+│  │  │ Learning    │ │ Theory of   │ │ Generator     │  │   │
+│  │  └─────────────┘ │ Mind        │ └───────────────┘  │   │
 │  │                  └─────────────┘                     │   │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
 │  │  │ Social      │ │ Recursive   │ │ Open-Ended    │  │   │
 │  │  │ Network     │ │ ToM         │ │ Goal Gen      │  │   │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘  │   │
 │  │  ┌─────────────┐ ┌─────────────┐                     │   │
-│  │  │ Self        │ │ Multi-World │                     │   │
+│  │  │ Self        │ │ Cognitive   │                     │   │
 │  │  │ Modification│ │ Transfer    │                     │   │
 │  │  └─────────────┘ └─────────────┘                     │   │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
-│  │  │ Visual      │ │ Continuous  │ │ Knowledge     │  │   │
-│  │  │ Perception  │ │ Actions     │ │ Base + Tools  │  │   │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘  │   │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
-│  │  │ 3D Voxel    │ │ Complex     │ │ Metacognition │  │   │
-│  │  │ World       │ │ Crafting    │ │ + Cultural    │  │   │
-│  │  └─────────────┘ └─────────────┘ │   Evolution   │  │   │
-│  │  ┌─────────────┐ ┌─────────────┐ └───────────────┘  │   │
-│  │  │ Redstone    │ │ Adaptive    │                     │   │
-│  │  │ Cooperation │ │ Perception  │                     │   │
-│  │  └─────────────┘ └─────────────┘                     │   │
+│  │  ┌───────────────┐ ┌─────────────┐                   │   │
+│  │  │ Metacognition │ │ Cultural    │                   │   │
+│  │  │               │ │ Evolution   │                   │   │
+│  │  └───────────────┘ └─────────────┘                   │   │
 │  └──────────────────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -93,8 +85,6 @@ Mutable dataclass representing a single agent:
 - **Epistemic**: `lexicon`, `manuscripts`, `artifacts`, `experiences`
 - **Phase 1–3 additions**: `controller_type`, `discovered_macros`, `recent_primitive_actions`
 - **Phase 4–5 additions**: `intrinsic_goals` (self-generated), `cognitive_state_archive` (for transfer)
-- **Phase 6 additions**: `use_continuous_movement` (physics-based locomotion), `physics_body` (`PhysicsBody` instance), `visual_features` (64-dim CNN output)
-- **Phase 20 additions**: `metacognitive_monitor` (`MetacognitiveMonitor` instance), `redstone_learner` (`RedstoneLearner` instance)
 - **Phase 29 additions**: `norm_violations` (list of broken norm rules), `internalized_norms` (set of adopted norms)
 - **Phase 31 additions**: `completed_intrinsic_goals` (list of finished intrinsic goal names for progress feedback)
 - **Phase 32 additions**: `causal_dag` (in `CausalEngine` — learned DAG from neural + symbolic links), `_interventional_estimates` (cache for do-calculus estimates)
@@ -105,7 +95,7 @@ Mutable dataclass representing a single agent:
 - **Phase 46 additions**: `myth_engine` (`MythEngine` instance — collective legends and rituals)
 - **Phase 47-49 additions**: Biased `BeliefRevisionEngine`, `MetacognitiveMonitor` sticks, `HTNPlanner` goal locking
 - **Phase 50 additions**: `is_in_crisis` (bool), `narrative_death` (bool) — existential collapse flags
-- **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`), `visual_features` (attached by `VisualPerception`)
+- **Perception**: `sensory_field` (attached each tick by `SensoryFieldGenerator`)
 
 ### MemoryStore
 
@@ -136,39 +126,28 @@ The simulation advances one tick at a time through 6 phases. Each phase is a cla
 - Processes social exchanges (gifts, insults)
 - **Phase 21**: Observes interactions for norm crystallization (every 10 ticks)
 - **Phase 21**: Records lexicon tokens for language drift
-- **Phase 23**: Auto-detects and registers cooperative redstone projects
 
 ### 4. AgentCognitionPhase (the heaviest phase)
 For each alive agent, in order:
 1. **Biological drift** — apply passive hunger/fatigue/energy changes
 2. **Belief decay** — reduce confidence of old beliefs
 3. **Sensory Field generation** (Phase 2) — build 5×5 perception grid
-4. **Visual Perception** (Phase 6) — render local 11×11 view and encode with CNN (every tick)
 5. **Social modeling** — update Theory of Mind for nearby agents
 6. **Meta-cognition** — strategy evaluation (every 5 ticks)
 7. **Deep Meta-Learning** (Phase 3) — modulate genetic weights from context (every 10 ticks)
 8. **Recursive ToM** (Phase 4) — simulate alliances and update mental models (every 15 ticks)
   9. **Open-Ended Goal Generation** (Phase 5/31) — spawn intrinsic goals from info/competence/social signals; bridge composable intrinsic goals into HTN stack with dynamic targets
-  10. **Tool Use** (Phase 7) — generate and execute tool-call sequences (every 20 ticks)
   11. **Reputation update** (every 10 ticks)
-  12. **Adaptive Voxel Perception** (Phase 17) — extract local `8³` volume, train `AdaptiveVoxelCNN` (every 20 ticks when buffer ≥16)
-  13. **Redstone Planning** (Phase 18) — inject `build_redstone_circuit` goal if patterns and materials available
   14. **Planning & Action** — depending on `controller_type`:
-    - `continuous` (Phase 6): `ContinuousActionSpace.choose_action()` outputs force vector
-    - `mbrl`: `MBRLPlanner.choose_action()` via imagination + policy network
     - `cognitive`: `HTNPlanner.get_next_action()` with utility override
     - baseline: `RandomController`, `GreedyController`, or `OracleController`
-13. **Action execution** — `ActionHandler.execute()` for discrete; `ContinuousMovement.apply_action()` for continuous
+13. **Action execution** — `ActionHandler.execute()`
   15. **Learning recording** (all controller types):
     - Neural Forward Model: record (state_before, state_after, action, location)
-    - MBRL: record (state_vec, action, reward) for Actor-Critic training
-    - Neural Causal: record (state_before_vec, state_delta) for GNN training
     - Action Invention: record (primitive, outcome_score) for macro discovery
     - **Metacognition** (Phase 20): record outcome (success/failure, reward) per strategy
-    - **Redstone Learning** (Phase 12/16): observe power transitions, extract patterns
   16. **Goal sync** — update UI-visible goal labels
   17. **Evolution** — `EvolutionEngine.reflect_and_evolve()`
-  18. **Meta-learning** (legacy) — `SGDClassifier` weight adjustment
   19. **Curiosity** — hypothesis testing every 10 ticks if curiosity > 0.5
   20. **Causal/Counterfactual** (Phase 28) — record outcomes; `CounterfactualEngine` uses NFM predictions for regret when model is warm
   21. **Self-monitoring** — record action success and generate inner commentary
@@ -201,13 +180,8 @@ For each alive agent, in order:
 - Kept as a boundary; most biology happens in AgentCognitionPhase
 
 ### Post-phase training (end of AgentCognitionPhase)
-- **Neural Forward Model**: mini-batch SGD step for all agents
-- **MBRL Planner**: Actor-Critic update for all agents with ≥15 transitions
+- **Extended World Model**: mini-batch SGD step for all agents
 - **Deep Meta-Learning**: context-modulation network training
-- **Neural Causal Discovery**: GNN adjacency training with sparsity penalty
-- **Adaptive VoxelCNN** (Phase 17): online training step when buffer ≥16 samples
-- **Redstone Engine** (Phase 11): two-pass power propagation, observer detection
-- **Redstone Learner** (Phase 12): pattern extraction from power transitions
 
 ---
 
@@ -223,19 +197,6 @@ For each alive agent, in order:
 - Scores all available actions against agent needs
 - Critical thresholds produce sharply increasing urgency
 - Reactive override can veto planned actions when local signals are salient
-
-### MBRLPlanner (Learned, Phase 3)
-- **StateEncoder**: 124-dim fixed vector from agent state + sensory field + beliefs + location
-- **PolicyNetwork**: MLP → softmax over 8 discrete actions
-- **ValueNetwork**: MLP → scalar return estimate
-- **Imagination**: when NFM is warm, simulates 3-step rollouts for each action
-- **Training**: Actor-Critic with discounted returns, updates every 20 transitions
-
-### NeuralForwardModel (Learned, Phase 1)
-- Small MLP (input → 64 → 32 → 7 outputs)
-- Predicts deltas for: hunger, energy, fatigue, health, fear, calm, curiosity
-- Input: state features + action one-hot + location one-hot
-- Training: mini-batch Adam from replay buffer (max 512, batch 32)
 
 ### HierarchicalMemory (Phase 1)
 - **Episodic**: raw `MemoryEvent` records from SQLite
@@ -265,38 +226,12 @@ For each alive agent, in order:
 - Output: 7 modulation weights for genetic traits
 - Training: online supervised learning from (context, observed_weights) pairs
 
-### NeuralCausalDiscovery (Phase 3)
-- `_CausalGNN`: vectorized graph neural network
-- Nodes: 7 biological variables
-- Edges: learned soft adjacency matrix via attention
-- Message passing: weighted aggregation of neighbor messages
-- Training: MSE on predicted deltas + sparsity penalty on adjacency
-
 ### MetacognitiveMonitor (Phase 20)
 - Tracks decision outcomes per `controller_type`: success count, failure count, avg reward
 - Records prediction error from Neural Forward Model
 - `should_switch_strategy()`: recommends switch after sustained poor performance
 - `StrategySwitcher.apply()`: mutates `agent.controller_type` in-place
 - Calibration score: compares success rate vs. average confidence
-
-### RedstoneLearner (Phase 12)
-- Observes `prev_power` → `curr_power` transitions per tick
-- Extracts causal patterns: input_desc → output_desc with component list
-- Confidence increases with repetition; decays with contradictions
-- `query(output_desc)` returns component list for circuit design
-
-### RedstoneProjectManager (Phase 16)
-- Registers multi-agent projects: pattern_id, components, leader, members
-- `assign_roles()`: gatherer/builder/tester via PageRank + inventory
-- `record_placement()`: tracks blocks placed per agent
-- `check_circuit()`: validates via `RedstoneEngine` power state
-- `distribute_reward()`: energy/joy/trust boost on completion
-
-### AdaptiveVoxelCNN (Phase 17)
-- Three-headed 3D CNN: features, prediction, value
-- `OnlinePerceptionTrainer`: soft target updates, replay buffer
-- Trains every 20 ticks when buffer has ≥16 samples
-- Per-agent instance managed by `engine.adaptive_perception_manager`
 
 ### ConceptFormationEngine (Phase 38)
 - Embeds beliefs into deterministic vectors from S/P/O token hashes
@@ -391,8 +326,7 @@ Metrics collected:
   - `strategy_switch_rate` — controller switches per living agent and tick
   - `norm_crystallization_count` — emergent norms formed
   - `language_drift_tokens` — tokens that drifted
-  - `redstone_patterns_discovered` — learned circuit patterns
-  - `metacognitive_calibration_score` — share of agents succeeding at least 15% of the time
+  - `metacognitive_calibration_score` — self-modeling accuracy
   - `cultural_transmission_count` — ritual transmissions
 
 ---
@@ -405,7 +339,6 @@ engine.py
 │   ├── models.py          # WorldState, LocationArea, GridPosition
 │   ├── generator.py       # Procedural world builder
 │   ├── pathfinding.py     # AStarPathfinder
-│   └── physics.py         # PhysicsBody + ContinuousMovement (Phase 6)
 ├── agents/
 │   ├── models.py          # AgentState
 │   ├── factory.py         # create_initial_agents
@@ -419,7 +352,6 @@ engine.py
 │   ├── tom.py             # TheoryOfMind
 │   ├── strategy.py        # StrategyManager
 │   ├── evolution.py       # EvolutionEngine
-│   ├── meta_learning.py   # Legacy SGD meta-learning
 │   ├── curiosity.py       # CuriosityEngine
 │   ├── experiment.py      # ExperimentEngine
 │   ├── attention.py       # AttentionEngine
@@ -428,32 +360,15 @@ engine.py
 │   ├── counterfactual.py  # CounterfactualEngine
 │   ├── self_monitoring.py # SelfMonitoringEngine
 │   ├── analogical.py      # AnalogyEngine
-│   ├── forward_model.py   # NeuralForwardModel (Phase 1)
 │   ├── perception.py      # SensoryFieldGenerator (Phase 2)
+│   ├── extended_world_model.py # ExtendedWorldModel (Phase 36)
 │   ├── action_invention.py# ActionInventionTracker (Phase 2)
-│   ├── mbrl_planner.py    # MBRLPlanner (Phase 3)
 │   ├── deep_meta_learning.py # DeepMetaLearner (Phase 3)
-│   ├── neural_causal.py   # NeuralCausalDiscovery (Phase 3)
 │   ├── recursive_tom.py   # RecursiveTheoryOfMind (Phase 4)
 │   ├── goal_generation.py # OpenEndedGoalGenerator (Phase 5)
 │   ├── self_modification.py # SelfModifier (Phase 5)
-│   ├── transfer.py        # MultiWorldTransfer (Phase 5)
-│   ├── visual_perception.py # VisualRenderer + VisualPerception CNN (Phase 6)
-│   ├── continuous_actions.py # ContinuousActionSpace (Phase 6)
-│   ├── phase7_tools.py    # KnowledgeBase + ToolExecutor + ProgramGenerator (Phase 7)
-│   ├── tool_affordances.py # AgentEquipment + EquipmentManager + TOOL_PROPERTIES (Phase 8.6)
-│   ├── world_wiki.py      # WorldWiki + WikiEntry curated encyclopedia (Phase 9)
+│   ├── transfer.py        # AgentCognitiveState (Phase 5/19)
 │   ├── symbolic_nl.py     # SymbolicNLGenerator + SimpleNLParser + ParsedIntent (Phase 9.5)
-│   ├── voxel_embodiment.py # VoxelEmbodiment: spawn on terrain, harvest, place (Phase 10)
-│   ├── mobility.py        # MobilityEngine + ElytraEquipment: swim/climb/glide (Phase 10.5)
-│   ├── redstone_engine.py # RedstoneEngine + AutomationSystem: circuits + automation (Phase 11)
-│   ├── redstone_learner.py # RedstoneLearner: pattern observation (Phase 12)
-│   ├── evolutionary_pressure.py # EvolutionaryPressure + ResourceDepletion (Phase 13)
-│   ├── voxel_perception.py # VoxelPerception: 8³ volume extraction (Phase 14)
-│   ├── evolutionary_memory.py # EvolutionaryMemory: cross-gen transfer (Phase 15)
-│   ├── redstone_cooperation.py # RedstoneProjectManager (Phase 16)
-│   ├── adaptive_perception.py # AdaptiveVoxelCNN + OnlinePerceptionTrainer (Phase 17)
-│   ├── redstone_planner.py # RedstonePlanner: HTN goal injection (Phase 18)
    │   ├── metacognition.py   # MetacognitiveMonitor + StrategySwitcher (Phase 20)
    │   ├── cultural_evolution.py # LanguageDrift + EmergentNormsEngine + RitualTransmission (Phase 21)
    │   ├── concept_formation.py # ConceptFormationEngine + ConceptHierarchy (Phase 38)
@@ -463,17 +378,11 @@ engine.py
    │   ├── narrative_identity.py # NarrativeSelf + IdentityInfluence (Phase 42a)
    │   ├── experiment_designer.py # ExperimentDesigner + ExperimentalDesign (Phase 42b)
    │   ├── meta_reasoner.py   # MetaReasoner + ProblemTypeClassifier (Phase 42c)
-   │   └── transfer.py        # AgentCognitiveState + MultiWorldTransfer (Phase 5/19)
-├── voxel/
-│   └── __init__.py        # VoxelWorld + FirstPersonPerception + BlockType (Phase 8)
-├── crafting/
-│   └── __init__.py        # RecipeDatabase + ToolInventionEngine + CraftingRecipe (Phase 8)
+   │   └── transfer.py        # AgentCognitiveState (Phase 5/19)
 ├── world/
 │   ├── models.py          # GridPosition, LocationArea, WorldState, WorldStimulus
 │   ├── grid.py            # SpatialGrid
-│   ├── physics.py         # PhysicsBody + ContinuousMovement
-│   ├── pathfinding.py     # AStarPathfinder
-│   └── building.py        # BuildingEngine + PlacementValidator + StructureBlueprint (Phase 8.6)
+│   └── pathfinding.py     # AStarPathfinder
 ├── memory/
 │   ├── store.py           # MemoryStore facade
 │   ├── models.py          # MemoryEvent, BeliefRecord, etc.
@@ -533,14 +442,13 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 ## Performance Considerations
 
 ### Hot Paths
-1. **Neural training per tick** (NFM, MBRL, GNN): scales with agent count
+1. **Neural training per tick** (world model, weight modulation, theory of mind): scales with agent count
 2. **SQLite writes**: event recording, rule updates, belief persistence
 3. **Movement scoring**: location lookups and option generation
 4. **A* search**: pathfinding cost grows with obstacle density and map size
 
 ### Optimizations Applied
 - In-memory event cache (`deque`, 512 items) avoids repeated SQLite reads
-- Vectorized GNN message passing (Phase 3) replaced nested Python loops
 - Spatial grid (`SpatialGrid`) gives O(1) radius queries for agents and stimuli
 - Target cell caching in `WorldState` avoids recomputing nearest cells
 
@@ -554,30 +462,13 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 ## Future Architecture (Phase 8+)
 
 ### Completed Phases (1–27)
-- **Phase 1–5** ✅: Neural Forward Model, Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, MBRL Planner, Deep Meta-Learning, Neural Causal Discovery, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification, Multi-World Transfer
-- **Phase 6** ✅: Visual Perception (CNN on rendered pixels), Continuous Actions (force vectors), Physics Engine (inertia, friction, collision)
-- **Phase 7** ✅: Knowledge Base (bag-of-words search), Tool Use (composed tool-call sequences), Program Generation (need-based templates)
-- **Phase 8** ✅: 3D Voxel World (32 block types, procedural terrain, first-person raycast perception), Complex Crafting + Tool Invention (120+ recipes with discovery mechanics)
-- **Phase 8.5** ✅: 3D Foundation — GridPosition z, PhysicsBody gravity, 5D continuous actions, jump mechanics, 3D SpatialGrid
-- **Phase 8.6** ✅: Tool Affordances + Building — equipped tools modify harvesting speed, durability/ breakage, armor defense; agents place blocks to build houses, farms, furnaces, towers with real gameplay effects
-- **Phase 9** ✅: World Wiki — curated 20+ entry encyclopedia with biomes, blocks, recipes, survival tips; no internet required
+- **Phase 1–5** ✅: Hierarchical Memory, Sensory Perception, Action Invention, A* Pathfinding, Deep Meta-Learning, Social Network Graph, Recursive ToM, Open-Ended Goal Generation, Self-Modification
+- **Phase 8.5** ✅: 3D Foundation — GridPosition z, 3D SpatialGrid
 - **Phase 9.5** ✅: Symbolic Natural Language — template-based English generation and regex parsing for trade, alliance, observation, inventory; no LLMs
-- **Phase 10** ✅: True Embodiment — agents spawn on terrain, harvest blocks with tools, place blocks, fully integrated in engine
-- **Phase 10.5** ✅: Advanced Mobility — swimming buoyancy, ladder/vine climbing, elytra gliding
-- **Phase 11** ✅: Redstone Logic — circuit simulation (torch, repeater, observer), automation (hopper, dispenser, piston)
-- **Phase 12** ✅: Redstone Learning — causal pattern observation from circuit ticks
-- **Phase 13** ✅: Evolutionary Pressure — finite resources, fitness selection, genetic mutation
-- **Phase 14** ✅: 3D VoxelCNN Perception — local `8³` volume feature extraction
-- **Phase 15** ✅: Evolutionary Memory — cross-generational belief/rule inheritance
-- **Phase 16** ✅: Redstone Cooperation — multi-agent projects with role assignment
-- **Phase 17** ✅: Adaptive Voxel Perception — online 3D CNN training with soft targets
-- **Phase 18** ✅: Redstone Planning — HTN goal injection for learned circuits
 - **Phase 19** ✅: Transfer Learning v2 — full cognitive state extraction
 - **Phase 20** ✅: Metacognition — strategy switching, confidence calibration, self-modeling
 - **Phase 21** ✅: Cultural Evolution — language drift, norm emergence, ritual transmission
-- **Phase 22** ✅: Engine Integration — wire modules 16–19 into live engine and pipeline
-- **Phase 23** ✅: Multi-Agent Redstone Execution — auto-form cooperative construction projects
-- **Phase 24** ✅: Behaviour checks in the benchmark (formerly a "scorecard")
+- **Phase 24** ✅: Proto-AGI Scorecard v2 — self-modeling + cultural transmission targets
 - **Phase 25** ✅: Real-Time UI Extensions — collective mind payload, metacognitive status
 - **Phase 26** ✅: Performance Optimizations — configurable checkpointing interval
 - **Phase 27** ✅: Interactive TUI — slash commands, live dashboard, benchmark runner
@@ -610,7 +501,6 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 
 ### Future Directions
 - **Internet grounding**: query real APIs (Wikipedia, weather) for agent knowledge
-- **Multi-modal perception**: audio + text + image together
 - **Advanced Grammar**: full recursive CFG for complex proto-AGI communication
 
 ---

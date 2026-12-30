@@ -242,23 +242,6 @@ class SelfMonitoringEngine:
 
         return None
 
-    def _generate_hardcoded_commentary(self) -> str | None:
-        """Fallback: original 3-string behavior with bugfix."""
-        recent = self.performance_history[-5:]
-        failures = sum(1 for e in recent if not e["success"])
-        unexpected = sum(1 for e in recent if e["success"] != e["expected"])
-
-        if failures >= 3:
-            return "I'm failing too much. Need to adapt."
-        elif unexpected >= 2:
-            return "Things didn't go as expected. The world is unpredictable."
-
-        successes = sum(1 for e in recent if e["success"])
-        if successes >= 4:
-            return "I'm doing well. Keep this up."
-
-        return None
-
     # ------------------------------------------------------------------
     # Legacy methods
     # ------------------------------------------------------------------

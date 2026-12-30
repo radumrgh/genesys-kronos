@@ -39,7 +39,7 @@ class TestCoalitionSelector:
         bids = [
             CognitiveBid("htn", "eat", 0.8, 0.9),
             CognitiveBid("htn", "rest", 0.7, 0.6),
-            CognitiveBid("mbrl", "explore", 0.9, 0.8),
+            CognitiveBid("curiosity", "explore", 0.9, 0.8),
             CognitiveBid("reactive", "gather", 0.6, 0.7),
             CognitiveBid("curiosity", "investigate", 0.5, 0.5),
         ]
@@ -52,7 +52,7 @@ class TestCoalitionSelector:
         selector = CoalitionSelector()
         bids = [
             CognitiveBid("htn", "eat", 0.9, 1.0),
-            CognitiveBid("mbrl", "rest", 0.5, 0.4),
+            CognitiveBid("curiosity", "rest", 0.5, 0.4),
         ]
         coalition = selector.select(bids)
         assert selector.is_ignition(coalition)
@@ -61,7 +61,7 @@ class TestCoalitionSelector:
         selector = CoalitionSelector()
         bids = [
             CognitiveBid("htn", "eat", 0.7, 0.8),
-            CognitiveBid("mbrl", "rest", 0.6, 0.7),
+            CognitiveBid("curiosity", "rest", 0.6, 0.7),
         ]
         coalition = selector.select(bids)
         assert not selector.is_ignition(coalition)
@@ -82,7 +82,7 @@ class TestGlobalWorkspace:
     def test_run_cycle_selects_winner(self):
         ws = GlobalWorkspace()
         ws.submit_bid(CognitiveBid("htn", "eat", 0.8, 0.9))
-        ws.submit_bid(CognitiveBid("mbrl", "explore", 0.6, 0.5))
+        ws.submit_bid(CognitiveBid("curiosity", "explore", 0.6, 0.5))
         result = ws.run_cycle()
         assert result["winning_action"] == "eat"
         assert "htn" in result["coalition_modules"]
