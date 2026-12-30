@@ -44,16 +44,14 @@ class SimulationConfig:
     discover_chance: float = 0.25
 
     # Phase 26: Performance
-    persist_interval: int = 1  # Save state every N ticks (1 = every tick)
+    # Save the village every N ticks and on closing; 0 = never (it cannot be resumed)
+    persist_interval: int = 25
 
     # Fix 1: Goal churn reduction
     min_goal_lifetime: int = 5  # Minimum ticks before goal can be reevaluated
 
     # Fix 4: Rule induction frequency
     rule_induction_interval: int = 10  # Run rule induction every N ticks
-
-    # Phase 52d: Multi-threading
-    enable_parallel_tasks: bool = True
 
     def __post_init__(self) -> None:
         errors: list[str] = []
@@ -74,8 +72,8 @@ class SimulationConfig:
             errors.append(f"height must be >= 12, got {self.height}")
         if self.starting_agents <= 0:
             errors.append(f"starting_agents must be > 0, got {self.starting_agents}")
-        if self.persist_interval <= 0:
-            errors.append(f"persist_interval must be > 0, got {self.persist_interval}")
+        if self.persist_interval < 0:
+            errors.append(f"persist_interval must be >= 0, got {self.persist_interval}")
         if self.min_goal_lifetime < 0:
             errors.append(
                 f"min_goal_lifetime must be >= 0, got {self.min_goal_lifetime}"

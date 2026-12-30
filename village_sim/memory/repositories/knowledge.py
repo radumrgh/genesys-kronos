@@ -64,7 +64,7 @@ class KnowledgeRepository(BaseRepository):
                     break
 
     @staticmethod
-    def _rule_sort_key(rule: RuleRecord) -> tuple[int, int, float, float, int, int]:
+    def _rule_sort_key(rule: RuleRecord) -> tuple:
         return (
             1 if rule.status == "active" else 0,
             rule.priority,
@@ -72,6 +72,7 @@ class KnowledgeRepository(BaseRepository):
             rule.confidence,
             rule.usage_count,
             rule.last_validated_at,
+            -(rule.rule_id or 0),  # older first, so that equals keep one order
         )
 
     def _store_rule_cache(
@@ -277,6 +278,7 @@ class KnowledgeRepository(BaseRepository):
         return record
 
     def load_beliefs(self, agent_id: str) -> dict[tuple[str, str, str], BeliefRecord]:
+        # By id, which is the order in which a running village added them.
         cached = self._beliefs_cache.get(agent_id)
         if cached is not None:
             return cached
@@ -284,7 +286,7 @@ class KnowledgeRepository(BaseRepository):
             """
             SELECT * FROM beliefs
             WHERE agent_id = ?
-            ORDER BY confidence DESC, updated_at DESC
+            ORDER BY belief_id
             """,
             (agent_id,),
         ).fetchall()
@@ -581,7 +583,6 @@ class KnowledgeRepository(BaseRepository):
             """
             SELECT * FROM rules
             WHERE agent_id = ?
-            ORDER BY status = 'active' DESC, priority DESC, specificity_score DESC, confidence DESC, usage_count DESC, last_validated_at DESC
             """,
             (agent_id,),
         ).fetchall()
@@ -697,7 +698,7 @@ class KnowledgeRepository(BaseRepository):
             """
             SELECT * FROM rule_candidates
             WHERE agent_id = ?
-            ORDER BY support_count DESC, confidence DESC, updated_at DESC
+            ORDER BY support_count DESC, confidence DESC, updated_at DESC, candidate_id
             LIMIT ?
             """,
             (agent_id, limit),

@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 import logging
 import random
+from typing import Any
 
 from village_sim.rng import RngStreams
 from village_sim.agents import AgentState, create_initial_agents
@@ -26,7 +27,6 @@ from village_sim.cognition.self_monitoring import SelfMonitoringEngine
 from village_sim.cognition.analogical import AnalogyEngine
 from village_sim.cognition.extended_world_model import ExtendedWorldModelManager
 from village_sim.cognition.action_invention import AgentActionInvention
-from village_sim.cognition.checkpoint_manager import NeuralCheckpointManager
 from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
@@ -40,6 +40,7 @@ from village_sim.simulation.metrics import compute_metrics
 from village_sim.simulation.scenarios import apply_scenario_setup
 from village_sim.world.generator import build_procedural_world
 from village_sim.simulation.action_handler import ActionHandler
+from village_sim.simulation.checkpoint import code_version, dump_state, load_state
 from village_sim.simulation.population import Population
 from village_sim.world.grid import SpatialGrid
 from village_sim.simulation.pipeline import (
@@ -70,12 +71,42 @@ class SimulationEngine:
     ) -> None:
         self.config = config
         self.logger = logging.getLogger("genesys_kronos")
+        self.memory_store = MemoryStore(config.database_path)
+        if reset:
+            self.memory_store.reset()
+        if not self._resume():
+            self._build()
+
+    def _resume(self) -> bool:
+        """Go on exactly where the village was saved, if this code saved it."""
+        saved = self.memory_store.load_checkpoint()
+        if saved is None:
+            return False
+        tick, code, payload = saved
+        if code != code_version():
+            self.logger.warning(
+                "system      -> tick %d was saved by another version of the code: people and "
+                "places are kept, but their learned state and random streams start anew",
+                tick,
+            )
+            return False
+        self.__dict__.update(load_state(payload, self._outside_checkpoint()))
+        return True
+
+    def _outside_checkpoint(self) -> dict[str, Any]:
+        """What belongs to this process or this run and not to the village."""
+        return {
+            "engine": self,
+            "config": self.config,
+            "logger": self.logger,
+            "memory_store": self.memory_store,
+        }
+
+    def _build(self) -> None:
+        """Assemble a village around new people, or around those of an older save."""
+        config = self.config
         self.rng = random.Random(config.seed)
         self.streams = RngStreams(config.seed)
-        self.memory_store = MemoryStore(
-            config.database_path, rng=self.streams.get("forgetting")
-        )
-        self.norms_engine = NormsEngine(self.memory_store)
         self.myth_engine = MythEngine(rng=self.rng)
         self.coalition_negotiator = CoalitionNegotiator()
         self.cultural_revolution = CulturalRevolutionEngine(rng=self.rng)
@@ -90,9 +121,6 @@ class SimulationEngine:
             ReflectionPhase(),
         ]
 
-        if reset:
-            self.memory_store.reset()
-
         loaded_world = self.memory_store.load_world_state()
         loaded_agents = self.memory_store.load_agents()
         if loaded_world is not None and loaded_agents:
@@ -100,6 +128,7 @@ class SimulationEngine:
             agents = loaded_agents
             was_loaded = True
         else:
+            self.memory_store.reset()  # left over from a village that was never saved
             self.world = build_procedural_world(config, self.rng)
             agents = create_initial_agents(
                 self.world, config.starting_agents, self.rng
@@ -107,7 +136,7 @@ class SimulationEngine:
             apply_scenario_setup(config.scenario_name, self.world, agents, self.rng)
             was_loaded = False
 
-        self.agent_grid = SpatialGrid[AgentState]()
+        self.agent_grid: SpatialGrid[AgentState] = SpatialGrid()
         self.population = Population(
             self.world, self.memory_store, self.streams, self.agent_grid
         )
@@ -153,20 +182,6 @@ class SimulationEngine:
         self.dream_engine = DreamEngine(self.rng)
         # Phase 41: Structural Analogy
         self.structural_analogy_engine = StructuralAnalogyEngine()
-        # Neural checkpoint manager for persisting model weights
-        from pathlib import Path
-
-        self.checkpoint_manager = NeuralCheckpointManager(
-            base_dir=Path(self.config.database_path).parent / "checkpoints"
-        )
-
-        # Phase 52d: Parallel Task Executor
-        if self.config.enable_parallel_tasks:
-            from village_sim.simulation.parallel import ParallelTaskExecutor
-
-            self.parallel_executor = ParallelTaskExecutor.get_instance()
-        else:
-            self.parallel_executor = None
         # Phase 20: Metacognition & Cultural Evolution
         self.language_drift = LanguageDrift(self.rng)
         self.emergent_norms_engine = EmergentNormsEngine()
@@ -205,53 +220,11 @@ class SimulationEngine:
             gender_engine=self.gender_engine,
         )
 
-        # Phase 20-22: Restore engine-level cognitive state (deferred until all
-        # components are initialised so that hasattr guards succeed).
-        if was_loaded:
-            cognitive_state = self.memory_store.load_engine_cognitive_state()
-            if cognitive_state:
-                if "language_drift" in cognitive_state and hasattr(
-                    self, "language_drift"
-                ):
-                    self.language_drift.load_state_dict(
-                        cognitive_state["language_drift"]
-                    )
-                if "emergent_norms_engine" in cognitive_state and hasattr(
-                    self, "emergent_norms_engine"
-                ):
-                    self.emergent_norms_engine.load_state_dict(
-                        cognitive_state["emergent_norms_engine"]
-                    )
-                if "ritual_transmission" in cognitive_state and hasattr(
-                    self, "ritual_transmission"
-                ):
-                    self.ritual_transmission.load_state_dict(
-                        cognitive_state["ritual_transmission"]
-                    )
-                if "dream_engine" in cognitive_state and hasattr(
-                    self, "dream_engine"
-                ):
-                    self.dream_engine.load_state_dict(
-                        cognitive_state["dream_engine"]
-                    )
-            # Restore neural weights from disk checkpoints
-            for agent in self.agents:
-                states = self.checkpoint_manager.load(agent.agent_id)
-                if not states:
-                    continue
-                if "forward_model" in states:
-                    fm = self.forward_model_manager.get_or_create(
-                        agent.agent_id, seed=self.streams.seed_for(agent.agent_id)
-                    )
-                    try:
-                        fm.load_state_dict(states["forward_model"])
-                    except Exception:
-                        pass
-
         if not was_loaded:
             self._inject_genesis_lore()
             self._seed_social_state()
-            self._persist_state()
+            if config.persist_interval:
+                self.save()
 
     def run(self, ticks: int) -> None:
         for _ in range(ticks):
@@ -281,12 +254,9 @@ class SimulationEngine:
                 if recovery_lines:
                     lines.extend(recovery_lines)
 
-            # Phase 26: Checkpointing — only persist every N ticks
-            if (
-                self.config.persist_interval <= 1
-                or self.world.tick % self.config.persist_interval == 0
-            ):
-                self._persist_state()
+        interval = self.config.persist_interval
+        if interval and self.world.tick % interval == 0:
+            self.save()
 
         return lines
 
@@ -600,48 +570,17 @@ class SimulationEngine:
 
         return lines
 
-    def _persist_state(self) -> None:
-        self.memory_store.save_world_state(self.world)
-        self.memory_store.save_agents(self.agents)
-        # Phase 20-22: Persist engine-level cognitive state
-        cognitive_payload = {}
-        if hasattr(self, "language_drift"):
-            cognitive_payload["language_drift"] = self.language_drift.state_dict()
-        if hasattr(self, "emergent_norms_engine"):
-            cognitive_payload["emergent_norms_engine"] = (
-                self.emergent_norms_engine.state_dict()
+    def save(self) -> None:
+        """Make everything up to this tick durable, as one transaction."""
+        outside = self._outside_checkpoint()
+        state = {name: value for name, value in vars(self).items() if name not in outside}
+        with self.memory_store.batch():
+            self.memory_store.save_world_state(self.world)
+            self.memory_store.save_agents(self.agents)
+            self.memory_store.save_checkpoint(
+                self.world.tick, code_version(), dump_state(state, outside)
             )
-        if hasattr(self, "ritual_transmission"):
-            cognitive_payload["ritual_transmission"] = (
-                self.ritual_transmission.state_dict()
-            )
-        if hasattr(self, "dream_engine"):
-            cognitive_payload["dream_engine"] = self.dream_engine.state_dict()
-        if cognitive_payload:
-            self.memory_store.save_engine_cognitive_state(cognitive_payload)
-        # Persist neural weights for all alive agents
-        if hasattr(self, "checkpoint_manager"):
-            for agent in self.agents:
-                if not agent.is_alive:
-                    continue
-                fm = (
-                    self.forward_model_manager.get_or_create(
-                        agent.agent_id, seed=self.streams.seed_for(agent.agent_id)
-                    )
-                    if hasattr(self, "forward_model_manager")
-                    else None
-                )
-                if getattr(self, "parallel_executor", None):
-                    self.parallel_executor.submit_task(
-                        self.checkpoint_manager.save,
-                        agent.agent_id,
-                        forward_model=fm,
-                    )
-                else:
-                    self.checkpoint_manager.save(
-                        agent.agent_id,
-                        forward_model=fm,
-                    )
+        self.memory_store.commit()
 
     def _seed_social_state(self) -> None:
         for agent in self.agents:
@@ -657,7 +596,11 @@ class SimulationEngine:
                 )
 
     def close(self) -> None:
-        self._persist_state()
-        self.memory_store.connection.close()
-        if hasattr(self, "forward_model_manager"):
-            self.forward_model_manager._models.clear()
+        """Save and let go of the file; closing twice does nothing."""
+        if self.memory_store.is_closed:
+            return
+        try:
+            if self.config.persist_interval:
+                self.save()
+        finally:
+            self.memory_store.close()

@@ -11,7 +11,6 @@ def test_models_of_dead_agents_are_dropped(tmp_path):
             database_path=tmp_path / "village.db",
             seed=7,
             starting_agents=4,
-            enable_parallel_tasks=False,
         ),
         reset=True,
     )

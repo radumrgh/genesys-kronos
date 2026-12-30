@@ -98,11 +98,6 @@ class EventRepository(BaseRepository):
         if commit:
             self.connection.commit()
 
-    def rollback_pending_events(self) -> None:
-        if not self._pending_events:
-            return
-        self.prime_recent_cache()
-
     def recent_events_for_agent(self, agent_id: str, limit: int = 6) -> list[MemoryEvent]:
         events: list[MemoryEvent] = []
         for event in reversed(self._recent_events):

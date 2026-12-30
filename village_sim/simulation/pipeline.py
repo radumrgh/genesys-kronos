@@ -1611,23 +1611,6 @@ class ReflectionPhase(SimulationPhase):
                         f"grammar     -> {agent.name:<8} | discovered pattern: {rule.pattern_type} ('{rule.template}')"
                     )
 
-        # Phase 1: Episodic -> Semantic consolidation
-        if engine.world.tick % max(1, engine.config.reflection_interval // 2) == 0:
-            for agent in engine.agents:
-                if not agent.is_alive:
-                    continue
-                recent = engine.memory_store.recent_events_for_agent(
-                    agent.agent_id, limit=20
-                )
-                new_facts = engine.memory_store.hierarchical.consolidate_for_agent(
-                    agent.agent_id, recent, engine.world.tick
-                )
-                if new_facts:
-                    for fact in new_facts:
-                        lines.append(
-                            f"semantic    -> {agent.name:<8} | learned: {fact.subject} {fact.predicate} {fact.object} ({fact.confidence:.2f})"
-                        )
-
         # Phase 2: Action Invention — try to promote macro-actions
         if engine.world.tick % max(1, engine.config.reflection_interval) == 0:
             for agent in engine.agents:

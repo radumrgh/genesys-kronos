@@ -2,16 +2,13 @@ from __future__ import annotations
 
 import contextlib
 import json
-import random
 import sqlite3
 from pathlib import Path
-from typing import Any
 
 from village_sim.agents.models import AgentState
 from village_sim.memory.models import (
     MemoryEvent,
 )
-from village_sim.memory.hierarchical_memory import HierarchicalMemory
 from village_sim.memory.repositories.event import EventRepository
 from village_sim.memory.repositories.knowledge import KnowledgeRepository
 from village_sim.memory.repositories.state import StateRepository
@@ -19,9 +16,7 @@ from village_sim.world.models import WorldState
 
 
 class MemoryStore:
-    def __init__(
-        self, database_path: Path, rng: random.Random | None = None
-    ) -> None:
+    def __init__(self, database_path: Path) -> None:
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(self.database_path, check_same_thread=False)
@@ -29,6 +24,7 @@ class MemoryStore:
         self.connection.execute("PRAGMA foreign_keys=ON;")
         self.connection.execute("PRAGMA journal_mode=WAL;")
         self.connection.execute("PRAGMA synchronous=NORMAL;")
+        self.is_closed = False
         self._batch_depth = 0
         self._pending_history_events: list[tuple[int, str, str, float, str]] = []
 
@@ -36,8 +32,6 @@ class MemoryStore:
         self.events = EventRepository(self.connection)
         self.knowledge = KnowledgeRepository(self.connection)
         self.state = StateRepository(self.connection)
-        # Phase 1: Hierarchical Memory
-        self.hierarchical = HierarchicalMemory(self.connection, rng=rng)
 
         self.initialize_schema()
         self.events.prime_recent_cache()
@@ -148,9 +142,11 @@ class MemoryStore:
                     metadata_json TEXT NOT NULL DEFAULT '{}'
                 );
 
-                CREATE TABLE IF NOT EXISTS engine_cognitive_state (
+                CREATE TABLE IF NOT EXISTS checkpoint (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
-                    payload TEXT NOT NULL
+                    tick INTEGER NOT NULL,
+                    code TEXT NOT NULL,
+                    payload BLOB NOT NULL
                 );
                 """
             )
@@ -276,8 +272,7 @@ class MemoryStore:
                 "world_state",
                 "agent_state",
                 "village_history",
-                "semantic_facts",
-                "engine_cognitive_state",
+                "checkpoint",
             ]:
                 self.connection.execute(f"DELETE FROM {table}")
         self.events.clear_recent_cache()
@@ -285,26 +280,45 @@ class MemoryStore:
         self._pending_history_events.clear()
 
     def close(self) -> None:
-        self.connection.close()
+        """Keep what was recorded and close the file."""
+        if not self.is_closed:
+            self.connection.commit()
+            self.connection.close()
+            self.is_closed = True
 
     @contextlib.contextmanager
     def batch(self):
-        """Context manager for batching multiple DB operations in a single transaction."""
+        """Everything inside happens or nothing does.
+
+        What happened is only durable after ``commit``, so that a crash goes back
+        to the last saved village instead of leaving events it knows nothing of.
+        """
+        if self._batch_depth:
+            yield
+            return
+        if not self.connection.in_transaction:
+            self.connection.execute("BEGIN")
+        self.connection.execute("SAVEPOINT batch")
+        self._batch_depth = 1
         try:
-            self._batch_depth += 1
-            with self.connection:
-                yield
-                if self._batch_depth == 1:
-                    self.events.flush_pending_events(commit=False)
-                    self._flush_pending_history(commit=False)
-        except Exception as e:
-            # sqlite3 automatically rolls back on 'with self.connection:' if exception occurs
-            if self._batch_depth == 1:
-                self.events.rollback_pending_events()
-                self._pending_history_events.clear()
-            raise e
+            yield
+            self._flush()
+        except BaseException:
+            self.connection.execute("ROLLBACK TO batch")
+            self._pending_history_events.clear()
+            self.events.prime_recent_cache()
+            self.knowledge.clear_caches()
+            raise
         finally:
-            self._batch_depth = max(0, self._batch_depth - 1)
+            self.connection.execute("RELEASE batch")
+            self._batch_depth = 0
+
+    def _flush(self) -> None:
+        self.events.flush_pending_events(commit=False)
+        self._flush_pending_history(commit=False)
+
+    def commit(self) -> None:
+        self.connection.commit()
 
     def _flush_pending_history(self, commit: bool = True) -> None:
         if not self._pending_history_events:
@@ -417,27 +431,17 @@ class MemoryStore:
     def load_agents(self) -> list[AgentState]:
         return self.state.load_agents()
 
-    # Phase 20-22: Engine cognitive state persistence
-    def save_engine_cognitive_state(self, payload: dict[str, Any]) -> None:
+    def save_checkpoint(self, tick: int, code: str, payload: bytes) -> None:
         self.connection.execute(
-            """
-            INSERT INTO engine_cognitive_state (id, payload)
-            VALUES (1, ?)
-            ON CONFLICT(id)
-            DO UPDATE SET payload = excluded.payload
-            """,
-            (json.dumps(payload, separators=(",", ":"), check_circular=False),),
+            "INSERT OR REPLACE INTO checkpoint (id, tick, code, payload) VALUES (1, ?, ?, ?)",
+            (tick, code, payload),
         )
-        if self._batch_depth == 0:
-            self.connection.commit()
 
-    def load_engine_cognitive_state(self) -> dict[str, Any] | None:
+    def load_checkpoint(self) -> tuple[int, str, bytes] | None:
         row = self.connection.execute(
-            "SELECT payload FROM engine_cognitive_state WHERE id = 1"
+            "SELECT tick, code, payload FROM checkpoint WHERE id = 1"
         ).fetchone()
-        if row is None:
-            return None
-        return json.loads(row["payload"])
+        return tuple(row) if row is not None else None
 
     # History (Level 4)
     def record_history_event(

@@ -1,4 +1,4 @@
-"""Villages saved before the voxel, redstone and unused neural stacks were removed must still load."""
+"""Villages saved by older code, without a checkpoint and with removed features, must still load."""
 
 from __future__ import annotations
 
@@ -37,32 +37,32 @@ def _config(tmp_path: Path) -> SimulationConfig:
         starting_agents=3,
         width=20,
         height=20,
-        enable_parallel_tasks=False,
     )
 
 
 def _downgrade(tmp_path: Path) -> None:
     """Rewrite a fresh save so that it looks like one from the old code."""
     db = sqlite3.connect(tmp_path / "village.db")
-    for agent_id, payload in db.execute("SELECT agent_id, payload FROM agent_state"):
+    db.execute("DROP TABLE checkpoint")
+    for agent_id, payload in db.execute("SELECT agent_id, payload FROM agent_state").fetchall():
         agent = {**json.loads(payload), **LEGACY_AGENT_FIELDS}
         db.execute(
             "UPDATE agent_state SET payload = ? WHERE agent_id = ?",
             (json.dumps(agent), agent_id),
         )
         folder = tmp_path / "checkpoints" / agent_id
-        manifest = json.loads((folder / "manifest.json").read_text())
+        folder.mkdir(parents=True)
         for name in LEGACY_CHECKPOINTS:
             torch.save({"weight": torch.zeros(2)}, folder / f"{name}.pt")
-            manifest[name] = True
-        (folder / "manifest.json").write_text(json.dumps(manifest))
+        (folder / "manifest.json").write_text(
+            json.dumps({name: True for name in LEGACY_CHECKPOINTS})
+        )
 
     (world,) = db.execute("SELECT payload FROM world_state").fetchone()
     db.execute("UPDATE world_state SET payload = ?", (json.dumps({**json.loads(world), "depth": 32}),))
-    (state,) = db.execute("SELECT payload FROM engine_cognitive_state").fetchone()
+    db.execute("CREATE TABLE engine_cognitive_state (id INTEGER PRIMARY KEY, payload TEXT)")
     db.execute(
-        "UPDATE engine_cognitive_state SET payload = ?",
-        (json.dumps({**json.loads(state), **LEGACY_ENGINE_STATE}),),
+        "INSERT INTO engine_cognitive_state VALUES (1, ?)", (json.dumps(LEGACY_ENGINE_STATE),)
     )
     db.commit()
     db.close()
@@ -98,6 +98,7 @@ def test_save_with_a_pending_circuit_plan_resumes(tmp_path):
     place = {"name": "place_circuit_components", "priority": 1.1, "subgoals": [step]}
     plan = {"name": "build_redstone_circuit", "priority": 1.2, "subgoals": [place]}
     db = sqlite3.connect(tmp_path / "village.db")
+    db.execute("DELETE FROM checkpoint")
     for agent_id, payload in db.execute("SELECT agent_id, payload FROM agent_state").fetchall():
         agent = {**json.loads(payload), "goal_stack": [plan], "hunger": 0.1, "fatigue": 0.1}
         db.execute(

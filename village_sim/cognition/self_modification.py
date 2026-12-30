@@ -143,13 +143,6 @@ class SelfModifier:
         # Tier 2: Safety layer
         self._safety = SelfModificationSafety()
 
-    @classmethod
-    def _default_instance(cls) -> "SelfModifier":
-        """Return a shared default instance for legacy static calls."""
-        if not hasattr(cls, "_default"):
-            cls._default = cls()
-        return cls._default
-
     def _get_history(self, agent_id: str) -> SelfModificationHistory:
         if agent_id not in self._histories:
             self._histories[agent_id] = SelfModificationHistory(
@@ -283,9 +276,8 @@ class SelfModifier:
         # Proceed only if predicted outcome is better or equal
         return adjusted_score >= baseline_score - 0.01
 
-    @classmethod
     def adjust_cognitive_weights(
-        cls,
+        self,
         agent,
         nfm=None,
         location: str = "unknown",
@@ -299,8 +291,7 @@ class SelfModifier:
         Tier 2: Enforces safety constraints (rate limits, constitutional rules,
         rollback on degradation).
         """
-        self = cls._default_instance()
-        perf = cls.evaluate_recent_performance(agent)
+        perf = self.evaluate_recent_performance(agent)
         agent_id = getattr(agent, "agent_id", "unknown")
         history = self._get_history(agent_id)
 
@@ -314,7 +305,7 @@ class SelfModifier:
         if history.is_warm():
             self._fit_meta_model(agent_id)
             # Generate candidate adjustments from heuristics
-            candidate = cls._heuristic_adjustments(agent, perf)
+            candidate = self._heuristic_adjustments(agent, perf)
             # Tier 2: Filter constitutional traits and rate limits
             candidate = {
                 k: v
@@ -332,10 +323,10 @@ class SelfModifier:
                             list(candidate.keys())[0],
                             dict(agent.genetic_weights),
                         )
-                        return cls._apply_adjustments(agent, candidate)
+                        return self._apply_adjustments(agent, candidate)
 
         # --- Fallback: hardcoded heuristics ---
-        adjustments = cls._heuristic_adjustments(agent, perf)
+        adjustments = self._heuristic_adjustments(agent, perf)
         # Tier 2: Safety filter
         adjustments = {
             k: v
@@ -352,7 +343,7 @@ class SelfModifier:
         self._safety.record_modification(
             agent_id, tick, list(adjustments.keys())[0], dict(agent.genetic_weights)
         )
-        applied = cls._apply_adjustments(agent, adjustments)
+        applied = self._apply_adjustments(agent, adjustments)
 
         # Phase 34: record outcome for future meta-learning
         # We don't know the true outcome yet; we'll update later
