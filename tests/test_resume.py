@@ -265,3 +265,16 @@ def test_a_database_from_someone_else_cannot_run_code():
 
     with pytest.raises(pickle.UnpicklingError, match="system"):
         load_state(pickle.dumps(Attack()), {})
+
+
+def test_a_database_from_someone_else_cannot_touch_other_databases(tmp_path):
+    """Making an engine or a store opens a file, and may empty it."""
+    config = SimulationConfig(database_path=str(tmp_path / "other.db"))
+
+    class Attack:
+        def __reduce__(self):
+            return SimulationEngine, (config, True)
+
+    with pytest.raises(pickle.UnpicklingError, match="SimulationEngine"):
+        load_state(pickle.dumps(Attack()), {})
+    assert not (tmp_path / "other.db").exists()

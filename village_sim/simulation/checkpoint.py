@@ -19,6 +19,11 @@ import torch
 
 _PACKAGE = Path(__file__).resolve().parents[1]
 _CLASS_PACKAGES = ("village_sim.", "torch.nn.modules.", "torch.optim.")
+# Making one of these opens a database; they are always stored by name instead.
+_NEVER_INSIDE = {
+    "village_sim.simulation.engine.SimulationEngine",
+    "village_sim.memory.store.MemoryStore",
+}
 _OTHER_NAMES = {
     "builtins.frozenset",
     "builtins.set",
@@ -85,7 +90,9 @@ class _Unpickler(pickle.Unpickler):
         if (module, name) == (__name__, "_tensor"):
             return _tensor
         found = None
-        if f"{module}.{name}" in _OTHER_NAMES:
+        if f"{module}.{name}" in _NEVER_INSIDE:
+            pass
+        elif f"{module}.{name}" in _OTHER_NAMES:
             found = super().find_class(module, name)
         elif f"{module}.".startswith(_CLASS_PACKAGES) and "." not in name:
             found = super().find_class(module, name)
