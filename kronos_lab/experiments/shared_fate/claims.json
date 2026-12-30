@@ -1,0 +1,62 @@
+{
+  "key": "shared_fate",
+  "full_seeds": 20,
+  "claims": [
+    {
+      "name": "coding beats copying",
+      "metric": "net_target",
+      "contender": "full",
+      "opponent": "copy",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "coding beats specialists who copy wisely",
+      "metric": "net_target",
+      "contender": "full",
+      "opponent": "specialists",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "seeing shared fate pays when it changes",
+      "metric": "net_shifting",
+      "contender": "full",
+      "opponent": "blind",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "circles leave new fate-mates",
+      "metric": "mate_mixing",
+      "contender": "full",
+      "opponent": null,
+      "min_gain": 0.5,
+      "higher_is_better": false
+    },
+    {
+      "name": "the world needs memory",
+      "metric": "net_target",
+      "contender": "full",
+      "opponent": "no_memory",
+      "min_gain": 0.1,
+      "higher_is_better": true
+    },
+    {
+      "name": "one head is not enough",
+      "metric": "net_target",
+      "contender": "full",
+      "opponent": "inside",
+      "min_gain": 0.1,
+      "higher_is_better": true
+    },
+    {
+      "name": "no edge when a head can hold everything",
+      "metric": "net_roomy",
+      "contender": "copy",
+      "opponent": "full",
+      "min_gain": -0.02,
+      "higher_is_better": true
+    }
+  ]
+}
