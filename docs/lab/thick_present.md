@@ -242,9 +242,115 @@ The comparisons in these two lists that are not in the claims table were compute
   K3 and K5 to K7 arms all use two strands, as in the design, so the tissue may have been
   judged somewhat below its best.
 
+## Independent review
+
+By a second agent that did not build the experiment. Controls and changed worlds are in
+`review.py`, their tests in `tests/lab/test_thick_present_review.py`. `claims.json` and
+`result.json` are untouched. Everything was tuned on seeds 0 to 2 and measured on seeds from 5000.
+
+**The verdict "killed" stands.** The reading of K1 above does not: futures that touch are not
+*needed* for coordination in this world. A fixed division of the sites does almost as well.
+
+**Order of events.** `claims.json` was committed in df636fd at 16:54 and `result.json` in d4e52ff
+at 17:33. No code changed between them, only this document. Git cannot show whether an earlier
+full run was made and thrown away.
+
+**Reproduction** (`run()`, seeds 5000 to 5007). All eleven claims get the same status.
+
+| claim | gain | interval | claim | gain | interval |
+|---|---|---|---|---|---|
+| K1 frozen | 0.188 | [0.161, 0.215] | K4 | 0.008 | [-0.008, 0.025] |
+| K1 other world | 0.207 | [0.178, 0.237] | K5 | 0.325 | [0.301, 0.349] |
+| K1 uncoupled | 0.203 | [0.174, 0.232] | K6 | -0.004 | [-0.023, 0.014] |
+| K2 one self | 0.205 | [0.175, 0.235] | K7 | -0.033 | [-0.048, -0.017] |
+| K2 reshuffled | 0.174 | [0.148, 0.200] | K8 | 0.015 | [-0.008, 0.037] |
+| K3 | 0.103 | [0.086, 0.121] | | | |
+
+### Stronger controls (seeds 5000 to 5015 unless noted)
+
+| known schedule | harvest | hidden schedule | harvest |
+|---|---|---|---|
+| `planner` | 0.689 | `planner` | 0.666 |
+| `full` | 0.637 | `script_hidden` | 0.626 |
+| `split_sites` | 0.621 | `hand` | 0.602 |
+| `one_claim` (8 seeds) | 0.578 | `learned` | 0.597 |
+| `uncoupled` | 0.435 | `split_sites` (8 seeds) | 0.579 |
+
+- **`split_sites`** is the uncoupled tissue in which each strand owns a fixed, compact half of the
+  sites from the first tick. Nothing is communicated or observed about the other strand. Same 16
+  settings, same worlds. `full` beats it by only 0.016 [0.004, 0.027], and it beats `uncoupled` by
+  0.186 [0.175, 0.197]. So about nine tenths of the K1 gain is what any rule that keeps the two
+  strands apart would bring. The K1 controls all lack such a rule.
+- **`planner`** (6 settings) looks at every subset of the known openings each tick and forms teams
+  as needed, with the view of the scripts. It beats `full` by 0.052 [0.044, 0.061] and `learned`
+  by 0.068 [0.058, 0.079]. K7 is lost by more than the builder's script showed.
+- Four strands instead of two do not rescue the tissue: 0.613 known, 0.563 hidden (8 seeds).
+
+### Changed worlds (seeds 5000 to 5007, every arm tuned again in each world)
+
+| world | `full` | others frozen | uncoupled | `split_sites` | script | `planner` |
+|---|---|---|---|---|---|---|
+| each move fails with chance 0.2 | 0.274 | 0.333 | 0.322 | 0.305 | 0.447 | 0.542 |
+| the same, tissue told about the slips | 0.498 | 0.397 | 0.385 | | | |
+| quorum 7, more than one strand has | 0.369 | 0.355 | 0.352 | | 0.383 | 0.399 |
+| halves of the sites open in turns of 20 ticks | 0.866 | 0.675 | 0.679 | 0.652 | 0.898 | 0.918 |
+
+- With slips the tissue does not know about, contact *hurts*: -0.059 [-0.086, -0.031] against
+  frozen. If its law of motion includes the slips the effect returns, 0.101 [0.071, 0.130]. The
+  imagined future must obey the real physics.
+- With a quorum of 7 the effect falls below the margin (0.014 [-0.004, 0.032] against frozen), and
+  one undivided self does as well as two (difference 0.002). K1 and K2 need a crowd that can be
+  cut into self-sufficient halves, which 12 bodies and a quorum of 5 provide.
+- When activity moves between regions, a fixed division fails and contact is worth 0.214 [0.176,
+  0.252] over it. This is the case for the mechanism. The script and the planner still win.
+
+### Is a bug behind the negative results?
+
+None was found.
+
+- **K6.** Gradients through the tuned law (temperature 0.005) explode: norms up to 393 before
+  clipping, against about 10 at temperature 0.02. That is a real weakness of the training, but
+  removing it does not help. Four short trainings at 0.02 and 0.04 score 0.594 to 0.614 with the
+  law they trained with and 0.611 to 0.633 with the tuned law, on tuning worlds where the hand rule
+  has 0.620. There was something to learn: the planner is 0.064 above the hand rule. 64 more
+  settings of the hand rule, over a wider space, reach 0.608 against 0.602, so its constants are
+  close to exhausted. A long training at a soft temperature was not tried.
+- **K8.** The memory is indexed correctly. The wipe is weak, as the builder says. Clearing the
+  trace with the memory, and leaving what was already imagined, costs 0.155 +- 0.027 (16 seeds),
+  against 0.020 +- 0.017 for the memory alone. State held at a place matters; the slow part of it
+  is nearly redundant while people keep visiting. Relearning also needs the trace, so the larger
+  number is not the value of the memory alone.
+- **`uncoupled`** also ignores its own imagined mass (`cohesion`), so it loses slightly more than
+  contact. `otherworld` keeps that part and scores the same.
+
+### Prior work the inventor missed
+
+Bhat, Yazicioglu and Aksaray, *Distributed Planning for Serving Cooperative Tasks with Time
+Windows: A Game Theoretic Approach* (2021, [arXiv 2107.08540](https://arxiv.org/abs/2107.08540)),
+is closer than anything listed below. Tasks need enough robots at a place within a time window,
+each robot plans a trajectory in space and time, is paid its marginal contribution, and revises by
+noisy best response. That is the game the tissue plays: the difference reward, the softmax and the
+random subset of strands that revise. They also show that such games can have arbitrarily poor
+equilibria. Delegate multi-agent systems (Holvoet and Valckenaers; Claes, Holvoet and Weyns, IEEE
+T-ITS 2011) and the anticipatory stigmergy of Ito and others (2012) already coordinate through
+intentions left in the environment; for these only abstracts and search summaries were read. What
+remains is the implementation: plans as mass densities on one local lattice whose slices descend
+into the present, and budding of plans.
+
+### What can be claimed
+
+Two plans that see each other's imagined mass divide openings as well as a good fixed division of
+territory, and much better when activity moves, provided the crowd can be split and the imagined
+motion is honest. It is a local planner, about 0.05 below a central one. It did not learn, and its
+slow place memory added little.
+
+The runs for K6, K8 and the 16 seed comparisons used throwaway scripts. The rest is
+`python -m kronos_lab.experiments.thick_present.review known:planner slip:told_full ...`
+
 ## Closest prior work
 
-From the inventor's search, which could read summaries only. I did not repeat it.
+From the inventor's search, which could read summaries only. I did not repeat it. The review
+above found a closer paper.
 
 - Gaussian belief propagation for multi-robot planning (Patwardhan, Murai, Davison,
   arXiv 2203.11618): local messages over a forward time window among declared robots. Nearest in
