@@ -56,7 +56,7 @@ def handle_reproduce(
     child = create_child_agent(
         agent, partner, handler.world, handler.rng, handler.world.tick, handler.agents
     )
-    handler.agents.append(child)
+    handler.population.add(child)
 
     # Self Sacrifice: Agent gives food from inventory to child
     if agent.inventory.get("food", 0) > 0:

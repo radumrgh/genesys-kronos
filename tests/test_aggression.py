@@ -16,6 +16,10 @@ class MockActionHandler:
         self.world = MockWorld()
         self.emergent_norms_engine = None
         self.rng = random.Random(42)
+        self.population = self
+
+    def kill(self, agent, cause, killer=None):
+        agent.is_alive = False
 
     def _record_agent_event(self, **kwargs):
         pass

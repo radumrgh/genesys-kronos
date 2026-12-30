@@ -89,7 +89,7 @@ class TestSuicide:
         should_execute = SuicideEngine.tick_ideation(agent, tick=10)
         assert should_execute is True
 
-    def test_execute_suicide(self):
+    def test_suicide_shocks_a_close_bystander(self):
         agent = AgentState(
             agent_id="a1",
             name="Agent",
@@ -120,10 +120,8 @@ class TestSuicide:
         )
         friend.attachment[agent.agent_id] = 0.8
         prev_grief = friend.grief
-        lines = SuicideEngine.execute_suicide(agent, [agent, friend], tick=1)
-        assert not agent.is_alive
+        SuicideEngine.shock_bystanders(agent, [agent, friend])
         assert friend.grief > prev_grief
-        assert any("died by suicide" in line for line in lines)
 
     def test_intervention_success(self):
         agent = AgentState(

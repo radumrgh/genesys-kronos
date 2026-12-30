@@ -201,8 +201,17 @@ class AgentState:
     # Phase 2: Action invention
     discovered_macros: list[dict[str, Any]] = field(default_factory=list)
     recent_primitive_actions: list[str] = field(default_factory=list)
-    # Phase 20: Metacognition
+    # Modules of the agent's mind; simulation/population.py fills them in
     metacognitive_monitor: Any | None = None
+    tom_manager: Any | None = None
+    narrative_self: Any | None = None
+    experiment_designer: Any | None = None
+    meta_reasoner: Any | None = None
+    autonomous_curriculum: Any | None = None
+    emergent_grammar: Any | None = None
+    # What the agent sees this tick, and performance at its last self-modification
+    sensory_field: Any | None = None
+    last_self_mod_perf: dict[str, float] | None = None
     # Phase 29: Norm enforcement
     norm_violations: list[str] = field(default_factory=list)
     internalized_norms: set[str] = field(default_factory=set)
@@ -213,15 +222,14 @@ class AgentState:
     current_goal_name: str = ""
     recurring_dreams: list[str] = field(default_factory=list)
     last_dream_insight: str | None = None
-    # Phase 52a: Emergent Grammar
-    emergent_grammar: Any | None = None
     # Phase 53b: Inter-Village Trade
     source_village_id: str | None = None
     is_caravan: bool = False
     caravan_target_village_id: str | None = None
     caravan_inventory_delta: dict[str, int] = field(default_factory=dict)
 
-    def apply_passive_drift(self, is_night: bool, tick: int = 0) -> None:
+    def apply_passive_drift(self, is_night: bool) -> None:
+        """Age by one tick. The caller lets the agent die when health runs out."""
         if not self.is_alive:
             return
 
@@ -252,30 +260,20 @@ class AgentState:
             self.health = _clamp(self.health - CO_AGENT.HEALTH_DECAY_SENIOR * 1.5)
 
         # Level 9 Succession: Elder abdication
-        if self.role == "elder":
-            if self.age > (self.max_age * 0.9) or (
-                self.energy < 0.1 and self.health < 0.5
-            ):
-                self.role = "balanced"
-                self.inner_monologue.append(
-                    "I am too old and weary to lead. It is time for others."
-                )
-
-        if self.health <= 0:
-            self.is_alive = False
-            self.goal = "dead"
-            if self.hunger > 0.95:
-                self.experiences.append(
-                    {
-                        "type": "starvation",
-                        "tick": tick,
-                    }
-                )
+        if self.role == "elder" and not self.is_fit_to_lead():
+            self.role = "balanced"
+            self.inner_monologue.append(
+                "I am too old and weary to lead. It is time for others."
+            )
 
         if self.hunger > 0.70 or self.fatigue > 0.75:
             self.calm = _clamp(self.calm - 0.04)
         if self.fear > 0.70:
             self.calm = _clamp(self.calm - 0.02)
+
+    def is_fit_to_lead(self) -> bool:
+        exhausted = self.energy < 0.1 and self.health < 0.5
+        return self.age <= self.max_age * 0.9 and not exhausted
 
     def can_reproduce(self, current_tick: int) -> bool:
         is_adult = self.age > 25
@@ -708,7 +706,6 @@ class AgentState:
             MetacognitiveMonitor,
         )
         from village_sim.cognition.narrative_identity import NarrativeSelf
-        from village_sim.cognition.learned_tom import ToMManager
         from village_sim.cognition.experiment_designer import ExperimentDesigner
         from village_sim.cognition.meta_reasoner import MetaReasoner
 
@@ -724,8 +721,6 @@ class AgentState:
         if payload.get("narrative_self"):
             agent.narrative_self = NarrativeSelf()
             agent.narrative_self.load_state_dict(payload["narrative_self"])
-        # tom_manager is re-initialised fresh (weights are not JSON serializable)
-        agent.tom_manager = ToMManager(agent.agent_id)
         if payload.get("experiment_designer"):
             agent.experiment_designer = ExperimentDesigner()
             agent.experiment_designer.load_state_dict(payload["experiment_designer"])

@@ -30,12 +30,8 @@ from village_sim.cognition.checkpoint_manager import NeuralCheckpointManager
 from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
-from village_sim.cognition.learned_tom import ToMManager
 from village_sim.cognition.global_workspace import GlobalWorkspace
 from village_sim.cognition.structural_analogy import StructuralAnalogyEngine
-from village_sim.cognition.narrative_identity import NarrativeSelf
-from village_sim.cognition.experiment_designer import ExperimentDesigner
-from village_sim.cognition.meta_reasoner import MetaReasoner
 from village_sim.config import SimulationConfig
 from village_sim.world.pathfinding import AStarPathfinder
 from village_sim.memory import MemoryStore
@@ -44,6 +40,7 @@ from village_sim.simulation.metrics import compute_metrics
 from village_sim.simulation.scenarios import apply_scenario_setup
 from village_sim.world.generator import build_procedural_world
 from village_sim.simulation.action_handler import ActionHandler
+from village_sim.simulation.population import Population
 from village_sim.world.grid import SpatialGrid
 from village_sim.simulation.pipeline import (
     WorldEventPhase,
@@ -54,7 +51,6 @@ from village_sim.simulation.pipeline import (
     CulturalUpheavalPhase,
 )
 from village_sim.cognition.myth import MythEngine
-from village_sim.cognition.metacognition import MetacognitiveMonitor
 from village_sim.cognition.cultural_evolution import (
     LanguageDrift,
     EmergentNormsEngine,
@@ -103,40 +99,23 @@ class SimulationEngine:
         loaded_agents = self.memory_store.load_agents()
         if loaded_world is not None and loaded_agents:
             self.world = loaded_world
-            self.agents = loaded_agents
-            self._hydrate_social_state()
+            agents = loaded_agents
             was_loaded = True
         else:
             self.world = build_procedural_world(config, self.rng)
-            self.agents = create_initial_agents(
+            agents = create_initial_agents(
                 self.world, config.starting_agents, self.rng
             )
-            apply_scenario_setup(
-                config.scenario_name, self.world, self.agents, self.rng
-            )
+            apply_scenario_setup(config.scenario_name, self.world, agents, self.rng)
             was_loaded = False
 
-        # Phase 20/22: Initialize per-agent cognitive extensions
-        for agent in self.agents:
-            if agent.metacognitive_monitor is None:
-                agent.metacognitive_monitor = MetacognitiveMonitor()
-            # Phase 39: Learned Theory of Mind
-            if getattr(agent, "tom_manager", None) is None:
-                agent.tom_manager = ToMManager(agent.agent_id)
-            # Phase 42a: Narrative Identity
-            if getattr(agent, "narrative_self", None) is None:
-                agent.narrative_self = NarrativeSelf()
-            # Phase 42b: Autonomous Experiment Design
-            if getattr(agent, "experiment_designer", None) is None:
-                agent.experiment_designer = ExperimentDesigner()
-            # Phase 42c: Meta-Reasoning
-            if getattr(agent, "meta_reasoner", None) is None:
-                agent.meta_reasoner = MetaReasoner()
-            # Phase 52a: Emergent Grammar
-            if getattr(agent, "emergent_grammar", None) is None:
-                from village_sim.cognition.grammar import EmergentGrammar
-
-                agent.emergent_grammar = EmergentGrammar(self.rng)
+        self.agent_grid = SpatialGrid[AgentState]()
+        self.population = Population(
+            self.world, self.memory_store, self.streams, self.agent_grid
+        )
+        for agent in agents:
+            self.population.add(agent)
+        self.agents = self.population.agents
 
         # Engines
         self.decision_engine = UtilityDecisionEngine()
@@ -212,7 +191,6 @@ class SimulationEngine:
             global_workspace=self.global_workspace,
         )
 
-        self.agent_grid = SpatialGrid[AgentState]()
         self.agent_map: dict[str, AgentState] = {}
         self._update_agent_grid()
 
@@ -222,8 +200,7 @@ class SimulationEngine:
             belief_engine=self.belief_engine,
             config=self.config,
             rng=self.rng,
-            agents=self.agents,
-            agent_grid=self.agent_grid,
+            population=self.population,
             experiment_engine=self.experiment_engine,
             pathfinder=self.pathfinder,
             emergent_norms_engine=self.emergent_norms_engine,
@@ -336,12 +313,15 @@ class SimulationEngine:
 
         # Spawn 2-3 new agents
         migrant_count = self.rng.randint(2, 3)
-        new_agents = create_initial_agents(self.world, migrant_count, self.rng)
+        new_agents = create_initial_agents(
+            self.world,
+            migrant_count,
+            self.rng,
+            id_prefix=f"migrant_{self.world.tick}_",
+        )
 
         lines = []
         for agent in new_agents:
-            # Adjust ID to avoid collisions and mark as migrant
-            agent.agent_id = f"migrant_{self.world.tick}_{agent.agent_id}"
             agent.name = f"{agent.name} (Migrant)"
             agent.last_action = "migrated"
 
@@ -349,7 +329,7 @@ class SimulationEngine:
             agent.inventory["food"] = 15
             agent.inventory["coins"] = 10
 
-            self.agents.append(agent)
+            self.population.add(agent)
             lines.append(f"immigration -> {agent.name:<8} has arrived in the village.")
 
             # Record in history
@@ -519,6 +499,8 @@ class SimulationEngine:
         agent_map = {a.agent_id: a for a in self.agents}
 
         for agent in self.agents:
+            if not agent.is_alive:
+                continue
             beliefs = self.memory_store.list_beliefs(
                 agent.agent_id, source_type=BELIEF_SOURCE_RUMOR
             )
@@ -594,12 +576,13 @@ class SimulationEngine:
         self.logger.info("system      -> Genesis Lore injected into initial agents.")
 
     def _elect_leader(self) -> list[str]:
-        """Elects the oldest living agent as the Elder (Level 8)."""
+        """Makes the oldest agent who is fit to lead the Elder (Level 8)."""
         alive_agents = [a for a in self.agents if a.is_alive]
-        if not alive_agents:
+        candidates = [a for a in alive_agents if a.is_fit_to_lead()]
+        if not candidates:
             return []
 
-        oldest = max(alive_agents, key=lambda a: a.age)
+        oldest = max(candidates, key=lambda a: a.age)
         lines = []
 
         # If the leader changed
@@ -670,15 +653,6 @@ class SimulationEngine:
                         agent.agent_id,
                         forward_model=fm,
                     )
-
-    def _hydrate_social_state(self) -> None:
-        for agent in self.agents:
-            relationships = self.memory_store.load_relationships(agent.agent_id)
-            for rel in relationships.values():
-                agent.trust[rel.target_id] = rel.trust
-                agent.familiarity[rel.target_id] = rel.familiarity
-                agent.resentment[rel.target_id] = rel.resentment
-                agent.attachment[rel.target_id] = rel.attachment
 
     def _seed_social_state(self) -> None:
         for agent in self.agents:

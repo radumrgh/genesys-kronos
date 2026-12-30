@@ -4,7 +4,7 @@ import random
 from typing import Any, Optional
 
 from village_sim.agents import AgentState, get_role_profile
-from village_sim.world.grid import SpatialGrid
+from village_sim.simulation.population import Population
 from village_sim.cognition import (
     ActionProposal,
     BeliefRevisionEngine,
@@ -52,8 +52,7 @@ class ActionHandler:
         belief_engine: BeliefRevisionEngine,
         config: SimulationConfig,
         rng: random.Random,
-        agents: list[AgentState],
-        agent_grid: SpatialGrid[AgentState],
+        population: Population,
         experiment_engine: Optional[Any] = None,
         pathfinder: Optional[AStarPathfinder] = None,
         emergent_norms_engine=None,
@@ -64,8 +63,9 @@ class ActionHandler:
         self.belief_engine = belief_engine
         self.config = config
         self.rng = rng
-        self.agents = agents
-        self.agent_grid = agent_grid
+        self.population = population
+        self.agents = population.agents
+        self.agent_grid = population.agent_grid
         self.experiment_engine = experiment_engine
         self.pathfinder = pathfinder
         self.emergent_norms_engine = emergent_norms_engine

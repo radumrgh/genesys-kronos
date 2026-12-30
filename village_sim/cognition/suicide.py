@@ -102,17 +102,11 @@ class SuicideEngine:
         return False
 
     @classmethod
-    def execute_suicide(
-        cls, agent: AgentState, all_agents: list[AgentState], tick: int
+    def shock_bystanders(
+        cls, agent: AgentState, all_agents: list[AgentState]
     ) -> list[str]:
-        """Execute suicide and return log lines."""
-        agent.is_alive = False
-        agent.goal = "dead"
-        agent.experiences.append({"type": "suicide", "tick": tick})
-
-        lines = [f"death       -> {agent.name:<8} | died by suicide"]
-
-        # Fear spike in social network
+        """What a suicide does to those nearby, on top of the grief of any death."""
+        lines = []
         for other in all_agents:
             if other.agent_id == agent.agent_id or not other.is_alive:
                 continue

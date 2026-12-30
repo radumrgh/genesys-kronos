@@ -89,6 +89,7 @@ class WorldEventOrchestrator:
         agents: list[AgentState],
         memory_store: MemoryStore,
     ) -> GeneratedEvent | None:
+        agents = [agent for agent in agents if agent.is_alive]
         nearby_pairs: list[tuple[float, AgentState, AgentState]] = []
         for index, first in enumerate(agents):
             for second in agents[index + 1 :]:

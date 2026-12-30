@@ -10,11 +10,10 @@ from village_sim.cognition.tom import TheoryOfMind
 from village_sim.cognition.metacognition import StrategySwitcher
 from village_sim.cognition import ActionProposal
 from village_sim.cognition.perception import SensoryFieldGenerator
-from village_sim.memory import MemoryEvent
 from village_sim.cognition.global_workspace import CognitiveBid
 from village_sim.simulation.baselines import get_controller
-from village_sim.simulation.coefficients import COEFFICIENTS
 from village_sim.simulation.constants import _clamp
+from village_sim.simulation.population import cause_of_decline
 from village_sim.cognition.gender_dimorphism import apply_gender_dimorphism_passive
 from village_sim.cognition.suicide import SuicideEngine
 
@@ -85,7 +84,8 @@ class WorldEventPhase(SimulationPhase):
 class PoliticalPhase(SimulationPhase):
     def run(self, engine: SimulationEngine) -> List[str]:
         lines = []
-        if engine.world.tick % 100 == 0:
+        has_elder = any(a.is_alive and a.role == "elder" for a in engine.agents)
+        if not has_elder or engine.world.tick % 100 == 0:
             lines.extend(engine._elect_leader())
         return lines
 
@@ -458,41 +458,13 @@ class AgentCognitionPhase(SimulationPhase):
         agent.goal_lifetime_ticks += 1
 
         # 1. Biology & Drift
-        previous_alive = agent.is_alive
         agent.apply_passive_drift(engine.world.is_night)
         # Gender dimorphism: subtle baseline behavioral differences
         apply_gender_dimorphism_passive(agent)
-        if not agent.is_alive and previous_alive:
-            lines.append(
-                f"death       -> {agent.name:<8} | passed away due to age or health"
-            )
-            engine.memory_store.record_event(
-                MemoryEvent(
-                    tick=engine.world.tick,
-                    location=engine.world.location_key_at(agent.position)
-                    or agent.home_key,
-                    agents_involved=[agent.agent_id],
-                    event_type="agent_death",
-                    emotional_intensity=1.0,
-                    summary=f"{agent.name} has passed away.",
-                    metadata={"age": agent.age, "cause": "biological_failure"},
-                )
-            )
-            for other in engine.agents:
-                if other.is_alive and other.agent_id != agent.agent_id:
-                    if other.attachment_of(agent.agent_id) > 0.7:
-                        other.update_emotions(
-                            grief_delta=COEFFICIENTS["emotional"].GRIEF_ON_DEATH,
-                            despair_delta=0.4,
-                        )
-                        other.experiences.append(
-                            {
-                                "type": "death",
-                                "name": agent.name,
-                                "tick": engine.world.tick,
-                                "cause": "biological_failure",
-                            }
-                        )
+        if agent.health <= 0:
+            cause = cause_of_decline(agent)
+            engine.population.kill(agent, cause)
+            lines.append(f"death       -> {agent.name:<8} | died ({cause})")
             return True  # agent died
 
         # Suicide system: evaluate ideation and execution
@@ -517,22 +489,9 @@ class AgentCognitionPhase(SimulationPhase):
                 if not intervened and SuicideEngine.tick_ideation(
                     agent, engine.world.tick
                 ):
-                    suicide_lines = SuicideEngine.execute_suicide(
-                        agent, engine.agents, engine.world.tick
-                    )
-                    lines.extend(suicide_lines)
-                    engine.memory_store.record_event(
-                        MemoryEvent(
-                            tick=engine.world.tick,
-                            location=engine.world.location_key_at(agent.position)
-                            or agent.home_key,
-                            agents_involved=[agent.agent_id],
-                            event_type="agent_death",
-                            emotional_intensity=1.0,
-                            summary=f"{agent.name} died by suicide.",
-                            metadata={"age": agent.age, "cause": "suicide"},
-                        )
-                    )
+                    engine.population.kill(agent, "suicide")
+                    lines.append(f"death       -> {agent.name:<8} | died (suicide)")
+                    lines.extend(SuicideEngine.shock_bystanders(agent, engine.agents))
                     return True  # agent died
 
         # 2. Belief Decay
@@ -1532,11 +1491,6 @@ class AgentCognitionPhase(SimulationPhase):
         lines: list,
     ) -> None:
         """Tier 3: Autonomous curriculum generation per agent."""
-        if not hasattr(agent, "autonomous_curriculum"):
-            from village_sim.cognition.curriculum import AutonomousCurriculum
-
-            agent.autonomous_curriculum = AutonomousCurriculum()
-
         if engine.world.tick % 50 == 0:
             recent_fails = [
                 e for e in agent.experiences[-20:] if e.get("outcome") == "failure"
@@ -1563,7 +1517,7 @@ class AgentCognitionPhase(SimulationPhase):
                         continue
 
                     # Phase 34: Update previous adjustment outcome
-                    last_perf = getattr(agent, "_last_self_mod_perf", None)
+                    last_perf = agent.last_self_mod_perf
                     if last_perf is not None:
                         current_perf = engine.self_modifier.evaluate_recent_performance(
                             agent
@@ -1574,7 +1528,7 @@ class AgentCognitionPhase(SimulationPhase):
                         engine.self_modifier.update_outcome(
                             agent.agent_id, outcome_delta
                         )
-                        agent._last_self_mod_perf = None
+                        agent.last_self_mod_perf = None
 
                     # Phase 34: Pass NFM and causal engine for counterfactual + causal proposals
                     nfm = None
@@ -1594,7 +1548,7 @@ class AgentCognitionPhase(SimulationPhase):
                                 f"self_mod    -> {agent.name:<8} | adjusted: {', '.join(f'{k}={v:+.3f}' for k, v in adj.items())}"
                             )
                         # Phase 34: Store perf snapshot for future outcome update
-                        agent._last_self_mod_perf = (
+                        agent.last_self_mod_perf = (
                             engine.self_modifier.evaluate_recent_performance(agent)
                         )
 

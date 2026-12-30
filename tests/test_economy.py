@@ -6,6 +6,9 @@ from village_sim.cognition import ActionProposal
 from village_sim.simulation.actions.trade import handle_trade
 from village_sim.simulation.actions.write import handle_write
 from village_sim.simulation.coefficients import COEFFICIENTS
+from village_sim.rng import RngStreams
+from village_sim.simulation.population import Population
+from village_sim.world.grid import SpatialGrid
 import random
 
 @pytest.fixture
@@ -19,8 +22,7 @@ def mock_handler():
         belief_engine=None,
         config=None,
         rng=random.Random(42),
-        agents=[],
-        agent_grid=None
+        population=Population(world, None, RngStreams(42), SpatialGrid()),
     )
     # Mocking memory store list_beliefs
     class MockStore:

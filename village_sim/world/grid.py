@@ -29,6 +29,12 @@ class SpatialGrid(Generic[T]):
         if bucket and item in bucket:
             bucket.remove(item)
 
+    def discard(self, item: T) -> None:
+        """Remove an item wherever it is; it may have moved since it was added."""
+        for bucket in self.cells.values():
+            if item in bucket:
+                bucket.remove(item)
+
     def query_radius(self, origin: GridPosition, radius: int) -> list[T]:
         """Returns items within Manhattan distance 'radius' from origin."""
         results = []
