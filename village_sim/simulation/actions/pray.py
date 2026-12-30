@@ -10,9 +10,6 @@ if TYPE_CHECKING:
     from village_sim.simulation.action_handler import ActionHandler
 
 
-MESSAGES_TO_CREATOR = []
-
-
 def generate_prayer_message(agent: AgentState, world, rng: random.Random) -> str:
     """Generate philosophical message based on agent's experiences."""
     memories = getattr(agent, "memories", [])
@@ -148,15 +145,6 @@ def handle_pray(
     if altar_built:
         msg = generate_prayer_message(agent, world, handler.rng)
 
-        MESSAGES_TO_CREATOR.append(
-            {
-                "agent": agent.name,
-                "message": msg,
-                "tick": world.tick,
-                "location": current_loc,
-            }
-        )
-
         agent.goal = "pray"
         agent.last_action = "pray"
         agent.update_needs(energy_delta=-0.1)
@@ -178,13 +166,3 @@ def handle_pray(
         return summary
 
     return Failed(f"{agent.name} cannot pray yet - needs altar resources")
-
-
-def get_messages() -> list[dict]:
-    """Get all messages sent to Creator."""
-    return MESSAGES_TO_CREATOR.copy()
-
-
-def clear_messages() -> None:
-    """Clear message buffer."""
-    MESSAGES_TO_CREATOR.clear()

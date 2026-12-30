@@ -36,8 +36,9 @@ class ToMPredictor:
 
     def __init__(self, agent_id: str, seed: int = 42) -> None:
         self.agent_id = agent_id
-        torch.manual_seed(seed)
-        self.model = _ToMNetwork()
+        with torch.random.fork_rng(devices=[]):  # leave the process's stream alone
+            torch.manual_seed(seed)
+            self.model = _ToMNetwork()
         self.optimizer = optim.Adam(self.model.parameters(), lr=self.LR)
         self.criterion = nn.CrossEntropyLoss()
         self._history: list[tuple[torch.Tensor, int]] = []

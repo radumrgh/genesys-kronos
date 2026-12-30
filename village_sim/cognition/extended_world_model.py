@@ -128,12 +128,13 @@ class ExtendedWorldModel(nn.Module):
 
     def __init__(self, input_dim: int, hidden_dim: int = 128, seed: int = 42) -> None:
         super().__init__()
-        torch.manual_seed(seed)
-        self.encoder = _SharedEncoder(input_dim, hidden_dim)
-        self.self_delta_head = _PredictionHead(hidden_dim, len(SELF_DELTAS))
-        self.terrain_delta_head = _PredictionHead(hidden_dim, len(TERRAIN_DELTAS))
-        self.agent_delta_head = _PredictionHead(hidden_dim, len(AGENT_DELTAS))
-        self.resource_delta_head = _PredictionHead(hidden_dim, len(RESOURCE_DELTAS))
+        with torch.random.fork_rng(devices=[]):  # leave the process's stream alone
+            torch.manual_seed(seed)
+            self.encoder = _SharedEncoder(input_dim, hidden_dim)
+            self.self_delta_head = _PredictionHead(hidden_dim, len(SELF_DELTAS))
+            self.terrain_delta_head = _PredictionHead(hidden_dim, len(TERRAIN_DELTAS))
+            self.agent_delta_head = _PredictionHead(hidden_dim, len(AGENT_DELTAS))
+            self.resource_delta_head = _PredictionHead(hidden_dim, len(RESOURCE_DELTAS))
 
         self._curriculum_phase = 0
         self._phase_loss_thresholds = [0.05, 0.08, 0.10, 0.12]

@@ -1,11 +1,19 @@
 """Same seed, same simulation, in any process."""
 
+import hashlib
 import os
+import random
 import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+import torch
+
+from village_sim.config import SimulationConfig
 from village_sim.rng import RngStreams, stable_seed
+from village_sim.simulation.engine import SimulationEngine
+from village_sim.simulation.fingerprint import state_fingerprint
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -64,8 +72,6 @@ def test_streams_are_independent():
 
 def test_an_engine_does_not_depend_on_those_before_it(tmp_path):
     """Self-modification had one budget of changes per process, not per engine."""
-    from village_sim.config import SimulationConfig
-    from village_sim.simulation.engine import SimulationEngine
 
     def weights_after_a_review(name):
         engine = SimulationEngine(
@@ -80,6 +86,31 @@ def test_an_engine_does_not_depend_on_those_before_it(tmp_path):
 
     runs = [weights_after_a_review(f"{n}.db") for n in range(5)]
     assert all(run == runs[0] for run in runs)
+
+
+@pytest.mark.parametrize("ticks", [40, pytest.param(300, marks=pytest.mark.slow)])
+def test_villages_in_one_process_do_not_touch_each_other(tmp_path, ticks):
+    """Ticked in turns here, each village does what it does alone in a process."""
+    seeds = (7, 8, 9)
+    alone = [_run(tmp_path, f"alone{seed}", 1, seed=seed, ticks=ticks) for seed in seeds]
+    before = random.getstate(), torch.get_rng_state()
+    engines = [
+        SimulationEngine(
+            SimulationConfig(database_path=tmp_path / f"{seed}.db", seed=seed), reset=True
+        )
+        for seed in seeds
+    ]
+    logs = [hashlib.md5() for _ in seeds]
+    together = [[] for _ in seeds]
+    for _ in range(ticks):
+        for engine, log, lines in zip(engines, logs, together):
+            log.update("\n".join(engine.step()).encode())
+            lines.append(f"{state_fingerprint(engine)} {log.hexdigest()[:12]}")
+    for engine in engines:
+        engine.close()
+    assert together == alone
+    assert random.getstate() == before[0], "a village used the random module"
+    assert torch.equal(torch.get_rng_state(), before[1]), "a village used torch's own stream"
 
 
 COMPONENTS = """
