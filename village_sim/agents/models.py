@@ -117,6 +117,16 @@ class Goal:
         return f"Goal(name={self.name}, status={self.status}, priority={self.priority}, children={len(self.subgoals)})"
 
 
+def _load_goal_stack(saved: list[dict[str, Any]]) -> list[Goal]:
+    """Each stack entry is a node of the tree under the first one, not a copy of it."""
+    stack: list[Goal] = []
+    for data in saved:
+        goal = Goal.from_dict(data)
+        siblings = stack[-1].subgoals if stack else []
+        stack.append(next((s for s in siblings if s.to_dict() == goal.to_dict()), goal))
+    return stack
+
+
 @dataclass
 class AgentState:
     agent_id: str
@@ -664,7 +674,7 @@ class AgentState:
                 {"food": 10, "wood": 15, "coins": 20, "stone": 10, "herb": 2},
             ),  # type: ignore[arg-type]
             artifacts=payload.get("artifacts", []),  # type: ignore[arg-type]
-            goal_stack=[Goal.from_dict(g) for g in payload.get("goal_stack", [])],  # type: ignore[arg-type]
+            goal_stack=_load_goal_stack(payload.get("goal_stack", [])),
             mental_models={
                 str(k): dict(v) for k, v in payload.get("mental_models", {}).items()
             },  # type: ignore[union-attr]

@@ -64,7 +64,7 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Forgetting Curves** (`SemanticConsolidator`): episodic memories decay exponentially over time; high emotional intensity rescues important events, and semantic consolidation boosts rescued facts.
 - **Self-Modification Safety** (`SelfModificationSafety`): rate limits per window, automatic rollback when performance degrades beyond threshold, and constitutional rules that protect core survival traits.
 - **Cross-Modal Attention Binding** (`AttentionEngine`): visual, spatial, and social salience signals are fused into a unified saliency map via multiplicative gain when modalities agree.
-- **Plan Repair** (`HTNPlanner`): when a plan step fails, the planner attempts targeted repair (alternative routes, fallback locations, substitute actions) instead of regenerating the entire goal stack.
+- **Plan failure** (`HTNPlanner`): when a step cannot be carried out, the goal it served fails and the agent chooses again.
 - **Causal Abstraction & Transfer** (`CausalEngine`): agents abstract causal subgraphs into schemas and transfer them to novel domains via structural mapping.
 - **Coalition Negotiation** (`CoalitionNegotiator`): agents form explicit alliances with negotiated terms (mutual defense, resource sharing), detect defection, and distribute benefits.
 - **Autonomous Curriculum** (`AutonomousCurriculum`): agents identify knowledge gaps from failure patterns, generate structured learning sequences, and track progress toward mastery.

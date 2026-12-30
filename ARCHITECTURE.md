@@ -43,7 +43,7 @@ Key architectural principles:
 │  │              Cognitive Engine Stack                                  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
 │  │  │ HTN Planner │ │ Utility     │ │ Belief Engine │ │ Attention   │  │    │
-│  │  │ + Plan Repair│ │ Decision    │ │ + Rule Inducer│ │ + Cross-Mod │  │    │
+│  │  │             │ │ Decision    │ │ + Rule Inducer│ │ + Cross-Mod │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
 │  │  │ Sensory     │ │ Extended    │ │ CausalEngine  │ │ Counterfact │  │    │

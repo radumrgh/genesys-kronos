@@ -175,3 +175,103 @@ def test_self_made_goals_reach_their_maker_and_get_acted_on(make_engine):
                     if any(g.name.startswith("op_") for g in _walk(goal)):
                         worked_on.setdefault(agent.agent_id, set()).add(goal.name)
     assert worked_on
+
+
+def _alone(engine, agent):
+    for other in engine.agents:
+        if other is not agent:
+            other.is_alive = False
+
+
+def test_a_plan_whose_step_fails_has_failed(make_engine):
+    """Any step that had been tried counted as done, so every goal succeeded."""
+    from village_sim.agents.models import Goal
+
+    engine = make_engine()
+    agent = engine.agents[0]
+    _alone(engine, agent)
+    agent.energy, agent.fatigue, agent.hunger = 0.9, 0.0, 0.2
+    agent.inventory.update(food=0, wood=0)
+    engine.world.resource_levels["field"] = 0.0
+    _stand_at(engine, agent, "field")
+    root = Goal(name="survive")
+    get_food = Goal(name="get_food")
+    gather = Goal(name="op_gather", metadata={"type": "food"})
+    eat = Goal(name="op_eat")
+    root.add_subgoal(get_food)
+    get_food.add_subgoal(gather)
+    get_food.add_subgoal(eat)
+    agent.goal_stack = [root, get_food, gather]
+    engine.world.resource_shortages["field"] = 10_000
+    before = agent.plan_success_rate = 0.9
+
+    engine.step()
+    assert agent.last_action == "gather"
+    engine.step()
+
+    assert get_food.status == "failed"
+    assert eat.status == "pending", "nothing was gathered, so there is no meal"
+    assert agent.plan_success_rate < before
+
+
+def test_a_step_the_agent_did_not_take_is_still_ahead(make_engine):
+    from village_sim.agents.models import Goal
+
+    engine = make_engine()
+    agent = engine.agents[0]
+    root, rest, step = Goal(name="survive"), Goal(name="rest"), Goal(name="op_rest")
+    root.add_subgoal(rest)
+    rest.add_subgoal(step)
+    agent.goal_stack = [root, rest, step]
+    assert engine.planner.get_next_action(agent, engine.agents)["action_type"] == "rest"
+    engine.planner.record_step(step, taken=False, success=True)
+    assert engine.planner.get_next_action(agent, engine.agents)["action_type"] == "rest"
+    engine.planner.record_step(step, taken=True, success=True)
+    engine.planner.get_next_action(agent, engine.agents)
+    assert rest.status == "completed"
+
+
+def test_no_tick_is_spent_walking_to_where_one_stands(make_engine):
+    from village_sim.agents.models import Goal
+
+    engine = make_engine()
+    agent = engine.agents[0]
+    _stand_at(engine, agent, "field")
+    root, wealth = Goal(name="survive"), Goal(name="accumulate_wealth")
+    move = Goal(name="op_move", metadata={"target": "field"})
+    root.add_subgoal(wealth)
+    wealth.add_subgoal(move)
+    wealth.add_subgoal(Goal(name="op_gather"))
+    agent.goal_stack = [root, wealth, move]
+    action = engine.planner.get_next_action(agent, engine.agents)
+    assert action["action_type"] == "gather"
+
+
+def test_village_roles_do_their_work(make_engine):
+    """Craft, build and welfare steps were expanded into themselves and dropped."""
+    engine = make_engine()
+    agent = engine.agents[0]
+    _alone(engine, agent)
+    agent.role = "artisan"
+    agent.inventory["wood"] = 5
+    agent.hunger = agent.fatigue = 0.0
+    agent.goal_stack = []
+    for _ in range(3):
+        engine.step()
+    assert any(a.get("type") == "tool" for a in agent.artifacts)
+
+
+def test_a_reloaded_plan_is_one_tree(make_engine):
+    """Stack entries came back as copies, so finishing one never told its parent."""
+    from village_sim.agents.models import AgentState, Goal
+
+    engine = make_engine()
+    agent = engine.agents[0]
+    root, rest, step = Goal(name="survive"), Goal(name="rest"), Goal(name="op_rest")
+    root.add_subgoal(Goal(name="explore"))
+    root.add_subgoal(rest)
+    rest.add_subgoal(step)
+    agent.goal_stack = [root, rest, step]
+    loaded = AgentState.from_dict(agent.to_persisted_dict()).goal_stack
+    assert loaded[1] is loaded[0].subgoals[1]
+    assert loaded[2] is loaded[1].subgoals[0]

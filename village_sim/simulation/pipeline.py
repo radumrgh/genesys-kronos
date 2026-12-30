@@ -236,6 +236,7 @@ class _AgentTickState:
         "all_options",
         "context",
         "context_tags",
+        "plan_step",
     )
 
     def __init__(self) -> None:
@@ -246,6 +247,7 @@ class _AgentTickState:
         self.all_options: list = []
         self.context: "Any | None" = None
         self.context_tags: "Any | None" = None
+        self.plan_step: "Goal | None" = None
 
 
 class AgentCognitionPhase(SimulationPhase):
@@ -788,6 +790,7 @@ class AgentCognitionPhase(SimulationPhase):
             )
 
             if planned_action_data:
+                ts.plan_step = agent.goal_stack[-1] if agent.goal_stack else None
                 metadata = planned_action_data.get("metadata", {})
                 planned_decision = ActionProposal(
                     action_type=planned_action_data["action_type"],
@@ -1033,6 +1036,13 @@ class AgentCognitionPhase(SimulationPhase):
                     norm.violation_count += 1
 
         lines.append(engine.action_handler.execute(agent, ts.decision))
+        if ts.plan_step is not None:
+            engine.planner.record_step(
+                ts.plan_step,
+                taken=ts.decision.metadata.get("decision_source") == "planner"
+                and not ts.decision.metadata.get("workspace_override"),
+                success=engine.action_handler.last_success[agent.agent_id],
+            )
         if not engine.action_handler.last_success[agent.agent_id]:
             # The curriculum looks here for what an agent cannot do yet
             agent.experiences.append(

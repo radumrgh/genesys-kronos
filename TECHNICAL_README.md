@@ -614,13 +614,9 @@ When adding a new capability:
 - When two or more modalities agree on a stimulus, the primary key gets multiplicative gain (1.2–1.3×).
 - Creates `unified_threat` / `unified_opportunity` bound keys when all three modalities align.
 
-### Plan Repair (`HTNPlanner`)
-- When decomposition fails, `_attempt_plan_repair()` tries alternative methods before clearing the goal stack.
-- Repair strategies per goal:
-  - `get_food` → craft tool or fallback forage
-  - `rest` → move to tavern instead of home
-  - `explore` → safer nearby target
-  - `socialize` → next-best social target
+### Plan failure (`HTNPlanner`)
+
+After each action the pipeline tells the planner whether its step was taken and whether it worked (`record_step`). A failed step fails the goal above it; the goal lowers `plan_success_rate` and the agent chooses again. There is no plan repair.
 
 ### Causal Abstraction & Transfer (`CausalEngine`)
 - `abstract_subgraph(causes)` extracts a schema with inferred type (`threat_model`, `opportunity_model`, etc.).

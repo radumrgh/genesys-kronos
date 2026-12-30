@@ -1,4 +1,5 @@
 from __future__ import annotations
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
 from village_sim.agents.models import Goal, GoalStatus
 from village_sim.cognition.goal_generation import SKILL_GOALS
@@ -373,86 +374,64 @@ class HTNPlanner:
         agents: list[AgentState],
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        """Iteratively decomposes goals until a primitive operator is found."""
+        """Work down the stack until a step to take is found."""
         while agent.goal_stack:
             current = agent.goal_stack[-1]
 
-            # If current goal is an operator, check for completion
             if current.name.startswith("op_"):
-                # If it's the first time we see this operator, return it
-                if current.status == GoalStatus.PENDING:
+                if not self._step_is_over(agent, current):
                     current.status = GoalStatus.ACTIVE
                     return self._decompose_goal(agent, current, context)
-
-                # If it was already active, check if it's done
-                if self._check_operator_completion(agent, current, agents):
-                    current.status = GoalStatus.COMPLETED
-                    agent.goal_stack.pop()
+            elif current.status != GoalStatus.FAILED:
+                if not current.subgoals:
+                    self._decompose_goal(agent, current, context)
+                unfinished = [g for g in current.subgoals if not g.is_finished()]
+                if unfinished:
+                    agent.goal_stack.append(max(unfinished, key=lambda g: g.priority))
                     continue
-                else:
-                    # Still working on it (e.g. op_move)
-                    return self._decompose_goal(agent, current, context)
+                current.status = (
+                    GoalStatus.COMPLETED if current.subgoals else GoalStatus.FAILED
+                )
 
-            # If current goal is a leaf, try to decompose it
-            if not current.subgoals:
-                operator = self._decompose_goal(agent, current, context)
-                if operator:
-                    # If decompose returned an operator directly, it means it's a primitive goal
-                    # We should push it or return it. But decompose_goal for leaves
-                    # usually adds subgoals.
-                    return operator
-
-                # If decomposition added subgoals, continue to process them
-                if current.subgoals:
-                    continue
-
-                # Tier 3: Plan repair — try to fix the plan before failing
-                repaired = self._attempt_plan_repair(agent, current, context)
-                if repaired:
-                    current.status = GoalStatus.PENDING
-                    # Continue processing the new subgoals
-                    continue
-
-                # If no operator and no subgoals, this goal cannot be satisfied
-                current.status = GoalStatus.FAILED
-                self._update_performance(agent, current)
-                agent.goal_stack.pop()
-                continue
-
-            # If subgoals exist, find the one with highest priority among non-finished ones
-            unfinished = [g for g in current.subgoals if not g.is_finished()]
-            if unfinished:
-                next_subgoal = max(unfinished, key=lambda g: g.priority)
-                agent.goal_stack.append(next_subgoal)
-            else:
-                # All subgoals finished
-                current.status = GoalStatus.COMPLETED
-                self._update_performance(agent, current)
-                self._track_intrinsic_completion(agent, current)
-                agent.goal_stack.pop()
+            agent.goal_stack.pop()
+            self._close_goal(agent, current)
 
         return None
 
-    def _check_operator_completion(
-        self, agent: AgentState, goal: Goal, agents: list[AgentState]
-    ) -> bool:
-        """Determines if a primitive operator has completed its work."""
-        if goal.name == "op_move":
-            target_key = goal.metadata.get("target")
-            target_agent = goal.metadata.get("target_agent_id")
+    def _step_is_over(self, agent: AgentState, step: Goal) -> bool:
+        """Settle a step that has been taken, or that needs no taking."""
+        if step.status == GoalStatus.FAILED:
+            return True
+        if step.name == "op_move":
+            target = step.metadata.get("target")
+            over = target == self.world.location_key_at(agent.position)
+        else:
+            over = step.status == GoalStatus.ACTIVE  # every other step is one tick
+        if over:
+            step.status = GoalStatus.COMPLETED
+        return over
 
-            if target_key:
-                current_loc = self.world.location_key_at(agent.position)
-                return current_loc == target_key
-            if target_agent:
-                target = next((a for a in agents if a.agent_id == target_agent), None)
-                if target:
-                    distance = agent.position.distance_to(target.position)
-                    return distance <= 1.5
-                return True  # If target agent is gone, we're done here
+    def _close_goal(self, agent: AgentState, goal: Goal) -> None:
+        """Account for a finished goal; a failed one takes its parent with it."""
+        self._update_performance(agent, goal)
+        if goal.status == GoalStatus.COMPLETED:
+            self._track_intrinsic_completion(agent, goal)
+            return
+        parent = agent.goal_stack[-1] if agent.goal_stack else None
+        if (
+            parent is not None
+            and parent.name != "survive"
+            and any(sub is goal for sub in parent.subgoals)
+        ):
+            parent.status = GoalStatus.FAILED
 
-        # Most actions are atomic for the planner's perspective (1 tick)
-        return True
+    @staticmethod
+    def record_step(step: Goal, *, taken: bool, success: bool) -> None:
+        """Tell the plan what became of the step it asked for."""
+        if not taken:
+            step.status = GoalStatus.PENDING
+        elif not success:
+            step.status = GoalStatus.FAILED
 
     def _update_performance(self, agent: AgentState, goal: Goal):
         """Update agent's self-model based on goal outcome."""
@@ -498,15 +477,11 @@ class HTNPlanner:
             "socialize": self._decompose_socialize,
             "rest": self._decompose_rest,
             "explore": self._decompose_explore,
-            "mischief": self._decompose_mischief,
             "accumulate_wealth": self._decompose_accumulate_wealth,
             "seek_knowledge": self._decompose_seek_knowledge,
             "compound_form_family": self._decompose_form_family,
             "experiment": self._decompose_experiment,
             "pray": self._decompose_pray,
-            "op_welfare": self._decompose_welfare,
-            "op_craft": self._decompose_craft,
-            "op_build": self._decompose_build,
         }
         skill = goal.metadata.get("skill", goal.name)
         decomposer = decomposers.get(SKILL_GOALS.get(skill, goal.name))
@@ -530,10 +505,27 @@ class HTNPlanner:
             }
 
         if goal.name.startswith("op_"):
+            if goal.name in {"op_talk", "op_trade"} and context is not None:
+                self._find_partner(agent, goal, context)
             goal.add_reasoning_step(f"Executing primitive: {goal.name}")
             return {"action_type": goal.name[3:], "metadata": goal.metadata}
 
         return None
+
+    def _find_partner(
+        self, agent: AgentState, step: Goal, context: DecisionContext
+    ) -> None:
+        """Pick whom to talk or trade with once there, unless already decided."""
+        if step.metadata.get("target_agent_id"):
+            return
+        nearby = context.nearby_agents
+        if step.name == "op_trade":  # the planner only trades for food
+            nearby = [a for a in nearby if a.inventory.get("food", 0) > 0]
+        partner = self._best_nearby_social_target(
+            agent, replace(context, nearby_agents=nearby)
+        )
+        if partner is not None:
+            step.metadata = {**step.metadata, "target_agent_id": partner}
 
     def _goal_step(
         self,
@@ -914,13 +906,6 @@ class HTNPlanner:
 
         return decompose_explore_func(self, agent, goal, context)
 
-    def _decompose_mischief(self, _agent: AgentState, goal: Goal) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import (
-            decompose_mischief as decompose_mischief_func,
-        )
-
-        return decompose_mischief_func(self, _agent, goal)
-
     def _decompose_accumulate_wealth(
         self,
         agent: AgentState,
@@ -982,112 +967,3 @@ class HTNPlanner:
         )
 
         return decompose_pray_func(self, _agent, goal, _context)
-
-    def _decompose_welfare(
-        self,
-        agent: AgentState,
-        goal: Goal,
-        _context: DecisionContext | None = None,
-    ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import (
-            decompose_welfare as decompose_welfare_func,
-        )
-
-        return decompose_welfare_func(self, agent, goal, _context)
-
-    def _decompose_craft(
-        self,
-        agent: AgentState,
-        goal: Goal,
-        _context: DecisionContext | None = None,
-    ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import (
-            decompose_craft as decompose_craft_func,
-        )
-
-        return decompose_craft_func(self, agent, goal, _context)
-
-    def _decompose_build(
-        self,
-        agent: AgentState,
-        goal: Goal,
-        _context: DecisionContext | None = None,
-    ) -> Optional[dict]:
-        from village_sim.cognition.planning.decomposers.misc import (
-            decompose_build as decompose_build_func,
-        )
-
-        return decompose_build_func(self, agent, goal, _context)
-
-    # ------------------------------------------------------------------
-    # Tier 3: Plan Repair
-    # ------------------------------------------------------------------
-
-    def _attempt_plan_repair(
-        self,
-        agent: AgentState,
-        goal: Goal,
-        context: DecisionContext | None = None,
-    ) -> bool:
-        """Attempt to repair a failed goal by substituting alternative methods.
-
-        Returns True if repair succeeded and goal has new subgoals.
-        """
-        repair_methods = {
-            "get_food": self._repair_get_food,
-            "rest": self._repair_rest,
-            "explore": self._repair_explore,
-            "socialize": self._repair_socialize,
-        }
-        repair_fn = repair_methods.get(goal.name)
-        if repair_fn is None:
-            return False
-        return repair_fn(agent, goal, context)
-
-    def _repair_get_food(
-        self, agent: AgentState, goal: Goal, context: DecisionContext | None
-    ) -> bool:
-        """If food gathering failed, try alternative sources or crafting."""
-        # Try alternative location
-        if agent.inventory.get("wood", 0) >= 3 and agent.inventory.get("stone", 0) >= 1:
-            goal.add_subgoal(Goal("op_craft", priority=0.9, metadata={"item": "tool"}))
-            goal.add_reasoning_step("Repair: crafting tool to improve gathering")
-            return True
-        # Fallback: forage anywhere
-        goal.add_subgoal(Goal("op_move", priority=0.8, metadata={"target": "field"}))
-        goal.add_subgoal(Goal("op_gather", priority=0.9, metadata={"resource": "food"}))
-        goal.add_reasoning_step("Repair: fallback forage in field")
-        return True
-
-    def _repair_rest(
-        self, agent: AgentState, goal: Goal, context: DecisionContext | None
-    ) -> bool:
-        """If rest failed (e.g., home unsafe), try alternative resting spots."""
-        goal.add_subgoal(Goal("op_move", priority=0.9, metadata={"target": "tavern"}))
-        goal.add_subgoal(Goal("op_rest", priority=1.0))
-        goal.add_reasoning_step("Repair: resting at tavern instead of home")
-        return True
-
-    def _repair_explore(
-        self, agent: AgentState, goal: Goal, context: DecisionContext | None
-    ) -> bool:
-        """If explore failed, try a safer or closer target."""
-        goal.add_subgoal(Goal("op_move", priority=0.8, metadata={"target": "well"}))
-        goal.add_reasoning_step("Repair: exploring well as safer fallback")
-        return True
-
-    def _repair_socialize(
-        self, agent: AgentState, goal: Goal, context: DecisionContext | None
-    ) -> bool:
-        """If socialize failed (target absent), try next best social target."""
-        alt_target = self._best_social_target(agent)
-        if alt_target:
-            goal.add_subgoal(
-                Goal("op_move", priority=0.8, metadata={"target_agent_id": alt_target})
-            )
-            goal.add_subgoal(
-                Goal("op_talk", priority=0.9, metadata={"target_agent_id": alt_target})
-            )
-            goal.add_reasoning_step(f"Repair: social fallback to {alt_target}")
-            return True
-        return False
