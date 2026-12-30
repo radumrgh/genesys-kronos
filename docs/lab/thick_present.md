@@ -2,7 +2,9 @@
 
 **Question.** Can bodies coordinate because their futures touch before they do?
 
-**Verdict:** not run yet. The claims are frozen in `claims.json`.
+**Verdict:** killed. Coordination through touching futures works and is large (+0.17 to
++0.19 over every cut). But training did not improve the hand-written rule, two scripted teams
+still do better, and the memory of a place was worth less than the margin fixed in advance.
 
 ## The idea
 
@@ -150,7 +152,115 @@ seeds alternate between the two replicates.
 
 On the same 24 worlds the final weights score 0.610 and 0.611 (tissue), and 0.327 and 0.332
 (flat). The harvest of the tissue's training worlds shows no trend after the first few
-episodes. The flat automaton's own worlds climbed from 0.00 to about 0.28 by tick 1900 and then
-stayed between 0.20 and 0.29 (replicate 0).
+episodes. The flat automaton's own worlds climbed from 0.01 to about 0.3 by tick 1440 and then
+stayed between 0.21 and 0.31 (replicate 0).
 
-(The result section is written after the full run.)
+## Result
+
+Full scale, run once: 16 seeds (1000 to 1015) of 8 worlds, 20.8 CPU minutes, about 6 more than
+the plan's target. No setting was changed afterwards. Intervals are 95%, paired by seed.
+
+| claim | needed | gain | interval | status |
+|---|---|---|---|---|
+| K1 others frozen at present positions | 0.05 | 0.175 | [0.161, 0.189] | supported |
+| K1 others from another world | 0.05 | 0.194 | [0.180, 0.209] | supported |
+| K1 uncoupled | 0.05 | 0.193 | [0.180, 0.206] | supported |
+| K2 one self | 0.05 | 0.198 | [0.187, 0.208] | supported |
+| K2 reshuffled strands | 0.05 | 0.183 | [0.174, 0.193] | supported |
+| K3 horizon 12 over 6 at equal compute | 0.05 | 0.097 | [0.081, 0.112] | supported |
+| K4 budding against the best fixed number | -0.05 | 0.005 | [-0.004, 0.014] | supported |
+| K5 learned tissue against flat automaton | 0.03 | 0.310 | [0.286, 0.334] | supported, but see below |
+| K6 learned tissue against the hand rule | 0.05 | 0.006 | [-0.010, 0.022] | **refuted** |
+| K7 learned tissue against the global script | 0.00 | -0.041 | [-0.057, -0.026] | **refuted** |
+| K8 place memory against wiped memory | 0.05 | 0.032 | [0.016, 0.048] | **refuted** |
+
+| world | arm | harvest | arm | harvest |
+|---|---|---|---|---|
+| known | `full` | 0.622 | `script_known` | 0.640 |
+| | `thick_18` | 0.616 | `thin_6` | 0.525 |
+| | `frozen_others` | 0.447 | `never_descends` | 0.445 |
+| | `reshuffled` | 0.438 | `uncoupled` | 0.429 |
+| | `otherworld` | 0.427 | `one_self` | 0.424 |
+| crowds, mean | `budding` | 0.641 | `best_fixed` | 0.630 |
+| | `two_selves` | 0.574 | | |
+| hidden | `learned` | 0.580 | `hand` | 0.574 |
+| | `script_hidden` | 0.622 | `script_oracle` | 0.640 |
+| | `learned_frozen` | 0.421 | `flat` | 0.271 |
+| places | `place` | 0.490 | `told_by_the_living` | 0.502 |
+| | `place_wiped` | 0.458 | `place_amnesia` | 0.269 |
+| | `schedule_given` | 0.594 | | |
+
+The verdict is **killed**, by the inventor's own tests K6, K7 and K8.
+
+### What was killed
+
+- **It is a planner, not a learner (K6).** Training by backpropagation through the tissue did not
+  improve the hand rule. More training did not help either: short trials scored up to 0.641
+  on tuning worlds and the six times longer final runs 0.61, where the hand rule has 0.62.
+- **It has no practical case in this world (K7).** Two scripted teams that share everything they
+  know, and send spare bodies to read signs, do better. The hand rule loses to them too, by
+  0.048 [0.032, 0.063], and by 0.019 [0.008, 0.029] when the schedule is known.
+- **"Institution" goes (K8).** The slow memory of a place is worth something, but less than the
+  margin, because the wiped memory comes back: the trace is still there, so one witnessed
+  opening rewrites it. A memory that dies with the last living witness did as well as one that
+  belongs to the place (difference -0.011 [-0.029, 0.006]), so outliving everybody was not what
+  mattered. Clearing trace and dream as well costs 0.221 [0.197, 0.246], but that is the loss of
+  the short-term future column, not of the slow memory.
+
+### What held
+
+- **Coordination through imagined occupancy is real and large.** Every way of cutting the contact,
+  each with its own tuning, fell to the level of one undivided herd. Cutting it in the trained
+  tissue costs 0.159 [0.139, 0.180].
+- **The plan must descend.** Without the shift, harvest falls by 0.176 [0.160, 0.192]. This is the
+  cleaner evidence for the time axis. More thickness than 12 slices gains nothing at equal
+  compute.
+- **Budding keeps up with the best fixed number at every crowd size,** starting from one self and
+  with one setting for all sizes. One fixed number for all sizes is worse by 0.066 [0.055,
+  0.078], but all of that comes from crowds of 20.
+
+The comparisons in these two lists that are not in the claims table were computed after the run.
+
+## What this does not show
+
+- **K5 is weaker than its number.** The flat automaton had to discover the whole behaviour and
+  reached 0.27; the tissue starts with the answer built in. The result says that a network of
+  this size and training cannot replace the tissue. It does not say that a larger or longer
+  trained one could not. Its curve had flattened by the end, but 3600 ticks is little training.
+- **K4 is about income, not about the number.** With 6 bodies the best fixed number was one self
+  and budding kept two. With 20 it sat at four, which is all the slots there are, where the
+  best fixed number was three. With 12, the "best" fixed number, chosen on tuning worlds,
+  did worse on held-out worlds than two selves.
+- The learned rule was tested only as a correction to the hand rule, with two strands, one
+  architecture and about ten CPU minutes a replicate. A failure to learn is not proof that
+  nothing can be learned.
+- One family of worlds, one grid size, one quorum, one shared payoff. No conflict of interest,
+  no lying, no obstacles.
+- In every world the scripts and the tissue know the quorum. In the known world the tissue is
+  also given the schedule at the site cells, as the inventor had it.
+- Fixed counts of four strands of three bodies were the best tuned setting for 12 bodies. The K1 to
+  K3 and K5 to K7 arms all use two strands, as in the design, so the tissue may have been
+  judged somewhat below its best.
+
+## Closest prior work
+
+From the inventor's search, which could read summaries only. I did not repeat it.
+
+- Gaussian belief propagation for multi-robot planning (Patwardhan, Murai, Davison,
+  arXiv 2203.11618): local messages over a forward time window among declared robots. Nearest in
+  algorithm.
+- Intention sharing in multi-agent RL (Kim, Park, Sung, ICLR 2021): sharing imagined
+  trajectories helps. There it is a message, here it is co-occupied cells.
+- The credit rule V(others + me) - V(others) is the difference reward of Wolpert and Tumer.
+- With one strand and no learning, the tissue is a receding-horizon mean-field planner. After
+  this result that description fits the whole mechanism well, with several coupled plans.
+
+## Reproduce
+
+    python -m kronos_lab.experiments.thick_present.tune            # about an hour of CPU
+    python -m kronos_lab.experiments.thick_present.train tissue 0  # and 1, and flat 0 and 1
+    python -m kronos_lab full thick_present
+
+Tuning and training took about 100 CPU minutes on a shared machine. `tune.py` holds the second
+round of learned trials; the first round and the two extra trials are only in the table above.
+
