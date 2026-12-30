@@ -89,6 +89,12 @@ stayed far below their exact filters (`choir` 0.010 to 0.017, `none` 0.001 to
 to the network was tried at 16 villages, did not help, and was removed. `deaf` was
 not part of that search.
 
+**A larger drumless GRU** (kill condition 4 as the inventor wrote it): 4.1 times the
+weights and 4 times the training, seeds 0 to 7, run after the full run and at one
+learning rate (0.032). It reached 0.0195, against 0.0149 for `none` and 0.0403 for
+`choir` on the same seeds, so it closed 18% of the choir's advantage. The kill
+condition was 80%. It is supporting evidence, not part of the verdict.
+
 ## Claims, fixed before the full run
 
 Thresholds follow the inventor's kill test. Where it asks for an interval that
@@ -148,8 +154,8 @@ Growth in nats per tick:
 ### What held
 
 The mechanism does what it says. Synchronised noise lets a village separate the
-twins, one body alone cannot do it, and an exact mind without a drum cannot
-either. Learning alone kept the drum when the key worked (r at least 0.65 in every
+twins. One body alone cannot do it, and an exact mind without a drum does it only
+weakly. Learning alone kept the drum when the key worked (r at least 0.64 in every
 seed) and dropped it when the key was wrong (r at most 0.003 in every seed). The
 trained village closed 29% of the gap to knowing the gain, an exact mind 44%.
 
