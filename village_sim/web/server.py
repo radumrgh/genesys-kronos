@@ -11,9 +11,11 @@ from other sites cannot use it.
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import secrets
 import signal
+import socket
 import sys
 import threading
 import time
@@ -44,7 +46,10 @@ class Village:
 
     def __init__(self, database: Path = DEFAULT_DATABASE, seed: int = 7, reset: bool = False):
         self.publish: Publish = lambda name, payload: None
-        self._lock = threading.RLock()
+        self._lock = threading.RLock()  # the engine
+        # Starting and stopping auto-run. Reentrant, because sending to a client that
+        # stopped answering disconnects it on the spot, and that may pause the run.
+        self._run_lock = threading.RLock()
         self._stop = threading.Event()
         self._stop.set()
         self._interval = DEFAULT_INTERVAL_MS / 1000
@@ -67,7 +72,16 @@ class Village:
         with self._lock:
             snapshot = self._sim.snapshot.build(recent_event_limit=RECENT_EVENTS)
             snapshot["run_id"] = self._run_id
-            return snapshot
+            # A copy: the snapshot shares lists with the engine, which later ticks
+            # change while the caller is still sending it.
+            return json.loads(json.dumps(snapshot))
+
+    def welcome(self, send: Publish) -> None:
+        """Send a new client the current state, in order with what everyone gets."""
+        with self._lock:
+            with self._run_lock:
+                send("auto_run", {"running": self.running})
+            send("state_update", self.state())
 
     def tick(self) -> dict[str, Any]:
         with self._lock:
@@ -85,7 +99,7 @@ class Village:
             return self._publish_state()
 
     def run(self, interval_ms: int = DEFAULT_INTERVAL_MS) -> None:
-        with self._lock:
+        with self._run_lock:
             self._interval = min(max(interval_ms, 0), 60_000) / 1000
             if self.running:
                 return
@@ -94,10 +108,11 @@ class Village:
             threading.Thread(target=self._auto_run, args=(self._stop,), daemon=True).start()
 
     def pause(self) -> None:
-        # No lock here: pausing must not wait behind a queue of ticks.
-        if self.running:
-            self._stop.set()
-            self.publish("auto_run", {"running": False})
+        # Not the engine's lock: pausing must not wait behind a queue of ticks.
+        with self._run_lock:
+            if self.running:
+                self._stop.set()
+                self.publish("auto_run", {"running": False})
 
     def close(self) -> None:
         self.pause()
@@ -120,8 +135,7 @@ class Village:
                     self.tick()
             except Exception:
                 logger.exception("The simulation failed during auto-run")
-                stop.set()
-                self.publish("auto_run", {"running": False})
+                self.pause()
                 self.publish("server_error", {"message": "The simulation failed and was paused."})
                 return
             elapsed = time.monotonic() - started
@@ -185,15 +199,15 @@ def create_app(village: Village) -> tuple[Flask, SocketIO]:
     def connect(auth=None):
         with clients_lock:
             clients.add(request.sid)
-        emit("auto_run", {"running": village.running})
-        emit("state_update", village.state())
+        village.welcome(emit)
 
     @socketio.on("disconnect")
     def disconnect(reason=None):
         with clients_lock:
             clients.discard(request.sid)
-            if not clients:
-                village.pause()
+            nobody_left = not clients
+        if nobody_left:
+            village.pause()
 
     @socketio.on("tick")
     def socket_tick(data=None):
@@ -235,6 +249,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    # Before the village is opened: another server may be using it.
+    family = socket.AF_INET6 if ":" in args.host else socket.AF_INET
+    try:
+        socket.create_server((args.host, args.port), family=family).close()
+    except OSError as error:
+        sys.exit(f"Cannot listen on {args.host}:{args.port}: {error}")
     logging.basicConfig(level=logging.WARNING)
     logging.getLogger("werkzeug").setLevel(logging.ERROR)  # no line per request
     # Lets `docker stop` and similar close the database properly.

@@ -1,5 +1,6 @@
 """The web server, driven over HTTP and Socket.IO with a real engine behind it."""
 
+import json
 import socket
 import subprocess
 import sys
@@ -12,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from village_sim.simulation.scenarios import SCENARIOS
-from village_sim.web.server import Village, create_app, parse_args
+from village_sim.web.server import Village, create_app, main, parse_args
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -92,6 +93,17 @@ class TestSharedVillage:
         assert http.post("/api/reset").json["run_id"] != before
 
 
+    def test_a_state_does_not_change_after_it_was_taken(self, village):
+        # Flask turns it into JSON after the lock is released, during later ticks.
+        for _ in range(3):
+            village.tick()
+        state = village.state()
+        before = json.dumps(state)
+        for _ in range(3):
+            village.tick()
+        assert json.dumps(state) == before
+
+
 class TestRestart:
     def test_village_continues_with_its_scenario(self, tmp_path):
         first = Village(tmp_path / "v.db")
@@ -160,6 +172,63 @@ class TestAutoRun:
         wait_until(lambda: not village.running)
         wait_until(lambda: "server_error" in names(client))
 
+    def test_a_client_that_joins_during_a_run_gets_the_states_in_order(
+        self, server, village, monkeypatch
+    ):
+        app, socketio = server
+        read, others = village.state, []
+
+        def tick_arrives_meanwhile():
+            state = read()
+            if not others:
+                others.append(threading.Thread(target=village.tick))
+                others[0].start()
+                others[0].join(timeout=1)
+            return state
+
+        monkeypatch.setattr(village, "state", tick_arrives_meanwhile)
+        client = socketio.test_client(app)
+        others[0].join()
+        states = [m["args"][0] for m in client.get_received() if m["name"] == "state_update"]
+        assert [state["tick"] for state in states] == [0, 1]
+
+    def test_pausing_while_a_run_starts_is_reported_last(self, village):
+        published, others = [], []
+
+        def publish(name, payload):
+            if name == "auto_run" and payload["running"]:
+                others.append(threading.Thread(target=village.pause))
+                others[0].start()
+                others[0].join(timeout=1)
+            if name == "auto_run":
+                published.append(payload["running"])
+
+        village.publish = publish
+        village.run()
+        others[0].join()
+        assert not village.running
+        assert published == [True, False]
+
+    def test_the_last_client_can_be_found_gone_while_a_run_starts(self, server, village):
+        # Sending to a client that stopped answering disconnects it on the spot,
+        # which pauses the run from inside `run`.
+        app, socketio = server
+        client = socketio.test_client(app)
+        send, gone = village.publish, []
+
+        def publish(name, payload):
+            if not gone:
+                gone.append(client)
+                client.disconnect()
+            send(name, payload)
+
+        village.publish = publish
+        starter = threading.Thread(target=village.run, daemon=True)
+        starter.start()
+        starter.join(timeout=20)
+        assert not starter.is_alive(), "deadlock"
+        assert not village.running
+
     def test_starting_twice_runs_one_loop(self, village):
         before = threading.active_count()
         village.run()
@@ -195,6 +264,18 @@ class TestStartUp:
     def test_listens_on_this_computer_only_unless_asked(self):
         assert parse_args([]).host == "127.0.0.1"
         assert parse_args(["--host", "0.0.0.0"]).host == "0.0.0.0"
+
+    def test_a_busy_port_is_reported_before_the_village_is_touched(self, tmp_path):
+        saved = Village(tmp_path / "v.db")
+        saved.tick()
+        saved.close()
+        with socket.create_server(("127.0.0.1", 0)) as other:
+            port = other.getsockname()[1]
+            with pytest.raises(SystemExit, match=str(port)):
+                main(["--port", str(port), "--db", str(tmp_path / "v.db"), "--reset"])
+        after = Village(tmp_path / "v.db")
+        assert after.state()["tick"] == 1
+        after.close()
 
     def test_server_script_serves_the_page_and_saves_on_sigterm(self, tmp_path):
         with socket.socket() as probe:

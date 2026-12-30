@@ -47,6 +47,11 @@ try {
         await shot(`map-${width}`);
     }
 
+    // A single value is drawn as a dot, since it has no line yet.
+    await page.click('[data-tab=charts]');
+    assert(await page.evaluate(() => charts.needs.getDatasetMeta(0).data[0].options.radius) > 0);
+    await page.click('[data-tab=map]');
+
     // Every event of every tick is logged.
     for (let i = 0; i < 6; i++) { await step(); await collect(); }
     assert(total() > 6);

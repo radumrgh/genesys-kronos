@@ -296,7 +296,7 @@ function lineChart(id, series, yAxis = {}) {
             labels: history.tick,
             datasets: series.map(([label, key], i) => ({
                 label, data: history[key], borderColor: css(`--series-${i + 1}`), backgroundColor: css(`--series-${i + 1}`),
-                borderWidth: 2, pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12,
+                borderWidth: 2, pointRadius: () => history.tick.length === 1 ? 3 : 0, pointHoverRadius: 4, pointHitRadius: 12,
             })),
         },
         options: {
