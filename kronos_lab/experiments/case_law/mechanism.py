@@ -16,7 +16,6 @@ import numpy as np
 
 from . import prior
 from .world import (
-    BASE,
     INSTRUCTIONS,
     STATES,
     TABLES,
@@ -114,26 +113,48 @@ def synthesise(
     return None, spent
 
 
-def learn(
+@dataclass(frozen=True)
+class Lesson:
+    """What a brain made of some cases: a program, or a readout for its own wiring."""
+
+    program: Program | None
+    readout: np.ndarray | None
+    wiring: int
+
+    def answers(self, states: np.ndarray | slice) -> np.ndarray:
+        if self.readout is None:
+            return table(self.program)[states]
+        return prior.act(self.readout, self.wiring, states)
+
+    def skill(self) -> Skill:
+        size = NEURAL_SIZE if self.program is None else max(len(self.program), 1)
+        return Skill(self.answers(slice(None)), size, self.program)
+
+
+def study(
     body: Body,
     cases: np.ndarray,
     rulings: np.ndarray,
     budget: int,
     rng: random.Random,
     room: int = 8,
-) -> tuple[Skill | None, int]:
-    """One brain learns one word from cases alone, by search or by network."""
+) -> tuple[Lesson | None, int]:
+    """One brain works on one word from cases alone, by search or by network."""
     if body.kind == "symbolic":
         program, spent = synthesise(cases, rulings, body.instructions, budget, rng, room)
-        if program is None or len(program) > room:
-            return None, spent
-        return Skill(table(program), max(len(program), 1), program), spent
+        return (None if program is None else Lesson(program, None, body.wiring)), spent
     if budget < NEURAL_COST or room < NEURAL_SIZE:
         return None, 0
-    reading = prior.read(cases, rulings, body.lesion)
-    if (reading[cases] == rulings).mean() < GOOD_ENOUGH:
+    lesson = Lesson(None, prior.study(cases, rulings, body.wiring), body.wiring)
+    if (lesson.answers(cases) == rulings).mean() < GOOD_ENOUGH:
         return None, NEURAL_COST
-    return Skill(reading, NEURAL_SIZE, None), NEURAL_COST
+    return lesson, NEURAL_COST
+
+
+def learn(body, cases, rulings, budget, rng, room=8) -> tuple[Skill | None, int]:
+    """Study, then hold the word as a table that calls can use."""
+    lesson, spent = study(body, cases, rulings, budget, rng, room)
+    return (None if lesson is None else lesson.skill()), spent
 
 
 @dataclass
@@ -178,6 +199,10 @@ class LawSettings:
     readers: int = 3  # strangers who must agree that a case is redundant
     dreams: int = 1  # misreadings dreamt per word and generation
     amendments: int = 1  # cases that separate new meaning from old after an overruling
+    # Knobs of the rivals, so that they are tuned as hard as the mechanism:
+    anywhere: bool = False  # take random cases from all states, not from the call site
+    agreed: float = 0.0  # an apprentice drops answers fewer carriers than this agree on
+    pooled: bool = False  # an apprentice also studies the remembered cases
 
 
 class CaseLaw(Culture):
@@ -196,7 +221,7 @@ class CaseLaw(Culture):
     def found(self, village: Village) -> None:
         self.dockets = []
         for word in range(len(village.world.words)):
-            cases = village.call_site(word, self.settings.memory)
+            cases = village.inputs(word, self.settings.memory, self.settings.anywhere)
             self.dockets.append(Docket(cases, village.ruling(word)[cases]))
 
     def closed(self, village: Village) -> bool:
@@ -210,13 +235,13 @@ class CaseLaw(Culture):
         docket = self.dockets[word]
         return bool((skill.table[docket.cases] == docket.rulings).all())
 
-    def _read(self, village: Village, docket: Docket) -> Skill | None:
+    def _read(self, village: Village, docket: Docket) -> Lesson | None:
         """How would a stranger, of a random body, read this law?"""
-        skill, spent = learn(
+        lesson, spent = study(
             village.stranger(), docket.cases, docket.rulings, CHILDHOOD, village.rng
         )
         self.evaluations += spent
-        return skill
+        return lesson
 
     def sleep(self, village: Village, word: int) -> None:
         if self.closed(village):
@@ -236,7 +261,7 @@ class CaseLaw(Culture):
         ruling = village.ruling(word)[asked]
         share = np.mean([skill.table[asked] == ruling for skill in elders], axis=0)
         settled = share >= self.settings.majority
-        disputed = np.flatnonzero((misreading.table[asked] != ruling) & settled)
+        disputed = np.flatnonzero((misreading.answers(asked) != ruling) & settled)
         if not len(disputed):
             return
         if not self.chosen:
@@ -254,7 +279,7 @@ class CaseLaw(Culture):
         rest = docket.without(index)
         for _ in range(self.settings.readers):
             reading = self._read(village, rest)
-            if reading is None or reading.table[docket.cases[index]] != docket.rulings[index]:
+            if reading is None or (reading.answers(docket.cases[[index]]) != docket.rulings[index]):
                 return False
         return True
 
@@ -316,6 +341,9 @@ class Village:
                 states = ruling[states]
         return states.astype(np.int64)
 
+    def inputs(self, word: int, count: int, anywhere: bool) -> np.ndarray:
+        return self.draws.integers(0, STATES, count) if anywhere else self.call_site(word, count)
+
     def stranger(self) -> Body:
         """A random newborn that might one day have to read the law."""
         share = self.settings.instruction_share
@@ -342,7 +370,7 @@ class Village:
             while (word := self._next_word(brain, set())) is not None:
                 program = self.world.words[word]
                 if brain.body.kind == "neural":
-                    reading = prior.read(everything, table(program), brain.body.lesion)
+                    reading = prior.read(everything, table(program), brain.body.wiring)
                     brain.words[word] = Skill(reading, NEURAL_SIZE, None)
                 else:
                     brain.words[word] = Skill(table(program), len(program), program)
@@ -361,47 +389,58 @@ class Village:
 
     # -- food judges deviants -------------------------------------------------
 
-    def _run(self, spelling: Sequence[int], states: np.ndarray) -> np.ndarray | None:
-        for word in spelling:
-            ruling = self.ruling(word)
+    def _run(
+        self,
+        spelling: Sequence[int],
+        states: np.ndarray,
+        word: int = -1,
+        deviant: Skill | None = None,
+    ) -> np.ndarray | None:
+        """Perform a pipeline, with one word done the deviant's way if there is one."""
+        for step in spelling:
+            ruling = deviant.table if step == word else self.ruling(step)
             if ruling is None:
                 return None
             states = ruling[states]
         return states
 
     def _trials(self) -> None:
+        """Someone does one word of a failing pipeline differently. Only food judges.
+
+        A deviant must pay over all the pipelines that use the word: judged on one
+        pipeline alone, a wrong word that happens to cancel another error would win.
+        """
+        spellings = self.world.spellings
         materials = self.draws.integers(0, STATES, TASTED)
-        food = [goal(self.world, self.generation, t, materials) for t in range(len(self.world.tasks))]
-        known: dict[int, float] = {}
+        food = [goal(self.world, self.generation, t, materials) for t in range(len(spellings))]
+
+        def eaten(task: int, word: int = -1, deviant: Skill | None = None) -> float:
+            made = self._run(spellings[task], materials, word, deviant)
+            return 0.0 if made is None else float((made == food[task]).mean())
+
+        usual = [eaten(task) for task in range(len(spellings))]
         for _ in range(self.settings.trials):
-            task = self.rng.randrange(len(food))
-            spelling = self.world.spellings[task]
-            if task not in known:
-                made = self._run(spelling, materials)
-                known[task] = 0.0 if made is None else float((made == food[task]).mean())
-            if known[task] > 0.8:
+            task = self.rng.randrange(len(spellings))
+            if usual[task] > 0.8:
                 continue
-            word = self.rng.choice(spelling)
-            authors = [b for b in self.brains if word in b.words and b.words[word].program is not None]
+            word = self.rng.choice(spellings[task])
+            authors = [
+                b for b in self.brains if word in b.words and b.words[word].program is not None
+            ]
             if not authors:
                 continue
             author = self.rng.choice(authors)
             program = edit(author.words[word].program, self.rng)
-            old = author.words[word].size
-            if len(program) - old > author.room(self.settings.brain):
+            size = max(len(program), 1)
+            if size - author.words[word].size > author.room(self.settings.brain):
                 continue
-            deviant = Skill(table(program), max(len(program), 1), program)
-            states: np.ndarray | None = materials
-            for step in spelling:
-                ruling = deviant.table if step == word else self.ruling(step)
-                if ruling is None:
-                    states = None
-                    break
-                states = ruling[states]
-            if states is None or (states == food[task]).mean() <= known[task] + FOOD_GAIN:
+            deviant = Skill(table(program), size, program)
+            if eaten(task, word, deviant) <= usual[task] + FOOD_GAIN:
                 continue
-            self._adopt(author, word, deviant)
-            known.clear()
+            users = {t for t, _ in self.world.sites[word]}
+            if sum(eaten(t, word, deviant) - usual[t] for t in users) > FOOD_GAIN:
+                self._adopt(author, word, deviant)
+                usual = [eaten(t) for t in range(len(spellings))]
 
     def _adopt(self, author: Brain, word: int, deviant: Skill) -> None:
         self.adopted += 1
@@ -471,6 +510,8 @@ class Village:
     def live(self) -> list[float]:
         """Every generation: dream, die, be born, try deviants, eat."""
         scores = []
+        self.right: dict[str, list[float]] = {"symbolic": [], "neural": []}
+        judged_from = self.settings.generations // 2
         for self.generation in range(self.settings.generations):
             self._rulings.clear()  # a new day, a new quorum
             for word in range(len(self.world.words)):
@@ -483,4 +524,8 @@ class Village:
                 self._childhood(self.brains[i])
             self._trials()
             scores.append(self.harvest())
+            if self.generation >= judged_from and self.generation % 5 == 0:
+                for kind, seen in self.right.items():
+                    if (share := self.fidelity(kind)) is not None:
+                        seen.append(share)
         return scores

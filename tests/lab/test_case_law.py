@@ -6,6 +6,8 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from kronos_lab.experiments.case_law import arms, prior
+from kronos_lab.experiments.case_law import controls as c
 from kronos_lab.experiments.case_law import mechanism as law
 from kronos_lab.experiments.case_law import world as w
 
@@ -35,9 +37,7 @@ def test_words_rebuild_every_pipeline_and_a_season_changes_one_word():
 def test_the_search_recovers_a_known_program_from_well_chosen_cases():
     target = w.table((w.INSTRUCTIONS.index("add"), w.INSTRUCTIONS.index("rotate")))
     cases = np.random.default_rng(0).integers(0, w.STATES, 12)
-    program, spent = law.synthesise(
-        cases, target[cases], range(w.BASE), 20_000, random.Random(0)
-    )
+    program, spent = law.synthesise(cases, target[cases], range(w.BASE), 20_000, random.Random(0))
     assert (w.table(program) == target).all() and 0 < spent < 20_000
 
 
@@ -71,6 +71,7 @@ def one_word_village(word, docket, culture=None):
     return village
 
 
+TINY = w.Settings(tasks=3, villagers=8, generations=4, seasons=(2,), trials=10)
 ADD = (w.INSTRUCTIONS.index("add"),)
 
 
@@ -82,10 +83,140 @@ def blind_docket():
 
 def test_a_docket_that_hides_a_misreading_gets_the_case_that_exposes_it():
     village = one_word_village(ADD, blind_docket())
-    before = village.misreading_rate(0)
-    for _ in range(12):
+    before = village.misreading_rate(0, 10)
+    for _ in range(8):
         village.culture.sleep(village, 0)
     docket = village.culture.dockets[0]
     assert len(docket.cases) == 3, "the case memory has a hard cap"
     assert (w.table(ADD)[docket.cases] == docket.rulings).all()
-    assert before > 0.75 and village.misreading_rate(0) < before - 0.4
+    assert before > 0.75 and village.misreading_rate(0, 10) < before - 0.4
+
+
+# ---- each ablation removes its part, and only that ---------------------------
+
+
+def held(village):
+    return [d.cases.tolist() + d.rulings.tolist() for d in village.culture.dockets]
+
+
+def test_the_random_case_arm_admits_cases_nobody_disputed():
+    def admitted(culture):
+        found = []
+        village = one_word_village(ADD, blind_docket(), culture)
+        for _ in range(40):
+            village.culture.dockets[0] = blind_docket()
+            start = set(blind_docket().cases.tolist())
+            village.culture.sleep(village, 0)
+            found += set(village.culture.dockets[0].cases.tolist()) - start
+        return w.decode(np.array(found))[:, 1]
+
+    assert (admitted(law.CaseLaw()) != 0).all()  # adding zero is never in dispute
+    assert (admitted(c.RandomCase()) == 0).any()
+
+
+def test_a_fossil_never_dreams_and_a_frozen_law_stops():
+    fossil = one_word_village(ADD, blind_docket(), c.Fossil())
+    frozen = one_word_village(ADD, blind_docket(), c.Frozen())
+    for village, generation in ((fossil, 0), (frozen, 10)):
+        village.generation = generation
+        start = held(village)
+        for _ in range(10):
+            village.culture.sleep(village, 0)
+        assert held(village) == start
+    frozen.generation = 9
+    for _ in range(10):
+        frozen.culture.sleep(frozen, 0)
+    assert held(frozen) != start
+
+
+def test_only_a_law_that_can_be_overruled_takes_on_a_new_meaning():
+    subtract = (w.INSTRUCTIONS.index("subtract"),)
+    deviant = law.Skill(w.table(subtract), 1, subtract)
+    asked = np.arange(0, w.STATES, 27)
+    for culture, moved in ((law.CaseLaw(), True), (c.Fossil(), True), (c.NoOverruling(), False)):
+        village = one_word_village(ADD, blind_docket(), culture)
+        assert culture.overrule(village, 0, deviant, asked) is moved
+        docket = culture.dockets[0]
+        meaning = subtract if moved else ADD
+        assert (w.table(meaning)[docket.cases] == docket.rulings).all()
+        assert culture.upholds(0, deviant) is moved
+
+
+def test_a_quorum_outvotes_a_carrier_who_is_wrong_and_one_voice_does_not():
+    def wrong_days(culture):
+        village = one_word_village(ADD, blind_docket(), culture)
+        village.brains = village.brains[:5]
+        village.brains[0].words[0] = law.Skill(w.IDENTITY, 1, ())
+        wrong = 0
+        for _ in range(60):
+            village._rulings.clear()
+            wrong += bool((village.ruling(0) != w.table(ADD)).mean() > 0.05)
+        return wrong
+
+    assert wrong_days(law.CaseLaw()) == 0 < wrong_days(c.OneVoice())
+
+
+# ---- the rivals are as strong as they claim ----------------------------------
+
+
+def test_the_archive_is_copied_by_bodies_that_can_run_it_and_translated_for_the_rest():
+    village = one_word_village(ADD, blind_docket())
+    archive = c.Archive()
+    archive.found(village)
+    able = w.Body("symbolic", tuple(range(w.BASE)), 0)
+    unable = w.Body("symbolic", tuple(i for i in range(20) if i != ADD[0]), 0)
+    network = w.Body("neural", (0,), 1)
+    skill, spent = archive.teach(village, able, 0, 6000, 8)
+    assert skill.program == ADD and spent == 1
+    skill, spent = archive.teach(village, unable, 0, 6000, 8)
+    assert ADD[0] not in skill.program and (skill.table == w.table(ADD)).all() and spent > 1
+    skill, _ = archive.teach(village, network, 0, 6000, 8)
+    assert skill.program is None and (skill.table == w.table(ADD)).mean() > 0.95
+
+
+def test_a_neural_readout_means_nothing_in_another_brain():
+    cases = np.arange(w.STATES)
+    taught = w.table(ADD)
+    readout = prior.study(cases, taught, 0)
+    assert (prior.act(readout, 0, slice(None)) == taught).mean() > 0.95
+    assert (prior.act(readout, 1, slice(None)) == taught).mean() < 0.1
+
+
+def test_every_arm_gets_the_same_world_and_leaves_it_as_it_was(monkeypatch):
+    seen = {}
+
+    def spy(culture, world, seed):
+        village = law.Village(world, culture, seed)
+        before = w.fingerprint(world)
+        village.live()
+        assert w.fingerprint(world) == before
+        seen.setdefault(world.seasons, set()).add(before)
+        return {"harvest": 0.0}
+
+    monkeypatch.setattr(arms, "live", spy)
+    monkeypatch.setattr(arms, "SMOKE", TINY)
+    for arm in arms.ARMS:
+        arms.run(arm, 2, "smoke")
+    assert all(len(prints) == 1 for prints in seen.values())
+
+
+def test_equal_memory_and_equal_questions():
+    sizes = {}
+    for name in ("case_law", "random_case", "fossil", "fossil_x1.5", "apprentice"):
+        village = law.Village(w.make_world(1, TINY), arms.ARMS[name](), 1)
+        village.live()
+        sizes[name] = {len(d.cases) for d in village.culture.dockets}
+    memory = arms.LAW.memory
+    assert sizes.pop("fossil_x1.5") == {memory * 3 // 2}
+    assert all(size == {memory} for size in sizes.values())
+    assert c.Apprentice(arms.LAW).settings.questions == arms.LAW.questions
+
+
+def test_a_run_is_a_pure_function_of_its_arguments(monkeypatch):
+    monkeypatch.setattr(arms, "SMOKE", TINY)
+    assert arms.run("case_law", 0, "smoke") == arms.run("case_law", 0, "smoke")
+
+
+def test_the_world_defeats_an_agent_that_only_eats_and_feeds_a_perfect_culture():
+    assert arms.run("reactive", 0, "smoke")["harvest"] < 0.1
+    assert arms.run("oracle", 0, "smoke")["harvest"] > 0.75

@@ -65,11 +65,17 @@ class Apprentice(Culture):
         ruling = village.ruling(word)
         if ruling is None:
             return None
-        cases = village.call_site(word, self.settings.questions)
+        cases = village.inputs(word, self.settings.questions, self.settings.anywhere)
+        if self.settings.agreed:
+            votes = [skill.table[cases] == ruling[cases] for skill in village.carriers(word)]
+            sure = np.mean(votes, axis=0) >= self.settings.agreed
+            cases = cases[sure] if sure.any() else cases
         return Docket(cases, ruling[cases])
 
     def _remember(self, word: int, docket: Docket) -> None:
         memory = self.settings.memory
+        while len(docket.cases) < memory:  # few answers were agreed on: say them twice
+            docket = docket.plus(docket.cases, docket.rulings)
         self.dockets[word] = Docket(docket.cases[-memory:], docket.rulings[-memory:])
 
     def found(self, village):
@@ -79,11 +85,13 @@ class Apprentice(Culture):
             self._remember(word, docket)
 
     def teach(self, village, body, word, budget, room):
-        docket = self._ask(village, word)
+        docket, old = self._ask(village, word), self.dockets[word]
         if docket is None:
-            docket = self.dockets[word]
+            docket = old
         else:
             self._remember(word, docket)
+            if self.settings.pooled:
+                docket = docket.plus(old.cases, old.rulings)
         return learn(body, docket.cases, docket.rulings, budget, village.rng, room)
 
     def overrule(self, village, word, deviant, inputs):
@@ -103,9 +111,9 @@ class Archive(Culture):
     answers as many questions as the learner can use.
     """
 
-    questions = 64  # for a symbolic body; a neural one is taught on every state
-
-    def __init__(self) -> None:
+    def __init__(self, questions: int = 64, close_enough: float = GOOD_ENOUGH) -> None:
+        self.questions = questions  # for a symbolic body; a neural one sees every state
+        self.close_enough = close_enough  # below this a carrier must learn the word again
         self.programs: list = []
 
     def found(self, village):
@@ -130,7 +138,7 @@ class Archive(Culture):
         return True
 
     def upholds(self, word, skill):
-        return bool((skill.table == table(self.programs[word])).mean() >= GOOD_ENOUGH)
+        return bool((skill.table == table(self.programs[word])).mean() >= self.close_enough)
 
 
 class Oracle(Culture):

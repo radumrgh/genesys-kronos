@@ -77,9 +77,7 @@ _EXTRA: dict[str, Callable] = {
 INSTRUCTIONS = (*_BASE, *_EXTRA)
 BASE = len(_BASE)
 _EVERY = decode(np.arange(STATES))
-TABLES = np.stack([encode(f(_EVERY)) for f in (*_BASE.values(), *_EXTRA.values())]).astype(
-    np.int16
-)
+TABLES = np.stack([encode(f(_EVERY)) for f in (*_BASE.values(), *_EXTRA.values())]).astype(np.int16)
 IDENTITY = np.arange(STATES, dtype=np.int16)
 
 
@@ -96,11 +94,11 @@ def table(program: Program) -> np.ndarray:
 
 @dataclass(frozen=True)
 class Body:
-    """What a newborn is made of: its instructions, or the lesions in its network."""
+    """What a newborn is made of: its instructions, or the wiring of its network."""
 
     kind: str  # symbolic or neural
     instructions: Program
-    lesion: int
+    wiring: int
 
 
 @dataclass(frozen=True)
