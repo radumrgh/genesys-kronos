@@ -30,10 +30,10 @@ from kronos_lab.experiments.known_lie.world import (
 )
 
 TEST_STREAM = 5
-RATES = {"choir": 3.2e-2, "none": 3.2e-2, "deaf": 3.2e-2}  # see docs/lab/known_lie.md
+RATES = {"choir": 3.2e-2, "none": 6.4e-2, "deaf": 6.4e-2}  # see tuning.json
 PLANS = {"full": Schooling(), "smoke": Schooling(steps=2, villages=2, ticks=48)}
 TEST_VILLAGES = {"full": 256, "smoke": 12}
-BLOCK = {"full": 16, "smoke": 2}
+BLOCK = {"full": 8, "smoke": 2}
 
 
 def learn(arm: str, seeds: range, plan: Schooling) -> Listener:

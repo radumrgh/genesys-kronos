@@ -1,0 +1,94 @@
+{
+  "key": "known_lie",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "twin world has room",
+      "metric": "growth",
+      "contender": "exact_oracle",
+      "opponent": "exact_none",
+      "min_gain": 0.03,
+      "higher_is_better": true
+    },
+    {
+      "name": "natural world has room",
+      "metric": "growth",
+      "contender": "natural_oracle",
+      "opponent": "natural_none",
+      "min_gain": 0.03,
+      "higher_is_better": true
+    },
+    {
+      "name": "the drum beats private noise",
+      "metric": "growth",
+      "contender": "choir",
+      "opponent": "none",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "a working key beats a wrong key",
+      "metric": "growth",
+      "contender": "choir",
+      "opponent": "deaf",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "the drum closes a fifth of the gap",
+      "metric": "gap_margin",
+      "contender": "choir",
+      "opponent": null,
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "the ritual is kept when it works",
+      "metric": "r",
+      "contender": "choir",
+      "opponent": null,
+      "min_gain": 0.5,
+      "higher_is_better": true
+    },
+    {
+      "name": "the ritual dies when it does not",
+      "metric": "r",
+      "contender": "deaf",
+      "opponent": null,
+      "min_gain": 0.2,
+      "higher_is_better": false
+    },
+    {
+      "name": "no drumless mind replaces it",
+      "metric": "size_margin",
+      "contender": "choir",
+      "opponent": null,
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "it beats outcomes told 1% of the time",
+      "metric": "growth",
+      "contender": "exact_choir",
+      "opponent": "exact_outcome_1",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "one body alone cannot do it",
+      "metric": "growth",
+      "contender": "exact_choir",
+      "opponent": "exact_solo",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "it beats silencing the noise",
+      "metric": "growth",
+      "contender": "exact_choir",
+      "opponent": "exact_quiet",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    }
+  ]
+}
