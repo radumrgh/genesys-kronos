@@ -191,7 +191,7 @@ def test_every_arm_gets_the_same_world_and_leaves_it_as_it_was(monkeypatch):
         village.live()
         assert w.fingerprint(world) == before
         seen.setdefault(world.seasons, set()).add(before)
-        return {"harvest": 0.0}
+        return {"harvest": 0.0, "neural_fidelity": 0.0}
 
     monkeypatch.setattr(arms, "live", spy)
     monkeypatch.setattr(arms, "SMOKE", TINY)

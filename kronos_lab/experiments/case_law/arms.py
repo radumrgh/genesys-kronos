@@ -11,7 +11,9 @@ from . import controls as c
 from .mechanism import CaseLaw, Culture, LawSettings, Village
 from .world import Settings, World, make_world, reactive_score
 
+# Chosen by tune.py on seeds 100 to 105; the record is in docs/lab/case_law.md.
 LAW = LawSettings()
+ASKING = replace(LAW, anywhere=True, agreed=0.6)
 MORE_MEMORY = replace(LAW, memory=LAW.memory * 3 // 2)
 
 ARMS: dict[str, Callable[[], Culture] | None] = {
@@ -19,8 +21,8 @@ ARMS: dict[str, Callable[[], Culture] | None] = {
     "random_case": lambda: c.RandomCase(LAW),
     "fossil": lambda: c.Fossil(LAW),
     "fossil_x1.5": lambda: c.Fossil(MORE_MEMORY),
-    "apprentice": lambda: c.Apprentice(LAW),
-    "archive": c.Archive,
+    "apprentice": lambda: c.Apprentice(ASKING),
+    "archive": lambda: c.Archive(questions=200),
     "frozen": lambda: c.Frozen(LAW),
     "no_overruling": lambda: c.NoOverruling(LAW),
     "one_voice": lambda: c.OneVoice(LAW),
@@ -68,5 +70,7 @@ def run(arm: str, seed: int, scale: str) -> dict[str, float]:
     out = live(build(), turning, seed)
     if arm in ALSO_STILL:
         still = make_world(seed, replace(settings, seasons=()))
-        out["harvest_still"] = live(build(), still, seed)["harvest"]
+        calm = live(build(), still, seed)
+        for metric in ("harvest", "neural_fidelity"):
+            out[f"{metric}_still"] = calm[metric]
     return out
