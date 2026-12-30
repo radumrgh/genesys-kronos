@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
+from village_sim.simulation.scenarios import SCENARIOS
 from village_sim.simulation.snapshot import build_snapshot
 
 
@@ -63,3 +65,10 @@ class TestWebUISnapshot:
         assert "culture-grid" in css
         assert "proto-agi-bar" in css
         assert "identity-badge" in css
+
+    def test_scenario_menu_names_the_scenarios_that_run(self):
+        html = (Path(__file__).parent.parent / "web_ui" / "index.html").read_text(
+            encoding="utf-8"
+        )
+        options = dict(re.findall(r'<option value="(\w+)">([^<]+)</option>', html))
+        assert options == {key: spec.label for key, spec in SCENARIOS.items()}

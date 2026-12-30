@@ -60,9 +60,14 @@
                     <div class="scenario-wrapper">
                         <i class="fa-solid fa-sliders"></i>
                         <select id="scenario" class="glass-select">
-                            <option value="DEFAULT">DEFAULT SCENARIO</option>
-                            <option value="ISLAND">ISLAND SURVIVAL</option>
-                            <option value="DESERT">DESERT HARDCORE</option>
+                            <option value="baseline">Baseline</option>
+                            <option value="A">Stable Village</option>
+                            <option value="B">False Rumors</option>
+                            <option value="C">Scarcity And Conflict</option>
+                            <option value="D">Hidden Danger</option>
+                            <option value="E">Night Trap</option>
+                            <option value="F">Unreliable Informant</option>
+                            <option value="G">Stable Resource Pattern</option>
                         </select>
                     </div>
                     <button id="btn-reset" class="btn btn-danger" title="Hard Reset"><i class="fa-solid fa-rotate-left"></i></button>
@@ -132,16 +137,6 @@
                 <div class="full-panel glass-panel">
                     <div class="section-header">
                         <h2><i class="fa-solid fa-users-viewfinder"></i> Resident Directory</h2>
-                        <div class="table-filters">
-                            <input type="text" id="agent-search" placeholder="Search by name..." class="glass-input">
-                            <select id="role-filter" class="glass-input">
-                                <option value="all">All Roles</option>
-                                <option value="elder">Elder</option>
-                                <option value="farmer">Farmer</option>
-                                <option value="woodcutter">Woodcutter</option>
-                                <option value="guard">Guard</option>
-                            </select>
-                        </div>
                     </div>
                     <div class="table-container">
                         <table id="population-table">
