@@ -103,7 +103,8 @@ relying on any of these, because repairs are under way.
 - Most actions are moves, and villagers under the `cognitive` controller are
   often exhausted.
 - The `greedy` and `oracle` baselines did not recognise houses as places to rest,
-  so results against them were not valid comparisons.
+  so results against them were not valid comparisons. The `random` baseline can
+  pick a place that does not exist, which stops the run with `KeyError: 'home'`.
 - Many modules in `village_sim/cognition/` run without affecting any action.
   Being called in a tick is not evidence of an effect; compare runs with and
   without the module.
