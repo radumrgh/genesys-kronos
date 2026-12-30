@@ -91,6 +91,9 @@ every access takes its lock. States are sent to browsers while the lock is held,
 so they arrive in order. Each state has a `run_id` that changes when a new
 village starts, which tells the page to clear its log and charts.
 
+Requests must name this computer, or a host given with `--allowed-host`, in
+their `Host` header, and requests from pages of other sites are refused.
+
 | Request | Effect |
 |---------|--------|
 | `GET /api/state` | current snapshot |
@@ -115,6 +118,3 @@ change the numbers that others draw. Older code still shares the single stream
   Being called in a tick is not evidence of an effect; compare runs with and
   without the module.
 - Myths and rituals have never appeared in an ordinary run.
-- The web server refuses requests from other sites by comparing `Origin` with
-  `Host`, but does not check `Host` itself, so an attack by DNS rebinding could
-  still control the village.

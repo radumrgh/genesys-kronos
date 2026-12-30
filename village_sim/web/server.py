@@ -5,7 +5,8 @@ engine is not thread-safe while Flask answers each request in its own thread,
 so all access goes through ``Village``, which holds a single lock.
 
 There is no login.  By default the server only answers this computer, and pages
-from other sites cannot use it.
+from other sites cannot use it: requests have to name this server as their host,
+so a site that points its own name at this computer is refused too.
 """
 
 from __future__ import annotations
@@ -13,18 +14,19 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import re
 import secrets
 import signal
 import socket
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-from flask import Flask, jsonify, request
+from flask import Flask, Response, jsonify, request
 from flask_socketio import SocketIO, emit
 
 from village_sim.sdk import ConfigBuilder, Simulation
@@ -39,6 +41,7 @@ logger = logging.getLogger("genesys_kronos.web")
 DEFAULT_DATABASE = Path("data/web/village.db")
 RECENT_EVENTS = 100
 DEFAULT_INTERVAL_MS = 200
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 # Gives waiting requests a turn at the lock when a tick takes longer than the interval.
 MIN_PAUSE_SECONDS = 0.02
 
@@ -140,10 +143,42 @@ class Village:
             stop.wait(max(MIN_PAUSE_SECONDS, self._interval - elapsed))
 
 
-def create_app(village: Village) -> tuple[Flask, SocketIO]:
+def _host_name(value: str) -> str | None:
+    """The name in a Host header, without its port; None if it is malformed."""
+    match = re.fullmatch(r"(\[[0-9a-f:.]+\]|[^:\[\]]+)(:\d*)?", value.strip().lower())
+    return match[1].removesuffix(".") if match else None
+
+
+class HostCheck:
+    """Refuse requests addressed to another name, before Flask and Socket.IO see them.
+
+    Without this, a site could point its own name at this computer (DNS
+    rebinding). The browser would then take the village for a part of that site.
+    """
+
+    def __init__(self, app: Callable, allowed: Iterable[str]):
+        self.app = app
+        self.allowed = {_host_name(name) for name in allowed}
+
+    def __call__(self, environ, start_response):
+        host = environ.get("HTTP_HOST", "")
+        if _host_name(host) in self.allowed:
+            return self.app(environ, start_response)
+        refusal = Response(
+            "This server does not answer to that host name. "
+            "Start it with --allowed-host NAME to allow one.\n",
+            status=403,
+            mimetype="text/plain",
+        )
+        return refusal(environ, start_response)
+
+
+def create_app(village: Village, allowed_hosts: Iterable[str] = ()) -> tuple[Flask, SocketIO]:
+    """The web application. It answers requests to this computer or ``allowed_hosts``."""
     app = Flask(__name__, static_folder="static", static_url_path="")
     # No cors_allowed_origins: Socket.IO then accepts this server's own pages only.
     socketio = SocketIO(app, async_mode="threading")
+    app.wsgi_app = HostCheck(app.wsgi_app, (*LOCAL_HOSTS, *allowed_hosts))
     village.publish = socketio.emit
     clients: set[str] = set()
     clients_lock = threading.Lock()
@@ -238,6 +273,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="address to listen on. The default is reachable from this computer only; "
         "0.0.0.0 lets anyone on the network control the village, without a login",
     )
+    parser.add_argument(
+        "--allowed-host",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="a name or address under which others open this server, such as "
+        "192.168.1.20; may be given several times. localhost, 127.0.0.1, [::1] and "
+        "the address given with --host always work",
+    )
     parser.add_argument("--port", type=int, default=5000)
     parser.add_argument("--db", type=Path, default=DEFAULT_DATABASE, help="village database")
     parser.add_argument("--reset", action="store_true", help="start a new village")
@@ -259,10 +303,13 @@ def main(argv: list[str] | None = None) -> None:
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
 
     village = Village(args.db, seed=args.seed, reset=args.reset)
-    app, socketio = create_app(village)
+    own_host = f"[{args.host}]" if ":" in args.host else args.host
+    app, socketio = create_app(village, [own_host, *args.allowed_host])
     print(f"Genesys Kronos: http://{args.host}:{args.port} (village: {args.db}, Ctrl+C to stop)")
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print("Warning: anyone who can reach this address can control the village.")
+        if args.host in ("0.0.0.0", "::") and not args.allowed_host:
+            print("Only this computer gets an answer until you add --allowed-host NAME.")
     try:
         socketio.run(app, host=args.host, port=args.port, allow_unsafe_werkzeug=True)
     finally:

@@ -268,6 +268,35 @@ class TestOtherSites:
         assert http.get("/api/state").json["tick"] == 1
 
 
+class TestHostNames:
+    """A site may point its own name at this computer (DNS rebinding)."""
+
+    PATHS = ("/", "/api/state", "/socket.io/?EIO=4&transport=polling")
+
+    @pytest.mark.parametrize("host", ["localhost", "127.0.0.1:5000", "[::1]:5000", "LOCALHOST.:80"])
+    def test_this_computer_is_answered(self, http, host):
+        # Docker publishes the port here, so these are its names too.
+        assert [http.get(p, headers={"Host": host}).status_code for p in self.PATHS] == [200] * 3
+
+    @pytest.mark.parametrize(
+        "host",
+        ["evil.example", "evil.example:5000", "localhost.evil.example", "127.0.0.1.evil.example",
+         "[::1].evil.example", "0.0.0.0", "localhost@evil.example", ""],
+    )
+    def test_other_names_are_refused(self, http, host):
+        same_site = {"Host": host, "Origin": f"http://{host}"}
+        assert [http.get(p, headers=same_site).status_code for p in self.PATHS] == [403] * 3
+        assert http.post("/api/tick", headers=same_site).status_code == 403
+        assert http.get("/api/state").json["tick"] == 0
+
+    def test_further_names_can_be_allowed(self, village):
+        app, _ = create_app(village, parse_args(["--allowed-host", "village.lan"]).allowed_host)
+        http = app.test_client()
+        origin = {"Host": "village.lan:5000", "Origin": "http://village.lan:5000"}
+        assert http.post("/api/tick", headers=origin).status_code == 200
+        assert http.get("/", headers={"Host": "other.lan"}).status_code == 403
+
+
 class TestStartUp:
     def test_listens_on_this_computer_only_unless_asked(self):
         assert parse_args([]).host == "127.0.0.1"

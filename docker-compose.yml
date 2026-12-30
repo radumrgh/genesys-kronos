@@ -7,7 +7,8 @@ services:
   web:
     build: .
     # The server has to listen on the container's network. Publishing the port
-    # on 127.0.0.1 keeps it reachable from this computer only.
+    # on 127.0.0.1 keeps it reachable from this computer only. To open it to the
+    # network, change that and add "--allowed-host" with this computer's address.
     command: ["genesys-kronos-web", "--host", "0.0.0.0"]
     ports:
       - "127.0.0.1:5000:5000"

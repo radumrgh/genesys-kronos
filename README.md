@@ -73,8 +73,12 @@ crash it goes on from the last save. It keeps the scenario it was started with.
 ### Web server
 
 The server answers this computer only, and pages from other sites cannot use
-it. It has no login. `genesys-kronos-web --host 0.0.0.0` lets anyone on your
-network watch and control the village; do not put it on the internet.
+it. It has no login. To let others on your network watch and control the
+village, name the address they will use; do not put it on the internet.
+
+```bash
+genesys-kronos-web --host 0.0.0.0 --allowed-host 192.168.1.20   # this computer's address
+```
 
 All open tabs share one village. The run pauses when the last tab closes.
 
