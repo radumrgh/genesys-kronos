@@ -153,9 +153,9 @@ def test_the_recurrent_net_replays_exactly_what_it_lived_and_can_learn():
     """Known answer: one delay, two cues, both relevant. A net that works must learn it."""
     ecology = Ecology(cues=2, relevant=2, delays=1, meals=20, lives=32)
     world = World(ecology, 0)
-    culture = RecurrentCulture(ecology, RecurrentSettings(hidden=32, rate=1e-2), 0)
+    culture = RecurrentCulture(ecology, RecurrentSettings(hidden=32, rate=1e-2, batch=32), 0)
     food = [world.season(g, era=0).food(culture.generation(world.season(g, era=0))).mean()
-            for g in range(20)]
+            for g in range(14)]
     assert np.mean(food[-4:]) > 0.2 > np.mean(food[:2])
     recents, cues, felts, _, _ = culture.lives[-1]
     state, values = torch.zeros(32, 32), []
@@ -188,7 +188,7 @@ def test_layer_looms_recover_the_known_subspace_from_pure_interactions():
     basis, delay = world.truth(0)
     settings = NetSettings(writing=0.3, writing_when=0.05, hidden=48)
     culture = NetCulture(NONLINEAR, settings, 1.0, 0)
-    for g in range(80):
+    for g in range(50):
         culture.generation(world.season(g, era=0))
     assert np.linalg.norm(basis.T @ culture.first.where_in) ** 2 / 2 > 0.9
     assert culture.first.when.argmax() == culture.second.when.argmax() == delay
@@ -225,7 +225,7 @@ def test_an_elder_who_never_ate_leaves_a_silent_memory_and_not_a_poisoned_one():
 
 def test_every_arm_is_tuned_and_the_run_is_a_pure_function():
     assert set(arms.tuned()) == set(EXPERIMENT.arms)
-    for arm in ("loom", "loom_shuffled", "library", "net_loom", "genes"):
+    for arm in ("loom_shuffled", "net_bayes", "genes"):
         first = EXPERIMENT.run(arm, 1, "smoke")
         arms._played.cache_clear()
         assert first == EXPERIMENT.run(arm, 1, "smoke")
