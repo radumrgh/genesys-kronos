@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 import time
 from itertools import count
 from pathlib import Path
@@ -12,6 +13,7 @@ from rich.table import Table
 
 from village_sim.config import SimulationConfig
 from village_sim.interrupt import StopAfterTick
+from village_sim.memory import VillageInUse
 from village_sim.sdk import ConfigBuilder, Simulation
 from village_sim.simulation.scenarios import scenario_to_run
 
@@ -176,7 +178,10 @@ def main(argv: list[str] | None = None) -> None:
     console.print("[yellow]Starting simulation...[/yellow]")
     scenario = scenario_to_run(args.db, None, args.reset)
     config = ConfigBuilder().database(args.db).seed(args.seed).scenario(scenario).build()
-    sim = Simulation.create(config, reset=args.reset)
+    try:
+        sim = Simulation.create(config, reset=args.reset)
+    except VillageInUse as error:
+        sys.exit(f"Cannot start: {error}")
     steps = count() if args.ticks is None else range(args.ticks)
 
     try:

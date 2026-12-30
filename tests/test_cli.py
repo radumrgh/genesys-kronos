@@ -148,3 +148,14 @@ def test_reading_the_scenario_leaves_the_file_alone(tmp_path):
 def test_negative_ticks_are_refused(cli):
     with pytest.raises(SystemExit):
         cli("--ticks", "-1")
+
+
+@pytest.mark.parametrize("front_end", ["cli", "main"])
+def test_a_village_that_is_open_elsewhere_is_reported(tmp_path, monkeypatch, front_end):
+    path = tmp_path / "v.db"
+    engine = SimulationEngine(SimulationConfig(database_path=path), reset=True)
+    monkeypatch.setattr(sys, "argv", ["main.py", "--ticks", "1", "--reset", "--db", str(path)])
+    with pytest.raises(SystemExit, match="v.db is already open"):
+        main.main() if front_end == "main" else cli_app.main(["--ticks", "1", "--db", str(path)])
+    engine.step()  # and the program that has it goes on undisturbed
+    engine.close()

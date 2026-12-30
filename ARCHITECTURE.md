@@ -75,7 +75,9 @@ gives way to the first. Other controllers replace this whole decision.
 A village is one SQLite file. Events, beliefs and rules are rows; everything
 else the engine holds, including networks and random streams, is one checkpoint.
 A save writes both in one transaction, so a crash goes back to one consistent
-tick. A tick that was cut short is never saved.
+tick. A tick that was cut short is never saved: the engine then refuses to go on,
+and `Simulation.reopen` goes back to the last save. While a village is open, a
+lock on the empty file `<database>-lock` keeps other programs from opening it.
 
 An attribute added to the engine or its modules is saved without further code,
 but it must be picklable: no lambdas, no open files, no threads. What belongs to

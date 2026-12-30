@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
+from flask_socketio import SocketIO
 
 from village_sim.simulation.scenarios import SCENARIOS
 from village_sim.web.server import Village, create_app, main, parse_args
@@ -344,6 +345,16 @@ class TestStartUp:
         after = Village(tmp_path / "v.db")
         assert after.state()["tick"] == 1
         after.close()
+
+    def test_a_village_that_is_open_elsewhere_is_reported(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(SocketIO, "run", lambda *args, **kwargs: pytest.fail("it started"))
+        with socket.socket() as probe:
+            probe.bind(("127.0.0.1", 0))
+            port = probe.getsockname()[1]
+        village = Village(tmp_path / "v.db")
+        with pytest.raises(SystemExit, match="v.db is already open"):
+            main(["--port", str(port), "--db", str(tmp_path / "v.db")])
+        village.close()
 
     def test_server_script_serves_the_page_and_saves_on_sigterm(self, tmp_path):
         with socket.socket() as probe:

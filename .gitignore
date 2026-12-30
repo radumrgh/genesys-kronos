@@ -37,6 +37,7 @@ ENV/
 *.db-journal
 *.db-shm
 *.db-wal
+*.db-lock
 /data/
 
 # Neural Model Checkpoints

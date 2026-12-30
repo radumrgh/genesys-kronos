@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import contextlib
 import json
+import os
 import sqlite3
+import weakref
 from collections.abc import Callable
 from pathlib import Path
 
@@ -37,10 +39,54 @@ def saved_scenario(database_path: Path | str) -> str | None:
     return row[0] if row else None
 
 
+class VillageInUse(RuntimeError):
+    """The village is already open, here or in another program."""
+
+
+class _Claim:
+    """Makes sure that a village is open only once, from here until ``release``.
+
+    Two programs would overwrite each other's ticks and mix their events. SQLite
+    does not prevent that, because its lock on the village is free after every
+    save. So this holds a lock on an empty file next to it, which also ends when
+    the process dies. Programs that only read the village are not affected.
+    """
+
+    def __init__(self, database_path: Path) -> None:
+        path = Path(f"{database_path.resolve()}-lock")
+        while True:
+            lock = sqlite3.connect(path, timeout=0, isolation_level=None, check_same_thread=False)
+            try:
+                lock.execute("BEGIN EXCLUSIVE")
+            except sqlite3.OperationalError as error:
+                lock.close()
+                if error.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                    raise
+                raise VillageInUse(
+                    f"the village {database_path} is already open; close it there first"
+                ) from None
+            if path.exists():
+                break
+            lock.close()  # its last owner removed the file in this moment
+        # Works once, and by itself if the village could not be opened or was forgotten.
+        self.release = weakref.finalize(self, self._release, lock, path)
+        self.release.atexit = False
+
+    @staticmethod
+    def _release(lock: sqlite3.Connection, path: Path) -> None:
+        if os.name == "nt":  # where an open file cannot be removed
+            lock.close()
+        with contextlib.suppress(OSError):
+            path.unlink()
+        lock.close()
+
+
 class MemoryStore:
     def __init__(self, database_path: Path) -> None:
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        in_memory = str(database_path) == ":memory:"
+        self._claim = None if in_memory else _Claim(self.database_path)
         self.connection = sqlite3.connect(self.database_path, check_same_thread=False)
         self.connection.row_factory = sqlite3.Row
         self.connection.execute("PRAGMA foreign_keys=ON;")
@@ -321,6 +367,8 @@ class MemoryStore:
             with contextlib.suppress(sqlite3.OperationalError):
                 self.connection.execute("VACUUM")
             self.connection.close()
+            if self._claim is not None:
+                self._claim.release()
             self.is_closed = True
 
     @contextlib.contextmanager

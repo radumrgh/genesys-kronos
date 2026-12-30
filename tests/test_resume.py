@@ -125,6 +125,57 @@ def test_a_village_is_one_file_after_closing(tmp_path):
     db.close()
 
 
+HOLD = """
+import sys
+from pathlib import Path
+from village_sim.config import SimulationConfig
+from village_sim.simulation.engine import SimulationEngine
+engine = SimulationEngine(SimulationConfig(database_path=Path(sys.argv[1]), seed=7, starting_agents=4))
+engine.step()
+engine.save()
+print("open", flush=True)
+sys.stdin.read()
+"""
+
+
+def test_only_one_program_can_open_a_village(tmp_path):
+    """Two would overwrite each other's ticks and mix their events."""
+    from village_sim.memory import VillageInUse
+
+    path = tmp_path / "v.db"
+    holder = subprocess.Popen(
+        [sys.executable, "-c", HOLD, str(path)], env={**os.environ, "PYTHONPATH": str(ROOT)},
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+    )
+    try:
+        assert holder.stdout.readline() == "open\n"
+        for reset in (False, True):
+            with pytest.raises(VillageInUse, match="v.db"):
+                SimulationEngine(_config(path), reset=reset)
+        reader = sqlite3.connect(path)  # looking at a running village stays possible
+        assert reader.execute("SELECT tick FROM checkpoint").fetchone()[0] == 1
+        reader.close()
+    finally:
+        holder.kill()  # a program that dies must not leave the village locked
+        holder.communicate()
+
+    engine = SimulationEngine(_config(path))
+    assert engine.world.tick == 1
+    with pytest.raises(VillageInUse):
+        SimulationEngine(_config(path))  # nor twice in one program
+    engine.close()
+    assert [p.name for p in tmp_path.iterdir()] == ["v.db"]
+    SimulationEngine(_config(path)).close()
+
+
+def test_a_file_that_cannot_be_opened_is_not_left_locked(tmp_path):
+    (tmp_path / "v.db").write_text("not a database, but long enough to be looked at" * 40)
+    for _ in range(2):
+        with pytest.raises(sqlite3.DatabaseError, match="not a database"):
+            SimulationEngine(_config(tmp_path / "v.db"))
+    assert [p.name for p in tmp_path.iterdir()] == ["v.db"]
+
+
 def test_a_crash_goes_back_to_the_last_save(tmp_path):
     """Events, beliefs and state must come from the same tick, not a mixture."""
     config = _config(tmp_path / "v.db", persist_interval=5)

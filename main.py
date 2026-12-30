@@ -8,6 +8,7 @@ from pathlib import Path
 
 from village_sim.config import SimulationConfig
 from village_sim.interrupt import StopAfterTick
+from village_sim.memory import VillageInUse
 from village_sim.simulation import SimulationEngine, run_benchmarks, write_snapshot
 from village_sim.simulation.scenarios import (
     ScenarioResolutionError,
@@ -88,7 +89,10 @@ def main() -> None:
     except ScenarioResolutionError as error:
         sys.exit(f"main.py: {error}")
     config = apply_scenario_config(base_config, scenario)
-    engine = SimulationEngine(config=config, reset=args.reset)
+    try:
+        engine = SimulationEngine(config=config, reset=args.reset)
+    except VillageInUse as error:
+        sys.exit(f"main.py: {error}")
     try:
         with StopAfterTick() as stop:
             for _ in range(args.ticks):

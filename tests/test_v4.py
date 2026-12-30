@@ -1094,6 +1094,7 @@ class V4Tests(unittest.TestCase):
         self.assertEqual(findings[0].belief_payload["object_value"], "safe")
 
     def test_active_rule_can_veto_planned_action(self) -> None:
+        self.memory_store.close()  # a village can only be open once
         engine = SimulationEngine(replace(self.config, persist_interval=0), reset=True)
         try:
             agent = engine.agents[0]
@@ -1138,6 +1139,7 @@ class V4Tests(unittest.TestCase):
             engine.close()
 
     def test_planner_trace_metadata_is_recorded_on_planned_action(self) -> None:
+        self.memory_store.close()  # a village can only be open once
         engine = SimulationEngine(replace(self.config, persist_interval=0), reset=True)
         try:
             agent = engine.agents[0]

@@ -9,7 +9,7 @@ from village_sim.memory.models import (
     RuleCandidateRecord,
     RuleRecord,
 )
-from village_sim.memory.store import MemoryStore
+from village_sim.memory.store import MemoryStore, VillageInUse
 
 __all__ = [
     "BELIEF_SOURCE_INFERENCE",
@@ -22,4 +22,5 @@ __all__ = [
     "RuleCandidateRecord",
     "RuleRecord",
     "MemoryStore",
+    "VillageInUse",
 ]

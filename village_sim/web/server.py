@@ -29,6 +29,7 @@ from urllib.parse import urlsplit
 from flask import Flask, Response, jsonify, request
 from flask_socketio import SocketIO, emit
 
+from village_sim.memory import VillageInUse
 from village_sim.sdk import ConfigBuilder, Simulation
 from village_sim.simulation.scenarios import (
     SCENARIOS,
@@ -310,7 +311,10 @@ def main(argv: list[str] | None = None) -> None:
     # Lets `docker stop` and similar close the database properly.
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
 
-    village = Village(args.db, seed=args.seed, reset=args.reset)
+    try:
+        village = Village(args.db, seed=args.seed, reset=args.reset)
+    except VillageInUse as error:
+        sys.exit(f"Cannot start: {error}")
     own_host = f"[{args.host}]" if ":" in args.host else args.host
     app, socketio = create_app(village, [own_host, *args.allowed_host])
     print(f"Genesys Kronos: http://{args.host}:{args.port} (village: {args.db}, Ctrl+C to stop)")
