@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.norms import observe_for_norms
 from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.constants import _clamp
 
@@ -85,10 +86,7 @@ def handle_attack(
             witness_ids.append(witness.agent_id)
 
     # Norm violation
-    if handler.emergent_norms_engine is not None:
-        handler.emergent_norms_engine.observe_interaction(
-            "attack", "conflict", [agent.agent_id, target.agent_id]
-        )
+    observe_for_norms(handler, "attack", False, agent, target)
 
     # Reputation penalty: PageRank will reflect this via trust edges
     agent.last_action = "attack"

@@ -263,9 +263,8 @@ def norm_compliance_bias(
     # Emergent norms compliance bonus
     if planner._emergent_norms_engine is not None:
         for norm in planner._emergent_norms_engine.get_active_norms():
-            # Simple keyword match between norm rule and action type
-            if proposal.action_type in norm.rule:
-                bias += 0.08 * norm.strength
+            if norm.action == proposal.action_type:
+                bias += (-0.08 if norm.forbids else 0.08) * norm.strength
 
     # Legacy norms engine compliance
     if planner._norms_engine is not None and proposal.applied_rules:

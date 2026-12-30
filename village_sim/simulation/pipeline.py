@@ -109,36 +109,6 @@ class SocialSystemsPhase(SimulationPhase):
         # Social Spark
         engine._force_social_interactions()
 
-        # Fix 2: Cultural Evolution — observe interactions for norm emergence
-        if engine.world.tick % 2 == 0:
-            for agent in engine.agents:
-                if not agent.is_alive:
-                    continue
-                # Expanded action types + real outcomes
-                if agent.last_action in {
-                    "talk",
-                    "trade",
-                    "share",
-                    "help",
-                    "cooperate",
-                    "gift",
-                }:
-                    outcome_score = engine.action_handler.last_outcomes.get(
-                        agent.agent_id, 0.0
-                    )
-                    outcome = "success" if outcome_score > 0.0 else "conflict"
-                    engine.emergent_norms_engine.observe_interaction(
-                        agent.last_action, outcome, [agent.agent_id]
-                    )
-            active = engine.emergent_norms_engine.get_active_norms()
-            if active:
-                engine.memory_store.record_history_event(
-                    engine.world.tick,
-                    "emergent_norm",
-                    f"Emergent norms: {', '.join(n.rule for n in active[:2])}",
-                    0.3,
-                )
-
         # Phase 21: Language Drift — record tokens from lexicon usage
         for agent in engine.agents:
             if agent.is_alive and agent.lexicon:
@@ -1024,16 +994,11 @@ class AgentCognitionPhase(SimulationPhase):
         # Phase 29: Pre-action norm violation check
         if hasattr(engine, "emergent_norms_engine") and engine.emergent_norms_engine:
             for norm in engine.emergent_norms_engine.get_active_norms():
-                if (
-                    ts.decision.action_type in norm.rule
-                    and norm.rule not in agent.internalized_norms
-                ):
-                    # Violation penalty
+                if norm.is_broken_by(ts.decision.action_type):
                     penalty = 0.10 * norm.strength
                     agent.update_emotions(fear_delta=penalty)
                     agent.calm = _clamp(agent.calm - penalty * 0.5)
                     agent.norm_violations.append(norm.rule)
-                    norm.violation_count += 1
 
         lines.append(engine.action_handler.execute(agent, ts.decision))
         if ts.plan_step is not None:

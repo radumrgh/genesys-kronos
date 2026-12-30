@@ -159,8 +159,8 @@ The grid is flattened to a 100-dim vector.
 ### Norm Enforcement (Phase 29)
 
 Two previously disconnected norm systems are now wired into action selection:
-- **HTN compliance**: `HTNPlanner._norm_compliance_bias()` adds bonuses for actions matching `internalized_norms` (+0.05 per norm for prosocial categories) and `EmergentNormsEngine` active norms (+0.08 × norm.strength)
-- **Pre-action check**: `AgentCognitionPhase` checks if the selected action violates any crystallized norm; applies `fear += 0.10 × strength`, `calm -= penalty`, records violation
+- **HTN compliance**: `HTNPlanner._norm_compliance_bias()` adds `±0.08 × strength` for the act an active norm is about (plus for "Do X", minus for "Don't X") and +0.05 per internalized norm for prosocial categories
+- **Pre-action check**: only a forbidden act breaks a norm; it costs `fear += 0.10 × strength` and some calm, and is recorded in `norm_violations`
 - **Smart enforcement**: `handle_enforce()` scans nearby citizens for norm violations; applies graduated sanctions proportional to `norm.strength`; increments `norm.enforcement_count`
 - **Internalization**: citizens with `trust > 0.6` toward the enforcer adopt active norms into `agent.internalized_norms`
 - **AgentState extensions**: `norm_violations: list[str]`, `internalized_norms: set[str]`
@@ -527,7 +527,7 @@ The last optimization pass moved recent-event reads onto an in-memory cache. Tha
 
 Three engines manage emergent culture:
 - **`LanguageDrift`**: records token frequency, advances generations every 100 ticks, replaces rare tokens with drifted variants
-- **`EmergentNormsEngine`**: observes interactions (`action_type`, `outcome`), crystallizes norms after 5+ successes, tracks violations on conflicts
+- **`EmergentNormsEngine`**: action handlers report how each act between people ended; a norm forms once good outcomes outnumber bad ones by 2 ("Do X") or the reverse ("Don't X"), and turns when the balance does
 - **`RitualTransmission`**: creates rituals with named steps, transmits across generations with mutation (swap/duplicate/delete step), tracks transmission count
 
 ### Proto-AGI Scorecard v2 (Phase 24)

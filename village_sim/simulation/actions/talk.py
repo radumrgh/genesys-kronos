@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.norms import observe_for_norms
 from village_sim.simulation.actions.result import Failed
 from village_sim.memory.models import MemoryEvent
 from village_sim.cognition.psychological_aggression import PsychologicalAggressionEngine
@@ -103,6 +104,8 @@ def handle_talk(
         trust_delta = 0.08
         target.update_trust(agent.agent_id, trust_delta)
         agent.update_trust(target.agent_id, 0.05)
+
+    observe_for_norms(handler, "talk", trust_delta > 0, agent, target)
 
     # Phase 35: Token-based communication
     tokens_exchanged: list[str] = []

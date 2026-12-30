@@ -454,3 +454,99 @@ def test_a_joint_plan_waits_for_neither_need_nor_another_plan(make_engine):
     assert agree(one, two, "exploration")
     assert [_pursued(one), _pursued(two)] == ["investigate", "investigate"]
     assert not agree(one, two, "shared_gathering")
+
+
+def _quarrel(engine, agent, other):
+    """Two who do not trust each other talk, and it goes badly."""
+    agent.trust[other.agent_id] = other.trust[agent.agent_id] = 0.1
+    _act(engine, agent, "talk", target_agent_id=other.agent_id)
+
+
+def _rules(engine):
+    return {norm.rule for norm in engine.emergent_norms_engine.get_active_norms()}
+
+
+def test_norms_record_what_acts_led_to(make_engine):
+    engine = make_engine()
+    one, two = engine.agents[:2]
+    one.trust[two.agent_id] = two.trust[one.agent_id] = 0.9
+    for _ in range(3):
+        _act(engine, one, "talk", target_agent_id=two.agent_id)
+    assert _rules(engine) == {"Do talk for positive outcomes"}
+    for _ in range(9):
+        _quarrel(engine, one, two)
+    assert _rules(engine) == {"Don't talk"}
+
+
+def test_only_breaking_a_norm_is_punished(make_engine):
+    """Doing the approved thing used to frighten, and guards sanctioned it."""
+    engine = make_engine()
+    guard, citizen = engine.agents[:2]
+    guard.role, guard.corruption_tendency = "guard", 0.0
+    guard.position = citizen.position
+    norms = engine.emergent_norms_engine
+    for _ in range(3):
+        norms.observe_interaction("talk", "success", [])
+        norms.observe_interaction("attack", "conflict", [])
+    assert _rules(engine) == {"Do talk for positive outcomes", "Don't attack"}
+
+    citizen.last_action = "talk"
+    _act(engine, guard, "enforce")
+    assert citizen.norm_violations == []
+    citizen.last_action = "attack"
+    _act(engine, guard, "enforce")
+    assert citizen.norm_violations == ["Don't attack"]
+
+
+def test_norms_favour_what_they_ask_for(make_engine):
+    from village_sim.cognition import ActionProposal
+
+    engine = make_engine()
+    agent = engine.agents[0]
+    norms = engine.emergent_norms_engine
+    for _ in range(3):
+        norms.observe_interaction("talk", "success", [])
+        norms.observe_interaction("attack", "conflict", [])
+
+    def bias(action):
+        proposal = ActionProposal(action_type=action, reason="", predicted_outcome="")
+        return engine.planner._norm_compliance_bias(agent, proposal)
+
+    assert bias("talk") > 0 > bias("attack")
+    assert bias("explore") == 0
+
+
+def test_norms_survive_a_reload_without_doubling(make_engine):
+    from village_sim.cognition.cultural_evolution import EmergentNormsEngine
+
+    norms = EmergentNormsEngine()
+    for _ in range(3):
+        norms.observe_interaction("talk", "success", [])
+    loaded = EmergentNormsEngine()
+    loaded.load_state_dict(norms.state_dict())
+    loaded.observe_interaction("talk", "success", [])
+    assert [n.rule for n in loaded.get_active_norms()] == ["Do talk for positive outcomes"]
+    # saves from before norms knew their action
+    loaded.load_state_dict(
+        {"crystallized": [{"rule": "Do trade for positive outcomes", "observed": 4}]}
+    )
+    assert loaded.get_active_norms()[0].action == "trade"
+
+
+def test_breaking_a_norm_frightens_the_one_who_does_it(make_engine, monkeypatch):
+    engine = make_engine()
+    agent, victim = engine.agents[:2]
+    victim.position = agent.position
+    for _ in range(3):
+        engine.emergent_norms_engine.observe_interaction("attack", "conflict", [])
+        engine.emergent_norms_engine.observe_interaction("talk", "success", [])
+    choice = {"action_type": "talk", "metadata": {"target_agent_id": victim.agent_id}}
+    monkeypatch.setattr(
+        engine.planner, "get_next_action", lambda who, *_: choice if who is agent else None
+    )
+    engine.step()
+    assert agent.last_action == "talk" and agent.norm_violations == []
+    choice["action_type"] = "attack"
+    engine.step()
+    assert agent.last_action == "attack"
+    assert agent.norm_violations == ["Don't attack"]

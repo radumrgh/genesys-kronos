@@ -59,7 +59,7 @@ def handle_enforce(
         violation_found = False
         for norm in active_norms:
             # Check if citizen has violated this norm
-            if citizen.last_action and citizen.last_action in norm.rule:
+            if norm.is_broken_by(citizen.last_action):
                 violation_found = True
                 # Graduated sanction proportional to norm strength
                 sanction = 0.10 * norm.strength

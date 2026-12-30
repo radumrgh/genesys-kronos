@@ -75,8 +75,19 @@ class LanguageDrift:
 
 
 class EmergentNorm:
-    def __init__(self, rule: str, observed_count: int = 1):
+    """What the village concluded about an act, and how much speaks for it.
+
+    ``observed_count`` counts the outcomes that support the rule and
+    ``violation_count`` those that contradict it. ``action`` is empty for rules
+    that are not about a single act.
+    """
+
+    def __init__(
+        self, rule: str, observed_count: int = 1, action: str = "", forbids: bool = False
+    ):
         self.rule = rule
+        self.action = action
+        self.forbids = forbids
         self.observed_count = observed_count
         self.violation_count = 0
         self.enforcement_count = 0
@@ -88,60 +99,75 @@ class EmergentNorm:
             return 0.0
         return self.observed_count / total
 
+    def is_broken_by(self, action: str | None) -> bool:
+        return self.forbids and self.action == action
+
+
+def _norm_about(action: str, forbids: bool) -> EmergentNorm:
+    rule = f"Don't {action}" if forbids else f"Do {action} for positive outcomes"
+    return EmergentNorm(rule, observed_count=0, action=action, forbids=forbids)
+
 
 class EmergentNormsEngine:
-    NORM_THRESHOLD = 2  # Fix 2: Reduced from 5 for faster crystallization
+    # how far good outcomes must outnumber bad ones, or the reverse
+    NORM_THRESHOLD = 2
 
     def __init__(self):
-        self.potential_norms: Dict[str, int] = defaultdict(int)
+        self.outcomes: Dict[str, List[int]] = defaultdict(lambda: [0, 0])
         self.crystallized_norms: Dict[str, EmergentNorm] = {}
 
     def observe_interaction(
         self, action_type: str, outcome: str, participants: List[str]
     ) -> Optional[str]:
-        key = f"{action_type}->{outcome}"
-        if outcome == "success":
-            self.potential_norms[key] += 1
-        elif outcome == "conflict":
-            self.potential_norms[key] -= 1
-            # Conflicts violate the norm for this action_type
-            success_key = f"{action_type}->success"
-            if success_key in self.crystallized_norms:
-                self.crystallized_norms[success_key].violation_count += 1
-        if (
-            key not in self.crystallized_norms
-            and self.potential_norms[key] >= self.NORM_THRESHOLD
-        ):
-            norm = EmergentNorm(
-                rule=f"Do {action_type} for positive outcomes",
-                observed_count=self.potential_norms[key],
-            )
-            self.crystallized_norms[key] = norm
-            return f"Norm crystallized: {norm.rule}"
-        return None
+        """Count one outcome; returns a line when it settles or turns a norm."""
+        counts = self.outcomes[action_type]
+        counts[outcome == "conflict"] += 1
+        good, bad = counts
+
+        norm = self.crystallized_norms.get(action_type)
+        news = None
+        if abs(good - bad) >= self.NORM_THRESHOLD:
+            forbids = bad > good
+            if norm is None or norm.forbids != forbids:
+                norm = _norm_about(action_type, forbids)
+                self.crystallized_norms[action_type] = norm
+                news = f"Norm crystallized: {norm.rule}"
+        if norm is not None:
+            norm.observed_count = bad if norm.forbids else good
+            norm.violation_count = good if norm.forbids else bad
+        return news
 
     def get_active_norms(self) -> List[EmergentNorm]:
         return [n for n in self.crystallized_norms.values() if n.strength > 0.5]
 
     def state_dict(self) -> dict:
         return {
+            "outcomes": {action: list(n) for action, n in self.outcomes.items()},
             "crystallized": [
                 {
                     "rule": n.rule,
+                    "action": n.action,
+                    "forbids": n.forbids,
                     "observed": n.observed_count,
                     "violations": n.violation_count,
                 }
                 for n in self.crystallized_norms.values()
-            ]
+            ],
         }
 
     def load_state_dict(self, state: dict) -> None:
+        self.outcomes.clear()
+        self.outcomes.update({a: list(n) for a, n in state.get("outcomes", {}).items()})
         self.crystallized_norms = {}
         for n in state.get("crystallized", []):
-            norm = EmergentNorm(rule=n["rule"], observed_count=n["observed"])
+            words = n["rule"].split()
+            # older saves only hold the sentence "Do <action> for positive outcomes"
+            action = n.get("action", words[1] if words[0] == "Do" else "")
+            norm = EmergentNorm(n["rule"], n["observed"], action, n.get("forbids", False))
             norm.violation_count = n.get("violations", 0)
-            key = f"{n['rule']}"
-            self.crystallized_norms[key] = norm
+            self.crystallized_norms[action or norm.rule] = norm
+            if action and action not in self.outcomes:
+                self.outcomes[action] = [norm.observed_count, norm.violation_count]
 
 
 class RitualTransmission:

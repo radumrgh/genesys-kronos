@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.norms import observe_for_norms
 from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.coefficients import COEFFICIENTS
 
@@ -105,6 +106,7 @@ def handle_trade(handler: ActionHandler, agent: AgentState, decision: ActionProp
     # Social Feedback
     if success:
         agent.update_trust(target_id, CO_SOCIAL.TRADE_SUCCESS_TRUST_BONUS)
+        observe_for_norms(handler, "trade", True, agent, target)
         agent.update_emotions(calm_delta=0.05, joy_delta=0.05)
     else:
         agent.update_resentment(target_id, CO_SOCIAL.TRADE_REJECT_RESENTMENT_BONUS)

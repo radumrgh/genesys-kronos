@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import pytest
 from unittest.mock import MagicMock
 
 from village_sim.cognition.planner import HTNPlanner
@@ -67,9 +66,11 @@ class TestNormEnforcement:
         world = MockWorld()
         emergent = EmergentNormsEngine()
         # Fake a crystallized norm
-        norm = EmergentNorm("Do talk for positive outcomes", observed_count=5)
+        norm = EmergentNorm(
+            "Do talk for positive outcomes", observed_count=5, action="talk"
+        )
         norm.violation_count = 1
-        emergent.crystallized_norms["talk->success"] = norm
+        emergent.crystallized_norms["talk"] = norm
 
         planner = HTNPlanner(
             world,
@@ -95,25 +96,3 @@ class TestNormEnforcement:
         assert hasattr(agent, "internalized_norms")
         assert isinstance(agent.norm_violations, list)
         assert isinstance(agent.internalized_norms, set)
-
-    def test_norm_violation_triggers_pipeline_penalty(self, mock_engine):
-        """Integration test: norm violation applies pre-action penalties."""
-        engine = mock_engine
-        if not hasattr(engine, "emergent_norms_engine"):
-            pytest.skip("emergent_norms_engine not available")
-
-        # Seed a crystallized norm
-        engine.emergent_norms_engine.observe_interaction("talk", "success", ["a"])
-        engine.emergent_norms_engine.observe_interaction("talk", "success", ["a"])
-
-        agent = engine.agents[0]
-        agent.calm = 0.8
-        agent.fear = 0.1
-
-        # Force agent to perform a violating action
-        agent.last_action = "talk"
-        engine.step()
-
-        # Agent should have received some penalty
-        # (exact amount depends on timing; we just check it ran without error)
-        assert True
