@@ -236,6 +236,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     logging.basicConfig(level=logging.WARNING)
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)  # no line per request
     # Lets `docker stop` and similar close the database properly.
     signal.signal(signal.SIGTERM, lambda signum, frame: sys.exit(0))
 

@@ -276,8 +276,6 @@ function renderCulture() {
 
     $('norms').innerHTML = orNone((mind.active_norms ?? []).map(n =>
         row(words(n.rule), `strength ${percent(n.strength)}`)), 'No norm has formed yet.');
-    $('rituals').innerHTML = orNone((mind.rituals ?? []).map(r =>
-        row(`${words(r.name)}: ${r.steps.map(words).join(', ')}`, `passed on ${r.transmissions} times`)), 'No ritual has formed yet.');
 
     // Every member carries the alliance, so show each one once.
     const alliances = new Map(state.agents.flatMap(a => a.alliances ?? [])
