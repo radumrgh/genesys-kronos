@@ -249,6 +249,7 @@ def build_codec(
     gen: torch.Generator,
     alike: float | None = None,
     simulate: bool = True,
+    repeats: int = 64,
 ) -> Codec:
     """Give the most frequent surprises of lived experience the stories of the book.
 
@@ -269,7 +270,7 @@ def build_codec(
         book=book,
         patterns=patterns,
         prior=(seen / seen.sum()).log() if simulate else torch.zeros(len(patterns)),
-        likelihood=imagined_likelihood(channel, book, gen) if simulate else book,
+        likelihood=imagined_likelihood(channel, book, gen, repeats) if simulate else book,
         story_of=story_of,
         alike=alike,
     )
