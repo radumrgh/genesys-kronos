@@ -72,7 +72,24 @@ def run(arm: str, seed: int, scale: str) -> Mapping[str, float]:
     return metrics
 
 
-CLAIMS: tuple[Claim, ...] = ()
+# The inventor's kill test. "Within 90% of the full score" is written as a gap of 0.1,
+# which is at least as strict because no score exceeds about 1.
+CLAIMS = (
+    Claim("coding beats copying", "net_target", "full", "copy", 0.05),
+    Claim("coding beats specialists who copy wisely", "net_target", "full", "specialists", 0.05),
+    Claim("seeing shared fate pays when it changes", "net_shifting", "full", "blind", 0.05),
+    Claim("circles leave new fate-mates", "mate_mixing", "full", None, 0.5, higher_is_better=False),
+    Claim("the world needs memory", "net_target", "full", "no_memory", 0.1),
+    Claim("one head is not enough", "net_target", "full", "inside", 0.1),
+    Claim("no edge when a head can hold everything", "net_roomy", "copy", "full", -0.02),
+)
+# Judged separately and reported in the document. A failure narrows what may be said
+# about the idea (it is not learned, or no knowledge is headless) without killing it.
+SIDE_CLAIMS = (
+    Claim("learning beats a fixed storage rule", "net_target", "full", "storage_rule", 0.03),
+    Claim("the village knows what no head knows", "headless_target", "full", None, 0.05),
+    Claim("councils pay", "net_target", "full", "no_council", 0.01),
+)
 
 EXPERIMENT = Experiment(
     key="shared_fate",

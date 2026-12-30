@@ -7,7 +7,8 @@ import dataclasses
 import numpy as np
 import pytest
 
-from kronos_lab.experiments.shared_fate import MEMORY, VILLAGE_ARMS, build, run
+from kronos_lab.experiments.shared_fate import EXPERIMENT, MEMORY, VILLAGE_ARMS, build, run
+from kronos_lab.experiments.shared_fate.controls import Copying, Rule, Specialists, StorageRule
 from kronos_lab.experiments.shared_fate.mechanism import Policy, SharedFate, Village
 from kronos_lab.experiments.shared_fate.tuning import GRIDS, Apprentice, fit_predictor, watch_losses
 from kronos_lab.experiments.shared_fate.world import REGIMES, Regime, make_world
@@ -245,7 +246,8 @@ def test_predictor_learns_from_losses_that_fate_mates_are_a_bad_circle():
 
 
 def test_a_run_is_a_pure_function_of_its_arguments():
-    assert run("full", 1, "smoke") == run("full", 1, "smoke")
+    assert run("storage_rule", 1, "smoke") == run("storage_rule", 1, "smoke")
+    assert lived("full", gens=10).log == lived("full", gens=10).log
 
 
 def test_protection_by_a_circle_that_shares_a_fate_does_not_count():
@@ -261,10 +263,22 @@ def test_protection_by_a_circle_that_shares_a_fate_does_not_count():
     assert risk[first[1]] / worth[first[1]] < risk[first[0]] / worth[first[0]] - 0.2
 
 
-@pytest.mark.parametrize("arm", ["full", "copy", "specialists", "storage_rule"])
-def test_ample_memory_keeps_nearly_everything(arm):
-    village = lived(arm, "roomy", gens=60, seed=1)
-    assert np.mean([row["recall"] for row in village.log[30:]]) > 0.97
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda world: Village(world, Policy(max_partners=5)),
+        lambda world: Village(world, Policy(max_partners=1)),
+        lambda world: Specialists(world, Copying()),
+        lambda world: StorageRule(world, Rule()),
+    ],
+    ids=["coding", "copying", "specialists", "storage_rule"],
+)
+def test_ample_memory_keeps_nearly_everything(make):
+    """With default settings: tuning for scarce memory may let cheap tables go."""
+    village = make(make_world(dataclasses.replace(REGIMES["roomy"], gens=50), 1))
+    for t in range(50):
+        village.step(t)
+    assert np.mean([row["recall"] for row in village.log[25:]]) > 0.97
 
 
 def test_each_member_lost_with_a_new_circle_is_one_example():
@@ -277,3 +291,14 @@ def test_each_member_lost_with_a_new_circle_is_one_example():
             village.step(t)
     assert [rebuilt for _, rebuilt in once.examples] == [True]
     assert [rebuilt for _, rebuilt in twice.examples] == [False, False]
+
+
+def test_claims_are_not_softer_than_the_kill_test():
+    needed = {(c.contender, c.opponent, c.metric): c.min_gain for c in EXPERIMENT.claims}
+    assert needed[("full", "copy", "net_target")] >= 0.05
+    assert needed[("full", "specialists", "net_target")] >= 0.05
+    assert needed[("full", "blind", "net_shifting")] >= 0.05
+    assert needed[("full", None, "mate_mixing")] <= 0.5
+    assert needed[("full", "no_memory", "net_target")] >= 0.1
+    assert needed[("full", "inside", "net_target")] >= 0.1
+    assert EXPERIMENT.full_seeds >= 20
