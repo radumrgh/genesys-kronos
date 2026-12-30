@@ -12,6 +12,7 @@ dependencies = [
     "numpy",
     "rich",
     "scikit-learn",
+    "scipy",
     "torch",
     "flask",
     "flask-socketio",
@@ -28,7 +29,7 @@ genesys-kronos-cli = "village_sim.cli_app:main"
 genesys-kronos-tui = "village_sim.tui_app:main"
 
 [tool.setuptools.packages.find]
-include = ["village_sim*"]
+include = ["village_sim*", "kronos_lab*"]
 
 [tool.pytest.ini_options]
 markers = [
