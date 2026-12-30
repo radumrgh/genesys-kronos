@@ -40,9 +40,11 @@ from typing import TYPE_CHECKING, Any
 import numpy as np
 
 from village_sim.config import SimulationConfig
+from village_sim.rng import stable_seed
 from village_sim.simulation.baselines import CONTROLLERS
 from village_sim.simulation.engine import SimulationEngine
 from village_sim.simulation.fingerprint import state_fingerprint
+from village_sim.simulation.isolation import reset_process_state
 from village_sim.simulation.scenarios import apply_scenario_config
 
 if TYPE_CHECKING:
@@ -72,8 +74,12 @@ def use_controller(name: str, engine: SimulationEngine) -> None:
 
 
 def placebo(engine: SimulationEngine) -> None:
-    """Change nothing but luck: consume one number of the shared random stream."""
-    engine.rng.random()
+    """Change nothing but luck: restart the shared random stream elsewhere.
+
+    Skipping one number is not enough, because rejection sampling can bring the
+    two streams back in step after a few ticks.
+    """
+    engine.rng.seed(stable_seed(engine.config.seed, "placebo"))
 
 
 def _disable(target: Any, **results: Any) -> None:
@@ -178,6 +184,7 @@ def run_condition(
 ) -> dict[str, Any]:
     """Run one condition on one seed in a throwaway directory."""
     started = time.perf_counter()
+    reset_process_state()
     with tempfile.TemporaryDirectory() as folder:
         engine = SimulationEngine(
             replace(
@@ -235,8 +242,11 @@ def run_ablation(
 ) -> dict[str, Any]:
     """Run every condition on every seed and compare it with ``reference``.
 
-    With ``workers`` above 1 the conditions must be picklable: functions defined
-    at the top level of a module, or ``functools.partial`` of one.
+    Every run gets a new process, so no run can inherit state from another. The
+    conditions must then be picklable: functions defined at the top level of a
+    module, or ``functools.partial`` of one. ``workers=0`` runs everything in this
+    process instead. It accepts any function, but only resets the shared state
+    listed in ``isolation.py``.
     """
     if reference not in conditions:
         raise ValueError(f"reference {reference!r} is not one of {list(conditions)}")
@@ -250,17 +260,18 @@ def run_ablation(
         for seed in seeds
         for name, condition in conditions.items()
     ]
-    if workers > 1:
+    if workers > 0:
         try:
             pickle.dumps(jobs)
         except Exception as error:
             raise ValueError(
-                "conditions must be top-level functions when workers > 1"
+                "conditions must be top-level functions unless workers=0"
             ) from error
         with ProcessPoolExecutor(
             workers,
             mp_context=multiprocessing.get_context("spawn"),
             initializer=_single_thread,
+            max_tasks_per_child=1,
         ) as pool:
             finished = list(pool.map(_run_job, jobs))
     else:
@@ -406,7 +417,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument("--scenario", default="baseline")
     parser.add_argument("--agents", type=int, default=SimulationConfig.starting_agents)
-    parser.add_argument("--workers", type=int, default=1, help="parallel processes")
+    parser.add_argument("--workers", type=int, default=1, help="parallel processes; 0: none")
     parser.add_argument("--output", type=Path, help="write the full result as JSON")
     args = parser.parse_args(argv)
 
@@ -420,7 +431,8 @@ def main(argv: list[str] | None = None) -> None:
     if unknown:
         parser.error(f"unknown conditions: {', '.join(sorted(unknown))}")
 
-    _single_thread()
+    if args.workers == 0:
+        _single_thread()
     result = run_ablation(
         {name: CONDITIONS[name] for name in names},
         reference=args.reference or names[0],

@@ -5,6 +5,7 @@ from dataclasses import replace
 
 import pytest
 
+from village_sim.cognition.self_modification import SelfModifier
 from village_sim.config import SimulationConfig
 from village_sim.simulation import ablation
 from village_sim.simulation.ablation import (
@@ -37,6 +38,7 @@ def test_an_unchanged_copy_shows_no_divergence_and_no_difference():
         seeds=[7, 11],
         ticks=12,
         config=SMALL,
+        workers=0,
     )
     copy = result["conditions"]["b"]
     assert copy["first_divergence"] is None
@@ -55,6 +57,7 @@ def test_an_effect_is_found_at_the_tick_it_starts():
         seeds=[7, 11],
         ticks=6,
         config=SMALL,
+        workers=0,
     )
     starved = result["conditions"]["starved"]
     assert starved["first_divergence_by_seed"] == {7: 4, 11: 4}
@@ -70,10 +73,44 @@ def test_an_effect_is_found_at_the_tick_it_starts():
     assert all(a - b == d for a, b, d in pairs)
 
 
+def test_a_run_does_not_inherit_state_from_an_earlier_run():
+    """Agents of every run are called agent_0, agent_1, ..., in shared singletons."""
+    engines = []
+
+    def capture(engine):
+        engines.append(engine)
+
+    def run():
+        ablation.run_condition(capture, replace(SMALL, seed=7), 26)
+        return [dict(agent.genetic_weights) for agent in engines[-1].agents]
+
+    clean = run()
+    safety = SelfModifier._default_instance()._safety
+    for index in range(3):  # what a long earlier run leaves behind
+        safety._last_perf[f"agent_{index}"] = 10.0
+        safety._rollback_snapshots[f"agent_{index}"] = {"curiosity": 0.123}
+    assert run() == clean
+
+
+def test_the_placebo_changes_luck_for_good():
+    def draws(name):
+        numbers = []
+
+        def condition(engine):
+            CONDITIONS[name](engine)
+            numbers.append(engine)
+
+        ablation.run_condition(condition, replace(SMALL, seed=13), 20)
+        return numbers[0].rng.random()
+
+    assert draws("cognitive") == draws("cognitive")
+    assert draws("cognitive") != draws("placebo")
+
+
 def test_parallel_processes_give_the_same_result():
     conditions = {name: CONDITIONS[name] for name in ("homebody", "random")}
     options = dict(reference="homebody", seeds=[7], ticks=5, config=SMALL)
-    results = [run_ablation(conditions, workers=w, **options) for w in (1, 2)]
+    results = [run_ablation(conditions, workers=w, **options) for w in (0, 2)]
     for result in results:
         for data in result["conditions"].values():
             del data["seconds"]
@@ -87,6 +124,7 @@ def test_controller_conditions_replace_the_cognitive_agent():
         seeds=[7],
         ticks=5,
         config=SMALL,
+        workers=0,
     )
     assert result["conditions"]["random"]["first_divergence"] is not None
 
@@ -142,7 +180,7 @@ def test_a_crash_names_the_condition_and_the_seed():
 
     with pytest.raises(RuntimeError, match="'broken' failed on seed 7.*home"):
         run_ablation(
-            {"broken": broken}, reference="broken", seeds=[7], ticks=1, config=SMALL
+            {"broken": broken}, reference="broken", seeds=[7], ticks=1, config=SMALL, workers=0
         )
 
 
@@ -164,7 +202,7 @@ def test_command_line(tmp_path, capsys):
     output = tmp_path / "out.json"
     ablation.main(
         ["--conditions", "homebody,greedy", "--seeds", "7", "--ticks", "3"]
-        + ["--agents", "2", "--output", str(output)]
+        + ["--agents", "2", "--workers", "0", "--output", str(output)]
     )
     assert "| greedy |" in capsys.readouterr().out
     assert set(json.loads(output.read_text())["conditions"]) == {"homebody", "greedy"}
