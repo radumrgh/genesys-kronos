@@ -1,44 +1,29 @@
-version: "3.8"
-
 services:
-  # Interactive TUI
   tui:
     build: .
     stdin_open: true
     tty: true
-    volumes:
-      - ./data:/app/data
-    command: ["genesys-kronos-tui"]
 
-  # Web UI server
   web:
     build: .
+    # The server has to listen on the container's network. Publishing the port
+    # on 127.0.0.1 keeps it reachable from this computer only.
+    command: ["genesys-kronos-web", "--host", "0.0.0.0"]
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     volumes:
       - ./data:/app/data
-      - ./web_ui:/app/web_ui
-    command: ["python", "server.py"]
-    environment:
-      - FLASK_ENV=development
 
-  # Run tests
   test:
     build: .
-    volumes:
-      - ./data:/app/data
-    command: ["python", "-m", "pytest", "tests/", "-m", "not slow", "-q"]
+    command: ["python", "-m", "pytest", "tests", "-q", "-m", "not slow"]
 
-  # Run full test suite (including slow tests)
   test-full:
     build: .
-    volumes:
-      - ./data:/app/data
-    command: ["python", "-m", "pytest", "tests/", "-q"]
+    command: ["python", "-m", "pytest", "tests", "-q"]
 
-  # Run benchmark
   benchmark:
     build: .
+    command: ["python", "run_benchmark.py", "--ticks", "200", "--scenarios", "C,G"]
     volumes:
       - ./data:/app/data
-    command: ["python", "run_benchmark.py", "--ticks", "200", "--scenarios", "C,G"]
