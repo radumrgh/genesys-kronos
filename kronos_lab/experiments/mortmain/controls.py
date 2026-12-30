@@ -5,6 +5,8 @@ Ignorant   believes nothing kills: the lower bound.
 Evolution  inherited taboo lists, improved by selection alone.
 Taboo      the plain controller: count, blame the best suspect of each death, avoid.
 Central    one pooled model with a weight for every set of up to three practices.
+Detective  searches every subset of each dead life for its best explanation (added
+           by the independent review, after the full run).
 Networks   a bootstrap ensemble of shared neural networks with Thompson sampling.
 """
 
@@ -13,6 +15,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from functools import lru_cache
 from itertools import combinations
+from math import comb
 
 import numpy as np
 from scipy.sparse import csr_matrix
@@ -216,6 +219,119 @@ class Central:
 
     def ask(self, x: np.ndarray) -> np.ndarray:
         return fires(x, self.sets) @ self.weight.mean(axis=1)
+
+
+class Detective:
+    """For each recent death, score all 255 subsets of that life as its cause: how much
+    likelier are the lives on record if this set kills? The best set that beats chance
+    becomes a rule, the deaths it covers are explained, and so on. For each death still
+    unexplained, every villager draws a culprit of their own, in proportion to its
+    odds (Thompson sampling). Old lives count for less, and old
+    survivors for much less, because a practice may have become lethal since.
+
+    Told no more than Mortmain: the background risk, and a lethality of 0.9 (Mortmain's
+    ``strength`` of 2.3 is the same number). It is not told how large causes are."""
+
+    cases, most_rules, keep = 96, 24, 0.05
+
+    def __init__(
+        self,
+        rng: np.random.Generator,
+        fade: float = 0.9,
+        fade_safe: float = 0.5,
+        cost: float = 0.5,
+        temper: float = 1.0,
+        strength: float = 2.3,
+        recent: int = 2,
+        deaf: float = 0.0,
+    ):
+        self.rng, self.fade, self.temper, self.strength = rng, fade, temper, strength
+        self.recent, self.deaf, self.fade_safe = recent, deaf, fade_safe
+        kills = 1 - (1 - BACKGROUND) * np.exp(-2.3)
+        self.gain = np.log(kills / BACKGROUND)  # a covered death
+        self.loss = np.log((1 - kills) / (1 - BACKGROUND))  # a covered survivor
+        self.memory = max(1, int(np.log(self.keep) / np.log(fade)))
+        size = np.array([bin(code).count("1") for code in range(2**LIFE)])
+        self.prior = -cost * np.log([comb(PRACTICES, k) for k in size])
+        self.prior[0] = -np.inf
+        self.past: list[tuple[np.ndarray, np.ndarray]] = []
+        self.sets, self.odds = np.zeros((0, PRACTICES)), np.zeros(0)
+        self.hunches = np.zeros((VILLAGERS, 0, PRACTICES))  # one per open case
+
+    def learn(self, x: np.ndarray, died: np.ndarray) -> None:
+        self.past = [*self.past, (x, died)][-self.memory :]
+        lives = np.concatenate([p[0] for p in self.past])
+        dead = np.concatenate([p[1] for p in self.past])
+        age = np.repeat(np.arange(len(self.past))[::-1], [len(p[1]) for p in self.past])
+        weight = np.where(
+            dead, self.gain * self.fade**age, self.loss * self.fade_safe**age
+        )
+        cases = np.flatnonzero(dead)[-self.cases :]
+        practices = np.nonzero(lives[cases])[1].reshape(len(cases), LIFE)
+        shared = lives.T[practices].transpose(0, 2, 1) @ (1 << np.arange(LIFE))
+        shared = shared.astype(int)  # which of the dead one's practices each life had
+        sets, odds, score = [], [], np.zeros((0, 2**LIFE))
+        while len(cases):
+            score = self._score(shared, weight)
+            case, code = np.unravel_index(score.argmax(), score.shape)
+            if score[case, code] <= 0 or len(sets) == self.most_rules:
+                break
+            sets.append(self._decode(practices[case], np.array(code)))
+            odds.append(score[case, code])
+            covered = fires(lives, sets[-1][None])[:, 0]
+            weight = np.where(covered & dead, 0.0, weight)
+            left = ~covered[cases]
+            cases, practices, shared = cases[left], practices[left], shared[left]
+        self.sets = np.array(sets).reshape(-1, PRACTICES)
+        self.odds = np.array(odds)
+        fresh = age[cases] < self.recent
+        self._suspect(practices[fresh], score[: len(cases)][fresh])
+
+    def _score(self, shared: np.ndarray, weight: np.ndarray) -> np.ndarray:
+        """Log odds of every subset of every open case (cases x 256)."""
+        n = len(shared)
+        cells = shared + 2**LIFE * np.arange(n)[:, None]
+        score = np.bincount(cells.ravel(), np.tile(weight, n), n * 2**LIFE)
+        score = score.reshape(n, 2**LIFE)
+        for bit in 1 << np.arange(LIFE):  # add up over all supersets
+            has = np.flatnonzero(np.arange(2**LIFE) & bit)
+            score[:, has ^ bit] += score[:, has]
+        return score + self.prior
+
+    @staticmethod
+    def _decode(practices: np.ndarray, code: np.ndarray) -> np.ndarray:
+        out = np.zeros((*code.shape, PRACTICES))
+        bits = (code[..., None] >> np.arange(LIFE)) & 1
+        np.put_along_axis(out, np.broadcast_to(practices, bits.shape), bits, axis=-1)
+        return out
+
+    def _suspect(self, practices: np.ndarray, score: np.ndarray) -> None:
+        score = np.where(np.isfinite(score), self.temper * score, 0.0)  # 0: bad luck
+        noise = self.rng.gumbel(size=(VILLAGERS, *score.shape))
+        code = (score + noise).argmax(axis=2)
+        self.hunches = self._decode(practices[None], code)
+
+    def _trust(self) -> np.ndarray:
+        return 1 / (1 + np.exp(-np.clip(self.temper * self.odds, -30, 30)))
+
+    def beliefs(self) -> LogSurvival:
+        sets, hunches = self.sets, self.hunches
+        trust = self._trust() * (1 - self.deaf)
+        held = self.rng.random((VILLAGERS, len(sets))) < trust
+        size = hunches.sum(axis=2)
+        need = np.where(size > 0, size, np.inf) - 0.5  # an empty hunch never fires
+
+        def log_survival(x: np.ndarray) -> np.ndarray:
+            known = (held & fires(x, sets)).sum(axis=1)
+            guess = np.matmul(hunches, x[:, :, None])[:, :, 0] > need
+            return -self.strength * (known + guess.any(axis=1))
+
+        return log_survival
+
+    def ask(self, x: np.ndarray) -> np.ndarray:
+        guess = fires(x, self.hunches.reshape(-1, PRACTICES)).sum(axis=1) / VILLAGERS
+        empty = (self.hunches.sum(axis=2) == 0).sum() / VILLAGERS
+        return fires(x, self.sets) @ self._trust() + guess - empty
 
 
 class Networks:

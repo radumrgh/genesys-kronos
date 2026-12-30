@@ -235,6 +235,108 @@ Mortmain, 6.10 taboo and 6.05 networks. Mortmain had the fewest deaths (43, agai
   and the central model are smaller than what more tuning could move.
 - Every arm shares one planner. Another planner could change the ranking.
 
+## Independent review
+
+By a reviewer who did not build it, after the full run. `claims.json` and `result.json`
+are unchanged. **The verdict holds: killed.** Two undecided claims became refuted on
+fresh seeds, and a stronger control draws level on welfare.
+
+**Freeze.** The claims were committed in c900f7c (13:24) and the result in a24260f (13:52).
+Only this document and `result.json` changed after the freeze. Seed 1000 gives the stored
+numbers for `mortmain` and `central` to the last digit.
+
+**Fresh seeds 5000 to 5015**, all nine claims, by calling `run()`:
+
+| kill test | frozen run | fresh gain | 95% interval | needed | fresh status |
+|---|---|---|---|---|---|
+| a, networks | supported | 0.539 | 0.465 to 0.613 | 0.223 | supported |
+| b, wealth that moves | supported | 0.089 | 0.066 to 0.112 | 0.020 | supported |
+| b, gossip | refuted | 0.010 | 0.003 to 0.016 | 0.020 | refuted |
+| c, AUC 0.85 | supported | 0.903 | 0.855 to 0.951 | 0.850 | supported |
+| c, random volunteers | supported | 1.401 | 0.840 to 1.962 | 0.693 | supported |
+| c, volunteers in the region | undecided | 0.166 | -0.154 to 0.487 | 0.693 | **refuted** |
+| d, central model | undecided | 0.005 | 0.001 to 0.010 | 0.010 | **refuted** |
+| e, plain controller | refuted | 0.029 | 0.022 to 0.037 | 0.051 | refuted |
+| f, mixed causes | refuted | -0.105 | -0.153 to -0.058 | 0 | refuted |
+
+The bounty is not shown to cost fewer deaths at all than volunteers sent into the region.
+
+**A stronger control, `detective`.** For each recent death it scores all 255 subsets of
+that life by how much likelier they make the lives on record, accepts the best, and
+repeats. For a death still unexplained, each villager draws a culprit of their own. It is
+not told how large causes are. It knows the background risk and a lethality of 0.9, as
+Mortmain does. It had the usual 16 + 3 settings, but I also tried about nine variants by
+hand on seeds 0 to 2 while writing it, which Mortmain did not get in this review.
+
+| seeds 5000 to 5015, sparse | mortmain | detective | Mortmain's lead (log) |
+|---|---|---|---|
+| welfare | 5.90 | 5.89 | 0.001 (-0.005 to 0.006) |
+| deaths per 1000 | 60 | 64 | 0.067 (0.001 to 0.133) |
+| deaths until the question is answered | 61 | 31 | -0.464 (-0.891 to -0.038) |
+| seeds that answered it | 13 of 16 | 16 of 16 | |
+
+Mortmain keeps one edge: the fewest deaths, by about 6% here, 17% against `central` and
+23% against `taboo`. No claim was frozen about it, and `broadcast_deaf`
+has as few. With mixed causes the detective is worse than networks and councils.
+
+**Worlds the author did not try** (`review.py`, seeds 5000 to 5007, sparse settings kept
+for every arm, nobody retuned). Deaths, welfare:
+
+| arm | plague | antidote | weak |
+|---|---|---|---|
+| oracle | 88, 5.84 | 34, 6.21 | 30, 6.21 |
+| mortmain | 125, 5.49 | 84, 5.80 | 119, 5.58 |
+| networks | 151, 5.22 | 98, 5.67 | 99, 5.66 |
+| central | 125, 5.49 | 83, 5.82 | 100, 5.71 |
+| taboo | 128, 5.24 | 75, 5.82 | 75, 5.83 |
+| detective | 156, 5.14 | 66, 5.91 | 67, 5.91 |
+| broadcast | 139, 5.43 | 129, 5.53 | 195, 5.12 |
+
+- *Plague* (40% die in one generation of six, whatever they do): Mortmain keeps its lead
+  over networks and ties with `central`. The detective is the worst arm.
+- *Antidote* (one more practice makes a lethal set harmless): 16% fewer deaths than
+  networks, below the 20% of claim a.
+- *Weak* (a lethal set kills half, not 90%): **the headline disappears.** Mortmain has more
+  deaths than networks on average (log difference 0.141, interval -0.019 to 0.302) and
+  clearly more than the plain controller (0.407, 0.184 to 0.629). One survivor vetoes a
+  true creed, so schism depends on causes that almost always kill. Letting 5% of the
+  survivors contradict a creed repairs it (72 deaths, 5.79) but costs 2% of welfare in
+  the plague.
+- Hearing less than everything is worth more than 2% against `broadcast` in the weak
+  world (0.087, 0.043 to 0.130). Random deafness beats gossip there, so
+  the benefit is from missing creeds, not from wealth deciding who hears what.
+
+**Is a negative result hiding a bug?** I found none.
+- Claim f could have been lost to a coarse search, because council settings vary a lot. Forty more
+  settings, tolerance included, reached 4.62 on the tuning seeds against 5.11 for networks.
+- A council keeps its quorum when a creed it cites dies, so it becomes harder to fire.
+  Lowering the quorum with it changed welfare by -0.12 and +0.03 (standard errors 0.08
+  and 0.07) at two shares of councils, so I left it.
+- Claim e asks for much: the oracle itself is only 7.5% (log) ahead of `taboo` in the
+  frozen run, and Mortmain closes about a third of that. The bound was given by the inventor.
+
+**Prior work, checked from abstracts and search results, not full texts.** I found no paper
+with the whole combination. Its parts are known:
+- [Barbu and Lay](https://arxiv.org/abs/1102.1465): a market trained by updating budgets, shown
+  to be a maximum-likelihood estimator, with specialists that bid only on some instances.
+  This is the closest to price and settlement.
+- [Random Intersection Trees](https://arxiv.org/abs/1303.6223): start from everything and
+  drop variables. Schism, which starts from one positive case and drops conditions while no
+  negative is covered, is closer still to classic rule induction (Michalski's AQ family).
+- [Market-based reinforcement learning](https://arxiv.org/abs/cs/0105025), after Baum's Hayek:
+  agents with wealth that go bankrupt and are replaced.
+- [Dangerous polypharmacy](https://arxiv.org/abs/2212.05190): Thompson sampling with networks
+  to find harmful combinations of drugs, the closest problem.
+- [Silly rules](https://arxiv.org/abs/2001.09318): taboos about poison in a society of learners.
+
+What seems new is the assembly: the policy's own deaths found the hidden units, and
+their wealth is both the weight and the chance of being heard. This experiment shows no
+benefit from the second half of that.
+
+To repeat: `python -m kronos_lab.experiments.mortmain.review 8` for the worlds, and
+`run(arm, seed, "full")` for the rest. The checks of tolerance, deafness, extra
+council settings and quorum were one-off scripts.
+
 ## Closest prior work
 
 As reported by the inventor, not checked again here.

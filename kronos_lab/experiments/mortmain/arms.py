@@ -10,6 +10,7 @@ import numpy as np
 
 from kronos_lab.experiments.mortmain.controls import (
     Central,
+    Detective,
     Evolution,
     Ignorant,
     Networks,
@@ -53,6 +54,7 @@ WORLDS: dict[str, tuple[str, ...]] = {
     "evolution": ("sparse",),
     "taboo": ("sparse",),
     "central": ("sparse",),
+    "detective": ("sparse", "mixed"),  # added by the review, after the full run
     "networks": ("sparse", "mixed", "additive"),
 }
 # Question arms: who answers, and who goes to find out.
@@ -63,6 +65,7 @@ QUESTIONS: dict[str, tuple[str, str]] = {
     "ask_nobody": ("mortmain", "none"),
     "ask_central_bounty": ("central", "bounty"),
     "ask_networks_bounty": ("networks", "bounty"),
+    "ask_detective_bounty": ("detective", "bounty"),
 }
 # An arm that was not tuned on its own takes the settings of another.
 BORROWS = {"shuffled": "mortmain", "no_registry": "mortmain"}
@@ -88,6 +91,8 @@ def build(arm: str, world: World, seed: int, config: Mapping) -> Learner:
         return Taboo(rng, **config)
     if arm == "central":
         return Central(rng, **config)
+    if arm == "detective":
+        return Detective(rng, **config)
     if arm == "networks":
         return Networks(world.width, rng, **config)
     return Ignorant()

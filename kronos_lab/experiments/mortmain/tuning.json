@@ -3071,5 +3071,431 @@
     "seeds": 3
    }
   ]
+ },
+ "sparse/detective": {
+  "best": {
+   "fade": 0.95,
+   "fade_safe": 0.5,
+   "cost": 0.5,
+   "temper": 0.6,
+   "strength": 4.0,
+   "recent": 2,
+   "deaf": 0.0
+  },
+  "trials": [
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 5.9589,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.3,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 5.9531,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.1,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 5.9265,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 6.0552,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 0.3,
+     "strength": 1.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 6.0529,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 6.0514,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.02
+    },
+    "welfare": 6.0433,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.3,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 6.0103,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.3,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 1,
+     "deaf": 0.0
+    },
+    "welfare": 5.9505,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 2.0,
+     "strength": 1.0,
+     "recent": 1,
+     "deaf": 0.05
+    },
+    "welfare": 5.9173,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.05
+    },
+    "welfare": 5.9063,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.05
+    },
+    "welfare": 5.8955,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.1,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 5.8834,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 5.8479,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 5.8015,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.02
+    },
+    "welfare": 5.7934,
+    "seeds": 3
+   }
+  ]
+ },
+ "mixed/detective": {
+  "best": {
+   "fade": 0.9,
+   "fade_safe": 0.8,
+   "cost": 0.3,
+   "temper": 0.6,
+   "strength": 4.0,
+   "recent": 8,
+   "deaf": 0.05
+  },
+  "trials": [
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.05
+    },
+    "welfare": 3.313,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 2.0,
+     "strength": 1.0,
+     "recent": 1,
+     "deaf": 0.05
+    },
+    "welfare": 3.3017,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.02
+    },
+    "welfare": 3.2568,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.3,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 3.0883,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 3.0737,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 3.0651,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.1,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 3.0354,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 0.3,
+     "strength": 1.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 3.0062,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.05
+    },
+    "welfare": 2.9618,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 2.9172,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.3,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 1,
+     "deaf": 0.0
+    },
+    "welfare": 2.8903,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.3,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 2.8878,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.1,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 2.851,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.02
+    },
+    "welfare": 2.8028,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 2.7763,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 2.7131,
+    "seeds": 3
+   }
+  ]
  }
 }

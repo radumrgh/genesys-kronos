@@ -61,6 +61,15 @@ SPACES = {
         "prior": (0.001, 0.003, 0.01),
         "strength": (None, None, 0.1, 2.3),
     },
+    "detective": {
+        "fade": (0.8, 0.9, 0.95),
+        "fade_safe": (0.1, 0.3, 0.5, 0.8),
+        "cost": (0.1, 0.3, 0.5, 0.8),
+        "temper": (0.3, 0.6, 1.0, 2.0),
+        "strength": (1.0, 2.3, 4.0),
+        "recent": (1, 2, 4, 8),
+        "deaf": (0.0, 0.02, 0.05),
+    },
     "networks": {
         "fits": (2, 4),
         "hidden": (32, 64),
@@ -73,7 +82,7 @@ SPACES = {
 }
 EXTENSIONS = ("council", "tolerant")  # tuned in the world they were added for
 JOBS = [f"sparse/{arm}" for arm in SPACES if arm not in EXTENSIONS] + [
-    f"mixed/{arm}" for arm in ("mortmain", *EXTENSIONS, "networks")
+    f"mixed/{arm}" for arm in ("mortmain", *EXTENSIONS, "detective", "networks")
 ]
 
 

@@ -8,6 +8,7 @@ import pytest
 from kronos_lab.experiments.mortmain import EXPERIMENT, arms
 from kronos_lab.experiments.mortmain.controls import (
     Central,
+    Detective,
     Evolution,
     Ignorant,
     Networks,
@@ -16,6 +17,7 @@ from kronos_lab.experiments.mortmain.controls import (
     conjunctions,
 )
 from kronos_lab.experiments.mortmain.mechanism import Mortmain, Settings
+from kronos_lab.experiments.mortmain.review import ReviewWorld
 from kronos_lab.experiments.mortmain.world import (
     BACKGROUND,
     KINDS,
@@ -222,11 +224,12 @@ def run_against_one_pair(make, generations):
     [
         (lambda w: Oracle(w), 10, 0.99, 0.031),
         (lambda w: Central(np.random.default_rng(0)), 40, 0.95, 0.06),
+        (lambda w: Detective(np.random.default_rng(0)), 40, 0.95, 0.04),
         (lambda w: Taboo(np.random.default_rng(0)), 60, 0.90, 0.06),
         (lambda w: Networks(PRACTICES, np.random.default_rng(0)), 25, 0.90, 0.08),
         (lambda w: Evolution(w.value, PRACTICES, np.random.default_rng(0)), 60, 0.5, 0.2),
     ],
-    ids=["oracle", "central", "taboo", "networks", "evolution"],
+    ids=["oracle", "central", "detective", "taboo", "networks", "evolution"],
 )
 def test_every_control_works_when_the_answer_is_simple(
     make, generations, least_auc, most_deaths
@@ -301,3 +304,34 @@ def test_volunteers_go_where_they_are_sent():
         live(Watcher(), world, volunteers=volunteers, asked_from=0)
     inside = [x[:, world.region].sum(axis=1).mean() for x in lives[::3]]
     assert inside[0] > 6 and inside[1] < 4 and inside[2] > 5.5
+
+
+def test_the_detective_scores_a_subset_as_a_direct_count_does():
+    rng = np.random.default_rng(0)
+    lives = bodies(*(rng.permutation(12)[:8] for _ in range(60)))
+    weight = rng.normal(size=60)
+    detective = Detective(rng)
+    practices = np.nonzero(lives[:2])[1].reshape(2, 8)
+    shared = (lives.T[practices].transpose(0, 2, 1) @ (1 << np.arange(8))).astype(int)
+    score = detective._score(shared, weight)
+    for case in (0, 1):
+        for code in (1, 6, 200, 255):
+            subset = detective._decode(practices[case], np.array(code))
+            covered = lives @ subset == subset.sum()
+            expected = weight[covered].sum() + detective.prior[code]
+            assert score[case, code] == pytest.approx(expected)
+
+
+def test_the_review_worlds_change_one_thing():
+    plain = World(2, "sparse", 40)
+    x = np.maximum(plain.causes(0)[1:2], 0)  # does everything one cause needs
+    antidote, weak = ReviewWorld(2, "antidote", 40), ReviewWorld(2, "weak", 40)
+    assert np.array_equal(antidote.luck, plain.luck)
+    assert antidote.hazard(x, 0)[0] == pytest.approx(plain.hazard(x, 0)[0])
+    cured = np.maximum(x, antidote.antidote[0][1:2])
+    assert antidote.hazard(cured, 0)[0] < plain.hazard(cured, 0)[0]
+    assert 0.5 < weak.hazard(x, 0)[0] < 0.6
+    plague = ReviewWorld(2, "plague", 40)
+    nobody = np.zeros((1, PRACTICES))
+    risks = {round(float(plague.hazard(nobody, t)[0]), 3) for t in range(40)}
+    assert risks == {0.03, 0.4}
