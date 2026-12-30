@@ -198,7 +198,7 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Interventional observations**: `observe()` accepts `is_interventional=False`; when True, `CausalLink.strengthen()` gives 3× effective weight (`evidence_count + 2 × interventional_count`). `record_outcome()` propagates the flag from pipeline
 - **`do()` operator**: `do(cause, state, nfm, location)` simulates an intervention. When NFM is warm, calls `nfm.predict(state, cause, location)` for grounded simulation. Fallback uses symbolic DAG propagation with heuristic biological deltas (success → calm/health up, failure → fear up)
 - **Backdoor criterion**: `_has_backdoor_path(cause, effect)` finds common ancestors in the DAG. `infer_interventional_effect()` returns observational strength when no confounding exists, or adjusts down by 20% when confounding is detected. Interventional evidence (>0 counts) pulls the estimate back toward the observational value
-- **HTN integration**: `_causal_bias(agent, action_type)` syncs the neural DAG (`_sync_neural_dag()`) then attempts interventional estimates first; falls back to observational `infer_probable_effect()`
+- **HTN integration**: `_causal_bias(agent, action_type)` attempts interventional estimates first; falls back to observational `infer_probable_effect()`
 - **Pipeline**: after action execution, if agent's top goal contains "experiment", the causal observation is marked interventional
 
 ### Belief-Conditioned Inner Monologue (Phase 33)

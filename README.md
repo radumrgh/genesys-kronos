@@ -299,8 +299,8 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 Phases 6, 7, 8, 8.6, 9, 10, 10.5, 11 to 18 and 23, the model-based RL planner and
 the neural causal graph were removed. An audit found that they never ran in the
 default village, crashed when switched on, or computed values that nothing read.
-Same-seed runs of the default village are identical, tick by tick, before and
-after the removal. The code is still in the git history.
+Runs of the default village with seeds 7 and 11 are identical, tick by tick, for
+400 ticks before and after the removal. The code is still in the git history.
 
 ## Known Limitations
 
@@ -357,6 +357,6 @@ A comprehensive code audit fixed **48 issues** across the entire codebase:
 - **pipeline_debug.py Indentation**: All 8 `_step_*` method bodies de-indented from 12-space to 8-space. The file is now importable and parseable. Fixed `_step_init` returning `False` when agent dies (changed stale `continue` to `return True`).
 - **Grammar Indentation Fix** (April 2026): `EmergentGrammar.discover_patterns()` had broken indentation — conditional blocks (conditionals, negations, attitudes) and `return` were outside the method body. Fixed to proper method-scoped indentation.
 - **Windows Temp File Cleanup**: Tests using `tempfile.TemporaryDirectory` failed on Windows due to PyTorch file locks on `.pt` checkpoint files. Migrated to `tempfile.mkdtemp()` + `shutil.rmtree(ignore_errors=True)` pattern with `gc.collect()` after `engine.close()`.
-- **Engine Close Cleanup**: `SimulationEngine.close()` now clears `forward_model_manager._models` and `mbrl_manager._planners` to release PyTorch file handles, preventing `PermissionError` on Windows during temp directory cleanup.
+- **Engine Close Cleanup**: `SimulationEngine.close()` clears `forward_model_manager._models` to release PyTorch file handles, preventing `PermissionError` on Windows during temp directory cleanup.
 
 Genesys Kronos is a sandbox for studying how far explicit and learned systems can go before they start to feel alive.
