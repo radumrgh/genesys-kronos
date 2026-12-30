@@ -377,21 +377,22 @@ Each handler receives `(ActionHandler, AgentState, ActionProposal)` and returns 
 
 Three benchmark modes:
 1. **Standard benchmark** (`run_benchmark.py`): runs cognitive agents across scenarios C, E, F, G with multiple seeds
-2. **Baseline comparison** (`run_baseline_comparison()`): runs the same scenarios with `cognitive`, `random`, `greedy`, and `oracle` controllers for head-to-head comparison
-3. **Proto-AGI comparison** (`run_protoagi_comparison()`): runs with and without Phase 20-22 features, tracks historical trends in `data/benchmarks/trends.json`
+2. **Baseline comparison** (`run_baseline_comparison()`): runs the same scenarios with `cognitive` and with every baseline (`random`, `greedy`, `oracle`, `homebody`)
+3. **Ablation** (`python -m village_sim.simulation.ablation`): paired seeds, bootstrap confidence intervals and the first tick of divergence
 
 Metrics collected:
-- `survival_rate`
+- `survival_rate` (founders alive / all founders), `births`, `immigrants`
+- `wellbeing` (accumulated every tick; dead founders count as 0)
 - `rule_influence_rate`
 - `curiosity_precision`
 - `goal_churn_rate`
 - `plan_success_rate`
 - **Phase 20-22 additions**:
-  - `strategy_switch_rate` — metacognitive adaptation frequency
+  - `strategy_switch_rate` — controller switches per living agent and tick
   - `norm_crystallization_count` — emergent norms formed
   - `language_drift_tokens` — tokens that drifted
   - `redstone_patterns_discovered` — learned circuit patterns
-  - `metacognitive_calibration_score` — self-modeling accuracy
+  - `metacognitive_calibration_score` — share of agents succeeding at least 15% of the time
   - `cultural_transmission_count` — ritual transmissions
 
 ---
@@ -484,7 +485,8 @@ engine.py
     ├── action_handler.py  # Action dispatch
     ├── actions/           # Individual action handlers
     ├── benchmark.py       # Benchmark + baseline comparison
-    ├── baselines.py       # Random/Greedy/Oracle controllers (Phase 1)
+    ├── baselines.py       # random/greedy/oracle/homebody controls
+    ├── ablation.py        # Paired experiments
     └── scenarios.py       # Scenario definitions
 ```
 

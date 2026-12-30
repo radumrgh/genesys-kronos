@@ -87,7 +87,7 @@ Important planner properties:
 
 ### Model-Based RL Planner (Phase 3)
 
-`MBRLPlanner` replaces or augments the HTN planner when `controller_type == "mbrl"`.
+`MBRLPlanner` is trained in the background but cannot control an agent: selecting `"mbrl"` raises an error.
 
 Architecture:
 - **StateEncoder**: 124-dim vector (biological 7, social aggregates 3, sensory field 100, belief summary 4, location one-hot 10)
@@ -505,18 +505,22 @@ python run_benchmark.py --ticks 200 --scenarios C,E,F,G
 
 Benchmark summaries are written to `data/benchmarks/summary.json` by default.
 
-Proto-AGI with/without comparison (tracks historical trends):
+Paired experiments (ablations and controls):
 
-```python
-from village_sim.simulation.benchmark import run_protoagi_comparison
-from village_sim.config import SimulationConfig
-
-results = run_protoagi_comparison(
-    SimulationConfig(), ticks=200, seeds=[7, 11]
-)
+```bash
+python -m village_sim.simulation.ablation controllers --seeds 7,11,13,17,19 --workers 2
+python -m village_sim.simulation.ablation culture --output culture.json
 ```
 
-Baseline comparison (cognitive vs random vs greedy vs oracle):
+Every condition runs on the same seeds. The report gives the mean and spread, the
+paired difference from the reference with a bootstrap 95% interval, and the first
+tick at which the state hash differs from the reference. No divergence within N
+ticks says nothing about longer runs. In code, pass your own functions to
+`run_ablation({"name": function_of_engine, ...}, reference="name", seeds=..., ticks=...)`;
+use `engine.for_every_agent(setup)` for changes to agents, so that children and
+migrants get them too.
+
+Baseline comparison over all scenarios (cognitive vs random, greedy, oracle, homebody):
 
 ```python
 from village_sim.simulation.benchmark import run_baseline_comparison
@@ -611,7 +615,7 @@ What the tests currently cover:
 - language drift, norm crystallization, ritual transmission
 - engine integration wiring for all new modules
 - auto-formation of cooperative redstone projects
-- benchmark v2 metrics and proto-AGI scorecard
+- metrics that cannot be gamed, controls, and the ablation runner
 - persistence of metacognition, cultural evolution, redstone state
 - long-running norm emergence, strategy switching, pattern discovery
 - TUI command handlers and live dashboard
@@ -801,13 +805,11 @@ All Phases 16–19 modules wired into `SimulationEngine` and `pipeline.py`:
 - Assigns gatherer/builder/tester roles via `RedstoneProjectManager.assign_roles()`
 - Uses `social_network` PageRank for leader selection
 
-### Proto-AGI Scorecard v2 (Phase 24)
+### Behaviour checks (Phase 24)
 
-Benchmark targets extended:
-- `strategy_switch_rate ≥ 0.05` — metacognitive adaptation
-- `norm_crystallization_count ≥ 1` — cultural emergence
-- `metacognitive_calibration_score ≥ 0.50` — self-modeling accuracy
-- `run_protoagi_comparison()` runs with/without branches and tracks historical trends
+`evaluation.BEHAVIOUR_CHECKS` lists thresholds such as `strategy_switches >= 1` and
+`norm_crystallization_count >= 1`. They say whether a behaviour occurred. The
+thresholds are arbitrary and the number passed is not a measure of intelligence.
 
 ### Real-Time UI Extensions (Phase 25)
 
@@ -941,7 +943,7 @@ sim.close()
 | `AgentHandle` | Read-only properties (`name`, `hunger`, `energy`, `beliefs`, `narrative_traits`) + controlled mutations (`set_controller`) |
 | `AgentCollection` | `list()`, `get(id)`, `count()` |
 | `WorldView` | `tick`, `hour_of_day`, `locations()`, `resources()` |
-| `Metrics` | `compute()` → survival_rate, stability_score, conflict_rate, etc. |
+| `Metrics` | `compute()` → survival_rate, wellbeing, births, stability_score, etc. |
 | `Snapshot` | `build()` → dict; `write(path)` → JSON file |
 | `ConfigBuilder` | Fluent builder: `.agents(n)`, `.seed(s)`, `.scenario(name)`, `.database(path)`, etc. |
 | `BenchmarkRunner` | `run(config, ticks, seeds, scenarios)` |

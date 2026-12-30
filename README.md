@@ -46,8 +46,8 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Cultural Evolution** (Phase 21): `LanguageDrift` (token usage → generational drift), `EmergentNormsEngine` (norm crystallization from observed interactions), `RitualTransmission` (inter-generational ritual mutation and spread).
 - **Engine Integration** (Phase 22): all modules 16–19 wired into `SimulationEngine` and `pipeline.py`; per-agent redstone learners, adaptive perception trainers, and metacognitive monitors run automatically every tick.
 - **Multi-Agent Redstone Execution** (Phase 23): `SocialSystemsPhase` auto-detects agents with matching `build_redstone_circuit` goals and registers cooperative `RedstoneProject`s with role assignment.
-- **Proto-AGI Scorecard v2** (Phase 24): benchmark targets extended to measure self-modeling (`strategy_switch_rate`, `metacognitive_calibration_score`) and cultural transmission (`norm_crystallization_count`).
-- **Real-Time UI Extensions** (Phase 25): `build_snapshot()` exposes per-agent metacognitive status, redstone patterns, and collective mind state (norms, language drift, rituals, projects). Web UI now shows strategy badges, emergent norms, and proto-AGI readiness bar.
+- **Behaviour checks** (Phase 24): the benchmark reports whether behaviours such as rule use, strategy switching and norm formation occurred in a run. They are not a score of intelligence.
+- **Real-Time UI Extensions** (Phase 25): `build_snapshot()` exposes per-agent metacognitive status, redstone patterns, and collective mind state (norms, language drift, rituals, projects). Web UI now shows strategy badges, emergent norms, and the behaviour checks.
 - **Performance Optimizations** (Phase 26): configurable `persist_interval` (default 1, can be raised to N) to reduce per-tick SQLite write overhead.
 - **Interactive TUI** (Phase 27): terminal UI with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`). Live dashboard updates during simulation.
 - **Counterfactual NFM** (Phase 28): `CounterfactualEngine` uses the `NeuralForwardModel` to simulate alternative actions instead of utility proxies. State snapshots are captured before every action and fed into NFM-based regret computation.
@@ -143,8 +143,9 @@ village_sim/
 |-- memory/        # SQLite-backed persistence and event history
 |   |-- hierarchical_memory.py    # Phase 1: semantic consolidation
  |-- simulation/    # engine, pipeline phases, actions, benchmarking, snapshots
- |   |-- baselines.py              # Phase 1: random/greedy/oracle controllers
- |   |-- benchmark.py              # benchmark suite + baseline comparison + protoagi comparison
+ |   |-- baselines.py              # controls: random/greedy/oracle/homebody
+ |   |-- benchmark.py              # benchmark suite + baseline comparison
+ |   |-- ablation.py               # paired experiments with confidence intervals
  |   |-- snapshot.py               # Phase 25: real-time UI payload with collective mind
 |-- world/         # world model, procedural generation, locations, grid, physics
     |-- pathfinding.py            # Phase 2: A* with danger beliefs
@@ -157,7 +158,7 @@ village_sim/
 plan.md            # Proto-AGI roadmap (Phases 1–42)
 tui.py             # Interactive TUI entry point
 tests/             # unit, integration, and long-running tests (607+ passing)
-web_ui/            # Browser UI with collective mind, proto-AGI bar, strategy badges
+web_ui/            # Browser UI with collective mind, behaviour checks, strategy badges
 godot_ui/          # Godot prototype UI
 ```
 
@@ -197,12 +198,13 @@ python main.py --reset --ticks 1000 --persist-interval 10
 python server.py               # Start Flask API bridge
 # Open browser to http://127.0.0.1:5000
 # Features: live grid, agent inspector, collective mind panel,
-#           proto-AGI readiness bar, strategy badges
+#           behaviour checks, strategy badges
 
 # --- Benchmarks ---
 python run_benchmark.py --ticks 200
 python -c "from village_sim.simulation.benchmark import run_baseline_comparison; ..."
-python -c "from village_sim.simulation.benchmark import run_protoagi_comparison; ..."
+python -m village_sim.simulation.ablation controllers --workers 2   # is the agent better than simple rules?
+python -m village_sim.simulation.ablation culture --workers 2       # does the culture layer change anything?
 ```
 
 ## Supported Entry Points
@@ -220,7 +222,7 @@ python -c "from village_sim.simulation.benchmark import run_protoagi_comparison;
 - Real-time spatial grid with animated agent tokens
 - Per-agent inspector with vitals, beliefs, metacognition, redstone patterns
 - Collective Mind panel (emergent norms, language drift, rituals, projects)
-- Proto-AGI readiness progress bar
+- Behaviour checks passed, and founder wellbeing over time
 - Strategy color badges per agent
 
 **Godot UI** (`godot_ui/`) remains a prototype.
@@ -232,10 +234,12 @@ Agents can be configured with different decision architectures via `controller_t
 | Controller | Description |
 |-----------|-------------|
 | `cognitive` (default) | Full HTN planner + utility engine + belief/reasoning stack |
-| `mbrl` | Phase 3 Model-Based RL planner with imagination |
 | `random` | Random valid actions (baseline) |
 | `greedy` | Always addresses most urgent need (baseline) |
-| `oracle` | Near-optimal with perfect world knowledge (upper-bound baseline) |
+| `oracle` | Acts earlier than greedy and reads true resource levels (baseline; not a proven upper bound) |
+| `homebody` | Eats when hungry, rests when tired, otherwise gathers food. The control to beat |
+
+`mbrl` cannot run in the engine and is refused when selected.
 
 ## Current Status
 
@@ -244,7 +248,7 @@ Agents can be configured with different decision architectures via `controller_t
 - Procedural worlds guarantee the core points of interest: `well`, `tavern`, `field`, `forest`, `quarry`, and `meadow`.
 - Reproduction pressure is population-aware, but survival needs take precedence over family formation.
 - Immigration recovery prevents total collapse when the village falls below three living agents.
-- **Proto-AGI Readiness:** benchmark score scales with tick count — ~10–20% at 150 ticks, ~30% at 500 ticks. Targets for rule accumulation, norm crystallization, and metacognitive calibration require long runs (1000+ ticks) to manifest.
+- **Metrics:** `survival_rate` is founders alive over all founders; births and migrants are reported apart. `wellbeing` averages energy, satiety, restedness and health over every founder and tick, with the dead as 0. Behaviour checks count events, so they pass more easily in longer runs.
 
 ## Testing Notes
 
@@ -332,7 +336,7 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 21 | Cultural Evolution: Language drift, norm emergence, ritual transmission | ✅ Done |
 | 22 | Engine Integration: Wire modules 16–19 into live engine and pipeline | ✅ Done |
 | 23 | Multi-Agent Redstone Execution: Auto-form cooperative construction projects | ✅ Done |
-| 24 | Proto-AGI Scorecard v2: Self-modeling + cultural transmission targets | ✅ Done |
+| 24 | Behaviour checks in the benchmark (formerly a "scorecard") | ✅ Done |
 | 25 | Real-Time UI: Collective mind payload (norms, drift, rituals, projects) | ✅ Done |
 | 26 | Performance: Configurable checkpointing interval | ✅ Done |
 | 27 | Interactive TUI: Slash commands, live dashboard, benchmark runner | ✅ Done |
