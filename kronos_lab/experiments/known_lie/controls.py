@@ -83,6 +83,9 @@ class KalmanBank:
         loose, drummed = self._noise_shares(t - 1)
         extra = loose * (SHARE**2 / LEARNERS + (1 - SHARE) ** 2 / ELDERS)
         known = self.assume_echo * self.belief[..., None]
+        if self.culture.key == "own":  # it knows its own small part of the noise
+            known = known + SHARE / LEARNERS * seen.key[..., None]
+            extra = extra - loose * (SHARE / LEARNERS) ** 2
         if self.culture.sync == "code":
             if self.culture.key == "code":
                 known = known + seen.key[..., None]
@@ -164,31 +167,28 @@ class ReadoutBank(KalmanBank):
         super()._advance(t, seen)
 
 
-# What each trained arm does with its noise and what it is told, given learned r.
+# What each village does with its noise and what it is told, given the synchrony r.
 CULTURES: dict[str, Callable[[Tensor], Culture]] = {
     "choir": lambda r: Culture(sync="code", key="code", r=r),
     "none": lambda r: Culture(),
-    "big": lambda r: Culture(),  # four times the weights and the training
     "deaf": lambda r: Culture(sync="code", key="wrong", r=r),
     "solo": lambda r: Culture(key="own"),
     "quiet": lambda r: Culture(sync="hush", r=r),
     "outcome_1": lambda r: Culture(reveal=0.01),
+    "outcome_10": lambda r: Culture(reveal=0.1),
     "oracle": lambda r: Culture(told_gain=True),
 }
+LEARNED_ARMS = ("choir", "none", "deaf")
 
 _ALL = torch.ones(1, 1)
-_DRUM = Culture(sync="code", key="code", r=_ALL)
 # Untrained arms: world, kind of filter, culture, blind to the group.
 EXACT_ARMS: dict[str, tuple[str, type[KalmanBank], Culture, bool]] = {
-    "exact_none": ("twin", KalmanBank, Culture(), False),
-    "exact_choir": ("twin", KalmanBank, _DRUM, False),
-    "exact_oracle": ("twin", KalmanBank, Culture(told_gain=True), False),
-    "exact_quarter_hush": ("twin", KalmanBank, Culture("hush", r=_ALL / 4), False),
-    "exact_outcome_1": ("twin", KalmanBank, Culture(reveal=0.01), False),
-    "exact_outcome_10": ("twin", KalmanBank, Culture(reveal=0.1), False),
-    "readout": ("twin", ReadoutBank, _DRUM, False),
+    **{f"exact_{k}": ("twin", KalmanBank, c(_ALL), False) for k, c in CULTURES.items()},
+    "exact_quarter_quiet": ("twin", KalmanBank, CULTURES["quiet"](_ALL / 4), False),
+    "readout": ("twin", ReadoutBank, CULTURES["choir"](_ALL), False),
     "private_only": ("twin", KalmanBank, Culture(), True),
-    "natural_none": ("natural", KalmanBank, Culture(), False),
-    "natural_choir": ("natural", KalmanBank, _DRUM, False),
-    "natural_oracle": ("natural", KalmanBank, Culture(told_gain=True), False),
+    **{
+        f"natural_{k}": ("natural", KalmanBank, CULTURES[k](_ALL), False)
+        for k in ("none", "choir", "oracle", "quiet")
+    },
 }

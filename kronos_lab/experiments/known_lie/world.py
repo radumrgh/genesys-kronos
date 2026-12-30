@@ -159,7 +159,7 @@ class Culture:
 
 @dataclass(frozen=True)
 class Seen:
-    """What the learners know at one tick. Each field is [seed, village, learner]."""
+    """What the learners know at one tick. Each part is [seed, village, learner]."""
 
     field: Tensor
     private: Tensor
@@ -214,7 +214,7 @@ def live(season: Season, mind: Mind, culture: Culture) -> Record:
         + s[..., None] * season.field_noise
         + loose * season.elder_noise / ELDERS**0.5
     )
-    push = (push + lie + SHARE * own.mean(-1)).unbind(-1)
+    push = push + lie + SHARE * own.mean(-1)
     cov, var = (c[season.kind] for c in field_start(kinds))
     field = cov * herd[..., 0] + (var - cov**2).sqrt() * season.first_field
 
@@ -230,33 +230,35 @@ def live(season: Season, mind: Mind, culture: Culture) -> Record:
         key = _yesterday(own)
     if culture.reveal:
         was_told = _yesterday((season.luck < culture.reveal).float())
-    known = zip(
-        (SIGHT_NOISE * season.sight).unbind(2),
-        (PRIVATE_GAIN * crowd + season.hint).unbind(2),
-        key.unbind(2),
-        was_told.unbind(2),
-        (was_told * _yesterday(crowd)).unbind(2),
-        strict=True,
-    )
-    told_gain = nothing[:, :, 0]
-    if culture.told_gain:
-        told_gain = g[..., None].expand_as(told_gain)
+    hint = PRIVATE_GAIN * crowd + season.hint
+    outcome = was_told * _yesterday(crowd)
+    told_gain = g[..., None, None].expand_as(own) if culture.told_gain else nothing
 
-    beliefs, logvars, fields = [], [], []
-    for t, (sight, hint, drum, told, outcome) in enumerate(known):
-        seen = Seen(field[..., None] + sight, hint, drum, told_gain, told, outcome)
-        belief, logvar = mind.think(t, seen)
-        field = g * field + push[t] + SHARE * belief.mean(-1)
-        beliefs.append(belief)
-        logvars.append(logvar)
-        fields.append(field)
+    if hasattr(mind, "whole_season"):  # the same loop with a hand-written gradient
+        columns = Seen(None, hint, key, told_gain, was_told, outcome)
+        sight = SIGHT_NOISE * season.sight
+        belief, logvar, fields = mind.whole_season(field, g, push, sight, columns)
+    else:
+        beliefs, logvars, fields = [], [], []
+        for t in range(season.ticks):
+            seen = Seen(
+                field[..., None] + SIGHT_NOISE * season.sight[:, :, t],
+                *(c[:, :, t] for c in (hint, key, told_gain, was_told, outcome)),
+            )
+            belief, logvar = mind.think(t, seen)
+            field = g * field + push[..., t] + SHARE * belief.mean(-1)
+            beliefs.append(belief)
+            logvars.append(logvar)
+            fields.append(field)
+        belief, logvar = torch.stack(beliefs, 2), torch.stack(logvars, 2)
+        fields = torch.stack(fields, -1)
 
-    intent, logvar = torch.stack(beliefs, 2) + own, torch.stack(logvars, 2)
+    intent = belief + own
     growth = _score(crowd, intent + lie[..., None], logvar).mean(-1)
     with torch.no_grad():  # one body knows the calendar and leaves the lie out
         clean = torch.log((logvar.exp() - loud[..., None] ** 2).clamp_min(0.05))
         traitor = _score(crowd, intent, clean).mean(-1)
-    return Record(growth, traitor, torch.stack(fields, -1))
+    return Record(growth, traitor, fields)
 
 
 def _yesterday(x: Tensor) -> Tensor:

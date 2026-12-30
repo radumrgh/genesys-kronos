@@ -11,6 +11,7 @@ from kronos_lab.experiments.known_lie import EXPERIMENT
 from kronos_lab.experiments.known_lie.controls import (
     CULTURES,
     EXACT_ARMS,
+    LEARNED_ARMS,
     KalmanBank,
     ReadoutBank,
 )
@@ -136,6 +137,24 @@ def test_filter_matches_direct_gaussian_conditioning():
     )
 
 
+def test_fast_training_path_equals_the_plain_loop():
+    """The hand-written gradient must agree with autograd through every tick."""
+    season = draw("twin", [5, 6], villages=6, ticks=24, stream=3)
+    results = []
+    for fast in (True, False):
+        net = Listener([5, 6], hidden=8, ticks=24)
+        with torch.no_grad():
+            net.w_out *= 20  # beliefs large enough to matter to the village
+        mind = net if fast else type("Plain", (), {"think": net.think})()
+        record = live(season, mind, CULTURES["choir"](net.synchrony()))
+        record.growth.sum().backward()
+        grads = [p.grad for p in net.parameters()]
+        results.append([record.growth.detach(), record.field.detach(), *grads])
+    for a, b in zip(*results, strict=True):
+        assert float(b.abs().max()) > 1e-3
+        assert torch.allclose(a, b, rtol=1e-3, atol=2e-4)
+
+
 def test_a_seed_does_not_depend_on_its_neighbours_in_a_block():
     drum = lambda net: CULTURES["choir"](net.synchrony())  # noqa: E731
     results = []
@@ -175,12 +194,12 @@ def test_no_arm_is_shown_more_than_its_culture_says():
     allowed = {
         "choir": {"key"},
         "none": set(),
-        "big": set(),
         "deaf": {"key"},
         "solo": {"key"},
         "quiet": set(),
         "oracle": {"gain"},
         "outcome_1": {"was_told", "outcome"},
+        "outcome_10": {"was_told", "outcome"},
     }
     assert set(allowed) == set(CULTURES)
     hints = []
@@ -246,7 +265,7 @@ def test_the_drum_tells_twins_apart_and_silence_does_not():
 
 def test_experiment_reports_every_metric_its_claims_need():
     metrics = {arm: EXPERIMENT.run(arm, 0, "smoke") for arm in EXPERIMENT.arms}
-    assert set(EXPERIMENT.arms) == set(CULTURES) | set(EXACT_ARMS)
+    assert set(EXPERIMENT.arms) == set(LEARNED_ARMS) | set(EXACT_ARMS)
     for claim in EXPERIMENT.claims:
         for arm in {claim.contender, claim.opponent} - {None}:
             assert math.isfinite(metrics[arm][claim.metric])
