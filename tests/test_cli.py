@@ -84,8 +84,16 @@ def test_a_saved_village_goes_on_with_its_own_scenario(monkeypatch, front_end):
     assert seen[-1].scenario_name == "baseline"
 
 
+@pytest.fixture
+def terminal():
+    """Ctrl+C works as in a terminal, also if the tests run in the background."""
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)
+    yield
+    signal.signal(signal.SIGINT, before)
+
+
 @pytest.mark.parametrize("command", [["main.py"], ["cli.py"]])
-def test_ctrl_c_finishes_the_tick_and_saves(monkeypatch, tmp_path, command):
+def test_ctrl_c_finishes_the_tick_and_saves(monkeypatch, tmp_path, terminal, command):
     """The signal arrives in the middle of tick 3, long before the next regular save."""
     phase_run = AgentCognitionPhase.run
 
@@ -110,7 +118,14 @@ def test_ctrl_c_finishes_the_tick_and_saves(monkeypatch, tmp_path, command):
     engine.close()
 
 
-def test_a_second_ctrl_c_stops_at_once():
+def test_a_background_job_goes_on_ignoring_ctrl_c(terminal):
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    with StopAfterTick() as stop:
+        os.kill(os.getpid(), signal.SIGINT)
+        assert not stop.requested
+
+
+def test_a_second_ctrl_c_stops_at_once(terminal):
     with pytest.raises(KeyboardInterrupt):
         with StopAfterTick() as stop:
             os.kill(os.getpid(), signal.SIGINT)
