@@ -261,11 +261,13 @@ class CaseLaw(Culture):
         ruling = village.ruling(word)[asked]
         share = np.mean([skill.table[asked] == ruling for skill in elders], axis=0)
         settled = share >= self.settings.majority
+        allowed = np.broadcast_to(self._contested(village, docket, asked, ruling), len(asked))
+        settled &= allowed
         disputed = np.flatnonzero((misreading.answers(asked) != ruling) & settled)
         if not len(disputed):
             return
         if not self.chosen:
-            disputed = np.arange(len(asked))
+            disputed = np.flatnonzero(allowed)
         pick = village.rng.choice(disputed.tolist())
         fuller = docket.plus(asked[pick], ruling[pick])
         for index in village.rng.sample(range(len(docket.cases)), min(3, len(docket.cases))):
@@ -273,6 +275,10 @@ class CaseLaw(Culture):
                 self.dockets[word] = fuller.without(index)
                 self.changes += 1
                 return
+
+    def _contested(self, village, docket, asked, ruling) -> np.ndarray | bool:
+        """Which rulings may be admitted at all. Everything here; the review narrows it."""
+        return True
 
     def _implied(self, village: Village, docket: Docket, index: int) -> bool:
         """Do strangers who never see this case still rule it the same way?"""
@@ -334,7 +340,7 @@ class Village:
     def call_site(self, word: int, count: int) -> np.ndarray:
         """Inputs this word really receives, as the village now performs the steps before it."""
         task, position = self.rng.choice(self.world.sites[word])
-        states = self.draws.integers(0, STATES, count)
+        states = self.raw(count)
         for earlier in self.world.spellings[task][:position]:
             ruling = self.ruling(earlier)
             if ruling is not None:
@@ -343,6 +349,10 @@ class Village:
 
     def inputs(self, word: int, count: int, anywhere: bool) -> np.ndarray:
         return self.draws.integers(0, STATES, count) if anywhere else self.call_site(word, count)
+
+    def raw(self, count: int) -> np.ndarray:
+        """Raw materials as this world hands them out: every state equally often."""
+        return self.draws.integers(0, STATES, count)
 
     def stranger(self) -> Body:
         """A random newborn that might one day have to read the law."""
@@ -411,7 +421,7 @@ class Village:
         pipeline alone, a wrong word that happens to cancel another error would win.
         """
         spellings = self.world.spellings
-        materials = self.draws.integers(0, STATES, TASTED)
+        materials = self.raw(TASTED)
         food = [goal(self.world, self.generation, t, materials) for t in range(len(spellings))]
 
         def eaten(task: int, word: int = -1, deviant: Skill | None = None) -> float:
@@ -459,13 +469,19 @@ class Village:
             if skill is not None:
                 brain.words[word] = skill
         if amended:  # whoever contradicts the new law must learn the word again
-            for brain in self.brains:
-                if word in brain.words and not self.culture.upholds(word, brain.words[word]):
-                    del brain.words[word]
-                    room = brain.room(self.settings.brain)
-                    skill, _ = self.culture.teach(self, brain.body, word, CHILDHOOD, room)
-                    if skill is not None:
-                        brain.words[word] = skill
+            stale = [
+                brain
+                for brain in self.brains
+                if word in brain.words and not self.culture.upholds(word, brain.words[word])
+            ]
+            for brain in stale:  # they fall silent first, so nobody is taught the old meaning
+                del brain.words[word]
+            for brain in stale:
+                self._changed(word)
+                room = brain.room(self.settings.brain)
+                skill, _ = self.culture.teach(self, brain.body, word, CHILDHOOD, room)
+                if skill is not None:
+                    brain.words[word] = skill
         self._changed(word)
 
     # -- the generations ------------------------------------------------------

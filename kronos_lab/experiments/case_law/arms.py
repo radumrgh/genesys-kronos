@@ -45,8 +45,10 @@ def recovery(world: World, scores: list[float]) -> float:
     return float(np.mean(after)) / before if before > 0.01 else 0.0
 
 
-def live(culture: Culture, world: World, seed: int) -> dict[str, float]:
-    village = Village(world, culture, seed)
+def live(
+    culture: Culture, world: World, seed: int, dwell: type[Village] = Village
+) -> dict[str, float]:
+    village = dwell(world, culture, seed)
     scores = village.live()
     judged = scores[len(scores) // 2 :]
     out = {"harvest": float(np.mean(judged)), "last10": float(np.mean(scores[-10:]))}

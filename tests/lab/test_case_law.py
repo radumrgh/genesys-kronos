@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from kronos_lab.experiments.case_law import arms, prior
+from kronos_lab.experiments.case_law import arms, prior, review
 from kronos_lab.experiments.case_law import controls as c
 from kronos_lab.experiments.case_law import mechanism as law
 from kronos_lab.experiments.case_law import world as w
@@ -220,3 +220,58 @@ def test_a_run_is_a_pure_function_of_its_arguments(monkeypatch):
 def test_the_world_defeats_an_agent_that_only_eats_and_feeds_a_perfect_culture():
     assert arms.run("reactive", 0, "smoke")["harvest"] < 0.1
     assert arms.run("oracle", 0, "smoke")["harvest"] > 0.75
+
+
+def test_an_apprentice_relearns_an_overruled_word_from_those_who_changed():
+    """The rival must not be taught the old meaning by a ruling cached before the change."""
+    subtract = (w.INSTRUCTIONS.index("subtract"),)
+    deviant = law.Skill(w.table(subtract), 1, subtract)
+    village = one_word_village(ADD, blind_docket(), c.Apprentice(arms.ASKING))
+    author = next(b for b in village.brains if b.body.kind == "symbolic" and 0 in b.words)
+    village.ruling(0)  # the village has performed the word its old way today
+    village._adopt(author, 0, deviant)
+    docket = village.culture.dockets[0]
+    assert (w.table(subtract)[docket.cases] == docket.rulings).mean() > 0.9
+
+
+# ---- the independent review's arms -------------------------------------------
+
+
+def test_a_canon_dreams_on_the_first_night_only():
+    village = one_word_village(ADD, blind_docket(), review.Canon())
+    village.culture.sleep(village, 0)
+    known = held(village)
+    assert (w.decode(village.culture.dockets[0].cases)[:, 1] != 0).any()
+    village.generation = 1
+    village.culture.sleep(village, 0)
+    assert held(village) == known
+
+
+def test_a_truthful_dream_never_admits_a_wrong_ruling():
+    for base in (law.CaseLaw, c.RandomCase):
+        wrong = {}
+        for culture in (base(), review.truthful(base)()):
+            village = one_word_village(ADD, blind_docket(), culture)
+            subtract = w.table((w.INSTRUCTIONS.index("subtract"),))
+            for brain in village.brains:  # everybody errs on half of the states
+                mixed = np.where(np.arange(w.STATES) % 2, w.table(ADD), subtract)
+                brain.words[0] = law.Skill(mixed, 1, None)
+            village._rulings.clear()
+            found = 0
+            for _ in range(40):
+                culture.dockets[0] = blind_docket()
+                culture.sleep(village, 0)
+                docket = culture.dockets[0]
+                found += int((w.table(ADD)[docket.cases] != docket.rulings).sum())
+            wrong[type(culture).__name__] = found
+        assert wrong.pop("Truthful") == 0 < min(wrong.values())
+
+
+def test_wanderers_see_only_the_materials_of_the_land_they_live_in():
+    world = w.make_world(1, w.Settings())
+    village = review.Wanderers(world, c.Fossil(), 1)
+    seen = [set(village.land(g).tolist()) for g in (0, 11, 12, 79)]
+    assert seen[0] == seen[1] != seen[2] and all(len(s) == 81 for s in seen)
+    village.generation = 30
+    assert set(village.raw(500).tolist()) <= set(village.land(30).tolist())
+    assert set(village.world.materials[30].tolist()) <= set(village.land(30).tolist())
