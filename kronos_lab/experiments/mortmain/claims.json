@@ -1,0 +1,78 @@
+{
+  "key": "mortmain",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "a: at least 20% fewer deaths than tuned neural networks",
+      "metric": "log_deaths",
+      "contender": "mortmain",
+      "opponent": "networks",
+      "min_gain": 0.2231435513142097,
+      "higher_is_better": false
+    },
+    {
+      "name": "b: money that moves is worth at least 2% of welfare",
+      "metric": "log_welfare",
+      "contender": "mortmain",
+      "opponent": "frozen_wealth",
+      "min_gain": 0.01980262729617973,
+      "higher_is_better": true
+    },
+    {
+      "name": "b: partial hearing is worth at least 2% of welfare",
+      "metric": "log_welfare",
+      "contender": "mortmain",
+      "opponent": "broadcast",
+      "min_gain": 0.01980262729617973,
+      "higher_is_better": true
+    },
+    {
+      "name": "c: twelve generations of bounty answer the question (AUC 0.85)",
+      "metric": "ask_auc",
+      "contender": "ask_bounty",
+      "opponent": null,
+      "min_gain": 0.85,
+      "higher_is_better": true
+    },
+    {
+      "name": "c: under half the deaths of random volunteers",
+      "metric": "ask_log_deaths",
+      "contender": "ask_bounty",
+      "opponent": "ask_random_volunteers",
+      "min_gain": 0.6931471805599453,
+      "higher_is_better": false
+    },
+    {
+      "name": "c: under half the deaths of volunteers sent into the same region",
+      "metric": "ask_log_deaths",
+      "contender": "ask_bounty",
+      "opponent": "ask_region_volunteers",
+      "min_gain": 0.6931471805599453,
+      "higher_is_better": false
+    },
+    {
+      "name": "d: keeps a 1% welfare lead over the central model with tuned exploration",
+      "metric": "log_welfare",
+      "contender": "mortmain",
+      "opponent": "central",
+      "min_gain": 0.009950330853168092,
+      "higher_is_better": true
+    },
+    {
+      "name": "e: more than 5% better than the plain controller",
+      "metric": "log_welfare",
+      "contender": "mortmain",
+      "opponent": "taboo",
+      "min_gain": 0.05129329438755058,
+      "higher_is_better": true
+    },
+    {
+      "name": "f: with councils, does not lose to networks when causes are mixed",
+      "metric": "mixed_log_welfare",
+      "contender": "council",
+      "opponent": "networks",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    }
+  ]
+}
