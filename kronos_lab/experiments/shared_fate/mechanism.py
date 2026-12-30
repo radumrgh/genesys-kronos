@@ -20,12 +20,11 @@ from .world import World
 MAX_PARTNERS = 5
 FEATURES = 4 + MAX_PARTNERS
 MEMORY = 0.96  # decay of the shared-fate statistic per generation
-SPARE = 0.15  # worth of each further layer of protection, relative to the last
 SLEEPERS = 4  # redundant cells that may leave their circle per generation
 SETTLED = range(30, 40)  # generations after a redraw at which mixing is judged
 
 # Used only until a predictor has been trained.
-UNTRAINED = (-4.0, -1.0, 0.0, 0.0, 2.0, 1.7, 1.4, 1.1, 0.8)
+UNTRAINED = (-3.0, -1.0, 0.0, -2.0, 2.0, 1.7, 1.4, 1.1, 0.8)
 
 
 @dataclass(frozen=True)
@@ -104,6 +103,7 @@ class Village:
         self.circles: list[list[int]] = []  # a lost member c is written as -(c + 1)
         self.cover = np.zeros(self.size, int)  # whole circles that contain each cell
         self.load = np.zeros(self.size)  # value decodable only with this cell's help
+        self.odds: dict[tuple[int, ...], float] = {}  # chances of circles, this generation
         self.decoded: dict[int, int] = {}
         self.messages = 0
         self.log: list[dict[str, float]] = []
@@ -136,8 +136,30 @@ class Village:
         return held[self.bare + 1]
 
     def at_risk(self) -> np.ndarray:
-        """Value each cell would take with it, discounted when already protected."""
-        return self.worth() * SPARE ** np.maximum(self.cover, self.copies() - 1)
+        """Value of each cell, times the chance that its circles would not rebuild it.
+
+        A table held in several cells is as safe as its safest copy.
+        """
+        exposure = [1.0] * self.size
+        for circle in self.circles:
+            if min(circle) >= 0:
+                fails = 1.0 - self.chance(circle)
+                for c in circle:
+                    exposure[c] *= fails
+        exposed = np.array(exposure)
+        safest = np.ones(len(self.value) + 1)
+        np.minimum.at(safest, self.bare + 1, exposed)
+        return self.worth() * np.where(self.bare >= 0, safest[self.bare + 1], exposed)
+
+    def chance(self, circle: list[int]) -> float:
+        """Predicted chance that the circle can rebuild what its next loss takes."""
+        key = tuple(circle)
+        if key not in self.odds:
+            self.odds[key] = self.predict(self.describe(circle[0], circle[1:]))
+        return self.odds[key]
+
+    def predict(self, phi: np.ndarray) -> float:
+        return 1.0 / (1.0 + exp(-float(phi @ self.policy.theta)))
 
     def join(self, circle: list[int]) -> None:
         self.circles.append(circle)
@@ -188,8 +210,7 @@ class Village:
 
     def judge(self, cell, partners, saved, protected, now=1.0) -> float:
         phi = self.describe(cell, partners)
-        chance = 1.0 / (1.0 + exp(-float(phi @ self.policy.theta)))
-        return self.utility(chance, saved, protected, 3 * phi[2], len(partners), now)
+        return self.utility(self.predict(phi), saved, protected, 3 * phi[2], len(partners), now)
 
     def grow(self, cell: int, risk: np.ndarray) -> tuple[float, list[int]]:
         """Build the best new circle, adding the partner that helps most each time."""
@@ -247,6 +268,7 @@ class Village:
 
     def lose(self, lost: np.ndarray) -> None:
         self.fate.observe(lost)
+        self.odds.clear()
         gone = set(lost.tolist())
         for cell in gone:
             self.overwrite(cell, 0, 0)
@@ -282,8 +304,10 @@ class Village:
     def fill(self, cell: int) -> None:
         risk = self.at_risk()
         best, partners = self.grow(cell, risk)
-        ghost = 0
+        ghost, free = 0, self.allowed(cell)
         for missing, survivors in self.broken():
+            if not free[survivors].all():
+                continue
             saved = self.rescued(survivors)
             gain = self.judge(cell, survivors, saved, saved + risk[survivors].sum())
             if gain > best:

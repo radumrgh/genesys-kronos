@@ -7,7 +7,9 @@ import dataclasses
 import numpy as np
 import pytest
 
+from kronos_lab.experiments.shared_fate import MEMORY, VILLAGE_ARMS, build, run
 from kronos_lab.experiments.shared_fate.mechanism import Policy, SharedFate, Village
+from kronos_lab.experiments.shared_fate.tuning import GRIDS, fit_predictor, watch_losses
 from kronos_lab.experiments.shared_fate.world import REGIMES, Regime, make_world
 
 
@@ -120,3 +122,146 @@ def test_payloads_tags_and_circles_stay_consistent(regime):
                 cover[cell] += 1
             assert total == 0
         assert np.array_equal(cover, village.cover)
+
+
+# --- arms, controls and ablations ---------------------------------------------
+
+
+def lived(arm, regime="target", gens=25, seed=11):
+    village = build(arm, dataclasses.replace(REGIMES[regime], gens=gens), seed)
+    for t in range(gens):
+        village.step(t)
+    return village
+
+
+def heads_of(village, circle):
+    return [int(village.skull[c]) for c in circle]
+
+
+def with_boat(village, a=0, b=1, trips=20):
+    """Teach the statistic that heads a and b always die together."""
+    for t in range(trips):
+        pair = (a, b) if t % 2 else (2, 2)
+        village.fate.observe(np.flatnonzero(np.isin(village.skull, pair)))
+    return village
+
+
+def test_every_arm_gets_the_same_world_and_the_same_losses():
+    worlds = [build(arm, REGIMES["shifting"], 4).world for arm in VILLAGE_ARMS]
+    for world in worlds[1:]:
+        assert world.tables == worlds[0].tables
+        assert all(map(np.array_equal, world.losses, worlds[0].losses))
+        for name in ("start", "stakes", "strikes", "foods", "luck", "partner"):
+            assert np.array_equal(getattr(world, name), getattr(worlds[0], name))
+
+
+def test_tuned_arms_had_the_same_budget():
+    assert {len(grid) for grid in GRIDS.values()} == {12}
+    assert set(GRIDS) == set(MEMORY["configs"])
+
+
+def test_blind_cannot_tell_a_fate_mate_from_a_stranger():
+    for arm, avoids in (("full", True), ("blind", False)):
+        with_mate = 0
+        for seed in range(12):
+            village = with_boat(build(arm, REGIMES["target"], seed))
+            _, partners = village.grow(0, village.at_risk())
+            assert partners
+            with_mate += 1 in heads_of(village, partners)
+        assert (with_mate == 0) == avoids
+
+
+def test_reach_limits_where_circles_may_go():
+    inside, outside, full = lived("inside"), lived("outside"), lived("full")
+    assert inside.circles and outside.circles
+    assert all(len(set(heads_of(inside, c))) == 1 for c in inside.circles)
+    assert all(len(set(heads_of(outside, c))) > 1 for c in outside.circles)
+    assert any(len(c) > 2 for c in full.circles)
+
+
+def test_copying_arms_never_mix_tables():
+    assert {len(c) for c in lived("copy").circles} == {2}
+    for arm in ("copy", "specialists"):
+        assert max(tag.bit_count() for tag in lived(arm).tags) == 1
+
+
+def test_specialists_copy_to_a_head_that_will_not_die_with_the_source():
+    village = with_boat(build("specialists", REGIMES["target"], 2))
+    best = next(int(village.bare[c]) for c in range(6, 12) if village.bare[c] >= 0)
+    village.value[:] = 0.5
+    village.value[best] = 5.0  # the dearest table sits with the fate-mate
+    for cell, takes in ((0, False), (30, True)):
+        village.overwrite(cell, 0, 0)
+        village.fill(cell)
+        assert village.bare[cell] >= 0 and (village.bare[cell] == best) == takes
+
+
+def test_storage_rule_mends_before_it_builds():
+    village = build("storage_rule", REGIMES["target"], 3)
+    village.repair()
+    circle = list(village.circles[0])
+    before = village.content[circle[1]]
+    village.lose(np.array([circle[1]]))
+    village.repair()
+    assert before in village.content
+    assert {len(c) for c in village.circles} <= {village.rule.partners + 1}
+
+
+def test_removing_value_council_and_sleep_changes_the_computation(monkeypatch):
+    assert np.all(lived("no_value").value == 1.0) and np.any(lived("full").value != 1.0)
+
+    village = build("no_council", REGIMES["target"], 1)
+    village.overwrite(0, village.content[1] ^ village.content[2], village.tags[1] ^ village.tags[2])
+    village.decoded = {5: 0b11}
+    assert village.consult(5) == (None, 0)
+
+    calls = []
+    monkeypatch.setattr(Village, "dream", lambda self: calls.append(1))
+    lived("no_sleep", gens=3)
+    assert not calls
+    lived("full", gens=3)
+    assert len(calls) == 3
+
+
+def test_without_memory_there_is_nothing_to_act_on():
+    assert run("no_memory", 0, "smoke")["net_target"] == 0.0
+
+
+def test_perfect_code_bounds_every_arm():
+    for name in ("target", "shifting"):
+        regime = dataclasses.replace(REGIMES[name], gens=20)
+        bound = build("perfect_code", regime, 0).run()["net"]
+        for arm in ("full", "copy", "specialists", "storage_rule"):
+            assert build(arm, regime, 0).run()["net"] < bound
+
+
+def test_predictor_learns_from_losses_that_fate_mates_are_a_bad_circle():
+    phi, repaired = watch_losses(Policy(max_partners=5), seeds=[0], gens=60, explore=0.5)
+    theta = fit_predictor(phi, repaired)
+    assert 0.1 < repaired.mean() < 0.95
+    village = with_boat(Village(make_world(REGIMES["target"], 0), Policy(theta=tuple(theta))))
+    strangers, mates = village.describe(0, [20, 30]), village.describe(0, [6, 30])
+    assert strangers @ theta > mates @ theta + 1.0
+
+
+def test_a_run_is_a_pure_function_of_its_arguments():
+    assert run("full", 1, "smoke") == run("full", 1, "smoke")
+
+
+def test_protection_by_a_circle_that_shares_a_fate_does_not_count():
+    """Found while tuning: copies piled up in one head and were counted as safe."""
+    village = with_boat(build("full", REGIMES["target"], 2))
+    cells = [c for c in range(village.size) if village.bare[c] >= 0]
+    first = [c for c in cells if village.skull[c] == 0]
+    mate, far = (next(c for c in cells if village.skull[c] == h) for h in (1, 5))
+    worth = village.worth()
+    village.join([first[0], mate])
+    village.join([first[1], far])
+    risk = village.at_risk()
+    assert risk[first[1]] / worth[first[1]] < risk[first[0]] / worth[first[0]] - 0.2
+
+
+@pytest.mark.parametrize("arm", ["full", "copy", "specialists", "storage_rule"])
+def test_ample_memory_keeps_nearly_everything(arm):
+    village = lived(arm, "roomy", gens=60, seed=1)
+    assert np.mean([row["recall"] for row in village.log[30:]]) > 0.97
