@@ -696,12 +696,17 @@ class AgentState:
             metacognitive_monitor=None,
         )
         # Phase 20-22: Restore cognitive extensions if present
-        from village_sim.cognition.metacognition import MetacognitiveMonitor
+        from village_sim.cognition.metacognition import (
+            RETIRED_CONTROLLERS,
+            MetacognitiveMonitor,
+        )
         from village_sim.cognition.narrative_identity import NarrativeSelf
         from village_sim.cognition.learned_tom import ToMManager
         from village_sim.cognition.experiment_designer import ExperimentDesigner
         from village_sim.cognition.meta_reasoner import MetaReasoner
 
+        if agent.controller_type in RETIRED_CONTROLLERS:
+            agent.controller_type = "cognitive"
         if payload.get("metacognitive_monitor"):
             agent.metacognitive_monitor = MetacognitiveMonitor()
             agent.metacognitive_monitor.load_state_dict(

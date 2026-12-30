@@ -20,10 +20,9 @@ class MetaReasoner:
     Proposes reasoning architecture as a bid to the Global Workspace.
     """
 
-    STRATEGIES = ["htn", "mbrl", "tom", "causal_experiment", "random"]
+    STRATEGIES = ["htn", "tom", "causal_experiment", "random"]
     DEFAULT_SUCCESS_RATES: dict[str, float] = {
         "htn": 0.65,
-        "mbrl": 0.60,
         "tom": 0.55,
         "causal_experiment": 0.50,
         "random": 0.30,
@@ -80,12 +79,12 @@ class MetaReasoner:
 
         # Map problem types to preferred strategies
         preferences: dict[ProblemType, list[str]] = {
-            ProblemType.EXPLOITATION: ["htn", "mbrl", "random"],
-            ProblemType.EXPLORATION: ["mbrl", "htn", "causal_experiment"],
+            ProblemType.EXPLOITATION: ["htn", "random"],
+            ProblemType.EXPLORATION: ["htn", "causal_experiment"],
             ProblemType.SOCIAL_DILEMMA: ["tom", "htn", "random"],
-            ProblemType.RESOURCE_ALLOCATION: ["htn", "mbrl", "random"],
-            ProblemType.CAUSAL_DISCOVERY: ["causal_experiment", "mbrl", "htn"],
-            ProblemType.UNKNOWN: ["htn", "mbrl", "random"],
+            ProblemType.RESOURCE_ALLOCATION: ["htn", "random"],
+            ProblemType.CAUSAL_DISCOVERY: ["causal_experiment", "htn"],
+            ProblemType.UNKNOWN: ["htn", "random"],
         }
 
         ranked = preferences.get(problem_type, ["htn"])
@@ -136,6 +135,5 @@ class MetaReasoner:
         self.problem_history = [
             (ProblemType(p), s, o) for p, s, o in state.get("problem_history", [])
         ]
-        self.strategy_success = {
-            k: list(v) for k, v in state.get("strategy_success", {}).items()
-        }
+        saved = state.get("strategy_success", {})
+        self.strategy_success = {s: list(saved.get(s, [])) for s in self.STRATEGIES}

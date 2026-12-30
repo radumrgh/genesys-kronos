@@ -77,11 +77,11 @@ class TestMetacognitionIntegration:
                 for i in range(12):
                     monitor.record_outcome(original, success=False, tick=i)
                 for i in range(12):
-                    monitor.record_outcome("mbrl", success=True, tick=i + 100)
+                    monitor.record_outcome("greedy", success=True, tick=i + 100)
 
                 switch = StrategySwitcher.apply(agent, monitor)
                 assert switch is not None, "Expected strategy switch recommendation"
-                assert agent.controller_type == "mbrl"
+                assert agent.controller_type == "greedy"
             finally:
                 engine.close()
                 gc.collect()

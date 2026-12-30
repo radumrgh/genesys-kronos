@@ -82,7 +82,6 @@ class HTNPlanner:
         norms_engine=None,
         emergent_norms_engine=None,
         neural_causal_manager=None,
-        forward_model_manager=None,
         concept_formation_engine=None,
         global_workspace=None,
     ):
@@ -93,7 +92,6 @@ class HTNPlanner:
         self._norms_engine = norms_engine
         self._emergent_norms_engine = emergent_norms_engine
         self._neural_causal_manager = neural_causal_manager
-        self._forward_model_manager = forward_model_manager
         self._concept_formation_engine = concept_formation_engine
         self._global_workspace = global_workspace
         self.rule_engine = ActionRuleEngine()

@@ -40,14 +40,14 @@ class TestMetacognition:
             monitor.record_outcome("cognitive", success=False, tick=i)
         # Alternative succeeds
         for i in range(6):
-            monitor.record_outcome("mbrl", success=True, tick=i + 10)
+            monitor.record_outcome("greedy", success=True, tick=i + 10)
         recommendation = monitor.should_switch_strategy()
-        assert recommendation == "mbrl"
+        assert recommendation == "greedy"
 
     def test_no_switch_with_insufficient_trials(self):
         monitor = MetacognitiveMonitor()
         monitor.record_outcome("cognitive", success=False, tick=1)
-        monitor.record_outcome("mbrl", success=True, tick=2)
+        monitor.record_outcome("greedy", success=True, tick=2)
         assert monitor.should_switch_strategy() is None
 
     def test_prediction_error_tracking(self):
@@ -68,7 +68,7 @@ class TestMetacognition:
         for _ in range(6):
             monitor.record_outcome("cognitive", success=False, tick=1)
         for _ in range(6):
-            monitor.record_outcome("mbrl", success=True, tick=2)
+            monitor.record_outcome("greedy", success=True, tick=2)
 
         class FakeAgent:
             def __init__(self):
@@ -76,9 +76,9 @@ class TestMetacognition:
 
         agent = FakeAgent()
         result = StrategySwitcher.apply(agent, monitor)
-        assert result == "mbrl"
-        assert agent.controller_type == "mbrl"
-        assert monitor.current_strategy == "mbrl"
+        assert result == "greedy"
+        assert agent.controller_type == "greedy"
+        assert monitor.current_strategy == "greedy"
 
     def test_uncertainty_report(self):
         monitor = MetacognitiveMonitor()

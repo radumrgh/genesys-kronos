@@ -69,7 +69,7 @@ class TestCognitiveDissonance:
 
         # Low ego (0.1): threshold 0.42. Rate 0.2 < 0.42 -> SWITCH
         # Need an alternative for it to recommend
-        monitor.strategies["mbrl"] = CognitiveStrategy(name="mbrl", success_count=10, failure_count=0)
+        monitor.strategies["greedy"] = CognitiveStrategy(name="greedy", success_count=10, failure_count=0)
         
         should_switch_low = monitor.should_switch_strategy(ego_strength=0.1)
-        assert should_switch_low == "mbrl"
+        assert should_switch_low == "greedy"

@@ -1,87 +1,63 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 from typing import Any
 
 import torch
 
+MODEL_NAMES = ("forward_model",)
+
 
 class NeuralCheckpointManager:
-    """Saves and loads PyTorch model weights for per-agent neural components.
+    """Saves and loads the PyTorch weights of each agent's world model.
 
     Directory layout:
         {base_dir}/{agent_id}/
+            manifest.json
             forward_model.pt
-            mbrl.pt
+
+    Older saves may also hold weights of models that no longer exist; those
+    files are left alone and never read.
     """
 
     def __init__(self, base_dir: str | Path = "data/checkpoints") -> None:
         self.base_dir = Path(base_dir)
         self.base_dir.mkdir(parents=True, exist_ok=True)
 
-    def _agent_dir(self, agent_id: str) -> Path:
-        d = self.base_dir / agent_id
-        d.mkdir(parents=True, exist_ok=True)
-        return d
-
-    def save(
-        self,
-        agent_id: str,
-        forward_model: Any | None = None,
-        mbrl: Any | None = None,
-    ) -> None:
-        """Persist all available model states to disk."""
-        ad = self._agent_dir(agent_id)
+    def save(self, agent_id: str, forward_model: Any | None = None) -> None:
+        """Persist the model state to disk."""
+        folder = self.base_dir / agent_id
+        folder.mkdir(parents=True, exist_ok=True)
         saved: dict[str, bool] = {}
-
-        if forward_model is not None and hasattr(forward_model, "state_dict"):
-            torch.save(forward_model.state_dict(), ad / "forward_model.pt")
+        if forward_model is not None:
+            torch.save(forward_model.state_dict(), folder / "forward_model.pt")
             saved["forward_model"] = True
-
-        if mbrl is not None and hasattr(mbrl, "state_dict"):
-            torch.save(mbrl.state_dict(), ad / "mbrl.pt")
-            saved["mbrl"] = True
-
-        # Write a small JSON manifest so loaders know what exists
-        manifest = ad / "manifest.json"
-        manifest.write_text(json.dumps(saved, indent=2), encoding="utf-8")
+        # Small manifest so that loaders know what exists
+        (folder / "manifest.json").write_text(
+            json.dumps(saved, indent=2), encoding="utf-8"
+        )
 
     def load(self, agent_id: str) -> dict[str, Any]:
-        """Load all available model states from disk.
-
-        Returns a dict keyed by model name -> state_dict.
-        Missing files are silently skipped.
-        """
-        ad = self.base_dir / agent_id
-        result: dict[str, Any] = {}
-        manifest_file = ad / "manifest.json"
-
-        if not manifest_file.exists():
-            return result
-
+        """Return model name -> state_dict; missing or corrupt files are skipped."""
+        folder = self.base_dir / agent_id
         try:
-            manifest: dict[str, bool] = json.loads(
-                manifest_file.read_text(encoding="utf-8")
+            manifest = json.loads(
+                (folder / "manifest.json").read_text(encoding="utf-8")
             )
         except (json.JSONDecodeError, OSError):
-            return result
+            return {}
 
-        for name, exists in manifest.items():
-            if not exists:
-                continue
-            pt_file = ad / f"{name}.pt"
-            if pt_file.exists():
+        result: dict[str, Any] = {}
+        for name in MODEL_NAMES:
+            if manifest.get(name):
                 try:
-                    result[name] = torch.load(pt_file, weights_only=True)
+                    result[name] = torch.load(folder / f"{name}.pt", weights_only=True)
                 except Exception:
-                    pass  # corrupted checkpoint, skip
+                    pass  # missing or corrupted checkpoint, skip
         return result
 
     def delete(self, agent_id: str) -> None:
         """Remove all checkpoints for an agent."""
-        ad = self.base_dir / agent_id
-        if ad.exists():
-            import shutil
-
-            shutil.rmtree(ad)
+        shutil.rmtree(self.base_dir / agent_id, ignore_errors=True)

@@ -5,11 +5,15 @@ from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 
+# Controllers that old saves may still name but that no longer exist.
+RETIRED_CONTROLLERS = frozenset({"mbrl"})
+
+
 @dataclass
 class CognitiveStrategy:
     """A cognitive strategy with performance tracking."""
 
-    name: str  # cognitive, mbrl, random, greedy
+    name: str  # cognitive, random, greedy, oracle
     success_count: int = 0
     failure_count: int = 0
     avg_reward: float = 0.0
@@ -190,6 +194,8 @@ class MetacognitiveMonitor:
     def load_state_dict(self, state: dict) -> None:
         self.strategies = {}
         for name, s in state.get("strategies", {}).items():
+            if name in RETIRED_CONTROLLERS:
+                continue
             self.strategies[name] = CognitiveStrategy(
                 name=name,
                 success_count=s["success_count"],
@@ -197,6 +203,8 @@ class MetacognitiveMonitor:
                 avg_reward=s["avg_reward"],
             )
         self.current_strategy = state.get("current_strategy", "cognitive")
+        if self.current_strategy in RETIRED_CONTROLLERS:
+            self.current_strategy = "cognitive"
 
 
 class StrategySwitcher:

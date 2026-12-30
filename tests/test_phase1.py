@@ -2,13 +2,6 @@ from __future__ import annotations
 
 import sqlite3
 
-import pytest
-
-from village_sim.cognition.forward_model import (
-    ForwardModelManager,
-    NeuralForwardModel,
-    PREDICTED_DELTAS,
-)
 from village_sim.memory.hierarchical_memory import (
     HierarchicalMemory,
     SemanticConsolidator,
@@ -19,99 +12,6 @@ from village_sim.simulation.baselines import (
     OracleController,
     RandomController,
 )
-
-
-# ---------------------------------------------------------------------------
-# Neural Forward Model
-# ---------------------------------------------------------------------------
-
-
-class TestNeuralForwardModel:
-    def test_predict_shape_and_keys(self):
-        fm = NeuralForwardModel("agent_1", seed=42)
-        state = {
-            "hunger": 0.5,
-            "fatigue": 0.3,
-            "energy": 0.7,
-            "health": 1.0,
-            "fear": 0.1,
-            "calm": 0.8,
-            "curiosity": 0.4,
-            "age": 100,
-            "is_night": False,
-        }
-        pred = fm.predict(state, "eat", "field")
-        assert set(pred.keys()) == set(PREDICTED_DELTAS)
-        for v in pred.values():
-            assert isinstance(v, float)
-
-    def test_record_and_train(self):
-        fm = NeuralForwardModel("agent_2", seed=42)
-        before = {
-            "hunger": 0.5,
-            "fatigue": 0.3,
-            "energy": 0.7,
-            "health": 1.0,
-            "fear": 0.1,
-            "calm": 0.8,
-            "curiosity": 0.4,
-            "age": 100,
-            "is_night": False,
-        }
-        after = dict(before)
-        after["hunger"] = 0.45  # delta = -0.05
-        after["energy"] = 0.72  # delta = +0.02
-
-        # Need enough samples to trigger a training step
-        for _ in range(15):
-            fm.record_experience(before, after, "eat", "field")
-
-        loss = fm.train_step()
-        assert loss is not None
-        assert loss >= 0.0
-        assert fm.is_warm
-        assert fm.running_loss is not None
-
-    def test_manager_lifecycle(self):
-        mgr = ForwardModelManager()
-        m1 = mgr.get_or_create("a1", seed=1)
-        m2 = mgr.get_or_create("a2", seed=2)
-        assert mgr.get("a1") is m1
-        assert mgr.get("a2") is m2
-        mgr.remove("a1")
-        assert mgr.get("a1") is None
-
-        losses = mgr.train_all()
-        # Both have empty replay buffers -> None losses
-        assert losses == {"a2": None}
-
-    def test_state_dict_roundtrip(self):
-        fm = NeuralForwardModel("agent_3", seed=7)
-        before = {
-            "hunger": 0.5,
-            "fatigue": 0.3,
-            "energy": 0.7,
-            "health": 1.0,
-            "fear": 0.1,
-            "calm": 0.8,
-            "curiosity": 0.4,
-            "age": 50,
-            "is_night": True,
-        }
-        after = dict(before)
-        after["hunger"] = 0.4
-        for _ in range(12):
-            fm.record_experience(before, after, "gather", "forest")
-        fm.train_step()
-
-        state = fm.state_dict()
-        fm2 = NeuralForwardModel("agent_3", seed=7)
-        fm2.load_state_dict(state)
-        assert fm2._step_count == state["step_count"]
-        # Replay buffer is not persisted; we just verify weights loaded
-        pred1 = fm.predict(before, "gather", "forest")
-        pred2 = fm2.predict(before, "gather", "forest")
-        assert pred1 == pytest.approx(pred2, abs=1e-6)
 
 
 # ---------------------------------------------------------------------------

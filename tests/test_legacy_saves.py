@@ -12,7 +12,13 @@ from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
 
 LEGACY_AGENT_FIELDS = {
+    "controller_type": "mbrl",
     "use_continuous_movement": True,
+    "metacognitive_monitor": {
+        "strategies": {"mbrl": {"success_count": 9, "failure_count": 0, "avg_reward": 1.0}},
+        "current_strategy": "mbrl",
+    },
+    "meta_reasoner": {"strategy_success": {"mbrl": [True]}},
     "redstone_learner": {
         "patterns": {"LEVER->PISTON": {"pattern_id": "pat_1", "confidence": 0.8}},
         "next_id": 2,
@@ -21,7 +27,7 @@ LEGACY_AGENT_FIELDS = {
 LEGACY_ENGINE_STATE = {
     "redstone_project_manager": {"projects": {"p1": {"status": "active"}}, "next_id": 2},
 }
-LEGACY_CHECKPOINTS = ("adaptive_voxel_cnn",)
+LEGACY_CHECKPOINTS = ("adaptive_voxel_cnn", "mbrl")
 
 
 def _config(tmp_path: Path) -> SimulationConfig:
@@ -75,6 +81,7 @@ def test_old_save_resumes_and_runs(tmp_path):
         assert resumed.world.tick == 12
         assert resumed.world.depth == 32
         assert {a.agent_id: a.position for a in resumed.agents} == positions
+        assert {a.controller_type for a in resumed.agents} == {"cognitive"}
         for _ in range(12):
             resumed.step()
         assert resumed.world.tick == 24

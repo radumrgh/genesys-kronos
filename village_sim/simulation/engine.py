@@ -27,7 +27,6 @@ from village_sim.cognition.self_monitoring import SelfMonitoringEngine
 from village_sim.cognition.analogical import AnalogyEngine
 from village_sim.cognition.extended_world_model import ExtendedWorldModelManager
 from village_sim.cognition.action_invention import AgentActionInvention
-from village_sim.cognition.mbrl_planner import MBRLManager
 from village_sim.cognition.checkpoint_manager import NeuralCheckpointManager
 from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.neural_causal import NeuralCausalManager
@@ -166,8 +165,6 @@ class SimulationEngine:
         self.analogy_engine = AnalogyEngine(self.streams.get("analogy"))
         # Phase 36: Extended World Model (replaces Neural Forward Model)
         self.forward_model_manager = ExtendedWorldModelManager()
-        # Phase 3: Model-Based RL Planner
-        self.mbrl_manager = MBRLManager()
         self.deep_meta_manager = DeepMetaLearningManager()
         self.neural_causal_manager = NeuralCausalManager()
         # Phase 5: Open-Ended Goal Generation & Self-Modification
@@ -216,7 +213,6 @@ class SimulationEngine:
             norms_engine=self.norms_engine,
             emergent_norms_engine=self.emergent_norms_engine,
             neural_causal_manager=self.neural_causal_manager,
-            forward_model_manager=self.forward_model_manager,
             concept_formation_engine=self.concept_formation_engine,
             global_workspace=self.global_workspace,
         )
@@ -279,19 +275,6 @@ class SimulationEngine:
                     )
                     try:
                         fm.load_state_dict(states["forward_model"])
-                    except Exception:
-                        pass
-                if "mbrl" in states:
-                    fm = self.forward_model_manager.get_or_create(
-                        agent.agent_id, seed=self.streams.seed_for(agent.agent_id)
-                    )
-                    mbrl = self.mbrl_manager.get_or_create(
-                        agent.agent_id,
-                        forward_model=fm,
-                        seed=self.streams.seed_for(agent.agent_id),
-                    )
-                    try:
-                        mbrl.load_state_dict(states["mbrl"])
                     except Exception:
                         pass
 
@@ -681,27 +664,16 @@ class SimulationEngine:
                     if hasattr(self, "forward_model_manager")
                     else None
                 )
-                mbrl = (
-                    self.mbrl_manager.get_or_create(
-                        agent.agent_id,
-                        forward_model=fm,
-                        seed=self.streams.seed_for(agent.agent_id),
-                    )
-                    if hasattr(self, "mbrl_manager") and fm is not None
-                    else None
-                )
                 if getattr(self, "parallel_executor", None):
                     self.parallel_executor.submit_task(
                         self.checkpoint_manager.save,
                         agent.agent_id,
                         forward_model=fm,
-                        mbrl=mbrl,
                     )
                 else:
                     self.checkpoint_manager.save(
                         agent.agent_id,
                         forward_model=fm,
-                        mbrl=mbrl,
                     )
 
     def _hydrate_social_state(self) -> None:
@@ -731,5 +703,3 @@ class SimulationEngine:
         self.memory_store.connection.close()
         if hasattr(self, "forward_model_manager"):
             self.forward_model_manager._models.clear()
-        if hasattr(self, "mbrl_manager"):
-            self.mbrl_manager._planners.clear()

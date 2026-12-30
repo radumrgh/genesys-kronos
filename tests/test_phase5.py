@@ -273,7 +273,6 @@ class MockEngineTransfer:
     def __init__(self):
         self.memory_store = _MockMemoryStore()
         self.forward_model_manager = _MockManager()
-        self.mbrl_manager = _MockManager()
         self.deep_meta_manager = _MockManager()
         self.neural_causal_manager = _MockManager()
         self.action_invention = _MockManager()
