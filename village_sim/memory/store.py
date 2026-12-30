@@ -6,6 +6,7 @@ import sqlite3
 from pathlib import Path
 
 from village_sim.agents.models import AgentState
+from village_sim.memory.event_tally import EventTally
 from village_sim.memory.models import (
     MemoryEvent,
 )
@@ -366,6 +367,9 @@ class MemoryStore:
 
     def list_events(self, event_types: set[str] | None = None) -> list[MemoryEvent]:
         return self.events.list_events(event_types)
+
+    def event_tally(self) -> EventTally:
+        return self.events.tally()
 
     # Knowledge
     def upsert_relationship(self, *args, **kwargs):
