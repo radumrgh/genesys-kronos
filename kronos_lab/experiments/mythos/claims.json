@@ -1,0 +1,70 @@
+{
+  "key": "mythos",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "own dreams beat random strings in the same memory",
+      "metric": "exceptions_h12_k6",
+      "contender": "mythos",
+      "opponent": "random_code",
+      "min_gain": 0.15,
+      "higher_is_better": true
+    },
+    {
+      "name": "one memory beats the best equal split",
+      "metric": "exceptions_h12_k6",
+      "contender": "mythos",
+      "opponent": "split_memory",
+      "min_gain": 0.15,
+      "higher_is_better": true
+    },
+    {
+      "name": "the dreams must be one's own",
+      "metric": "exceptions_h12_k6",
+      "contender": "mythos",
+      "opponent": "alien_book",
+      "min_gain": 0.1,
+      "higher_is_better": true
+    },
+    {
+      "name": "lives are 15% longer than with literal gossip",
+      "metric": "log_life",
+      "contender": "mythos",
+      "opponent": "literal",
+      "min_gain": 0.13976194237515863,
+      "higher_is_better": true
+    },
+    {
+      "name": "lives are longer than with the plain controller",
+      "metric": "log_life",
+      "contender": "mythos",
+      "opponent": "plain",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "translation loses at most 10% of the canon per generation",
+      "metric": "canon_loss",
+      "contender": "mythos",
+      "opponent": null,
+      "min_gain": 0.1,
+      "higher_is_better": false
+    },
+    {
+      "name": "dreaming beats picking scenes people saw",
+      "metric": "exceptions_h12_k6",
+      "contender": "mythos",
+      "opponent": "lived_book",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "reading a tale beats fearing whatever has a tale",
+      "metric": "log_life",
+      "contender": "mythos",
+      "opponent": "taboo",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    }
+  ]
+}
