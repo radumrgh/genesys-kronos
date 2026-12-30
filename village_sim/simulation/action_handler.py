@@ -40,6 +40,7 @@ from village_sim.simulation.actions.build import handle_build
 from village_sim.simulation.actions.experiment import handle_experiment
 from village_sim.simulation.actions.pray import handle_pray
 from village_sim.simulation.actions.attack import handle_attack
+from village_sim.simulation.actions.result import Failed
 from village_sim.cognition.tom import TheoryOfMind
 from village_sim.world.pathfinding import AStarPathfinder
 
@@ -71,50 +72,27 @@ class ActionHandler:
         self.emergent_norms_engine = emergent_norms_engine
         self.gender_engine = gender_engine
         self.token_generator = CompositionalTokenGenerator(rng)
+        # What the most recent action of each agent did to its needs, and whether
+        # the action was carried out at all
         self.last_outcomes: dict[str, float] = {}
+        self.last_success: dict[str, bool] = {}
 
     def execute(self, agent: AgentState, decision: ActionProposal) -> str:
-        action_type = decision.action_type
-        if action_type.startswith("op_"):
-            action_type = action_type[3:]
+        """Carry out one action and record what came of it, whatever it was."""
+        action_type = decision.action_type.removeprefix("op_")
+        handle = self._HANDLERS.get(action_type)
+        if handle is None:
+            raise ValueError(f"Unsupported action: {action_type}")
 
-        if action_type == "move":
-            return handle_move(self, agent, decision)
-        if action_type == "eat":
-            return handle_eat(self, agent, decision)
-        if action_type == "rest":
-            return handle_rest(self, agent, decision)
-        if action_type == "talk":
-            return handle_talk(self, agent, decision)
-        if action_type == "investigate":
-            return handle_investigate(self, agent, decision)
-        if action_type == "gather":
-            return handle_gather(self, agent, decision)
-        if action_type == "trade":
-            return handle_trade(self, agent, decision)
-        if action_type == "reproduce":
-            return handle_reproduce(self, agent, decision)
-        if action_type == "write":
-            return handle_write(self, agent, decision)
-        if action_type == "read":
-            return handle_read(self, agent, decision)
-        if action_type == "tax":
-            return handle_tax(self, agent, decision)
-        if action_type == "enforce":
-            return handle_enforce(self, agent, decision)
-        if action_type == "craft":
-            return handle_craft(self, agent, decision)
-        if action_type == "build":
-            return handle_build(self, agent, decision)
-        if action_type == "experiment":
-            return handle_experiment(self, agent, decision)
-        if action_type == "welfare":
-            return handle_welfare(self, agent, decision)
-        if action_type == "pray":
-            return handle_pray(self, agent, decision)
-        if action_type == "attack":
-            return handle_attack(self, agent, decision)
-        raise ValueError(f"Unsupported action: {action_type}")
+        # Handlers that fall back to another action overwrite this
+        agent.last_action = action_type
+        before = self._state_snapshot(agent)
+        line = handle(self, agent, decision)
+        self.last_outcomes[agent.agent_id] = self._outcome_score(
+            self._need_deltas(before, self._state_snapshot(agent))
+        )
+        self.last_success[agent.agent_id] = not isinstance(line, Failed)
+        return line
 
     # These methods are now delegated to modular handlers but kept here for backward compatibility
     # or internal use within handlers if they call into each other.
@@ -272,6 +250,27 @@ class ActionHandler:
                 else self.world.tick,
             )
 
+    _HANDLERS = {
+        "move": handle_move,
+        "eat": handle_eat,
+        "rest": handle_rest,
+        "talk": handle_talk,
+        "investigate": handle_investigate,
+        "gather": handle_gather,
+        "trade": handle_trade,
+        "reproduce": handle_reproduce,
+        "write": handle_write,
+        "read": handle_read,
+        "tax": handle_tax,
+        "enforce": handle_enforce,
+        "craft": handle_craft,
+        "build": handle_build,
+        "experiment": handle_experiment,
+        "welfare": handle_welfare,
+        "pray": handle_pray,
+        "attack": handle_attack,
+    }
+
     @staticmethod
     def _next_rule_status(rule, success: bool) -> str:
         tested = rule.tested_count + 1
@@ -297,6 +296,25 @@ class ActionHandler:
             "health": agent.health,
         }
 
+    @staticmethod
+    def _need_deltas(
+        before: dict[str, float], after: dict[str, float]
+    ) -> dict[str, float]:
+        return {
+            need: round(after[need] - before[need], 4)
+            for need in ("energy", "hunger", "fatigue", "fear", "calm")
+        }
+
+    @staticmethod
+    def _outcome_score(delta: dict[str, float]) -> float:
+        return (
+            delta["energy"]
+            - delta["hunger"]
+            - delta["fatigue"]
+            - (delta["fear"] * 0.5)
+            + (delta["calm"] * 0.8)
+        )
+
     def _action_outcome_metadata(
         self,
         agent: AgentState,
@@ -304,21 +322,8 @@ class ActionHandler:
         decision: ActionProposal,
     ) -> dict[str, Any]:
         state_after = self._state_snapshot(agent)
-        need_delta_json = {
-            "energy": round(state_after["energy"] - state_before["energy"], 4),
-            "hunger": round(state_after["hunger"] - state_before["hunger"], 4),
-            "fatigue": round(state_after["fatigue"] - state_before["fatigue"], 4),
-            "fear": round(state_after["fear"] - state_before["fear"], 4),
-            "calm": round(state_after["calm"] - state_before["calm"], 4),
-        }
-        outcome_score = (
-            need_delta_json["energy"]
-            - need_delta_json["hunger"]
-            - need_delta_json["fatigue"]
-            - (need_delta_json["fear"] * 0.5)
-            + (need_delta_json["calm"] * 0.8)
-        )
-        self.last_outcomes[agent.agent_id] = outcome_score
+        need_delta_json = self._need_deltas(state_before, state_after)
+        outcome_score = self._outcome_score(need_delta_json)
         return {
             "state_before": state_before,
             "state_after": state_after,

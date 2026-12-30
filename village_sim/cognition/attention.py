@@ -8,19 +8,14 @@ if TYPE_CHECKING:
 
 
 class AttentionEngine:
-    """Selective attention with learned per-agent weights and sensory integration.
+    """Selective attention with per-agent weights and sensory integration.
 
     Phase 30 upgrades:
     - Per-agent salience weights (initialized from genetic_weights)
-    - Relevance feedback learning (weights update based on outcome)
     - SensoryField integration (salience over grid cells)
     - NFM surprise signal (prediction error as attention magnet)
     - Softmax selection with curiosity-driven temperature
     """
-
-    LEARNING_RATE = 0.05
-    MAX_WEIGHT = 2.0
-    MIN_WEIGHT = 0.1
 
     # Base category names mapped from genetic weight keys
     DEFAULT_WEIGHT_MAP = {
@@ -261,48 +256,3 @@ class AttentionEngine:
             return True
 
         return True
-
-    def apply_relevance_feedback(
-        self,
-        agent: AgentState,
-        attended: str,
-        outcome_score: float,
-    ) -> None:
-        """Update salience weights based on whether attending to something helped.
-
-        If outcome_score > 0 (attending led to good outcome), increase weight
-        for the attended category. If outcome_score < 0, decrease it.
-        """
-        # Map attended focus to weight key
-        attended_key = self._map_focus_to_weight_key(attended)
-        if attended_key is None:
-            return
-
-        current = agent.genetic_weights.get(
-            attended_key, self.DEFAULT_WEIGHT_MAP.get(attended_key, 0.5)
-        )
-        if outcome_score > 0:
-            new_weight = current + self.LEARNING_RATE * (1.0 - current)
-        else:
-            new_weight = current - self.LEARNING_RATE * current
-
-        new_weight = max(self.MIN_WEIGHT, min(self.MAX_WEIGHT, new_weight))
-        agent.genetic_weights[attended_key] = new_weight
-
-    @staticmethod
-    def _map_focus_to_weight_key(focus: str) -> str | None:
-        """Map an attention focus string back to a genetic weight key."""
-        mapping = {
-            "food": "hunger",
-            "rest": "fatigue",
-            "safety": "fear",
-            "social": "social",
-            "opportunity": "curiosity",
-            "spatial_food": "hunger",
-            "spatial_agents": "social",
-            "spatial_danger": "fear",
-        }
-        # Handle surprise keys
-        if focus.startswith("surprise_"):
-            return "curiosity"
-        return mapping.get(focus)

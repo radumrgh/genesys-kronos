@@ -4,6 +4,20 @@ from dataclasses import dataclass, field
 from typing import Any
 
 
+# The planner goal that practises each skill. A goal may only aim at one of these.
+SKILL_GOALS = {
+    "explore": "explore",
+    "investigate": "explore",
+    "experiment": "experiment",
+    "talk": "socialize",
+    "socialize": "socialize",
+    "gather": "accumulate_wealth",
+    "read": "seek_knowledge",
+    "write": "seek_knowledge",
+    "pray": "pray",
+}
+
+
 @dataclass
 class IntrinsicGoal:
     """A self-generated goal driven by intrinsic motivation.
@@ -190,17 +204,15 @@ class OpenEndedGoalGenerator:
             return "explore"
 
         elif motivation_type == "competence":
-            # Target: experiment with a recently failed action
+            # Target: practise the most recent action a plan can aim at
             recent_actions = (
                 getattr(agent, "recent_primitive_actions", [])
                 if agent is not None
                 else []
             )
-            if recent_actions:
-                # Try the most recent action that isn't rest/eat
-                for action in reversed(recent_actions):
-                    if action not in {"rest", "eat", "spawned"}:
-                        return action
+            for action in reversed(recent_actions):
+                if action in SKILL_GOALS:
+                    return action
             return "experiment"
 
         elif motivation_type == "social":

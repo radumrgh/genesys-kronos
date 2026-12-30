@@ -26,6 +26,11 @@ def _clamp(value: float) -> float:
     return max(0.0, min(1.0, value))
 
 
+def nudge_weight(weight: float, delta: float) -> float:
+    """Shift a drive weight. The cap of 2.0 must not pull down a drive born above it."""
+    return max(0.1, min(max(2.0, weight), weight + delta))
+
+
 class GoalStatus(str, Enum):
     PENDING = "pending"
     ACTIVE = "active"
@@ -119,6 +124,22 @@ class Goal:
 
     def __repr__(self) -> str:
         return f"Goal(name={self.name}, status={self.status}, priority={self.priority}, children={len(self.subgoals)})"
+
+
+# the goals that see to a bodily need; no pastime or agreement interrupts them
+SURVIVAL_GOALS = frozenset({"get_food", "rest"})
+
+
+def _load_goal_stack(saved: list[dict[str, Any]]) -> list[Goal]:
+    """The stack is a path down the tree under its first entry, not a list of copies."""
+    stack = [Goal.from_dict(data) for data in saved[:1]]
+    for data in saved[1:]:
+        wanted = Goal.from_dict(data).to_dict()
+        node = next((s for s in stack[-1].subgoals if s.to_dict() == wanted), None)
+        if node is None:
+            break  # older saves piled unrelated goals on top
+        stack.append(node)
+    return stack
 
 
 @dataclass
@@ -218,9 +239,8 @@ class AgentState:
     meta_reasoner: Any | None = None
     autonomous_curriculum: Any | None = None
     emergent_grammar: Any | None = None
-    # What the agent sees this tick, and performance at its last self-modification
+    # What the agent sees this tick
     sensory_field: Any | None = None
-    last_self_mod_perf: dict[str, float] | None = None
     # Phase 29: Norm enforcement
     norm_violations: list[str] = field(default_factory=list)
     internalized_norms: set[str] = field(default_factory=set)
@@ -562,7 +582,7 @@ class AgentState:
                 {"food": 10, "wood": 15, "coins": 20, "stone": 10, "herb": 2},
             ),  # type: ignore[arg-type]
             artifacts=payload.get("artifacts", []),  # type: ignore[arg-type]
-            goal_stack=[Goal.from_dict(g) for g in payload.get("goal_stack", [])],  # type: ignore[arg-type]
+            goal_stack=_load_goal_stack(payload.get("goal_stack", [])),
             mental_models={
                 str(k): dict(v) for k, v in payload.get("mental_models", {}).items()
             },  # type: ignore[union-attr]

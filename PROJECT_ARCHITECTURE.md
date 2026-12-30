@@ -42,8 +42,8 @@ Key architectural principles:
 │  │  └─────────────┘ │ Model       │ └───────────────┘  │   │
 │  │                  └─────────────┘                     │   │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
-│  │  │ Deep Meta   │ │ Learned     │ │ Sensory Field │  │   │
-│  │  │ Learning    │ │ Theory of   │ │ Generator     │  │   │
+│  │  │ Self        │ │ Learned     │ │ Sensory Field │  │   │
+│  │  │ Monitoring  │ │ Theory of   │ │ Generator     │  │   │
 │  │  └─────────────┘ │ Mind        │ └───────────────┘  │   │
 │  │                  └─────────────┘                     │   │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐  │   │
@@ -134,7 +134,6 @@ For each alive agent, in order:
 3. **Sensory Field generation** (Phase 2) — build 5×5 perception grid
 5. **Social modeling** — update Theory of Mind for nearby agents
 6. **Meta-cognition** — strategy evaluation (every 5 ticks)
-7. **Deep Meta-Learning** (Phase 3) — modulate genetic weights from context (every 10 ticks)
 8. **Recursive ToM** (Phase 4) — simulate alliances and update mental models (every 15 ticks)
   9. **Open-Ended Goal Generation** (Phase 5/31) — spawn intrinsic goals from info/competence/social signals; bridge composable intrinsic goals into HTN stack with dynamic targets
   11. **Reputation update** (every 10 ticks)
@@ -153,12 +152,9 @@ For each alive agent, in order:
   21. **Self-monitoring** — record action success and generate inner commentary
   22. **Strategy Switching** (Phase 20) — evaluate and switch `controller_type` if underperforming (every 10 ticks)
   23. **Norm enforcement** (Phase 29) — pre-action violation check against `EmergentNormsEngine`; apply fear/calm penalties for norm-breaking actions
-  24. **Attention feedback** (Phase 30) — apply relevance feedback to per-agent salience weights based on outcome of attended focus
   25. **Intrinsic goal progress** (Phase 31) — read `completed_intrinsic_goals` from agent and update `OpenEndedGoalGenerator` progress
   26. **Interventional causal recording** (Phase 32) — mark causal observations as interventional when agent pursues "experiment" goals; `CausalEngine` gives 3x weight to interventional evidence
   27. **Belief-conditioned monologue** (Phase 33) — `SelfMonitoringEngine` generates narratives from agent needs, beliefs, goals, social state, and performance trend; pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models`
-  28. **Self-modification outcome tracking** (Phase 34) — store perf snapshot before adjustment, update `outcome_delta` after 25 ticks for meta-gradient learning
-  29. **Token-based talk** (Phase 35) — speaker generates grounded tokens via `CompositionalTokenGenerator.generate_grounded_token()`; listener parses with `TokenParser` and infers beliefs; lexicons expand bidirectionally
    30. **Extended world model recording** (Phase 36) — pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, inventory size; `ExtendedWorldModel` trains shared encoder + 4 heads with curriculum auto-advance
    31. **Concept formation** (Phase 38) — ingest beliefs into `ConceptFormationEngine` every 50 ticks; formed concepts modulate HTN evaluation
    32. **Learned ToM** (Phase 39) — predict nearby agents' actions with `ToMPredictor`, record outcomes, train online every 10 ticks; surprise triggers attention spike
@@ -181,7 +177,6 @@ For each alive agent, in order:
 
 ### Post-phase training (end of AgentCognitionPhase)
 - **Extended World Model**: mini-batch SGD step for all agents
-- **Deep Meta-Learning**: context-modulation network training
 
 ---
 
@@ -219,12 +214,6 @@ For each alive agent, in order:
 - Obstacles: quarry border cells
 - Danger cost: beliefs about "dangerous" cells multiply edge cost by up to 4×
 - Goal tolerance: allows reaching target inside obstacle zones
-
-### DeepMetaLearner (Phase 3)
-- `_ContextEmbeddingNet`: MLP(6 → 32 → 7, sigmoid)
-- Input context: is_night, population, avg_hunger, avg_energy, field_resource, forest_resource
-- Output: 7 modulation weights for genetic traits
-- Training: online supervised learning from (context, observed_weights) pairs
 
 ### MetacognitiveMonitor (Phase 20)
 - Tracks decision outcomes per `controller_type`: success count, failure count, avg reward
@@ -363,7 +352,6 @@ engine.py
 │   ├── perception.py      # SensoryFieldGenerator (Phase 2)
 │   ├── extended_world_model.py # ExtendedWorldModel (Phase 36)
 │   ├── action_invention.py# ActionInventionTracker (Phase 2)
-│   ├── deep_meta_learning.py # DeepMetaLearner (Phase 3)
 │   ├── recursive_tom.py   # RecursiveTheoryOfMind (Phase 4)
 │   ├── goal_generation.py # OpenEndedGoalGenerator (Phase 5)
 │   ├── self_modification.py # SelfModifier (Phase 5)
@@ -474,11 +462,11 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 27** ✅: Interactive TUI — slash commands, live dashboard, benchmark runner
 - **Phase 28** ✅: Counterfactual NFM — NFM-driven counterfactual simulation with state snapshots
 - **Phase 29** ✅: Norm Enforcement — HTN compliance, pre-action violation penalties, internalization
-- **Phase 30** ✅: Learned Attention — per-agent salience weights with relevance feedback
+- **Phase 30** ✅: Attention — per-agent salience weights
 - **Phase 31** ✅: Goal-HTN Bridge — composable intrinsic goals with dynamic targets
 - **Phase 32** ✅: Interventional Causal Reasoning — DAG + do-calculus + backdoor criterion
 - **Phase 33** ✅: Belief-Conditioned Inner Monologue — template-based self-narrative
-- **Phase 34** ✅: Learned Self-Modification — meta-gradient, causal proposals, counterfactual check
+- **Phase 34** ✅: Self-Modification — causal rule proposals
 - **Phase 35** ✅: Compositional Language + Grounding — type-checked, belief-grounded tokens
 - **Phase 36** ✅: Extended World Model — multi-head prediction with curriculum training
 - **Phase 37** ✅: Abductive Causal Reasoning — Pearl rung 3 counterfactuals

@@ -28,7 +28,6 @@ from village_sim.cognition.self_monitoring import SelfMonitoringEngine
 from village_sim.cognition.analogical import AnalogyEngine
 from village_sim.cognition.extended_world_model import ExtendedWorldModelManager
 from village_sim.cognition.action_invention import AgentActionInvention
-from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
 from village_sim.cognition.global_workspace import GlobalWorkspace
@@ -177,7 +176,6 @@ class SimulationEngine:
         self.analogy_engine = AnalogyEngine(self.streams.get("analogy"))
         # Phase 36: Extended World Model (replaces Neural Forward Model)
         self.forward_model_manager = ExtendedWorldModelManager()
-        self.deep_meta_manager = DeepMetaLearningManager()
         # Phase 5: Open-Ended Goal Generation & Self-Modification
         self.goal_generator_manager = GoalGeneratorManager()
         self.self_modifier = SelfModifier()

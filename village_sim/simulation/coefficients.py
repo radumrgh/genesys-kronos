@@ -103,7 +103,6 @@ class HTNCoefficients:
     KNOWLEDGE_AMBITION_WEIGHT_LOW: float = 0.6
     KNOWLEDGE_AMBITION_WEIGHT_HIGH: float = 0.1
     POWER_AMBITION_SOCIAL_MULTIPLIER: float = 2.0
-    MISCHIEF_PRIORITY_MULTIPLIER: float = 0.6
 
 
 @dataclass(frozen=True)
@@ -125,6 +124,7 @@ class AgentCoefficients:
     HUNGER_GROWTH_RATE: float = 0.008
     FATIGUE_GROWTH_NIGHT: float = 0.010
     FATIGUE_GROWTH_DAY: float = 0.018
+    MOVE_FATIGUE: float = 0.01
     REPRODUCTION_COOLDOWN: int = 24
 
 

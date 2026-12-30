@@ -10,7 +10,6 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Sensory Field** (Phase 2): agents perceive a raw `5×5` local grid with terrain codes, agent presence, stimulus intensity, and resource levels.
 - **Action Invention** (Phase 2): agents discover macro-actions by composing primitive sequences that repeat with success.
 - **A* Pathfinding** (Phase 2): obstacle-aware 3D navigation with danger-belief cost weighting, z-axis movement, and configurable max iterations.
-- **Deep Meta-Learning** (Phase 3): a context-embedding network modulates genetic trait weights from world state (night, population, resources).
 - **Social Network Graph** (Phase 4): PageRank reputation propagation, label-propagation community detection, and dynamic relationship graphs.
 - **Recursive Theory of Mind** (Phase 4): depth-2/3 mental simulations for negotiation, deception detection, and alliance evaluation.
 - **Open-Ended Goal Generation** (Phase 5): intrinsic motivation from information gain, competence gain, and social connection — agents spawn their own goals.
@@ -25,13 +24,13 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Performance Optimizations** (Phase 26): configurable `persist_interval` (default 1, can be raised to N) to reduce per-tick SQLite write overhead.
 - **Interactive TUI** (Phase 27): terminal UI with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`). Live dashboard updates during simulation.
 - **Counterfactual NFM** (Phase 28): `CounterfactualEngine` uses the learned world model to simulate alternative actions instead of utility proxies. State snapshots are captured before every action and fed into NFM-based regret computation.
-- **Norm Enforcement** (Phase 29): crystallized norms now constrain behavior — HTN planner applies compliance bonuses, pipeline applies pre-action violation penalties, and `handle_enforce()` performs graduated sanctions proportional to norm strength. Agents internalize norms via trust-based adoption.
-- **Learned Attention** (Phase 30): `AttentionEngine` salience weights become per-agent (initialized from `genetic_weights`) and update via relevance feedback. Integrates `SensoryField` for spatial salience, uses NFM prediction error as a surprise signal, and selects focus via softmax with curiosity-driven temperature.
+- **Norm Enforcement** (Phase 29): the village records how talking, trading and fighting end and settles on "Do X" or "Don't X". The planner favours what a norm asks for and avoids what it forbids; doing a forbidden act frightens the agent, and guards sanction it.
+- **Per-Agent Attention** (Phase 30): `AttentionEngine` weighs salience with each agent's own `genetic_weights`. Integrates `SensoryField` for spatial salience, uses NFM prediction error as a surprise signal, and selects focus via softmax with curiosity-driven temperature.
 - **Goal-HTN Bridge** (Phase 31): `IntrinsicGoal` gains composable subgoals (`AND`/`THEN`/`OR`) and dynamic target resolution from context. `OpenEndedGoalGenerator.to_htn_goal()` bridges into `HTNPlanner.submit_intrinsic_goal()`, integrating self-generated goals into the hierarchical stack with progress feedback.
 - **Interventional Causal Reasoning** (Phase 32): `CausalEngine` now maintains a `causal_dag` built from observed links. Supports `do()` operator for intervention simulation (with NFM when warm), interventional flag on observations (3x weight), and simplified backdoor-criterion interventional effect estimation. HTN planner prefers interventional over observational causal bias.
 - **Belief-Conditioned Inner Monologue** (Phase 33): `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by agent state: need state (hunger/fatigue/energy/fear), beliefs (high-confidence world beliefs), goal progress (top of goal_stack), social assessment (attachment/trust), and temporal context (performance trend). Bugfix: missing `return` on "Things didn't go as expected" line.
-- **Learned Self-Modification** (Phase 34): `SelfModifier` gains `SelfModificationHistory` for meta-gradient learning (least-squares linear model), counterfactual NFM check before applying adjustments, and causal rule proposals with diverse types (restrict, encourage, conditional, temporal) using `CausalEngine`.
-- **Compositional Language + Grounding** (Phase 35): `CompositionalTokenGenerator` adds type signatures (AGENT/LOCATION/RESOURCE/STATE/RELATION) and type-checked composition. Atoms are grounded from agent beliefs, sensory field, and social context. `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens. `TokenParser` parses agent-generated tokens into S/P/O for belief inference. `handle_talk()` now generates grounded tokens, shares them with listener, and creates beliefs from parsed semantics.
+- **Rule Proposals** (Phase 34): `SelfModifier` makes causal rule proposals with diverse types (restrict, encourage, conditional, temporal) using `CausalEngine`.
+- **Compositional Language + Grounding** (Phase 35): `CompositionalTokenGenerator` adds type signatures (AGENT/LOCATION/RESOURCE/STATE/RELATION) and type-checked composition. Atoms are grounded from agent beliefs, sensory field, and social context. `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens. A talk passes on a belief the speaker holds together with its word, and the listener records who said it.
 - **Extended World Model** (Phase 36): one `ExtendedWorldModel` per agent, trained online — shared encoder + 4 prediction heads (`self_delta`, `terrain_delta`, `agent_delta`, `resource_delta`). Curriculum training auto-advances through phases as each head converges. `imagine_rollout()` supports 5-10 step prediction with uncertainty accumulation. Pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, and inventory size.
 - **Abductive Causal Reasoning** (Phase 37): `CausalEngine` now supports Pearl's rung 3 — `abduct()` infers exogenous noise variables from prediction error, `what_if()` performs full counterfactual queries (abduction → do → prediction), and `deep_regret()` computes utility difference between counterfactual and actual outcomes. `CounterfactualEngine.analyze_failure()` uses deep regret when `CausalEngine` and actual deltas are available.
 - **Emergent Concept Formation** (Phase 38): `ConceptFormationEngine` clusters beliefs by cosine similarity on S/P/O embeddings, crystallizes concepts when coherence exceeds threshold, and maintains a hierarchy (e.g., "pericol" subsumes "agent_periculos"). Concepts modulate HTN action evaluation and can be shared via talk.
@@ -65,7 +64,7 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Forgetting Curves** (`SemanticConsolidator`): episodic memories decay exponentially over time; high emotional intensity rescues important events, and semantic consolidation boosts rescued facts.
 - **Self-Modification Safety** (`SelfModificationSafety`): rate limits per window, automatic rollback when performance degrades beyond threshold, and constitutional rules that protect core survival traits.
 - **Cross-Modal Attention Binding** (`AttentionEngine`): visual, spatial, and social salience signals are fused into a unified saliency map via multiplicative gain when modalities agree.
-- **Plan Repair** (`HTNPlanner`): when a plan step fails, the planner attempts targeted repair (alternative routes, fallback locations, substitute actions) instead of regenerating the entire goal stack.
+- **Plan failure** (`HTNPlanner`): when a step cannot be carried out, the goal it served fails and the agent chooses again.
 - **Causal Abstraction & Transfer** (`CausalEngine`): agents abstract causal subgraphs into schemas and transfer them to novel domains via structural mapping.
 - **Coalition Negotiation** (`CoalitionNegotiator`): agents form explicit alliances with negotiated terms (mutual defense, resource sharing), detect defection, and distribute benefits.
 - **Autonomous Curriculum** (`AutonomousCurriculum`): agents identify knowledge gaps from failure patterns, generate structured learning sequences, and track progress toward mastery.
@@ -85,18 +84,17 @@ village_sim/
 |-- cognition/     # planner, utility, belief revision, strategy, curiosity, ML
 |   |-- perception.py             # Phase 2: sensory field generator
 |   |-- action_invention.py       # Phase 2: macro-action discovery
-|   |-- deep_meta_learning.py     # Phase 3: contextual weight modulation
 |   |-- recursive_tom.py          # Phase 4: recursive theory of mind
 |   |-- goal_generation.py        # Phase 5/31: intrinsic motivation goals + HTN bridge
 |   |-- self_modification.py      # Phase 5: cognitive weight adjustment + voting
 |   |-- transfer.py               # Phase 5: multi-world cognitive state transfer
 |   |-- counterfactual.py         # Phase 28: NFM-based counterfactual reasoning
 |   |-- norms.py                  # Phase 29: norm detection + compliance
-|   |-- attention.py              # Phase 30: learned attention with feedback
+|   |-- attention.py              # Phase 30: attention weights and salience
 |   |-- self_monitoring.py        # Phase 33: belief-conditioned inner monologue
 |   |-- causal.py                 # Phase 32: causal DAG + do-calculus + interventional inference
 |   |-- language.py               # Phase 35: compositional token generation + grounding
-|   |-- symbolic_nl.py            # Phase 35: token-driven NL generation + TokenParser
+|   |-- symbolic_nl.py            # Phase 35: token-driven NL generation
 |   |-- extended_world_model.py   # Phase 36: multi-head world model with curriculum training
 |   |-- concept_formation.py      # Phase 38: emergent concept clustering + hierarchy
 |   |-- learned_tom.py            # Phase 39: online learned theory of mind
@@ -235,7 +233,7 @@ python -m pytest tests/test_phase30.py -v           # Learned Attention
 python -m pytest tests/test_phase31.py -v           # Goal-HTN Bridge
 python -m pytest tests/test_phase32.py -v           # Interventional Causal Reasoning
 python -m pytest tests/test_phase33.py -v           # Belief-Conditioned Monologue
-python -m pytest tests/test_phase34.py -v           # Learned Self-Modification
+python -m pytest tests/test_phase34.py -v           # Self-Modification
 python -m pytest tests/test_phase35.py -v           # Compositional Language
 python -m pytest tests/test_phase36.py -v           # Extended World Model
 python -m pytest tests/test_phase37.py -v           # Abductive Causal Reasoning
@@ -261,7 +259,6 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 |-------|-------------|--------|
 | 1 | Hierarchical Memory, Benchmarking | ✅ Done |
 | 2 | Sensory Field, Action Invention, A* Pathfinding | ✅ Done |
-| 3 | Deep Meta-Learning | ✅ Done |
 | 4 | Social Network Graph, Recursive ToM | ✅ Done |
 | 5 | Open-Ended Goals, Self-Modification, Cognitive State Transfer | ✅ Done |
 | 8.5 | 3D Foundation: GridPosition z, 3D SpatialGrid | ✅ Done |
@@ -275,11 +272,11 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 27 | Interactive TUI: Slash commands, live dashboard, benchmark runner | ✅ Done |
 | 28 | Counterfactual NFM: NFM-driven counterfactual simulation | ✅ Done |
 | 29 | Norm Enforcement: HTN compliance, violation penalties, internalization | ✅ Done |
-| 30 | Learned Attention: Per-agent salience weights with relevance feedback | ✅ Done |
+| 30 | Attention: per-agent salience weights | ✅ Done |
 | 31 | Goal-HTN Bridge: Composable intrinsic goals with dynamic targets | ✅ Done |
 | 32 | Interventional Causal Reasoning: DAG + do-calculus + backdoor criterion | ✅ Done |
 | 33 | Belief-Conditioned Inner Monologue: Template-based self-narrative | ✅ Done |
-| 34 | Learned Self-Modification: Meta-gradient, causal proposals, counterfactual check | ✅ Done |
+| 34 | Self-Modification: causal rule proposals | ✅ Done |
 | 35 | Compositional Language + Grounding: Type-checked, belief-grounded tokens | ✅ Done |
 | 36 | Extended World Model: Multi-head prediction with curriculum training | ✅ Done |
 | 37 | Abductive Causal Reasoning: Pearl rung 3 counterfactuals | ✅ Done |

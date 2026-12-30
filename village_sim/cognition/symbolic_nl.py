@@ -3,7 +3,7 @@ from __future__ import annotations
 import random
 import re
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -180,59 +180,6 @@ class SymbolicNLGenerator:
         return " ".join(parts)
 
 
-class TokenParser:
-    """Phase 35: Parse agent-generated tokens into structured meaning.
-
-    Replaces SimpleNLParser for token-based communication. Looks up
-    tokens in the listener's lexicon and extracts S/P/O components.
-    """
-
-    def parse_token(self, token: str, listener_lexicon: dict) -> dict[str, str] | None:
-        """Parse a single token into S/P/O using the listener's lexicon.
-
-        Returns {"s": ..., "p": ..., "o": ...} or None if unknown.
-        """
-        if token in listener_lexicon:
-            comp = listener_lexicon[token]
-            if isinstance(comp, dict) and "s" in comp:
-                return {
-                    "s": comp.get("s", ""),
-                    "p": comp.get("p", "is"),
-                    "o": comp.get("o", ""),
-                }
-        return None
-
-    def parse_tokens(
-        self, tokens: list[str], listener_lexicon: dict
-    ) -> list[dict[str, str]]:
-        """Parse multiple tokens, returning known ones."""
-        results = []
-        for token in tokens:
-            parsed = self.parse_token(token, listener_lexicon)
-            if parsed:
-                results.append(parsed)
-        return results
-
-    def infer_belief_from_token(
-        self, token: str, listener_lexicon: dict, speaker_id: str = ""
-    ) -> dict[str, Any] | None:
-        """Infer a belief record from a parsed token.
-
-        Returns a dict suitable for BeliefRevisionEngine.observe().
-        """
-        parsed = self.parse_token(token, listener_lexicon)
-        if not parsed:
-            return None
-
-        return {
-            "subject": parsed["s"],
-            "predicate": parsed["p"],
-            "object": parsed["o"],
-            "confidence": 0.6,
-            "source_agent_id": speaker_id,
-        }
-
-
 class SimpleNLParser:
     """Simple rule-based parser for agent utterances.
 
@@ -330,5 +277,4 @@ __all__ = [
     "SymbolicNLGenerator",
     "SimpleNLParser",
     "ParsedIntent",
-    "TokenParser",
 ]

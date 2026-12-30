@@ -5,6 +5,7 @@ from village_sim.cognition.utility import ActionProposal, DecisionContext
 from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_HTN = COEFFICIENTS["htn"]
+CO_AGENT = COEFFICIENTS["agent"]
 
 if TYPE_CHECKING:
     from village_sim.cognition.planning.planner import HTNPlanner
@@ -17,8 +18,20 @@ def decompose_rest(
     goal: Goal,
     context: DecisionContext | None = None,
 ) -> Optional[dict]:
-    if context is not None:
-        route = planner._choose_rest_route(agent, context)
+    route = planner._choose_rest_route(agent, context) if context is not None else None
+    shelter = route["target_location"] if route is not None else agent.home_key
+    if _too_tired_to_reach(planner, agent, shelter):
+        goal.add_subgoal(
+            planner._goal_step(
+                "op_rest",
+                goal.depth + 1,
+                "Too tired to reach shelter: rest here",
+                metadata={"reason": f"{shelter} is too far to walk this tired"},
+            )
+        )
+        return None
+
+    if route is not None:
         route_trace = planner._route_trace(goal, route.get("trace"))
         goal.metadata = route_trace
         if route["branch"] == "rest_here":
@@ -63,6 +76,21 @@ def decompose_rest(
         planner._goal_step("op_rest", goal.depth + 1, "Hop 2: Rest"),
     )
     return None
+
+
+def _too_tired_to_reach(
+    planner: "HTNPlanner", agent: AgentState, shelter: str
+) -> bool:
+    """True if the walk there would leave the agent critically tired on arrival."""
+    door = planner.world.target_cell(shelter, agent.position)
+    steps = agent.position.distance_to(door)
+    growth = (
+        CO_AGENT.FATIGUE_GROWTH_NIGHT
+        if planner.world.is_night
+        else CO_AGENT.FATIGUE_GROWTH_DAY
+    )
+    on_arrival = agent.fatigue + steps * (growth + CO_AGENT.MOVE_FATIGUE)
+    return steps > 0 and on_arrival > CO_HTN.CRITICAL_FATIGUE_THRESHOLD
 
 
 def choose_rest_route(

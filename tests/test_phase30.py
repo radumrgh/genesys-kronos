@@ -101,36 +101,3 @@ class TestLearnedAttention:
         assert len(agent.attention_focus) <= 3
         # With low temperature, food should be first
         assert agent.attention_focus[0] == "food"
-
-    def test_relevance_feedback_increases_weight(self):
-        engine = AttentionEngine()
-        agent = self._make_agent()
-        agent.genetic_weights["hunger"] = 0.5
-        initial = agent.genetic_weights["hunger"]
-
-        engine.apply_relevance_feedback(agent, "food", outcome_score=0.5)
-
-        updated = agent.genetic_weights["hunger"]
-        assert updated > initial
-
-    def test_relevance_feedback_decreases_weight(self):
-        engine = AttentionEngine()
-        agent = self._make_agent()
-        initial = agent.genetic_weights.get("hunger", 0.5)
-
-        engine.apply_relevance_feedback(agent, "food", outcome_score=-0.5)
-
-        updated = agent.genetic_weights.get("hunger", initial)
-        assert updated < initial
-
-    def test_weight_clamping(self):
-        engine = AttentionEngine()
-        agent = self._make_agent()
-        agent.genetic_weights["hunger"] = 1.9
-
-        engine.apply_relevance_feedback(agent, "food", outcome_score=0.5)
-        assert agent.genetic_weights["hunger"] <= engine.MAX_WEIGHT
-
-        agent.genetic_weights["hunger"] = 0.11
-        engine.apply_relevance_feedback(agent, "food", outcome_score=-0.5)
-        assert agent.genetic_weights["hunger"] >= engine.MIN_WEIGHT

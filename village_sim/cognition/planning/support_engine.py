@@ -20,6 +20,10 @@ if TYPE_CHECKING:
     from village_sim.cognition.utility import DecisionContext
 
 
+# What marks a goal as self-made; the steps below it are ordinary steps
+GOAL_ONLY_KEYS = {"intrinsic", "intrinsic_subgoal", "joint", "skill"}
+
+
 def goal_step(planner: "HTNPlanner", 
     name: str,
     depth: int,
@@ -67,7 +71,8 @@ def step_metadata(
     carry_goal_trace: bool = False,
 ) -> dict[str, Any]:
     if carry_goal_trace:
-        return planner._merge_metadata(goal.metadata, metadata)
+        trace = {k: v for k, v in goal.metadata.items() if k not in GOAL_ONLY_KEYS}
+        return planner._merge_metadata(trace, metadata)
     return dict(metadata or {})
 
 
@@ -258,9 +263,8 @@ def norm_compliance_bias(
     # Emergent norms compliance bonus
     if planner._emergent_norms_engine is not None:
         for norm in planner._emergent_norms_engine.get_active_norms():
-            # Simple keyword match between norm rule and action type
-            if proposal.action_type in norm.rule:
-                bias += 0.08 * norm.strength
+            if norm.action == proposal.action_type:
+                bias += (-0.08 if norm.forbids else 0.08) * norm.strength
 
     # Legacy norms engine compliance
     if planner._norms_engine is not None and proposal.applied_rules:

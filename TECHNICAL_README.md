@@ -115,14 +115,6 @@ The grid is flattened to a 100-dim vector.
 - Danger beliefs: cells labeled "dangerous" or "scarcity" in the agent's beliefs receive up to 4× path cost
 - Goal tolerance: allows reaching a cell even if it is inside an obstacle zone
 
-### Deep Meta-Learning (Phase 3)
-
-`DeepMetaLearner` modulates genetic weights from context:
-- `_ContextEmbeddingNet`: MLP(6 → 32 → 7, sigmoid) maps world context to modulation weights
-- Context features: is_night, alive_count/20, avg_hunger, avg_energy, resource_field/2, resource_forest/2.5
-- Every 10 ticks, each agent's `genetic_weights` are nudged toward the predicted modulation
-- Trained online by recording (context, observed_best_weights) pairs
-
 ### Social Network Graph (Phase 4)
 
 `SocialNetworkGraph` maintains a dynamic directed graph of agent relationships:
@@ -167,17 +159,16 @@ The grid is flattened to a 100-dim vector.
 ### Norm Enforcement (Phase 29)
 
 Two previously disconnected norm systems are now wired into action selection:
-- **HTN compliance**: `HTNPlanner._norm_compliance_bias()` adds bonuses for actions matching `internalized_norms` (+0.05 per norm for prosocial categories) and `EmergentNormsEngine` active norms (+0.08 × norm.strength)
-- **Pre-action check**: `AgentCognitionPhase` checks if the selected action violates any crystallized norm; applies `fear += 0.10 × strength`, `calm -= penalty`, records violation
+- **HTN compliance**: `HTNPlanner._norm_compliance_bias()` adds `±0.08 × strength` for the act an active norm is about (plus for "Do X", minus for "Don't X") and +0.05 per internalized norm for prosocial categories
+- **Pre-action check**: only a forbidden act breaks a norm; it costs `fear += 0.10 × strength` and some calm, and is recorded in `norm_violations`
 - **Smart enforcement**: `handle_enforce()` scans nearby citizens for norm violations; applies graduated sanctions proportional to `norm.strength`; increments `norm.enforcement_count`
 - **Internalization**: citizens with `trust > 0.6` toward the enforcer adopt active norms into `agent.internalized_norms`
 - **AgentState extensions**: `norm_violations: list[str]`, `internalized_norms: set[str]`
 
-### Learned Attention (Phase 30)
+### Attention (Phase 30)
 
-`AttentionEngine` upgraded from static shared weights to per-agent learned attention:
-- **Per-agent weights**: initialized from `agent.genetic_weights` (hunger, fatigue, fear, social/altruism, curiosity); each agent has its own attention profile
-- **Relevance feedback**: `apply_relevance_feedback(attended, outcome_score)` nudges the corresponding weight up/down by `LR × (1 - w)` or `LR × w`; clamped to [0.1, 2.0]
+`AttentionEngine` weighs salience per agent:
+- **Per-agent weights**: read from `agent.genetic_weights` (hunger, fatigue, fear, social/altruism, curiosity); each agent has its own attention profile
 - **SensoryField integration**: `_compute_spatial_salience()` scans the 5×5 grid for food/agent/danger cells and produces `spatial_food`, `spatial_agents`, `spatial_danger` signals
 - **NFM surprise**: pipeline passes `nfm_surprise` (last prediction error) into `compute_salience()`; high error → high `surprise_*` salience
 - **Softmax selection**: `update_attention_focus()` uses `temperature = max(0.1, 1.0 - curiosity)`; sharper selection when curiosity is low, more exploratory when high
@@ -213,13 +204,9 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Pipeline integration**: `AgentCognitionPhase` calls `generate_self_commentary(agent, beliefs=memory_store.list_beliefs(...), goal_stack=agent.goal_stack, mental_models=agent.mental_models)` so the monologue is grounded in current cognition
 - **Bugfix**: restored missing `return` on the "Things didn't go as expected." line in the legacy hardcoded fallback
 
-### Learned Self-Modification (Phase 34)
+### Self-Modification rules (Phase 34)
 
-`SelfModifier` upgraded from 3 hardcoded if-then rules to a meta-learning system:
-- **SelfModificationHistory**: per-agent ring buffer of `(metrics, adjustments, outcome_delta)` tuples. Minimum 5 samples for "warm" status, maximum 100
-- **Meta-gradient**: `_fit_meta_model()` uses `numpy.linalg.lstsq` to fit a linear model `(metrics + adjustments) → outcome_delta`. When warm, candidate adjustments are scored by the meta-model; only applied if predicted `outcome_delta > 0`
-- **Counterfactual check**: `_counterfactual_check()` uses NFM to predict outcome with adjusted weights vs. baseline. If predicted outcome is worse, adjustment is rejected before applying
-- **Outcome tracking**: pipeline stores a perf snapshot before adjustment and calls `update_outcome()` 25 ticks later to compute actual `plan_success` delta for meta-learning
+- **Weight adjustments** follow three fixed rules, limited by `SelfModificationSafety`. Nothing is learned: the former meta-model was only ever trained on a placeholder outcome of 0, and the forward model it consulted does not see the weights
 - **Causal rule proposals**: `propose_rule_change()` queries `CausalEngine.infer_probable_cause()` for the root cause of repeated failures. Generates 4 proposal types deterministically per `agent_id` hash: `restrict_X`, `encourage_alt`, `avoid_X_when_cause`, `delay_X`
 - **Backward compatibility**: `adjust_cognitive_weights()` and `propose_rule_change()` remain `@classmethod` callable; a shared `_default_instance()` provides per-agent history storage
 
@@ -229,10 +216,8 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Type signatures**: atoms carry types — `AGENT`, `LOCATION`, `RESOURCE`, `STATE`, `ACTION`, `RELATION`. `SUBJECT_ATOMS`, `PREDICATE_ATOMS`, `OBJECT_ATOMS` now map to `(value, type)` tuples
 - **Grounding**: `_resolve_grounded_atoms()` extracts candidate atoms from: (1) agent beliefs (subject/object from high-confidence beliefs), (2) sensory field (terrain/resources), (3) social context (trust/attachment keys as AGENT subjects)
 - **Type checking**: `_type_check_composition(subject_type, predicate_type, object_type)` enforces a simple grammar — predicate must be RELATION, object STATE is always valid, LOCATION↔LOCATION and RESOURCE↔RESOURCE are valid for spatial/resource relations
-- **Grounded generation**: `generate_grounded_token()` picks subject from grounded atoms, preferring attention focus matches. Validates object type compatibility before composing
-- **TokenParser**: `parse_token()` looks up agent-generated tokens in listener lexicon and extracts S/P/O. `infer_belief_from_token()` converts parsed tokens into belief records for `BeliefRevisionEngine`
 - **NL generation**: `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens using grammar patterns (`simple`, `statement`, `question`)
-- **Talk integration**: `handle_talk()` generates grounded tokens via `token_generator.generate_grounded_token()`, shares them with listener (lexicon expansion), and listener infers beliefs via `TokenParser.infer_belief_from_token()`
+- **Talk integration**: the word for a belief travels with the belief itself, in `_share_top_belief_as_rumor()`; the listener may learn it and records the speaker as the source
 
 ### Learned Theory of Mind (Phase 39)
 
@@ -313,8 +298,6 @@ Two previously disconnected norm systems are now wired into action selection:
 ### Curiosity and Experimentation
 
 Curiosity forms hypotheses from observations and decides when information gain is worth the cost of acting.
-
-Habituation: eating and resting each lower the genetic weight of that need by 0.004.
 
 ### Level 11: Advanced Cognition
 
@@ -546,7 +529,7 @@ The last optimization pass moved recent-event reads onto an in-memory cache. Tha
 
 Three engines manage emergent culture:
 - **`LanguageDrift`**: records token frequency, advances generations every 100 ticks, replaces rare tokens with drifted variants
-- **`EmergentNormsEngine`**: observes interactions (`action_type`, `outcome`), crystallizes norms after 5+ successes, tracks violations on conflicts
+- **`EmergentNormsEngine`**: action handlers report how each act between people ended; a norm forms once good outcomes outnumber bad ones by 2 ("Do X") or the reverse ("Don't X"), and turns when the balance does
 - **`RitualTransmission`**: creates rituals with named steps, transmits across generations with mutation (swap/duplicate/delete step), tracks transmission count
 
 ### Proto-AGI Scorecard v2 (Phase 24)
@@ -627,13 +610,9 @@ When adding a new capability:
 - When two or more modalities agree on a stimulus, the primary key gets multiplicative gain (1.2–1.3×).
 - Creates `unified_threat` / `unified_opportunity` bound keys when all three modalities align.
 
-### Plan Repair (`HTNPlanner`)
-- When decomposition fails, `_attempt_plan_repair()` tries alternative methods before clearing the goal stack.
-- Repair strategies per goal:
-  - `get_food` → craft tool or fallback forage
-  - `rest` → move to tavern instead of home
-  - `explore` → safer nearby target
-  - `socialize` → next-best social target
+### Plan failure (`HTNPlanner`)
+
+After each action the pipeline tells the planner whether its step was taken and whether it worked (`record_step`). A failed step fails the goal above it; the goal lowers `plan_success_rate` and the agent chooses again. There is no plan repair.
 
 ### Causal Abstraction & Transfer (`CausalEngine`)
 - `abstract_subgraph(causes)` extracts a schema with inferred type (`threat_model`, `opportunity_model`, etc.).

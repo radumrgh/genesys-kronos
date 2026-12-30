@@ -64,8 +64,8 @@ class WorldEventOrchestrator:
     def _resource_shortage(self, world: WorldState) -> GeneratedEvent:
         location_key = self.rng.choice(["field", "tavern"])
         area = world.locations[location_key]
-        world.resource_shortages[location_key] = world.tick + 8
         world.consume_resource(location_key, 0.25)
+        world.resource_shortages[location_key] = world.tick + 8
         stimulus = WorldStimulus(
             event_type="resource_shortage",
             location_key=location_key,

@@ -12,7 +12,7 @@ from village_sim.simulation.snapshot import build_snapshot
 def _engine(tmp_path, reset=True):
     return SimulationEngine(
         SimulationConfig(
-            database_path=tmp_path / "v.db", seed=7, starting_agents=5, conflict_chance=0.5
+            database_path=tmp_path / "v.db", seed=7, starting_agents=5, conflict_chance=1.0
         ),
         reset=reset,
     )
@@ -39,6 +39,9 @@ def _recount(engine) -> EventTally:
 
 def test_running_counts_equal_a_full_recount(tmp_path):
     engine = _engine(tmp_path)
+    one, two = engine.agents[:2]  # they argue where they meet
+    two.position = one.position
+    one.trust[two.agent_id] = two.trust[one.agent_id] = 0.1
     for _ in range(40):
         engine.step()
     counts = engine.memory_store.event_tally()

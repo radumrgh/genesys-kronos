@@ -130,8 +130,7 @@ def _freeze_theory_of_mind(agent: AgentState) -> None:
 
 def neural_training_off(engine: SimulationEngine) -> None:
     """Networks keep their initial weights but are still consulted."""
-    for manager in (engine.forward_model_manager, engine.deep_meta_manager):
-        _disable(manager, train_all={})
+    _disable(engine.forward_model_manager, train_all={})
     engine.for_every_agent(_freeze_theory_of_mind)
 
 

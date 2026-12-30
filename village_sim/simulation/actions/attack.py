@@ -1,5 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.norms import observe_for_norms
+from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.constants import _clamp
 
 if TYPE_CHECKING:
@@ -20,7 +22,7 @@ def handle_attack(
     target_id = decision.target_agent_id
     if not target_id:
         agent.update_emotions(despair_delta=0.02)
-        return f"{agent.name:<5} attack     -> failed (no target)"
+        return Failed(f"{agent.name:<5} attack     -> failed (no target)")
 
     target = None
     for other in handler.agents:
@@ -30,14 +32,14 @@ def handle_attack(
 
     if target is None:
         agent.update_emotions(despair_delta=0.02)
-        return f"{agent.name:<5} attack     -> failed (target dead or missing)"
+        return Failed(f"{agent.name:<5} attack     -> failed (target dead or missing)")
 
     # Ensure target is nearby
     if (
         abs(agent.position.x - target.position.x) > 1
         or abs(agent.position.y - target.position.y) > 1
     ):
-        return f"{agent.name:<5} attack     -> failed (target too far)"
+        return Failed(f"{agent.name:<5} attack     -> failed (target too far)")
 
     # Compute damage
     base_damage = 0.05
@@ -84,10 +86,7 @@ def handle_attack(
             witness_ids.append(witness.agent_id)
 
     # Norm violation
-    if handler.emergent_norms_engine is not None:
-        handler.emergent_norms_engine.observe_interaction(
-            "attack", "conflict", [agent.agent_id, target.agent_id]
-        )
+    observe_for_norms(handler, "attack", False, agent, target)
 
     # Reputation penalty: PageRank will reflect this via trust edges
     agent.last_action = "attack"

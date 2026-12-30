@@ -1,5 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
+from village_sim.simulation.coefficients import COEFFICIENTS
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -28,13 +30,15 @@ def handle_move(
     if target_cell is None:
         from village_sim.cognition import ActionProposal as AP
 
-        return handler._do_rest(
-            agent,
-            AP(
-                action_type="rest",
-                reason="pauses because no movement target was set",
-                predicted_outcome="should stabilize in place",
-            ),
+        return Failed(
+            handler._do_rest(
+                agent,
+                AP(
+                    action_type="rest",
+                    reason="pauses because no movement target was set",
+                    predicted_outcome="should stabilize in place",
+                ),
+            )
         )
     old_position = agent.position
 
@@ -69,7 +73,9 @@ def handle_move(
 
     agent.goal = f"move_to:{target_location}"
     agent.last_action = "move"
-    agent.update_needs(fatigue_delta=0.01, energy_delta=-0.02)
+    agent.update_needs(
+        fatigue_delta=COEFFICIENTS["agent"].MOVE_FATIGUE, energy_delta=-0.02
+    )
     agent.update_emotions(calm_delta=-0.01)
 
     location_after_move = (
@@ -94,7 +100,9 @@ def handle_move(
             "is_night": handler.world.is_night,
         },
     )
-    return (
+    line = (
         f"{agent.name:<5} move        -> {target_location:<8} | "
         f"score={decision.score:.2f} | hunger={agent.hunger:.2f} fatigue={agent.fatigue:.2f}"
     )
+    blocked = agent.position == old_position != target_cell
+    return Failed(line) if blocked else line

@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.simulation.actions.result import Failed
 from village_sim.simulation.constants import _clamp
 
 if TYPE_CHECKING:
@@ -51,7 +52,7 @@ def handle_reproduce(
     if not partner:
         agent.update_emotions(despair_delta=0.08, fear_delta=0.02)
         handler._update_applied_rules(agent, decision, success=False)
-        return f"{agent.name:<5} reproduce   -> failed (no partner found)"
+        return Failed(f"{agent.name:<5} reproduce   -> failed (no partner found)")
 
     child = create_child_agent(
         agent, partner, handler.world, handler.rng, handler.world.tick, handler.agents

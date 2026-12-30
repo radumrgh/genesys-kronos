@@ -1,5 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
+from village_sim.cognition.manuscripts import unread
+from village_sim.simulation.actions.result import Failed
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -11,22 +13,18 @@ def handle_read(handler: ActionHandler, agent: AgentState, decision: ActionPropo
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position) or agent.home_key
     
-    # Selection logic: If at Archive, prefer public books. Otherwise, read own.
-    book = None
-    
-    if current_location == "archive" and handler.world.shared_manuscripts:
-        book = handler.rng.choice(handler.world.shared_manuscripts)
-    elif agent.artifacts:
-        book = agent.artifacts[0]
-    
-    if not book:
-        return f"{agent.name:<5} read        -> failure        | no manuscripts available to read"
-    
-    beliefs_in_book = book.get("beliefs", [])
-    
-    if not beliefs_in_book:
-        return f"{agent.name:<5} read        -> failure        | manuscript is empty"
-    
+    # At the archive prefer public books, otherwise read what is in hand
+    known = handler.memory_store.load_beliefs(agent.agent_id)
+    books = unread(agent.artifacts, known)
+    if current_location == "archive":
+        books = unread(handler.world.shared_manuscripts, known) or books
+    if not books:
+        return Failed(
+            f"{agent.name:<5} read        -> failure        | nothing new to read"
+        )
+    book = handler.rng.choice(books)
+    beliefs_in_book = book["beliefs"]
+
     # Process knowledge
     insights_gained = 0
     for b in beliefs_in_book:

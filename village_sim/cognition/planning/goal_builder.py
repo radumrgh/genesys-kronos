@@ -3,6 +3,7 @@ import math
 from typing import TYPE_CHECKING, Any, Optional
 from village_sim.agents.models import Goal, GoalStatus
 from village_sim.simulation.coefficients import COEFFICIENTS
+from village_sim.cognition.manuscripts import can_study, unpublished
 from village_sim.cognition.strategy import StrategyManager
 from village_sim.cognition.narrative_identity import IdentityInfluence
 
@@ -22,8 +23,9 @@ def generate_high_level_goals(
     *,
     forced_goal_name: str | None = None,
     forced_goal_metadata: dict[str, Any] | None = None,
+    served: list[str] | None = None,
 ):
-    """Creates the initial Goal Hierarchy based on agent needs."""
+    """Lay out what the agent could pursue now, less what this round already did."""
     root = Goal(name="survive", priority=1.0, status=GoalStatus.ACTIVE)
     weights = StrategyManager.apply_strategy_modifiers(
         agent, planner._build_goal_weights(agent)
@@ -45,6 +47,13 @@ def generate_high_level_goals(
                 forced_goal_metadata,
             )
 
+    if not can_study(
+        agent,
+        planner.world.shared_manuscripts,
+        context.beliefs if context is not None else {},
+    ):
+        weights["seek_knowledge"] = 0.0
+
     planner._add_role_goals(root, agent)
     planner._add_weighted_survival_goals(root, weights, goal_metadata)
     planner._add_experiment_goal(root, agent, goal_metadata.get("experiment"))
@@ -54,6 +63,9 @@ def generate_high_level_goals(
     planner._add_attack_goal(root, agent)
     planner._add_intrinsic_goals(root, agent)
 
+    if served:
+        root.metadata["served"] = served
+        root.subgoals = [g for g in root.subgoals if g.name not in served]
     agent.goal_stack = [root]
 
 
@@ -120,7 +132,7 @@ def apply_ambition_weights(
             if inventory_total < CO_HTN.WEALTH_AMBITION_THRESHOLD
             else CO_HTN.WEALTH_AMBITION_WEIGHT_HIGH
         )
-    elif agent.ambition == "knowledge":
+    elif agent.ambition == "knowledge" or unpublished(agent):
         weights["seek_knowledge"] = (
             CO_HTN.KNOWLEDGE_AMBITION_WEIGHT_LOW
             if len(agent.lexicon) < CO_HTN.KNOWLEDGE_AMBITION_THRESHOLD
@@ -436,17 +448,14 @@ def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) ->
     with priority scaled by the intrinsic weight and agent curiosity.
     Subgoals from the intrinsic goal are recursively converted.
     """
-    pending = planner._flush_intrinsic_goals()
-    if not pending:
-        return
-
-    for goal_data, weight in pending:
+    for goal_data, weight in planner._intrinsic_goals_of(agent.agent_id):
         intrinsic_goal = Goal(
             name=goal_data["name"],
             priority=goal_data.get("priority", 0.5) * weight,
             status=GoalStatus.ACTIVE,
             metadata={
                 "intrinsic": True,
+                "skill": goal_data["target"],
                 "motivation_type": goal_data.get("motivation_type", "unknown"),
                 **goal_data.get("metadata", {}),
             },
@@ -457,20 +466,11 @@ def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) ->
                 name=sg_data["name"],
                 priority=sg_data.get("priority", 0.3) * weight,
                 status=GoalStatus.PENDING,
-                metadata={"intrinsic_subgoal": True},
+                metadata={"intrinsic_subgoal": True, "skill": sg_data["target"]},
             )
             intrinsic_goal.add_subgoal(sg)
 
         root.add_subgoal(intrinsic_goal)
-
-
-def track_intrinsic_completion(
-    planner: "HTNPlanner", agent: AgentState, goal: Goal
-) -> None:
-    """Phase 31: If a completed goal was injected from an intrinsic generator,
-    record its name so the pipeline can update OpenEndedGoalGenerator progress."""
-    if goal.metadata.get("intrinsic") or goal.metadata.get("intrinsic_subgoal"):
-        agent.completed_intrinsic_goals.append(goal.name)
 
 
 def apply_contextual_goal_biases(

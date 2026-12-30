@@ -36,12 +36,12 @@ def decompose_accumulate_wealth(
         gather_type = "food" if route["target_location"] == "field" else "wood"
         gather = planner._goal_step(
             "op_gather",
-            goal.depth + 2,
+            goal.depth + 1,
             "Hop 2: Gather",
             metadata={"type": gather_type},
         )
         goal.add_subgoal(move)
-        move.add_subgoal(gather)
+        goal.add_subgoal(gather)
         return None
 
     role = get_role_profile(agent.role)
@@ -61,12 +61,12 @@ def decompose_accumulate_wealth(
     )
     gather = planner._goal_step(
         "op_gather",
-        goal.depth + 2,
+        goal.depth + 1,
         "Hop 2: Gather",
         metadata={"type": pref_res},
     )
     goal.add_subgoal(move)
-    move.add_subgoal(gather)
+    goal.add_subgoal(gather)
 
 
 def choose_wealth_route(

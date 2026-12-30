@@ -126,8 +126,7 @@ def choose_explore_route(
         "forest still offers exploratory value",
         situational_bonus=0.04 if not context.world.is_night else -0.08,
     )
-    options.append(
-        {"branch": "move_only", "target_location": "forest", **forest_route}
-    )
+    branch = "investigate_here" if current_location == "forest" else "move_only"
+    options.append({"branch": branch, "target_location": "forest", **forest_route})
 
     return max(options, key=lambda option: option["score"])

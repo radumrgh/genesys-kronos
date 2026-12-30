@@ -60,7 +60,9 @@ def test_an_effect_is_found_at_the_tick_it_starts():
     )
     starved = result["conditions"]["starved"]
     assert starved["first_divergence_by_seed"] == {7: 4, 11: 4}
-    low, high = starved["metrics"]["wellbeing"]["difference"]["ci95"]
+    # Satiety and not wellbeing: a hungry villager eats, which also gives energy.
+    satiety = starved["metrics"]["wellbeing_parts.satiety"]
+    low, high = satiety["difference"]["ci95"]
     assert low <= high < 0
     # Seeds are paired: seed by seed, difference = condition - reference.
     pairs = zip(
@@ -144,8 +146,8 @@ CULTURE_LINES = ("coalition ", "grammar ", "concept ", "revolution ", "dream ")
 def test_culture_off_really_stops_culture(tmp_path):
     on, on_logs = _engine_under("cognitive", tmp_path, 30)
     off, off_logs = _engine_under("culture_off", tmp_path, 30)
-    assert on.emergent_norms_engine.potential_norms
-    assert not off.emergent_norms_engine.potential_norms
+    assert on.emergent_norms_engine.outcomes
+    assert not off.emergent_norms_engine.outcomes
     assert on.language_drift.token_frequency
     assert not off.language_drift.token_frequency
     assert [line for line in on_logs if line.startswith(CULTURE_LINES)]
