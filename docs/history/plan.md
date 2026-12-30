@@ -1,3 +1,5 @@
+> Historical document, kept for reference. It describes plans and claims that were never all true of the code; see the [README](../../README.md) for the current state.
+
 # Plan de Implementare Genesys Kronos — Fazele 28-50: Către Maturitate Cognitivă
 
 > Acest document înlocuiește plan.md anterior. Fazele 1-50 sunt implementate (vezi git history).

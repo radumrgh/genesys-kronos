@@ -1,6 +1,11 @@
 # Genesys Kronos — Agent Reference
 
-Quick reference for working with agents, their cognitive state, and lifecycle.
+Quick reference for working with villagers ("agents"), their state and their
+lifecycle. The Python examples run in `tests/test_docs.py`; `engine` is a
+`SimulationEngine` and `agent` is one of `engine.agents`.
+
+Rules for changes are in [CONTRIBUTING.md](CONTRIBUTING.md), the structure of the
+code in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ---
 
@@ -9,25 +14,25 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 ### Biological
 | Field | Range | Description |
 |-------|-------|-------------|
-| `energy` | 0.0–1.0 | Physical stamina; drains with actions |
-| `hunger` | 0.0–1.0 | Food need; increases over time |
-| `fatigue` | 0.0–1.0 | Rest need; increases with activity |
-| `health` | 0.0–1.0 | Overall vitality; death at ≤0 |
-| `fear` | 0.0–1.0 | Threat response from stimuli |
-| `calm` | 0.0–1.0 | Inverse of stress |
-| `curiosity` | 0.0–1.0 | Drive to explore and experiment |
-| `grief` | 0.0–1.0 | Loss of attachment targets |
+| `energy` | 0.0–1.0 | Drains every tick, faster when hungry; restored by rest |
+| `hunger` | 0.0–1.0 | Rises every tick; lowered by eating |
+| `fatigue` | 0.0–1.0 | Rises every tick; lowered by rest |
+| `health` | 0.0–1.0 | Falls while a need is extreme; death at ≤0 |
+| `fear` | 0.0–1.0 | Response to threats nearby |
+| `calm` | 0.0–1.0 | Lowered by threats and conflicts |
+| `curiosity` | 0.0–1.0 | Weighs towards exploring and investigating |
+| `grief` | 0.0–1.0 | Rises when someone the agent is attached to dies |
 | `joy` | 0.0–1.0 | Positive emotional state |
-| `despair` | 0.0–1.0 | Hopelessness; reduces agency |
-| `anger` | 0.0–1.0 | Aggression drive; triggers combat |
-| `age` | 0–max_age | Increments every tick |
+| `despair` | 0.0–1.0 | Hopelessness |
+| `anger` | 0.0–1.0 | Makes attacks an option |
+| `age` | 0–`max_age` | Increments every tick |
 
 ### Combat & Corruption
 | Field | Range | Description |
 |-------|-------|-------------|
 | `combat_skill` | 0.0–1.0 | Fighting proficiency |
-| `violence_tendency` | 0.0–1.0 | Likelihood of initiating combat |
-| `corruption_tendency` | 0.0–1.0 | Likelihood of rule-breaking |
+| `violence_tendency` | 0.0–1.0 | Likelihood of attacking |
+| `corruption_tendency` | 0.0–1.0 | Likelihood that a guard abuses the role |
 | `combat_wins` | int | Number of fights won |
 | `combat_losses` | int | Number of fights lost |
 
@@ -42,26 +47,32 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 ### Cognitive
 | Field | Type | Description |
 |-------|------|-------------|
-| `goal_stack` | list[Goal] | Active HTN goals |
-| `mental_models` | dict | "I believe that you believe..." structures |
-| `beliefs` | list[BeliefRecord] | Learned facts with confidence |
-| `rules` | list[RuleRecord] | Induced heuristics |
+| `goal_stack` | list[Goal] | Active goals and their remaining steps |
+| `mental_models` | dict | What the agent assumes about others |
 | `strategy` | str | Current strategy name |
 | `lexicon` | dict | Learned word meanings |
-| `controller_type` | str | Decision architecture: `cognitive`, `mbrl`, `random`, `greedy`, `oracle` |
+| `genetic_weights` | dict | How much each need counts when goals are chosen |
+| `controller_type` | str | Who decides: `cognitive`, `random`, `greedy` or `oracle` |
 
-### Phase 20-50 Extensions
-| Field | Type | Description |
-|-------|------|-------------|
-| `metacognitive_monitor` | MetacognitiveMonitor | Tracks strategy performance, switches controllers |
-| `redstone_learner` | RedstoneLearner | Observed circuit patterns with confidence |
-| `narrative_self` | NarrativeSelf | Ego identity, success magnification, and resonance filter |
-| `myth_engine` | MythEngine | Subscribed collective legends and ritual history |
-| `is_in_crisis` | bool | True if ego shattered; triggers narrative collapse |
-| `narrative_death` | bool | Final stage of crisis; complete loss of agency |
-| `autonomous_curriculum` | AutonomousCurriculum | Self-assessed knowledge gaps and learning sequences |
-| `coalition_negotiator` | CoalitionNegotiator | (Engine-level) Alliance negotiation and defection detection |
-| `cultural_revolution` | CulturalRevolutionEngine | (Engine-level) Norm conflict → upheaval → new norm synthesis |
+Beliefs and rules are **not** fields of the agent. They are in
+`engine.memory_store`; see *Query beliefs and rules* below.
+
+### Experimental modules
+Attached to the agent or the engine, and called during a run. An audit in
+December 2026 found that none of these changed what agents did in ordinary runs,
+except through `ego_strength`. Do not describe them as working features.
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `agent.metacognitive_monitor` | MetacognitiveMonitor | Counts how often the controller's actions succeed. Meant to switch controllers; it never has, because it only knows the current one |
+| `agent.narrative_self` | NarrativeSelf | `identity_traits`, for example `ego_strength`; ego shifts fear and curiosity when goals are chosen |
+| `agent.autonomous_curriculum` | AutonomousCurriculum | Meant to list knowledge gaps; stays empty |
+| `engine.myth_engine` | MythEngine | Meant to hold shared stories; none has appeared in an ordinary run |
+| `engine.coalition_negotiator` | CoalitionNegotiator | Alliances between agents that trust each other; membership has no effect |
+| `engine.cultural_revolution` | CulturalRevolutionEngine | Meant to resolve conflicts between norms |
+
+Agents born or arriving during a run may have `None` for
+`metacognitive_monitor` and `narrative_self`.
 
 ---
 
@@ -69,13 +80,13 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 
 | Type | When to Use | Implementation |
 |------|-------------|----------------|
-| `cognitive` | Default | HTNPlanner + UtilityDecisionEngine + BeliefEngine |
-| `mbrl` | Learned planning | Actor-Critic + Neural Forward Model imagination |
-| `random` | Baseline | Uniform random valid action |
-| `greedy` | Baseline | Always address most urgent need |
-| `oracle` | Upper bound | Near-optimal with perfect world knowledge |
+| `cognitive` | Default | Planner, utility scoring, beliefs and rules |
+| `random` | Baseline | A random action |
+| `greedy` | Baseline | Addresses the most urgent need |
+| `oracle` | Baseline | Rules that read the true state of the world; not an upper bound |
 
-Switching: `MetacognitiveMonitor` is biased by `ego_strength`. High-ego agents persist longer in failing strategies (Phase 48).
+The three baselines are in `simulation/baselines.py`. To compare controllers, use
+the same seeds and scenario for each.
 
 ---
 
@@ -83,94 +94,122 @@ Switching: `MetacognitiveMonitor` is biased by `ego_strength`. High-ego agents p
 
 ```
 Spawn (factory.py)
-  → Biological drift (hunger+, energy-)
-  → Sensory perception (5×5 grid + 11×11 CNN)
-  → Goal generation (HTN + intrinsic goals + myth sync)
-  → Planning & action (controller-dependent; goal locking if ego high)
-  → Learning recording (NFM, MBRL, causal, metacognition, narrative)
-  → Reflection (belief revision, myth defense, semantic consolidation, macro promotion)
-  → Reproduction (if conditions met)
-  → Crisis Detection (ego collapse check)
-  → Death (health ≤ 0 or age ≥ max_age or narrative_death)
+  → once per tick, while alive:
+      Needs and ageing; death at health ≤ 0 or age ≥ max_age
+      Perception (5×5 cells around the agent)
+      Models of other agents, goals
+      Planning and choice of an action (depends on the controller)
+      Action (simulation/actions/)
+      Learning from the outcome
+  → Reflection, every few ticks: beliefs and rules are revised
+  → Reproduction is an action, possible between compatible agents close to each other
 ```
 
 ---
 
 ## Key Files
 
+Paths are relative to `village_sim/`.
+
 | File | Purpose |
 |------|---------|
-| `agents/models.py` | `AgentState` dataclass + serialization |
-| `agents/factory.py` | `create_initial_agents()` |
-| `agents/social_network.py` | `SocialNetworkGraph` — PageRank, communities |
+| `agents/models.py` | `AgentState` dataclass, needs, serialization |
+| `agents/factory.py` | `create_initial_agents()`, `create_child_agent()` |
+| `agents/social_network.py` | `SocialNetworkGraph`: PageRank, communities |
+| `cognition/planning/` | Goals and plans |
+| `cognition/utility.py` | Scoring of possible actions |
+| `cognition/reflection.py` | Revision of beliefs and rules |
+| `cognition/narrative_identity.py` | `NarrativeSelf`, `IdentityInfluence` |
 | `cognition/metacognition.py` | `MetacognitiveMonitor`, `StrategySwitcher` |
-| `cognition/narrative_identity.py`| `NarrativeSelf`, `IdentityInfluence`, Crisis logic |
-| `cognition/cultural_evolution.py`| `MythEngine`, `NormsEngine`, `CulturalRevolutionEngine`, rituals |
-| `cognition/coalition.py` | `CoalitionNegotiator` — alliance negotiation, defection detection |
-| `cognition/curriculum.py` | `AutonomousCurriculum` — gap assessment, learning plans |
-| `cognition/transfer.py` | `AgentCognitiveState` — extract/restore |
+| `cognition/myth.py` | `MythEngine` |
+| `cognition/cultural_evolution.py` | `EmergentNormsEngine`, `CulturalRevolutionEngine`, rituals, language drift |
+| `cognition/coalition.py` | `CoalitionNegotiator` |
+| `cognition/curriculum.py` | `AutonomousCurriculum` |
+| `cognition/transfer.py` | `AgentCognitiveState`: extract and restore |
+| `memory/store.py` | `MemoryStore`: events, beliefs, rules, saved state |
+| `simulation/pipeline.py` | Order of the steps in a tick |
 
 ---
 
 ## Common Operations
 
-### Query Identity Traits
+### Create and run an engine
 ```python
-traits = agent.narrative_self.get_traits()
-ego = traits.get("ego_strength", 0.5)
-if agent.is_in_crisis:
-    print("Agent is paralyzed by existential dread.")
+from pathlib import Path
+
+from village_sim.config import SimulationConfig
+from village_sim.simulation.engine import SimulationEngine
+
+engine = SimulationEngine(SimulationConfig(database_path=Path("data/demo/village.db"), seed=7), reset=True)
+for _ in range(3):
+    engine.step()
+agent = engine.agents[0]
+```
+Call `engine.close()` when you are done. For scripts, prefer `village_sim.sdk`,
+shown in the README.
+
+### Query beliefs and rules
+```python
+beliefs = engine.memory_store.load_beliefs(agent.agent_id)
+for (subject, predicate, obj), belief in beliefs.items():
+    print(subject, predicate, obj, round(belief.confidence, 2))
+
+for rule in engine.memory_store.list_rules(agent.agent_id, limit=20):
+    print(rule.rule_text, rule.confidence)
 ```
 
-### Check Myth Resonance
+### Query Identity Traits
 ```python
-myth = engine.myth_engine.get_active_myth()
-if myth and agent.narrative_self.is_myth_resonant(myth):
-    # Apply myth-based biases
-    pass
+if agent.narrative_self is not None:
+    traits = agent.narrative_self.identity_traits
+    print("ego:", traits["ego_strength"])
+    if traits["is_in_crisis"] > 0.5:
+        print(agent.name, "is in a crisis")
+```
+
+### Query myths
+```python
+for myth in engine.myth_engine.get_resonant_myths():
+    print(myth)
 ```
 
 ### Extract agent cognitive state
 ```python
 from village_sim.cognition.transfer import AgentCognitiveState
 
-cs = AgentCognitiveState.from_agent(agent, engine)
-cs.evolved_weights_snapshot       # dict
-cs.redstone_patterns_snapshot     # list
-cs.performance_snapshot           # dict
+state = AgentCognitiveState.from_agent(agent, engine)
+state.beliefs_snapshot          # list of dicts
+state.evolved_weights_snapshot  # dict
+state.performance_snapshot      # dict
 ```
+`state.apply_to_agent(other_agent, other_engine)` restores it.
 
 ### Switch controller manually
 ```python
-agent.controller_type = "mbrl"
+agent.controller_type = "greedy"
+engine.step()
 ```
+The SDK's `agent.set_controller("greedy")` also rejects unknown names.
 
 ### Access metacognitive status
 ```python
-agent.metacognitive_monitor.strategies  # dict[str, CognitiveStrategy]
-agent.metacognitive_monitor.current_strategy  # str
-agent.metacognitive_monitor.is_well_calibrated  # bool
-```
-
-### Query redstone patterns
-```python
-agent.redstone_learner.patterns  # dict[str, RedstonePattern]
-agent.redstone_learner.query("piston extends")  # list[components]
+monitor = agent.metacognitive_monitor
+if monitor is not None:
+    print(monitor.uncertainty_report())
+    print(monitor.current_strategy, monitor.is_well_calibrated)
 ```
 
 ### Access autonomous curriculum
 ```python
-if hasattr(agent, "autonomous_curriculum"):
-    objective = agent.autonomous_curriculum.get_next_learning_objective()
-    if objective:
-        print(f"Next learning goal: {objective.topic} (difficulty={objective.estimated_difficulty})")
+objective = agent.autonomous_curriculum.get_next_learning_objective()
+if objective:
+    print(objective.topic, objective.estimated_difficulty)
 ```
 
 ### Query active alliances
 ```python
-alliances = engine.coalition_negotiator.get_active_alliances_for(agent.agent_id)
-for a in alliances:
-    print(f"Alliance with {a.members}: trust_pool={a.trust_pool:.2f}")
+for alliance in engine.coalition_negotiator.get_active_alliances_for(agent.agent_id):
+    print(alliance.members, round(alliance.trust_pool, 2))
 ```
 
 ---
@@ -178,12 +217,17 @@ for a in alliances:
 ## Testing Agents
 
 ```bash
-# Test metacognition
-python -m pytest tests/test_phase20_22.py::TestMetacognition -v
+# What CI runs on every change
+python -m pytest tests -q -m "not slow"
 
-# Test redstone learning
-python -m pytest tests/test_phase20_22.py::TestEngineIntegration::test_redstone_pattern_discovery -v
+# Same seed, same run
+python -m pytest tests/test_determinism.py -v
 
-# Test persistence
+# Persistence
 python -m pytest tests/test_persistence.py -v
+
+# The examples in this file
+python -m pytest tests/test_docs.py -v
 ```
+
+Tests run in a temporary folder, so they may use the default database path.
