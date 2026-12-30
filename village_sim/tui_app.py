@@ -16,22 +16,33 @@ from rich.columns import Columns
 from rich import box
 
 from village_sim.sdk import Simulation, ConfigBuilder
-from village_sim.config import SimulationConfig
 from village_sim.simulation.snapshot import write_snapshot
 from village_sim.simulation.benchmark import run_benchmarks
+from village_sim.simulation.scenarios import ScenarioResolutionError, resolve_scenario
 
 
 console = Console(force_terminal=True)
 
 
 class TUIApp:
-    """Interactive Terminal UI for Genesys Kronos with slash commands."""
+    """Interactive terminal UI with slash commands.
 
-    def __init__(self) -> None:
+    The village lives in a temporary folder of its own and is gone after /quit.
+    """
+
+    def __init__(self, scenario: str = "baseline") -> None:
         self.sim: Optional[Simulation] = None
-        self.config = ConfigBuilder().build()
+        self.scenario = scenario
+        self._folder = tempfile.TemporaryDirectory(
+            prefix="genesys_tui_", ignore_cleanup_errors=True
+        )
+        self.config = self._config_for(scenario)
         self.command_history: list[str] = []
         self.last_benchmark_result: Optional[dict] = None
+
+    def _config_for(self, scenario: str):
+        database = Path(self._folder.name) / "village.db"
+        return ConfigBuilder().database(database).scenario(scenario).build()
 
     @property
     def engine(self):
@@ -119,7 +130,7 @@ class TUIApp:
         pop_table.add_column("Age", justify="right", width=5)
         pop_table.add_column("HP", width=6)
         pop_table.add_column("Action", style="dim", width=14)
-        pop_table.add_column("Strategy", width=10)
+        pop_table.add_column("Controller", width=10)
         for idx, agent in enumerate(alive[:12], 1):
             hp_color = (
                 "green"
@@ -128,14 +139,13 @@ class TUIApp:
                 if agent.health > 0.2
                 else "red"
             )
-            strategy = getattr(agent, "controller_type", "cognitive")[:10]
             pop_table.add_row(
                 str(idx),
                 agent.name[:12],
                 str(agent.age),
                 f"[{hp_color}]{agent.health:.0%}[/{hp_color}]",
                 agent.last_action[:14],
-                strategy,
+                agent.controller_type[:10],
             )
 
         # Layout using Columns
@@ -146,16 +156,11 @@ class TUIApp:
         console.print(Columns([left_col, mid_col, right_col], equal=True))
         console.print(Panel(pop_table, title="Population", border_style="green"))
 
-        # Phase 20-22 quick indicators
         if hasattr(engine, "emergent_norms_engine"):
             norms = engine.emergent_norms_engine.get_active_norms()
             if norms:
                 norm_text = ", ".join(n.rule[:30] for n in norms[:2])
                 console.print(f"[dim]Norms:[/dim] {norm_text}")
-        if hasattr(engine, "redstone_project_manager"):
-            projects = engine.redstone_project_manager.active_projects()
-            if projects:
-                console.print(f"[dim]Redstone projects:[/dim] {len(projects)} active")
 
     # ------------------------------------------------------------------
     # Command handlers
@@ -247,7 +252,11 @@ class TUIApp:
             console.print(f"[red]Error running tests: {e}[/red]")
 
     def cmd_benchmark(self, args: list[str]) -> None:
-        ticks = int(args[0]) if args else 100
+        try:
+            ticks = int(args[0]) if args else 100
+        except ValueError:
+            console.print("[red]Usage: /benchmark [ticks] [scenarios][/red]")
+            return
         scenarios = args[1].split(",") if len(args) > 1 else ["C", "G"]
         seeds = [7, 11]
 
@@ -259,7 +268,7 @@ class TUIApp:
 
             base_config = replace(
                 self.config,
-                database_path=Path(tempfile.gettempdir()) / "tui_benchmark.db",
+                database_path=Path(self._folder.name) / "benchmark.db",
             )
             result = run_benchmarks(
                 base_config=base_config,
@@ -285,19 +294,15 @@ class TUIApp:
 
     def cmd_reset(self, args: list[str]) -> None:
         scenario = args[0] if args else "baseline"
+        try:
+            config = self._config_for(scenario)
+        except ScenarioResolutionError as error:
+            console.print(f"[red]{error}[/red]")
+            return
         if self.sim is not None:
             self.sim.close()
-
-        from dataclasses import replace as dc_replace
-        from village_sim.simulation.scenarios import apply_scenario_config
-
-        self.config = apply_scenario_config(ConfigBuilder().build(), scenario)
-        # Use a temp DB to avoid cluttering the project directory
-        self.config = dc_replace(
-            self.config,
-            database_path=Path(tempfile.gettempdir()) / f"genesys_tui_{scenario}.db",
-        )
-        self.sim = Simulation.create(self.config, reset=True)
+        self.config = config
+        self.sim = Simulation.create(config, reset=True)
         console.print(f"[green]Simulation reset with scenario '{scenario}'.[/green]")
         self._render_dashboard()
 
@@ -325,9 +330,14 @@ class TUIApp:
 
     def cmd_quit(self, args: list[str]) -> bool:
         console.print("[yellow]Shutting down...[/yellow]")
+        self._shutdown()
+        return True
+
+    def _shutdown(self) -> None:
         if self.sim is not None:
             self.sim.close()
-        return True
+            self.sim = None
+        self._folder.cleanup()
 
     def cmd_help(self, args: list[str]) -> None:
         help_text = """
@@ -376,13 +386,13 @@ class TUIApp:
         console.print("[bold magenta]Welcome to Genesys Kronos TUI[/bold magenta]")
         console.print("[dim]Type /help for available commands.[/dim]\n")
 
-        # Optionally auto-start
-        self.cmd_reset([])
+        self.cmd_reset([self.scenario])
 
         while True:
             try:
                 raw = console.input("[bold magenta]> [/bold magenta]")
             except (EOFError, KeyboardInterrupt):
+                self._shutdown()
                 break
 
             raw = raw.strip()
@@ -428,19 +438,24 @@ class TUIApp:
                 )
 
 
-def main() -> None:
+def _scenario_name(value: str) -> str:
+    try:
+        resolve_scenario(value)
+    except ScenarioResolutionError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
+    return value
+
+
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Genesys Kronos TUI")
     parser.add_argument(
         "--scenario",
+        type=_scenario_name,
         default="baseline",
-        help="Initial scenario to load (default: baseline)",
+        help="scenario to start with: baseline or A to G (default: baseline)",
     )
-    args = parser.parse_args()
-
-    app = TUIApp()
-    if args.scenario:
-        app.config = SimulationConfig(scenario_name=args.scenario)
-    app.run()
+    args = parser.parse_args(argv)
+    TUIApp(args.scenario).run()
 
 
 if __name__ == "__main__":
