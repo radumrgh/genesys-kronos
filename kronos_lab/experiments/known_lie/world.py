@@ -108,6 +108,7 @@ class Season:
     code: Tensor  # [S, V, T]  the calendar
     wrong_code: Tensor  # [S, V, T]
     luck: Tensor  # [S, V, T, n]  uniform, decides who is told the outcome
+    later: Tensor | None = None  # [S, V]  kind from half time on, if it turns
 
     @property
     def ticks(self) -> int:
@@ -200,19 +201,21 @@ def _noise_plan(season: Season, culture: Culture) -> tuple[Tensor, Tensor, Tenso
 def live(season: Season, mind: Mind, culture: Culture) -> Record:
     """Run one season. This is the only place where the world moves."""
     kinds = season_kinds(season.world)
-    g, phi, a, s = (getattr(kinds, f)[season.kind] for f in _KIND_FIELDS)
+    now = season.kind[..., None].repeat(1, 1, season.ticks)  # [S, V, T]
+    if season.later is not None:
+        now[..., season.ticks // 2 :] = season.later[..., None]
+    g, phi, a, s = (getattr(kinds, f)[now] for f in _KIND_FIELDS)
+    fresh = (1 - phi**2).sqrt() * season.herd_noise
     herd = [season.herd_noise[..., 0]]
     for t in range(1, season.ticks):
-        herd.append(phi * herd[-1] + (1 - phi**2).sqrt() * season.herd_noise[..., t])
+        herd.append(phi[..., t] * herd[-1] + fresh[..., t])
     herd = torch.stack(herd, -1)  # [S, V, T]
     lie, loud, loose = _noise_plan(season, culture)
     own = loose[..., None] * season.private  # [S, V, T, n]
 
     # The part of each field that owes nothing to what the learners believe.
     push = (1 - SHARE) * (
-        a[..., None] * herd
-        + s[..., None] * season.field_noise
-        + loose * season.elder_noise / ELDERS**0.5
+        a * herd + s * season.field_noise + loose * season.elder_noise / ELDERS**0.5
     )
     push = push + lie + SHARE * own.mean(-1)
     cov, var = (c[season.kind] for c in field_start(kinds))
@@ -232,7 +235,7 @@ def live(season: Season, mind: Mind, culture: Culture) -> Record:
         was_told = _yesterday((season.luck < culture.reveal).float())
     hint = PRIVATE_GAIN * crowd + season.hint
     outcome = was_told * _yesterday(crowd)
-    told_gain = g[..., None, None].expand_as(own) if culture.told_gain else nothing
+    told_gain = g[..., None].expand_as(own) if culture.told_gain else nothing
 
     if hasattr(mind, "whole_season"):  # the same loop with a hand-written gradient
         columns = Seen(None, hint, key, told_gain, was_told, outcome)
@@ -246,7 +249,7 @@ def live(season: Season, mind: Mind, culture: Culture) -> Record:
                 *(c[:, :, t] for c in (hint, key, told_gain, was_told, outcome)),
             )
             belief, logvar = mind.think(t, seen)
-            field = g * field + push[..., t] + SHARE * belief.mean(-1)
+            field = g[..., t] * field + push[..., t] + SHARE * belief.mean(-1)
             beliefs.append(belief)
             logvars.append(logvar)
             fields.append(field)

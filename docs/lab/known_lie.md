@@ -207,3 +207,104 @@ As listed by the inventor, mostly from search summaries, and not checked again h
 - Shalizi and Thomas, homophily and contagion: the same confusion in social networks.
 - Bergstrom and Lachmann, the fitness value of information: source of the energy
   score.
+
+## Independent review
+
+Done by an agent that did not build the experiment. **The verdict stands: killed.**
+One of the two reasons given for it is weaker than it looks. Raw numbers are in
+`kronos_lab/experiments/known_lie/review.json`; run them again with
+`python -m kronos_lab.experiments.known_lie.review_run policies|ranges|turn`.
+
+**Frozen first?** Yes. `claims.json` was committed at 13:37 (832c14c), the result at
+14:27 (83c81ba), and the claims have one commit in their history. That second commit
+also made three tests smaller. The builder had already seen both refutations coming
+on seeds 992 to 999 and says so above.
+
+**Reproduction.** `run()` on 16 fresh seeds, 5000 to 5015. Two arms on seeds 1000 to
+1007 also match `result.json` to the last bit.
+
+| Claim | Original | Fresh seeds | Status on fresh seeds |
+|---|---|---|---|
+| twin world has room | 0.0865 | 0.0848 (0.0823 to 0.0873) | supported |
+| natural world has room | 0.0141 | 0.0143 (0.0132 to 0.0154) | refuted |
+| the drum beats private noise | 0.0254 | 0.0217 (0.0170 to 0.0263) | supported |
+| a working key beats a wrong key | 0.0254 | 0.0214 (0.0167 to 0.0262) | supported |
+| the drum closes a fifth of the gap | 0.0079 | 0.0043 (-0.0005 to 0.0091) | **undecided** |
+| r with a working key | 0.796 | 0.759 (0.680 to 0.837) | supported |
+| r with a wrong key | 0.0014 | 0.0014 | supported |
+| no drumless mind replaces it | 0.0127 | 0.0094 (0.0053 to 0.0134) | supported |
+| it beats outcomes told 1% | 0.0219 | 0.0197 (0.0160 to 0.0233) | supported |
+| one body alone cannot do it | 0.0379 | 0.0353 (0.0320 to 0.0387) | supported |
+| it beats silencing the noise | -0.1207 | -0.1223 (-0.1264 to -0.1182) | refuted |
+
+Training is less reliable than the first run suggested. In 2 of the 16 seeds the
+drum was hardly learned (r 0.37 and 0.57, gain 0.001 and 0.005). Over all 32 seeds
+the fifth of the gap is still supported (0.0061, 0.0034 to 0.0089).
+
+**Silence wins on the noise bill, not on knowledge.** Behavioural noise also spoils a
+body's own bet, and `quiet` does not pay for that. When the silent village keeps its
+clean field but every body pays for the usual noise in its own bet, it reaches 0.0238.
+That is 0.0009 above no drum at all, and the exact drum beats it by 0.0346 (0.0313 to
+0.0380). So the refuted claim is true as energy accounting, but it says nothing about
+telling evidence from echo: silence teaches a village almost nothing, the drum does.
+This comparison was made after the result and does not change the verdict.
+
+**A stronger drumless control.** The exact filter bets its honest belief and ignores
+that the bet feeds the echo, so it is not an upper bound, as its docstring said
+(corrected). `TactfulBank` may hold its bet back when it suspects a gullible village,
+and may pay for a public probe from its own energy. Drum and no drum each got the same
+26 policies on seeds 0 to 7. An earlier random search of 45 policies agreed. In both
+cases the original policy was best, so the drum's exact advantage stays 0.0356 (0.0322
+to 0.0389). The smallest probe tried cost more than it taught.
+
+**Who has to drum?** All sixteen elders obey the learners' calendar in this world. If
+only the learners drum, the exact gain falls from 0.0356 to 0.0031 (0.0013 to 0.0048).
+Nine tenths of the effect is the obedience of the bodies that do not learn.
+
+**Is the natural world unlucky?** Eight seeds, exact arms, eleven versions: learners
+weighing 50% or 80%, louder and quieter bodies, no hint or a strong one, weak or
+strong herds, extreme gains only. Knowing the gain is worth 0.007 to 0.021 in all of
+them and the interval is below 0.03 every time. This refutation is solid. The drum's
+own gain is 0.002 to 0.011, and 0.023 where learners weigh 80%. There it exceeds the
+value of knowing the gain, probably because it also makes the learners' own noise
+known (not tested).
+
+**A world the author did not consider: gullibility changes.** At half time half the
+villages turn into their twin, and nobody announces it. The networks were trained again
+in that world with the same budget and rates, on seeds 5000 to 5007.
+
+| Comparison | Gain |
+|---|---|
+| choir minus none, learned | 0.0117 (0.0080 to 0.0153) |
+| choir minus deaf, learned | 0.0118 (0.0083 to 0.0152) |
+| choir minus none, exact | 0.0251 (0.0193 to 0.0308) |
+| choir, learned, minus the exact drumless filter | -0.0009 (-0.0056 to 0.0039) |
+
+The effect remains at about half its size, but the trained drum no longer beats an exact
+mind without one. The learned calendar is the best evidence in this experiment that the
+drum is used to measure: r, averaged over seeds, falls from 0.97 to 0.16 before half time and jumps back to
+0.83 in the first eight ticks after the possible turn. With a wrong key it stays at
+zero throughout.
+
+**No bug explains the negative verdict.** The filter, the twins, the gradient and the
+information sets were read and their tests run. Time-varying seasons were added to
+`world.live` and the hand-written gradient; seasons without a turn give identical
+numbers. `none` and `deaf` were best at the highest rate tried (0.064), so they may be
+slightly undertrained. The size claim uses the exact filter and does not depend on it.
+
+**Closest published work.** Titles and abstracts were checked, not full texts.
+
+- Delarue and Vasileiadis, *Exploration noise for learning linear-quadratic mean field
+  games* (https://arxiv.org/abs/2107.00839): noise common to a whole population as its
+  exploration noise. There it makes learning converge; here it measures an echo.
+- Shusina and Rafaely 2006 and Guo's thesis 2013, on hearing aids: a known probe gives
+  an unbiased estimate of a feedback path in a closed loop. The same estimator.
+- Paul et al. 2026, *On Online Control of Opinion Dynamics*
+  (https://arxiv.org/abs/2603.17155): an outside planner estimates susceptibility in
+  order to steer.
+- Beliaev et al. 2020, *Emergent Correlated Equilibrium through Synchronized
+  Exploration*: synchronised random actions, used for coordination.
+
+What seems new is narrow: the members themselves turn noise they already have into the
+probe, use it to discount their own consensus, and learn from energy alone when to do
+so. That no earlier work was found is weak evidence, because the search was short.

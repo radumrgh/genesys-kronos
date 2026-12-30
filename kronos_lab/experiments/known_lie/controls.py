@@ -1,10 +1,10 @@
 """Minds that need no training, because they know how seasons are made.
 
 ``KalmanBank`` holds one Kalman filter for each season that can occur and weighs
-them by how well each predicted what was seen. Without a drum it is the strongest
-simple control: no network that lacks the drum can do better, up to the one
-approximation below. With the drum it shows what the drum is worth to a mind that
-wastes nothing.
+them by how well each predicted what was seen. With the drum it shows what the drum
+is worth to a mind that wastes nothing. Without a drum it is a very strong control,
+but not a bound: it bets its honest belief and ignores that the bet feeds the echo.
+``review.TactfulBank`` searched for a better policy and found none.
 
 Approximation: a learner takes its own belief as the average belief of its peers.
 """

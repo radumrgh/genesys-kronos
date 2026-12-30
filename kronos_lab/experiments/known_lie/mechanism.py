@@ -128,7 +128,7 @@ class _ClosedLoop(torch.autograd.Function):
             mix = torch.baddbmm(b_mix, both, w_mix).tanh_()
             out = torch.baddbmm(b_out, mix, w_out)
             belief = out[..., 0].clamp(-5, 5).view(seeds, villages, LEARNERS)
-            field = gain * field + push[..., t] + SHARE * belief.mean(-1)
+            field = gain[..., t] * field + push[..., t] + SHARE * belief.mean(-1)
             tape.append((o, before, gates, echo, new, change, now, both, mix))
             outs.append(out)
             fields.append(field)
@@ -173,7 +173,7 @@ class _ClosedLoop(torch.autograd.Function):
             d_o = torch.baddbmm(torch.bmm(d_cell, in_t), d_now, now_t)
             d_inputs[:, t] = d_o
             shown = d_o[..., 0].view(seeds, villages, LEARNERS).sum(-1) / 3
-            d_field = ctx.gain * d_field + shown
+            d_field = ctx.gain[..., t] * d_field + shown
             causes = (o, before, None, o, both, None, mix, None)
             effects = (d_cell, d_back, d_cell, d_now, d_mix, d_mix, d_out, d_out)
             for total, cause, effect in zip(d_weights, causes, effects, strict=True):
