@@ -507,7 +507,7 @@ class AgentState:
             "attention_focus": list(self.attention_focus),
             "inner_monologue": list(self.inner_monologue),
             "norm_violations": list(self.norm_violations),
-            "internalized_norms": list(self.internalized_norms),
+            "internalized_norms": sorted(self.internalized_norms),
             "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
             "goal_lifetime_ticks": self.goal_lifetime_ticks,
             "current_goal_name": self.current_goal_name,

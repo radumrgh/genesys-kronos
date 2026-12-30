@@ -115,9 +115,10 @@ class AttentionEngine:
             return salience
 
         # Extract modality-specific signals
-        visual_keys = {"food", "rest", "safety"}
-        spatial_keys = {k for k in salience if k.startswith("spatial_")}
-        social_keys = {"social"}
+        # Lists, not sets: a tie goes to the first, and sets have no fixed order.
+        visual_keys = ["food", "rest", "safety"]
+        spatial_keys = [k for k in salience if k.startswith("spatial_")]
+        social_keys = ["social"]
 
         visual_score = max((salience.get(k, 0.0) for k in visual_keys), default=0.0)
         spatial_score = max((salience.get(k, 0.0) for k in spatial_keys), default=0.0)

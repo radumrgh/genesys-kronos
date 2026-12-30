@@ -122,7 +122,7 @@ class ExperimentDesigner:
                 return {}
             keys = {k for o in outcomes for k in o.keys()}
             return {
-                k: sum(o.get(k, 0.0) for o in outcomes) / len(outcomes) for k in keys
+                k: sum(o.get(k, 0.0) for o in outcomes) / len(outcomes) for k in sorted(keys)
             }
 
         def _std(outcomes: list[dict[str, float]], key: str) -> float:

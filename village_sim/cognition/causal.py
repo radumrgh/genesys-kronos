@@ -134,7 +134,7 @@ class CausalEngine:
 
         # Simple heuristic: each effect gets a small delta proportional to link strength
         predicted = {}
-        for effect in self.causal_dag[cause]:
+        for effect in sorted(self.causal_dag[cause]):
             link = self.causal_links.get(cause, {}).get(effect)
             strength = link.strength if link else 0.3
             # Map symbolic effects to biological deltas heuristically
@@ -454,7 +454,7 @@ class CausalEngine:
         for cause in causes:
             if cause in self.causal_dag:
                 abstract_nodes.add(cause)
-                for effect in self.causal_dag[cause]:
+                for effect in sorted(self.causal_dag[cause]):
                     if effect in causes or any(
                         effect in self.causal_dag.get(c, set()) for c in causes
                     ):
@@ -463,7 +463,7 @@ class CausalEngine:
                         strength = link.strength if link else 0.3
                         abstract_edges.append((cause, effect, strength))
         return {
-            "nodes": list(abstract_nodes),
+            "nodes": sorted(abstract_nodes),
             "edges": abstract_edges,
             "schema_type": self._infer_schema_type(abstract_edges),
         }
@@ -533,7 +533,7 @@ class CausalEngine:
                 # Average strength of shared links
                 shared_strengths = [
                     self.causal_links[cause].get(e).strength
-                    for e in intersection
+                    for e in sorted(intersection)
                     if cause in self.causal_links
                     and e in self.causal_links[cause]
                     and self.causal_links[cause].get(e)

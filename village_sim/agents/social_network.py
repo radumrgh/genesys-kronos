@@ -101,7 +101,7 @@ class SocialNetworkGraph:
         if n == 0:
             return {}
 
-        nodes = list(self._nodes)
+        nodes = sorted(self._nodes)
         rank = {node: 1.0 / n for node in nodes}
 
         for _ in range(self.ITERATIONS):
@@ -148,7 +148,7 @@ class SocialNetworkGraph:
         if self._communities:
             return dict(self._communities)
 
-        nodes = list(self._nodes)
+        nodes = sorted(self._nodes)
         if not nodes:
             return {}
 
@@ -220,7 +220,7 @@ class SocialNetworkGraph:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "nodes": list(self._nodes),
+            "nodes": sorted(self._nodes),
             "edges": [
                 {
                     "source": e.source,

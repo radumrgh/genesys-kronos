@@ -150,7 +150,7 @@ class ConceptFormationEngine:
             self._belief_embeddings[bid] = self._embed_belief(b)
 
         # Greedy clustering: start with highest-confidence belief as seed
-        remaining = set(self._belief_embeddings.keys())
+        remaining = dict.fromkeys(self._belief_embeddings)  # an ordered set
         for bid in sorted(
             remaining,
             key=lambda x: next(
@@ -188,7 +188,7 @@ class ConceptFormationEngine:
                                 self.hierarchy.link(concept.name, existing)
 
             for c in cluster:
-                remaining.discard(c)
+                remaining.pop(c, None)
 
         return new_concepts
 

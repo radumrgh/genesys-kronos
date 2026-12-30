@@ -47,7 +47,7 @@ class AutonomousCurriculum:
                 gaps.add("spatial_navigation")
             if "craft" in action and "crafting_basics" not in existing_rules:
                 gaps.add("crafting_basics")
-        return list(gaps)
+        return sorted(gaps)
 
     def generate_curriculum(self, gaps: list[str]) -> list[CurriculumItem]:
         """Create a structured learning plan from identified gaps."""

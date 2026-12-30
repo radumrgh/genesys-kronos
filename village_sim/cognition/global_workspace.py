@@ -119,4 +119,4 @@ class GlobalWorkspace:
 
     def get_active_modules(self) -> list[str]:
         """Return modules that submitted bids in the last cycle."""
-        return list({b.module_name for b in self.selector.last_coalition})
+        return sorted({b.module_name for b in self.selector.last_coalition})

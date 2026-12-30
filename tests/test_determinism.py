@@ -80,3 +80,59 @@ def test_an_engine_does_not_depend_on_those_before_it(tmp_path):
 
     runs = [weights_after_a_review(f"{n}.db") for n in range(5)]
     assert all(run == runs[0] for run in runs)
+
+
+COMPONENTS = """
+import json
+from village_sim.agents.social_network import SocialNetworkGraph
+from village_sim.cognition.attention import AttentionEngine
+from village_sim.cognition.causal import CausalEngine
+from village_sim.cognition.concept_formation import ConceptFormationEngine
+from village_sim.cognition.curriculum import AutonomousCurriculum
+from village_sim.cognition.global_workspace import CognitiveBid, GlobalWorkspace
+
+names = [f"agent_{n}" for n in range(8)]
+graph = SocialNetworkGraph()
+for n, name in enumerate(names):
+    graph.add_edge(name, names[(n + 1) % 8], "trust", 0.5)
+print(json.dumps(graph.to_dict()))
+
+tied = {"food": 0.6, "rest": 0.6, "safety": 0.6, "spatial_a": 0.6, "spatial_b": 0.6, "social": 0.6}
+print(json.dumps(AttentionEngine()._cross_modal_binding(tied, None, {})))
+
+causal = CausalEngine()
+for effect in ("success", "failure", "warmth", "danger"):
+    causal.observe("fire", effect)
+    causal.observe("sun", effect)
+print(json.dumps([causal.do("fire"), causal.abstract_subgraph(["fire", "sun"])]))
+
+concepts = ConceptFormationEngine()
+places = ("field", "tavern", "forest", "well", "quarry", "meadow")
+beliefs = [
+    {"subject": place, "predicate": "has", "object": what, "confidence": 0.5}
+    for place in places for what in ("food", "wood", "stone")
+]
+print([(c.name, c.members) for c in concepts.ingest_beliefs(beliefs)])
+
+failures = [{"action": a} for a in ("gather", "social", "explore", "craft")]
+print(AutonomousCurriculum().assess_gaps(failures, []))
+
+workspace = GlobalWorkspace()
+for name in ("planner", "tom", "curiosity"):
+    workspace.submit_bid(CognitiveBid(name, "rest", 0.5, 0.5, 0.5))
+workspace.run_cycle()
+print(workspace.get_active_modules())
+"""
+
+
+def test_no_component_depends_on_the_hash_seed():
+    """Sets of names have another order in every process, so nothing may follow it."""
+    outputs = set()
+    for hash_seed in range(4):
+        env = {**os.environ, "PYTHONHASHSEED": str(hash_seed), "PYTHONPATH": str(ROOT)}
+        out = subprocess.run(
+            [sys.executable, "-c", COMPONENTS],
+            env=env, capture_output=True, text=True, check=True,
+        )
+        outputs.add(out.stdout)
+    assert len(outputs) == 1
