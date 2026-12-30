@@ -126,3 +126,117 @@ learners), `loom` against `library_two` (equally large objects), `loom_signed` a
 
 On the tuning seeds the library already beats the loom, 0.31 to 0.24. We expect the idea to
 be killed by that claim, and run the test unchanged.
+
+## Result: killed
+
+One full run, seeds 1000 to 1015, 19.5 CPU minutes on a crowded machine (the plan asks for
+about 15). No bug has been found since. Mean food, standard deviation over seeds:
+
+| Culture | Food |
+|---|---|
+| everything known (upper bound) | 0.335 (0.014) |
+| **library of elders' facts** | **0.304 (0.012)** |
+| central pool, told of revolutions | 0.287 (0.004) |
+| loom read by a Bayesian body | 0.282 (0.014) |
+| **loom** | **0.235 (0.009)** |
+| library of two elders, as large as a loom | 0.146 (0.009) |
+| loom with a signed kernel | 0.141 (0.13) |
+| recurrent net trained by gradient | 0.126 (0.030) |
+| loom, where only / when only | 0.124 (0.012) / 0.095 (0.003) |
+| solitary exact Bayes | 0.124 (0.009) |
+| start from the elite's average | 0.107 (0.007) |
+| rule in the genome | 0.041 (0.017) |
+| no loom / loom of another world | 0.039 (0.005) / 0.033 (0.010) |
+
+| Claim | Needed | Gain [95% interval] | Status |
+|---|---|---|---|
+| 1.3x solitary Bayes | log 0.262 | 0.643 [0.608, 0.679], 1.9x | supported |
+| beats the elite's average facts | 0.02 | 0.127 [0.123, 0.132] | supported |
+| **beats the library of facts** | 0.02 | **-0.070 [-0.076, -0.063]** | **refuted** |
+| wrong loom keeps at most 25% of the gain | 0.25 | -3% [-6%, 0%] | supported |
+| beats the recurrent net | 0.02 | 0.109 [0.095, 0.122] | supported |
+| evolved trust | 0.5 | 0.864 [0.847, 0.880] | supported |
+| evolved trust above drift (ours) | 0.2 | 0.368 [0.327, 0.409] | supported |
+| 2x the food of wiped looms | log 0.693 | 0.952 [0.836, 1.068], 2.6x | supported |
+| nonlinear: 1.2x solitary Bayes | log 0.182 | 0.626 [0.556, 0.695], 1.9x | supported |
+| nonlinear: 1.2x the net without looms | log 0.182 | 1.940 [1.827, 2.052] | supported |
+| **nonlinear: beats the linear loom (ours)** | 0.01 | **-0.019 [-0.022, -0.017]** | **refuted** |
+| knowing when is needed | 0.02 | 0.111 [0.103, 0.118] | supported |
+| knowing where is needed | 0.02 | 0.140 [0.135, 0.144] | supported |
+
+### What killed it
+
+**The premise is false in this world.** What an elder learned is useless on average, but not
+to the one newborn whose garden is similar. Gardens differ in only two directions, so
+among 64 remembered elders somebody is always close, and a newborn's own first meals tell
+it who. Facts plus a choice made by private evidence carry the shared structure too.
+
+The gap is partly the learner and partly the culture. With an equally strong Bayesian body
+the loom still loses, by 0.022 [0.018, 0.027].
+
+**The nonlinear version is not worth its network.** Its gain over solitary learners is real,
+but the plain linear loom, which cannot see half of the worth, earns more (0.116 to 0.097).
+
+### What held
+
+- The recurrent net, the control the inventor feared, lost clearly: it only equals solitary
+  Bayes. It is slow to recover after a revolution.
+- The loom is a compact culture. It has 104 numbers; the library has about 3100. At equal
+  size the loom wins, 0.235 to 0.146.
+- Genes do adopt and feed the loom from zero. But drift alone brings mean trust to 0.50, so
+  the inventor's threshold of 0.5 tested almost nothing; the margin over drift is what
+  counts. With a cost on writing, trust is still 0.28 above drift, but food is only 0.018
+  [0.009, 0.027] above it (0.097 to 0.079), and 2.0x wiped looms instead of 2.6x.
+- The inventor was right about the kernel: with the signed update, 7 of 16 villages ended
+  far below the others and 3 of them below zero. Tuning on 4 seeds had not shown it.
+
+## Where the result would change
+
+`diagnostics.py`, seeds 20 to 23, settings tuned for the base world only, no verdict.
+Food:
+
+| World | loom | loom, Bayesian body | library | solitary Bayes |
+|---|---|---|---|---|
+| base | 0.237 | 0.279 | 0.302 | 0.122 |
+| 4 relevant cues | 0.173 | 0.238 | 0.259 | 0.129 |
+| 8 relevant cues | 0.105 | 0.165 | 0.157 | 0.120 |
+| 16 relevant cues | 0.075 | 0.128 | 0.117 | 0.127 |
+| 8 lives per generation | 0.114 | 0.177 | 0.262 | 0.127 |
+| revolution every 10 generations | 0.151 | 0.213 | 0.271 | 0.123 |
+| 20 meals per life | 0.119 | 0.176 | 0.195 | 0.054 |
+
+- Facts fade as gardens get more varied. At 8 relevant cues a loom with a Bayesian body may
+  be level with the library or slightly ahead, but the loom as designed is then worse than
+  learning alone.
+- The library does not live from the delay it passes on: without it, 0.284.
+- A loom that is given rank 4 in a world of 2 relevant cues: 0.214.
+- In one era of 300 generations the recurrent net comes close to the loom, 0.241 to 0.278.
+- The recurrent net trained on the true food scored 0.091, but with settings tuned for
+  another training signal, so this is not an upper bound.
+
+## What it does not show
+
+- Nothing about the Kronos world: linear or two-cue gardens, white cues, one shared delay.
+- The loom is told the number of relevant cues. The Bayesian arms are told the noise level.
+- The library was only tried with a Bayesian body, and it assumes that memories are copied
+  without error and for free. A cost per remembered number would favour the loom. That is a
+  different claim, about compression, and would need its own frozen test.
+- The recurrent net got 90 generations of 32 lives and a small search. A larger or
+  pretrained net is not covered.
+- The nonlinear net had more settings than the linear loom and the same 16 trials, and its
+  best step size was near the edge of its range. Better settings may exist.
+
+## Closest prior work
+
+From the inventor's list, which rests on search summaries: Tripuraneni, Jin and Jordan
+(arXiv 2002.11684) recover a shared subspace from many small tasks by the method of moments,
+the statistics used here. Park and Oliva (1902.03356) and Flennerhag et al. (1909.00025) learn
+a preconditioner with a central gradient. Cook et al. (2406.00392) accumulate skills over
+generations. Heyes, *Cognitive Gadgets*, makes the conceptual claim that ways of learning are
+inherited culturally. The RL^2 control follows Duan et al. (1611.02779).
+
+## Reproduce
+
+    python -m kronos_lab.experiments.zestrea.tune          # only arms missing from tuning.json
+    python -m kronos_lab full zestrea                      # overwrites result.json
+    python -m kronos_lab.experiments.zestrea.diagnostics
