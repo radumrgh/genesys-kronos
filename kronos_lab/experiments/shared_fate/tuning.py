@@ -29,7 +29,7 @@ def grid(**axes: tuple) -> list[dict]:
     return [dict(zip(axes, values, strict=True)) for values in product(*axes.values())]
 
 
-CODING = grid(worth=(0.1, 0.2, 0.4), horizon=(0.3, 1.0), hold=(0.0, 1.0))
+CODING = grid(worth=(0.2, 0.4, 0.8), horizon=(0.3, 1.0), hold=(0.0, 1.0))
 GRIDS = {
     "full": CODING,
     "blind": CODING,
@@ -42,19 +42,30 @@ GRIDS = {
 
 
 class Apprentice(Village):
-    """A village that notes which circles survived each loss, and sometimes guesses."""
+    """A village that notes how each new circle met its first loss, and sometimes guesses.
+
+    The label answers "is a lost member rebuilt", so each lost member is one example.
+
+    Later losses are not noted: circles that keep surviving would then teach that
+    whatever they look like is safe, such as a link left over from an old fate-mate.
+    """
 
     def __init__(self, world: World, policy: Policy, explore: float) -> None:
         super().__init__(world, policy)
         self.explore = explore
+        self.untested: dict[int, np.ndarray] = {}  # circle -> features when founded
         self.examples: list[tuple[np.ndarray, bool]] = []
+
+    def recruit(self, cell: int, partners: list[int]) -> None:
+        super().recruit(cell, partners)
+        self.untested[id(self.circles[-1])] = self.describe(cell, partners)
 
     def lose(self, lost: np.ndarray) -> None:
         gone = set(lost.tolist())
         for circle in self.circles:
             hits = len(gone.intersection(circle))
-            if hits:
-                self.examples.append((self.describe(circle[0], circle[1:]), hits == 1))
+            if hits and id(circle) in self.untested:
+                self.examples += [(self.untested.pop(id(circle)), hits == 1)] * hits
         super().lose(lost)
 
     def grow(self, cell: int, risk: np.ndarray) -> tuple[float, list[int]]:

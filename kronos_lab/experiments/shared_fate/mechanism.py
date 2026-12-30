@@ -185,12 +185,12 @@ class Village:
         """Features of a candidate circle."""
         members = np.array([cell, *partners])
         pairs = len(members) * (len(members) - 1)
-        links = self.rho[np.ix_(members, members)]
+        links = self.rho[members[:, None], members]
         skulls = self.skull[members]
-        same = np.sum(skulls[:, None] == skulls[None, :]) - len(members)
+        same = np.count_nonzero(skulls[:, None] == skulls) - len(members)
         phi = np.zeros(FEATURES)
         phi[0], phi[1] = links.max(), links.sum() / pairs
-        phi[2] = np.sum(skulls != skulls[0]) / 3
+        phi[2] = np.count_nonzero(skulls != skulls[0]) / 3
         phi[3] = same / pairs
         phi[3 + len(partners)] = 1.0
         return phi

@@ -9,7 +9,7 @@ import pytest
 
 from kronos_lab.experiments.shared_fate import MEMORY, VILLAGE_ARMS, build, run
 from kronos_lab.experiments.shared_fate.mechanism import Policy, SharedFate, Village
-from kronos_lab.experiments.shared_fate.tuning import GRIDS, fit_predictor, watch_losses
+from kronos_lab.experiments.shared_fate.tuning import GRIDS, Apprentice, fit_predictor, watch_losses
 from kronos_lab.experiments.shared_fate.world import REGIMES, Regime, make_world
 
 
@@ -265,3 +265,15 @@ def test_protection_by_a_circle_that_shares_a_fate_does_not_count():
 def test_ample_memory_keeps_nearly_everything(arm):
     village = lived(arm, "roomy", gens=60, seed=1)
     assert np.mean([row["recall"] for row in village.log[30:]]) > 0.97
+
+
+def test_each_member_lost_with_a_new_circle_is_one_example():
+    """Found while tuning: long-lived circles were counted at every loss, and a
+    double loss counted once although neither member came back."""
+    once = Apprentice(tiny_world([[], [0], [1], [2]], [0, 0, 0, 0]), Policy(), explore=0.0)
+    twice = Apprentice(tiny_world([[], [0, 1]], [0, 0]), Policy(), explore=0.0)
+    for village in (once, twice):
+        for t in range(village.world.regime.gens):
+            village.step(t)
+    assert [rebuilt for _, rebuilt in once.examples] == [True]
+    assert [rebuilt for _, rebuilt in twice.examples] == [False, False]
