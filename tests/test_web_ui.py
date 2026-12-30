@@ -72,3 +72,21 @@ class TestWebUISnapshot:
         )
         options = dict(re.findall(r'<option value="(\w+)">([^<]+)</option>', html))
         assert options == {key: spec.label for key, spec in SCENARIOS.items()}
+
+
+def test_the_server_can_reset_a_village_between_two_saves(tmp_path, monkeypatch):
+    """The old village still holds the file until it is closed."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]))
+    import server
+
+    monkeypatch.setattr(server, "_sdk_sim", None)
+    client = server.app.test_client()
+    try:
+        assert client.post("/api/tick").get_json()["tick"] == 1
+        response = client.post("/api/reset")
+        assert response.status_code == 200
+        assert response.get_json()["tick"] == 0
+    finally:
+        if server._sdk_sim is not None:
+            server._sdk_sim.close()
