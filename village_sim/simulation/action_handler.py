@@ -106,10 +106,6 @@ class ActionHandler:
             return handle_craft(self, agent, decision)
         if action_type == "build":
             return handle_build(self, agent, decision)
-        if action_type == "trade_caravan":
-            return self._handle_start_caravan(agent, decision)
-        if action_type == "return_home":
-            return self._handle_return_caravan(agent, decision)
         if action_type == "experiment":
             return handle_experiment(self, agent, decision)
         if action_type == "welfare":
@@ -275,39 +271,6 @@ class ActionHandler:
                 if rule_success
                 else self.world.tick,
             )
-
-    def _handle_start_caravan(self, agent: AgentState, decision: ActionProposal) -> str:
-        from village_sim.simulation.federation import FederationBus
-
-        bus = FederationBus.get_instance()
-        peers = bus.get_peers(self.config.simulation_id)
-        if not peers:
-            return f"{agent.name} cannot start caravan - no peer villages"
-
-        target_vid = self.rng.choice(peers)
-        # For now, trade fixed amount
-        to_trade = {"coins": 5, "herb": 1}
-        success = bus.start_caravan(
-            agent.agent_id, self.config.simulation_id, target_vid, to_trade
-        )
-        if success:
-            return f"{agent.name:<5} caravan      -> {target_vid:<8} | score={decision.score:.2f} | trading={to_trade}"
-        return f"{agent.name} failed to start caravan."
-
-    def _handle_return_caravan(
-        self, agent: AgentState, decision: ActionProposal
-    ) -> str:
-        from village_sim.simulation.federation import FederationBus
-
-        bus = FederationBus.get_instance()
-        target_vid = agent.source_village_id
-        if not target_vid:
-            return f"{agent.name} cannot return - no source village"
-
-        success = bus.return_caravan(agent.agent_id, self.config.simulation_id)
-        if success:
-            return f"{agent.name:<5} caravan ret   -> {target_vid:<8} | score={decision.score:.2f}"
-        return f"{agent.name} failed to return from caravan."
 
     @staticmethod
     def _next_rule_status(rule, success: bool) -> str:

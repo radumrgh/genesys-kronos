@@ -16,7 +16,6 @@ class SimulationConfig:
     shortage_chance: float = 0.03
     conflict_chance: float = 0.05
     scenario_name: str = "baseline"
-    simulation_id: str = "village_1"
     enable_reflection: bool = True
     enable_rumor_propagation: bool = True
     enable_rule_usage: bool = True
@@ -52,10 +51,6 @@ class SimulationConfig:
 
     # Fix 4: Rule induction frequency
     rule_induction_interval: int = 10  # Run rule induction every N ticks
-
-    # Phase 52b: Multi-Village Federation
-    federation_enabled: bool = False
-    migration_despair_threshold: float = 0.8
 
     # Phase 52d: Multi-threading
     enable_parallel_tasks: bool = True
@@ -108,7 +103,6 @@ class SimulationConfig:
             "starvation_health_penalty",
             "max_health",
             "min_trust_for_offspring",
-            "migration_despair_threshold",
         ]:
             val = getattr(self, name)
             if not (0.0 <= val <= 1.0):

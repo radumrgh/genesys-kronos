@@ -67,10 +67,8 @@ class SimulationEngine:
         self,
         config: SimulationConfig,
         reset: bool = False,
-        village_id: str = "village_0",
     ) -> None:
         self.config = config
-        self.village_id = village_id
         self.logger = logging.getLogger("genesys_kronos")
         self.rng = random.Random(config.seed)
         self.streams = RngStreams(config.seed)
@@ -254,15 +252,6 @@ class SimulationEngine:
             self._inject_genesis_lore()
             self._seed_social_state()
             self._persist_state()
-
-        # Phase 52b: Federation registration
-        if self.config.federation_enabled:
-            from village_sim.simulation.federation import FederationBus
-
-            self.federation = FederationBus.get_instance()
-            self.federation.register_village(self.village_id, self)
-        else:
-            self.federation = None
 
     def run(self, ticks: int) -> None:
         for _ in range(ticks):
