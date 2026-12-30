@@ -98,3 +98,52 @@ def test_metacognition_counts_failures_not_moods(make_engine):
     engine.step()
     stats = agent.metacognitive_monitor.strategies["cognitive"]
     assert (stats.success_count, stats.failure_count) == (0, 1)
+
+
+def _stand_at(engine, agent, location_key):
+    agent.position = engine.world.locations[location_key].center
+
+
+def test_eating_takes_food_from_somewhere(make_engine):
+    """Scavenging used to feed an agent at any named place, even an empty one."""
+    engine = make_engine()
+    world = engine.world
+    agent = engine.agents[0]
+    agent.inventory["food"] = 0
+
+    def scavenge(location, level):
+        _stand_at(engine, agent, location)
+        world.resource_levels[location] = level
+        agent.hunger = 0.9
+        _act(engine, agent, "eat")
+        return 0.9 - agent.hunger, level - world.resource_levels[location]
+
+    full_meal, full_cost = scavenge("field", 1.0)
+    assert full_meal > 0 and full_cost > 0
+    half_meal, half_cost = scavenge("field", full_cost / 2)
+    assert half_cost == pytest.approx(full_cost / 2)
+    assert half_meal == pytest.approx(full_meal / 2)
+
+    assert scavenge("field", 0.0) == (0, 0)
+    assert not engine.action_handler.last_success[agent.agent_id]
+    assert scavenge("well", 1.0) == (0, 0)  # water, not food
+
+
+def test_a_harvest_is_no_larger_than_the_crop(make_engine):
+    engine = make_engine()
+    world = engine.world
+    agent = engine.agents[0]
+    _stand_at(engine, agent, "field")
+
+    def harvest(level):
+        world.resource_levels["field"] = level
+        agent.inventory["food"] = 0
+        _act(engine, agent, "gather")
+        return agent.inventory["food"], level - world.resource_levels["field"]
+
+    full, cost = harvest(1.0)
+    some, taken = harvest(cost * 0.7)
+    assert 0 < some < full
+    assert taken == pytest.approx(cost * 0.7)
+    assert harvest(0.0) == (0, 0)
+    assert not engine.action_handler.last_success[agent.agent_id]

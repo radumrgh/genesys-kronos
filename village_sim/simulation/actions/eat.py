@@ -8,6 +8,9 @@ if TYPE_CHECKING:
     from village_sim.cognition import ActionProposal
     from village_sim.simulation.action_handler import ActionHandler
 
+SCAVENGE_HELPING = {"field": 0.14, "tavern": 0.18}
+
+
 def handle_eat(handler: ActionHandler, agent: AgentState, decision: ActionProposal) -> str:
     state_before = handler._state_snapshot(agent)
     current_location = handler.world.location_key_at(agent.position)
@@ -19,13 +22,13 @@ def handle_eat(handler: ActionHandler, agent: AgentState, decision: ActionPropos
     if has_food:
         agent.inventory["food"] -= 1
         efficiency = 1.0
-    elif current_location is not None:
-        # Try to scavenge from world (only if at a valid location)
-        consumed_world = 0.14 if current_location == "field" else 0.18
-        handler.world.consume_resource(current_location, consumed_world)
-        efficiency = 0.35 # Scavenging is less effective than having prepared food
     else:
-        # No food and no location to scavenge
+        # Scavenging feeds less than prepared food, and only as far as food is there
+        helping = SCAVENGE_HELPING.get(current_location)
+        if helping:
+            consumed_world = handler.world.consume_resource(current_location, helping)
+            efficiency = 0.35 * consumed_world / helping
+    if not has_food and consumed_world <= 0:
         return Failed(f"{agent.name:<5} eat         -> failure        | no food and no source")
 
     agent.goal = "eat"
@@ -51,7 +54,7 @@ def handle_eat(handler: ActionHandler, agent: AgentState, decision: ActionPropos
     handler._update_applied_rules(
         agent=agent,
         decision=decision,
-        success=has_food or consumed_world > 0.0,
+        success=True,
         failure_context={"location": current_location, "is_night": handler.world.is_night},
     )
     return (

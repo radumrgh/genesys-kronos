@@ -9,6 +9,9 @@ if TYPE_CHECKING:
     from village_sim.simulation.action_handler import ActionHandler
 
 
+HARVEST_COST = 0.15  # what a full harvest takes from the place
+
+
 def handle_gather(
     handler: ActionHandler, agent: AgentState, decision: ActionProposal
 ) -> str:
@@ -36,11 +39,6 @@ def handle_gather(
     if not resource_type:
         return Failed(f"{agent.name:<5} gather      -> failure        | nothing to gather here")
 
-    # Check world resources
-    available = handler.world.available_resource(current_location)
-    if available < 0.1:
-        return Failed(f"{agent.name:<5} gather      -> scarcity       | {current_location} is depleted")
-
     # Role bonus (Level 5 Efficiency)
     from village_sim.agents.roles import get_role_profile
 
@@ -59,12 +57,18 @@ def handle_gather(
         ):
             tool_bonus = max(tool_bonus, artifact.get("bonus_value", 1.0))
 
-    amount = round(base_yield * multiplier * tool_bonus)
+    full_yield = max(1, round(base_yield * multiplier * tool_bonus))
+
+    # The place gives only as much as it has
+    available = handler.world.available_resource(current_location)
+    amount = int(full_yield * min(1.0, available / HARVEST_COST))
     if amount < 1:
-        amount = 1
+        return Failed(
+            f"{agent.name:<5} gather      -> scarcity       | {current_location} is depleted"
+        )
 
     agent.inventory[resource_type] = agent.inventory.get(resource_type, 0) + amount
-    handler.world.consume_resource(current_location, 0.15)  # World resource depletion
+    handler.world.consume_resource(current_location, HARVEST_COST)
 
     agent.goal = "gather"
     agent.last_action = "gather"
@@ -101,7 +105,7 @@ def handle_gather(
     handler._update_applied_rules(
         agent=agent,
         decision=decision,
-        success=amount > 0,
+        success=True,
         failure_context={
             "location": current_location,
             "resource_type": resource_type,

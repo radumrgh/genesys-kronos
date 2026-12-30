@@ -311,10 +311,12 @@ class WorldState:
             location_key
         )
 
-    def consume_resource(self, location_key: str, amount: float) -> None:
-        self.resource_levels[location_key] = max(
-            0.0, self.resource_levels.get(location_key, 0.0) - amount
-        )
+    def consume_resource(self, location_key: str, amount: float) -> float:
+        """Take up to `amount` of what is available there; return what was taken."""
+        taken = min(amount, self.available_resource(location_key))
+        if taken > 0:
+            self.resource_levels[location_key] -= taken
+        return taken
 
     def add_stimulus(self, stimulus: WorldStimulus) -> None:
         self.active_stimuli.append(stimulus)
