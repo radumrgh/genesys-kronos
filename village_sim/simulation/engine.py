@@ -264,6 +264,12 @@ class SimulationEngine:
             setup(agent)
 
     def step(self) -> list[str]:
+        """Advance one tick.
+
+        If that fails, people and places are left half updated. The village then
+        refuses to go on or to be saved; open it again to go on from its last save.
+        """
+        self._refuse_after_a_cut_short_tick()
         self._tick_unfinished = True
         self.run_stats.begin_tick(self)
         self.world.advance_tick()
@@ -295,6 +301,13 @@ class SimulationEngine:
             self.save()
 
         return lines
+
+    def _refuse_after_a_cut_short_tick(self) -> None:
+        if self._tick_unfinished:
+            raise RuntimeError(
+                f"tick {self.world.tick} was cut short and left the village half updated; "
+                "close it and open it again to go on from its last save"
+            )
 
     def _handle_population_collapse(self) -> list[str]:
         """Prevents 'Death Spiral' by introducing migrants if population is too low."""
@@ -608,6 +621,7 @@ class SimulationEngine:
 
     def save(self) -> None:
         """Make everything up to this tick durable, as one transaction."""
+        self._refuse_after_a_cut_short_tick()
         outside = self._outside_checkpoint()
         state = {name: value for name, value in vars(self).items() if name not in outside}
         with self.memory_store.batch():

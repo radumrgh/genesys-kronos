@@ -139,6 +139,37 @@ class TestRestart:
         second.close()
 
 
+class TestFailedTick:
+    def test_the_village_goes_back_to_its_last_save(self, server, village, monkeypatch):
+        """It used to go on with people who were half updated, and to save them."""
+        app, socketio = server
+        http, client = app.test_client(), socketio.test_client(app)
+        states = {}
+        for _ in range(27):
+            state = http.post("/api/tick").json
+            states[state["tick"]] = state["agents"]
+        run_id = state["run_id"]
+        client.get_received()
+        handler = type(village._sim._engine.action_handler)
+        execute, calls = handler.execute, []
+
+        def broken(*args):
+            calls.append(args)
+            if len(calls) == 2:  # one villager has acted, the others have not
+                raise RuntimeError("engine bug")
+            return execute(*args)
+
+        monkeypatch.setattr(handler, "execute", broken)
+        app.config["PROPAGATE_EXCEPTIONS"] = False
+        assert http.post("/api/tick").status_code == 500
+        (sent,) = [m["args"][0] for m in client.get_received() if m["name"] == "state_update"]
+        assert sent["tick"] == 25  # the page shows it at once, with a new log and new charts
+        assert sent["run_id"] != run_id
+        for tick in (26, 27):
+            state = http.post("/api/tick").json
+            assert (state["tick"], state["agents"]) == (tick, states[tick])
+
+
 class TestAutoRun:
     def test_runs_until_paused_and_tells_every_client(self, server, village):
         app, socketio = server

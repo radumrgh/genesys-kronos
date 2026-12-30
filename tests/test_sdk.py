@@ -56,9 +56,38 @@ def test_a_tick_that_was_undone_reports_no_events(sim, monkeypatch):
         patch.setattr(phase, "run", lambda *args: 1 / 0)
         with pytest.raises(ZeroDivisionError):
             sim.step()
+    sim.reopen()
     sim.run(2)
     stored = sim._engine.memory_store.list_events()
     assert seen == [(e.event_type, e.tick) for e in stored]
+
+
+def test_reopen_goes_back_to_the_last_save_after_a_failed_tick(sim, monkeypatch):
+    ticks = []
+    sim.on_tick(lambda s, tick: ticks.append(tick))
+    sim.run(2)
+    sim._engine.save()
+    sim.run(1)
+    phase = type(sim._engine.pipeline[-1])
+    with monkeypatch.context() as patch:
+        patch.setattr(phase, "run", lambda *args: 1 / 0)
+        with pytest.raises(ZeroDivisionError):
+            sim.step()
+    with pytest.raises(RuntimeError, match="cut short"):
+        sim.step()
+    sim.reopen()
+    assert sim.world.tick == 2
+    sim.step()
+    assert ticks == [1, 2, 3, 3]
+
+
+def test_a_village_that_is_never_saved_cannot_be_reopened(tmp_path):
+    config = ConfigBuilder().database(tmp_path / "n.db").agents(3).persist_interval(0).build()
+    with Simulation.create(config, reset=True) as sim:
+        sim.run(2)
+        with pytest.raises(RuntimeError, match="never saved"):
+            sim.reopen()
+        assert sim.world.tick == 2
 
 
 def test_a_murder_reports_the_victim_with_its_cause(sim):

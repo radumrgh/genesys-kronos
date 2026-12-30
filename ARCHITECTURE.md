@@ -90,7 +90,8 @@ Flask answers each request in its own thread and the engine is not thread-safe.
 `Village` in `village_sim/web/server.py` therefore owns the simulation, and
 every access takes its lock. States are sent to browsers while the lock is held,
 so they arrive in order. Each state has a `run_id` that changes when a new
-village starts, which tells the page to clear its log and charts.
+village starts or a failed tick sends it back to its last save, which tells the
+page to clear its log and charts.
 
 Requests must name this computer, or a host given with `--allowed-host`, in
 their `Host` header, and requests from pages of other sites are refused.
@@ -98,7 +99,7 @@ their `Host` header, and requests from pages of other sites are refused.
 | Request | Effect |
 |---------|--------|
 | `GET /api/state` | current snapshot |
-| `POST /api/tick` | advance one tick, return the snapshot |
+| `POST /api/tick` | advance one tick, return the snapshot; 500 if the tick failed |
 | `POST /api/reset?scenario=C` | start a new village; 400 for an unknown scenario |
 | `GET /api/scenarios` | the available scenarios |
 

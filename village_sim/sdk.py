@@ -403,14 +403,10 @@ class Simulation:
     # --- core lifecycle ---------------------------------------------------
 
     def step(self) -> list[str]:
-        """Advance the simulation by one tick."""
+        """Advance the simulation by one tick. After one that failed, call ``reopen``."""
         if self._closed:
             raise RuntimeError("Simulation has been closed")
-        try:
-            lines = self._engine.step()
-        except BaseException:
-            self._new_events.clear()  # the tick was undone, and its events with it
-            raise
+        lines = self._engine.step()
         self._refresh_agent_map()
         self._run_hooks()
         return lines
@@ -433,6 +429,20 @@ class Simulation:
             config = with_scenario(config, scenario)
         self._engine.close()
         self._attach(SimulationEngine(config=config, reset=True))
+
+    def reopen(self) -> None:
+        """Close the village and open it again.
+
+        After a failed tick this goes back to the last save. Otherwise nothing is
+        lost. Hooks stay; setups of ``for_every_agent`` have to be applied again.
+        """
+        if self._closed:
+            raise RuntimeError("Simulation has been closed")
+        config = self._engine.config
+        if not config.persist_interval:
+            raise RuntimeError("a village with persist_interval 0 is never saved")
+        self._engine.close()
+        self._attach(SimulationEngine(config=config))
 
     def close(self) -> None:
         """Persist state and release resources."""

@@ -44,6 +44,7 @@ DEFAULT_INTERVAL_MS = 200
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "[::1]")
 # Gives waiting requests a turn at the lock when a tick takes longer than the interval.
 MIN_PAUSE_SECONDS = 0.02
+FAILED_RUN = "The simulation failed. It was paused and went back to its last save."
 
 Publish = Callable[[str, dict[str, Any]], None]
 
@@ -86,8 +87,15 @@ class Village:
             send("state_update", self.state())
 
     def tick(self) -> dict[str, Any]:
+        """Advance one tick. If it fails, the village goes back to its last save."""
         with self._lock:
-            self._sim.step()
+            try:
+                self._sim.step()
+            except Exception:
+                self._sim.reopen()
+                self._run_id = secrets.token_hex(4)
+                self._publish_state()
+                raise
             return self._publish_state()
 
     def reset(self, scenario: str) -> dict[str, Any]:
@@ -137,7 +145,7 @@ class Village:
             except Exception:
                 logger.exception("The simulation failed during auto-run")
                 self.pause()
-                self.publish("server_error", {"message": "The simulation failed and was paused."})
+                self.publish("server_error", {"message": FAILED_RUN})
                 return
             elapsed = time.monotonic() - started
             stop.wait(max(MIN_PAUSE_SECONDS, self._interval - elapsed))

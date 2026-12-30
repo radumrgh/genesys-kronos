@@ -192,6 +192,34 @@ def test_a_tick_that_was_cut_short_is_not_saved_on_closing(tmp_path, monkeypatch
         resumed.close()
 
 
+def test_a_village_does_not_go_on_after_a_tick_that_was_cut_short(tmp_path):
+    """The next tick would build on people who are half updated, and save them."""
+    from village_sim.simulation.fingerprint import state_fingerprint
+
+    config = _config(tmp_path / "v.db", persist_interval=5)
+    engine = SimulationEngine(config, reset=True)
+    for _ in range(5):
+        engine.step()
+    saved = state_fingerprint(engine)
+    other = sqlite3.connect(tmp_path / "v.db", isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")  # another program writes to the file for a moment
+    engine.memory_store.connection.execute("PRAGMA busy_timeout=0")
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        engine.step()
+    other.close()
+
+    for go_on in (engine.step, engine.save):
+        with pytest.raises(RuntimeError, match="tick 6 was cut short"):
+            go_on()
+    engine.close()
+    resumed = SimulationEngine(config)
+    try:
+        assert resumed.world.tick == 5
+        assert state_fingerprint(resumed) == saved
+    finally:
+        resumed.close()
+
+
 def test_a_village_that_cannot_be_saved_keeps_its_last_good_save(tmp_path):
     config = _config(tmp_path / "v.db", persist_interval=5)
     engine = SimulationEngine(config, reset=True)
