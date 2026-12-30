@@ -2,7 +2,10 @@
 
 **Question:** can a civilisation learn what no individual can live to learn?
 
-**Verdict:** pending. The claims below were frozen before the full run.
+**Verdict: killed.** Three of nine frozen claims were refuted and two are undecided. The
+mechanism learns what no individual could, but so does a plain counting controller,
+to within 3% of its welfare. Gossip, its form of exploration, turned out to be
+decorative.
 
 ## The idea
 
@@ -134,4 +137,117 @@ not moved.
 
 ## Result
 
-Pending.
+One full run, 16 seeds, 472 CPU seconds. Gains are differences of logarithms, except
+for the AUC claim.
+
+| kill test | claim | status | gain | 95% interval | needed |
+|---|---|---|---|---|---|
+| a | fewer deaths than networks | supported | 0.533 | 0.456 to 0.611 | 0.223 |
+| b | wealth that moves | supported | 0.094 | 0.070 to 0.118 | 0.020 |
+| b | gossip | **refuted** | 0.009 | 0.001 to 0.016 | 0.020 |
+| c | bounty reaches AUC 0.85 | supported | 0.900 | 0.855 to 0.944 | 0.850 |
+| c | half the deaths of random volunteers | supported | 1.370 | 0.854 to 1.887 | 0.693 |
+| c | half the deaths of volunteers in the region | undecided | 0.397 | 0.027 to 0.766 | 0.693 |
+| d | 1% ahead of the central model | undecided | 0.005 | 0.000 to 0.010 | 0.010 |
+| e | 5% ahead of the plain controller | **refuted** | 0.028 | 0.022 to 0.033 | 0.051 |
+| f | mixed causes, against networks | **refuted** | -0.114 | -0.154 to -0.073 | 0 |
+
+Sparse world (deaths per 1000 lives; "after" is the 30 generations after the causes
+change):
+
+| arm | deaths | after | welfare | AUC |
+|---|---|---|---|---|
+| oracle | 30 | 30 | 6.22 | 1.00 |
+| mortmain | 60 | 81 | 5.93 | 0.97 |
+| broadcast_deaf | 56 | 71 | 5.92 | 0.95 |
+| central | 71 | 115 | 5.90 | 0.97 |
+| broadcast | 72 | 118 | 5.88 | 0.97 |
+| taboo | 79 | 112 | 5.77 | 0.98 |
+| networks | 102 | 124 | 5.62 | 0.96 |
+| no_eviction | 136 | 266 | 5.49 | 0.94 |
+| frozen_wealth | 144 | 172 | 5.41 | 0.88 |
+| evolution | 219 | 260 | 4.70 | 0.78 |
+| shuffled | 559 | 562 | 2.72 | 0.52 |
+| no_schism | 660 | 662 | 2.23 | 0.50 |
+| ignorant | 661 | 662 | 2.23 | 0.50 |
+
+Other worlds (deaths, welfare):
+
+| arm | mixed | additive | lag |
+|---|---|---|---|
+| oracle | 55, 5.73 | 53, 5.98 | 32, 6.19 |
+| networks | 131, 5.10 | 98, 5.61 | |
+| tolerant | 177, 4.74 | 174, 4.98 | |
+| council | 218, 4.59 | 210, 4.84 | |
+| mortmain | 322, 3.97 | 310, 4.23 | 96, 5.65 |
+| no_registry | | | 325, 4.26 |
+| ignorant | 761, 1.55 | 583, 2.78 | 731, 1.78 |
+
+Questions about the ignored region:
+
+| who finds out | AUC after 12 generations | seeds that reached 0.85 | deaths until then |
+|---|---|---|---|
+| Mortmain, bounty | 0.90 | 14 of 16 | 57 |
+| Mortmain, volunteers in the region | 0.99 | 16 | 80 |
+| Mortmain, random volunteers | 0.82 | 16 | 233 |
+| Mortmain, nobody asked | 0.53 | 1 | 59 |
+| central, bounty | 1.00 | 16 | 27 |
+| networks, bounty | 0.96 | 16 | 39 |
+
+In the two seeds where Mortmain's bounty never passed, deaths are counted to the end
+of the 30 generations, which understates its cost. Bounty deaths are few because the
+village soon avoids whatever it suspects, so it also stops learning there.
+
+### What the result means
+
+- The inventor's headline survives: fewer deaths than tuned networks in a sparse world,
+  by at least 20% on 15 of 16 seeds, although tuning cut the networks' deaths from the
+  toy's 141 to 102.
+- Settlement and eviction do real work. Schism is indispensable.
+- Gossip does not. Once a villager's strength of belief is tuned, hearing everything is
+  1% worse. Random deafness that ignores wealth is as good as gossip (difference 0.25%,
+  interval -0.3% to 0.8%). The toy's gap came from changing strength at the same time.
+- The central model draws level on welfare once its exploration is tuned. Mortmain
+  has 16% fewer deaths, but the central model answers questions with half as many.
+- Most of the value is in the world, not the architecture: the plain controller blames
+  each death on its worst suspect and avoids it.
+- Councils do help with mixed causes (15% more welfare than Mortmain) and tolerance
+  helps more, but networks beat both.
+- With a registry of grandparents, the village learns causes that act two generations
+  later. No claim was attached to this, and only an ablation was run beside it. A
+  strong control would probably learn it as well.
+
+### Exploratory check after the full run
+
+`central` and `taboo` only know sets of up to three practices, so larger sets might
+favour Mortmain. On tuning seeds 100 to 107, with lethal sets of two to five practices
+(six of the eight have four or more) and unchanged settings, welfare was 6.19 for broadcast, 6.17 central, 6.15
+Mortmain, 6.10 taboo and 6.05 networks. Mortmain had the fewest deaths (43, against 48 to
+61) but no lead in welfare. This decides nothing.
+
+## What it does not show
+
+- Nothing about the village engine: neither the bodies nor the deaths come from it.
+- The sparse world is shaped like the model: conjunctions, combined by a noisy-OR, with
+  a known background risk. The mixed and additive worlds show the cost of that.
+- Networks were limited in size, and lag and question arms reused sparse settings.
+- Tuning was a small random search. The gaps between Mortmain, broadcast, deafness
+  and the central model are smaller than what more tuning could move.
+- Every arm shares one planner. Another planner could change the ranking.
+
+## Closest prior work
+
+As reported by the inventor, not checked again here.
+
+- Barbu and Lay, prediction markets for classification (JMLR 2012): the market as a
+  maximum-likelihood estimator with budgets as weights.
+- Beygelzimer, Langford and Pennock, Kelly bettors (2012): wealth as a Bayesian update.
+- Baum, an economy of idiots (ICML 1996), and learning classifier systems: populations of
+  rules that hold wealth and are created and deleted.
+- Shah and Meinshausen, Random Intersection Trees (JMLR 2014): shrinking whole
+  observations to interactions, as schism does.
+- Krafft et al. (2016): social sampling as approximate Thompson sampling.
+
+## Reproduce
+
+`python -m kronos_lab full mortmain` runs the frozen claims again.
