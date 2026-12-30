@@ -3,6 +3,8 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING, Any
 
+from village_sim.cognition.goal_generation import SKILL_GOALS
+
 if TYPE_CHECKING:
     from village_sim.agents.models import AgentState
     from village_sim.simulation.engine import SimulationEngine
@@ -114,14 +116,16 @@ class DreamEngine:
                 self.recurring_themes[theme] = self.recurring_themes.get(theme, 0) + 1
 
                 # Optionally generate an intrinsic goal
-                if self.rng.random() < 0.1 and hasattr(engine, "planner"):
+                if self.rng.random() < 0.1 and alt_action in SKILL_GOALS:
                     goal_data = {
                         "name": f"explore_{alt_action}",
-                        "type": alt_action,
+                        "target": alt_action,
                         "priority": 0.5 + self.rng.random() * 0.3,
                         "metadata": {"source": "dream_insight"},
                     }
-                    engine.planner.submit_intrinsic_goal(goal_data, weight=1.5)
+                    engine.planner.submit_intrinsic_goal(
+                        agent.agent_id, goal_data, weight=1.5
+                    )
                     insight += " It gave me a new purpose."
 
         # 2. Emotional Memory Consolidation

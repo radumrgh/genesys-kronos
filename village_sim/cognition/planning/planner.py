@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Any, Optional
 from village_sim.agents.models import Goal, GoalStatus
+from village_sim.cognition.goal_generation import SKILL_GOALS
 from village_sim.cognition.rule_engine import ActionRuleEngine, RuleEvaluationResult
 from village_sim.cognition.utility import ActionProposal, DecisionContext
 from village_sim.simulation.coefficients import COEFFICIENTS
@@ -93,8 +94,10 @@ class HTNPlanner:
         self._concept_formation_engine = concept_formation_engine
         self._global_workspace = global_workspace
         self.rule_engine = ActionRuleEngine()
-        # Phase 31: pending intrinsic goals from OpenEndedGoalGenerator
-        self._pending_intrinsic_goals: list[tuple[dict[str, Any], float]] = []
+        # Self-made goals waiting for their maker's next plan: agent -> name -> goal
+        self._pending_intrinsic_goals: dict[
+            str, dict[str, tuple[dict[str, Any], float]]
+        ] = {}
 
     def get_next_action(
         self,
@@ -362,6 +365,7 @@ class HTNPlanner:
         record its name so the pipeline can update OpenEndedGoalGenerator progress."""
         if goal.metadata.get("intrinsic") or goal.metadata.get("intrinsic_subgoal"):
             agent.completed_intrinsic_goals.append(goal.name)
+            self._pending_intrinsic_goals.get(agent.agent_id, {}).pop(goal.name, None)
 
     def _process_stack(
         self,
@@ -383,8 +387,6 @@ class HTNPlanner:
                 # If it was already active, check if it's done
                 if self._check_operator_completion(agent, current, agents):
                     current.status = GoalStatus.COMPLETED
-                    self._update_performance(agent, current)
-                    self._track_intrinsic_completion(agent, current)
                     agent.goal_stack.pop()
                     continue
                 else:
@@ -506,7 +508,8 @@ class HTNPlanner:
             "op_craft": self._decompose_craft,
             "op_build": self._decompose_build,
         }
-        decomposer = decomposers.get(goal.name)
+        skill = goal.metadata.get("skill", goal.name)
+        decomposer = decomposers.get(SKILL_GOALS.get(skill, goal.name))
         if decomposer is not None:
             return decomposer(agent, goal, context)
 
@@ -653,18 +656,20 @@ class HTNPlanner:
 
         return causal_bias_func(self, agent, action_type)
 
-    def submit_intrinsic_goal(self, goal_data: dict[str, Any], weight: float) -> None:
-        """Phase 31: Accept an intrinsic goal from OpenEndedGoalGenerator.
+    def submit_intrinsic_goal(
+        self, agent_id: str, goal_data: dict[str, Any], weight: float
+    ) -> None:
+        """Offer an agent's self-made goal to its own next plan."""
+        self._pending_intrinsic_goals.setdefault(agent_id, {})[goal_data["name"]] = (
+            goal_data,
+            weight,
+        )
 
-        The goal will be incorporated into the next goal-stack generation.
-        """
-        self._pending_intrinsic_goals.append((goal_data, weight))
-
-    def _flush_intrinsic_goals(self) -> list[tuple[dict[str, Any], float]]:
-        """Return and clear pending intrinsic goals."""
-        goals = list(self._pending_intrinsic_goals)
-        self._pending_intrinsic_goals.clear()
-        return goals
+    def _flush_intrinsic_goals(
+        self, agent_id: str
+    ) -> list[tuple[dict[str, Any], float]]:
+        """Return and clear one agent's pending goals."""
+        return list(self._pending_intrinsic_goals.pop(agent_id, {}).values())
 
     def _counterfactual_bias(self, agent: AgentState, action_type: str) -> float:
         from village_sim.cognition.planning.support_engine import (

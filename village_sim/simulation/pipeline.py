@@ -745,7 +745,9 @@ class AgentCognitionPhase(SimulationPhase):
                 htn_bridge = gen.to_htn_goal(agent)
                 if htn_bridge is not None:
                     goal_data, weight = htn_bridge
-                    engine.planner.submit_intrinsic_goal(goal_data, weight)
+                    engine.planner.submit_intrinsic_goal(
+                        agent.agent_id, goal_data, weight
+                    )
         elif goal_locked:
             lines.append(
                 f"goal_lock   -> {agent.name:<8} | persisting in {agent.narrative_self.locked_goal}"

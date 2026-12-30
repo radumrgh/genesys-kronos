@@ -436,17 +436,14 @@ def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) ->
     with priority scaled by the intrinsic weight and agent curiosity.
     Subgoals from the intrinsic goal are recursively converted.
     """
-    pending = planner._flush_intrinsic_goals()
-    if not pending:
-        return
-
-    for goal_data, weight in pending:
+    for goal_data, weight in planner._flush_intrinsic_goals(agent.agent_id):
         intrinsic_goal = Goal(
             name=goal_data["name"],
             priority=goal_data.get("priority", 0.5) * weight,
             status=GoalStatus.ACTIVE,
             metadata={
                 "intrinsic": True,
+                "skill": goal_data["target"],
                 "motivation_type": goal_data.get("motivation_type", "unknown"),
                 **goal_data.get("metadata", {}),
             },
@@ -457,20 +454,11 @@ def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) ->
                 name=sg_data["name"],
                 priority=sg_data.get("priority", 0.3) * weight,
                 status=GoalStatus.PENDING,
-                metadata={"intrinsic_subgoal": True},
+                metadata={"intrinsic_subgoal": True, "skill": sg_data["target"]},
             )
             intrinsic_goal.add_subgoal(sg)
 
         root.add_subgoal(intrinsic_goal)
-
-
-def track_intrinsic_completion(
-    planner: "HTNPlanner", agent: AgentState, goal: Goal
-) -> None:
-    """Phase 31: If a completed goal was injected from an intrinsic generator,
-    record its name so the pipeline can update OpenEndedGoalGenerator progress."""
-    if goal.metadata.get("intrinsic") or goal.metadata.get("intrinsic_subgoal"):
-        agent.completed_intrinsic_goals.append(goal.name)
 
 
 def apply_contextual_goal_biases(

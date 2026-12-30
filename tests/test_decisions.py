@@ -147,3 +147,31 @@ def test_a_harvest_is_no_larger_than_the_crop(make_engine):
     assert taken == pytest.approx(cost * 0.7)
     assert harvest(0.0) == (0, 0)
     assert not engine.action_handler.last_success[agent.agent_id]
+
+
+def _walk(goal):
+    yield goal
+    for sub in goal.subgoals:
+        yield from _walk(sub)
+
+
+def test_self_made_goals_reach_their_maker_and_get_acted_on(make_engine):
+    """All agents shared one queue, and no method knew how to pursue the goals."""
+    engine = make_engine()
+    submitted, worked_on = {}, {}
+    submit = engine.planner.submit_intrinsic_goal
+
+    def record(agent_id, goal_data, weight):
+        submitted.setdefault(agent_id, set()).add(goal_data["name"])
+        submit(agent_id, goal_data, weight)
+
+    engine.planner.submit_intrinsic_goal = record
+    for _ in range(60):
+        engine.step()
+        for agent in engine.agents:
+            for goal in _walk(agent.goal_stack[0]) if agent.goal_stack else ():
+                if goal.metadata.get("intrinsic"):
+                    assert goal.name in submitted[agent.agent_id]
+                    if any(g.name.startswith("op_") for g in _walk(goal)):
+                        worked_on.setdefault(agent.agent_id, set()).add(goal.name)
+    assert worked_on
