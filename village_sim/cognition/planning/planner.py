@@ -8,6 +8,7 @@ from village_sim.cognition.utility import ActionProposal, DecisionContext
 from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_HTN = COEFFICIENTS["htn"]
+SURVIVAL_GOALS = frozenset({"get_food", "rest"})
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -111,56 +112,32 @@ class HTNPlanner:
         forced_goal_name: str | None = None
         forced_goal_metadata: dict[str, Any] | None = None
 
-        # Fix 1: Respect min_goal_lifetime to reduce churn, BUT always allow
-        # survival-critical replanning to avoid starvation.
-        (getattr(context, "min_goal_lifetime", 0) if context is not None else 0)
         if agent.goal_stack:
-            critical_hunger = agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD
-            critical_fatigue = agent.fatigue > CO_HTN.CRITICAL_FATIGUE_THRESHOLD
-            # Phase 49: Goal Locking (Self-Fulfilling Prophecy)
-            # High ego agents lock their goals, making them much harder to abandon.
+            active = agent.goal_stack[min(1, len(agent.goal_stack) - 1)].name
             ego = 0.5
-            if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
+            if getattr(agent, "narrative_self", None) is not None:
                 ego = agent.narrative_self.identity_traits.get("ego_strength", 0.5)
 
-            # Lock multiplier: High ego (0.9) triples the required goal lifetime
-            lock_multiplier = 1.0 + (ego * 2.0)
-            min_lifetime = getattr(context, "min_goal_lifetime", 0) * lock_multiplier
-
-            can_replan = agent.goal_lifetime_ticks >= min_lifetime
-
-            active_high_goal = next(
-                (
-                    goal.name
-                    for goal in agent.goal_stack
-                    if goal.name != "survive" and not goal.name.startswith("op_")
-                ),
-                agent.goal_stack[0].name,
-            )
-
-            is_survival_goal = active_high_goal in {"survive", "get_food", "rest"}
-            # Survival-critical: ALWAYS replan regardless of min_goal_lifetime
-            if (critical_hunger or critical_fatigue) and not is_survival_goal:
-                # Phase 49: Even in critical hunger, high-ego agents might resist
-                # unless health is actually dropping.
-                if agent.health > 0.4 and ego > 0.8:
-                    can_replan = False  # Locked in!
-                else:
-                    agent.goal_stack = []
-                    agent.goal_lifetime_ticks = 0
-            elif can_replan and context is not None and not is_survival_goal:
-                forced_goal = self._preferred_survival_replan(
-                    agent,
-                    context,
-                    active_high_goal,
-                )
-                if forced_goal is not None:
-                    agent.goal_stack = []
-                    agent.goal_lifetime_ticks = 0
-                    forced_goal_name = forced_goal["goal_name"]
-                    forced_goal_metadata = forced_goal["trace"]
+            neglected = self._neglected_need(agent, active)
+            if neglected is not None:
+                # Phase 49: a very proud agent finishes what it set out to do,
+                # until its health suffers
+                locked = agent.health > 0.4 and ego > 0.8
+                if active in SURVIVAL_GOALS or not locked:
+                    forced_goal_name = neglected
+            elif context is not None and active not in SURVIVAL_GOALS:
+                # High ego (0.9) nearly triples the required goal lifetime
+                min_lifetime = getattr(context, "min_goal_lifetime", 0)
+                if agent.goal_lifetime_ticks >= min_lifetime * (1.0 + ego * 2.0):
+                    preferred = self._preferred_survival_replan(agent, context, active)
+                    if preferred is not None:
+                        forced_goal_name = preferred["goal_name"]
+                        forced_goal_metadata = preferred["trace"]
+            if forced_goal_name is not None:
+                agent.goal_stack = []
 
         if not agent.goal_stack:
+            agent.goal_lifetime_ticks = 0
             self._generate_high_level_goals(
                 agent,
                 agents,
@@ -168,19 +145,34 @@ class HTNPlanner:
                 forced_goal_name=forced_goal_name,
                 forced_goal_metadata=forced_goal_metadata,
             )
-            if not agent.goal_stack:
-                return None
 
-        result = self._process_stack(agent, agents, context)
-        if result is None:
-            agent.goal_stack = []
+        # Pursue the chosen goal; when it is over, choose again from the needs of
+        # now. Pastimes wait until every other one has had its turn.
+        new_round = False
+        while True:
+            action = self._process_stack(agent, agents, context)
+            if action is not None:
+                return action
+            served = agent.goal_stack[0].metadata.get("served", [])
             agent.goal_lifetime_ticks = 0
-            self._generate_high_level_goals(agent, agents, context)
-            if agent.goal_stack:
-                return self._process_stack(agent, agents, context)
-            return None
+            self._generate_high_level_goals(agent, agents, context, served=served)
+            if not agent.goal_stack[0].subgoals:
+                if new_round:
+                    agent.goal_stack = []
+                    return None
+                new_round = True
+                self._generate_high_level_goals(agent, agents, context)
 
-        return result
+    @staticmethod
+    def _neglected_need(agent: AgentState, active: str) -> str | None:
+        """The most urgent critical need, unless the agent is already seeing to it."""
+        needs = []
+        if agent.hunger > CO_HTN.CRITICAL_HUNGER_THRESHOLD:
+            needs.append((agent.hunger * agent.genetic_weights["hunger"], "get_food"))
+        if agent.fatigue > CO_HTN.CRITICAL_FATIGUE_THRESHOLD:
+            needs.append((agent.fatigue * agent.genetic_weights["fatigue"], "rest"))
+        most_urgent = max(needs)[1] if needs else active
+        return most_urgent if most_urgent != active else None
 
     def _generate_high_level_goals(
         self,
@@ -190,6 +182,7 @@ class HTNPlanner:
         *,
         forced_goal_name: str | None = None,
         forced_goal_metadata: dict[str, Any] | None = None,
+        served: list[str] | None = None,
     ):
         from village_sim.cognition.planning.goal_builder import (
             generate_high_level_goals as generate_high_level_goals_func,
@@ -202,6 +195,7 @@ class HTNPlanner:
             context,
             forced_goal_name=forced_goal_name,
             forced_goal_metadata=forced_goal_metadata,
+            served=served,
         )
 
     def _build_goal_weights(self, agent: AgentState) -> dict[str, float]:
@@ -366,7 +360,6 @@ class HTNPlanner:
         record its name so the pipeline can update OpenEndedGoalGenerator progress."""
         if goal.metadata.get("intrinsic") or goal.metadata.get("intrinsic_subgoal"):
             agent.completed_intrinsic_goals.append(goal.name)
-            self._pending_intrinsic_goals.get(agent.agent_id, {}).pop(goal.name, None)
 
     def _process_stack(
         self,
@@ -374,9 +367,16 @@ class HTNPlanner:
         agents: list[AgentState],
         context: DecisionContext | None = None,
     ) -> Optional[dict]:
-        """Work down the stack until a step to take is found."""
-        while agent.goal_stack:
+        """Work down the stack to the next step; None once the chosen goal is over."""
+        chosen = len(agent.goal_stack) > 1
+        while True:
             current = agent.goal_stack[-1]
+            if current is agent.goal_stack[0]:
+                if chosen or not current.subgoals:
+                    return None
+                chosen = True
+                current = max(current.subgoals, key=lambda g: g.priority)
+                agent.goal_stack.append(current)
 
             if current.name.startswith("op_"):
                 if not self._step_is_over(agent, current):
@@ -396,8 +396,6 @@ class HTNPlanner:
             agent.goal_stack.pop()
             self._close_goal(agent, current)
 
-        return None
-
     def _step_is_over(self, agent: AgentState, step: Goal) -> bool:
         """Settle a step that has been taken, or that needs no taking."""
         if step.status == GoalStatus.FAILED:
@@ -414,16 +412,19 @@ class HTNPlanner:
     def _close_goal(self, agent: AgentState, goal: Goal) -> None:
         """Account for a finished goal; a failed one takes its parent with it."""
         self._update_performance(agent, goal)
-        if goal.status == GoalStatus.COMPLETED:
+        failed = goal.status == GoalStatus.FAILED
+        if not failed:
             self._track_intrinsic_completion(agent, goal)
-            return
-        parent = agent.goal_stack[-1] if agent.goal_stack else None
-        if (
-            parent is not None
-            and parent.name != "survive"
-            and any(sub is goal for sub in parent.subgoals)
-        ):
-            parent.status = GoalStatus.FAILED
+        parent = agent.goal_stack[-1]
+        if not any(sub is goal for sub in parent.subgoals):
+            return  # a joint plan laid on top of the agent's own
+        if parent is not agent.goal_stack[0]:
+            if failed:
+                parent.status = GoalStatus.FAILED
+        elif failed or goal.name not in SURVIVAL_GOALS:
+            parent.metadata.setdefault("served", []).append(goal.name)
+        if parent is agent.goal_stack[0]:
+            self._pending_intrinsic_goals.get(agent.agent_id, {}).pop(goal.name, None)
 
     @staticmethod
     def record_step(step: Goal, *, taken: bool, success: bool) -> None:
@@ -657,11 +658,11 @@ class HTNPlanner:
             weight,
         )
 
-    def _flush_intrinsic_goals(
+    def _intrinsic_goals_of(
         self, agent_id: str
     ) -> list[tuple[dict[str, Any], float]]:
-        """Return and clear one agent's pending goals."""
-        return list(self._pending_intrinsic_goals.pop(agent_id, {}).values())
+        """One agent's own goals; each stays on offer until it has been pursued."""
+        return list(self._pending_intrinsic_goals.get(agent_id, {}).values())
 
     def _counterfactual_bias(self, agent: AgentState, action_type: str) -> float:
         from village_sim.cognition.planning.support_engine import (

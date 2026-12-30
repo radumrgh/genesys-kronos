@@ -22,8 +22,9 @@ def generate_high_level_goals(
     *,
     forced_goal_name: str | None = None,
     forced_goal_metadata: dict[str, Any] | None = None,
+    served: list[str] | None = None,
 ):
-    """Creates the initial Goal Hierarchy based on agent needs."""
+    """Lay out what the agent could pursue now, less what this round already did."""
     root = Goal(name="survive", priority=1.0, status=GoalStatus.ACTIVE)
     weights = StrategyManager.apply_strategy_modifiers(
         agent, planner._build_goal_weights(agent)
@@ -54,6 +55,9 @@ def generate_high_level_goals(
     planner._add_attack_goal(root, agent)
     planner._add_intrinsic_goals(root, agent)
 
+    if served:
+        root.metadata["served"] = served
+        root.subgoals = [g for g in root.subgoals if g.name not in served]
     agent.goal_stack = [root]
 
 
@@ -436,7 +440,7 @@ def add_intrinsic_goals(planner: "HTNPlanner", root: Goal, agent: AgentState) ->
     with priority scaled by the intrinsic weight and agent curiosity.
     Subgoals from the intrinsic goal are recursively converted.
     """
-    for goal_data, weight in planner._flush_intrinsic_goals(agent.agent_id):
+    for goal_data, weight in planner._intrinsic_goals_of(agent.agent_id):
         intrinsic_goal = Goal(
             name=goal_data["name"],
             priority=goal_data.get("priority", 0.5) * weight,

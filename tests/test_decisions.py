@@ -174,7 +174,7 @@ def test_self_made_goals_reach_their_maker_and_get_acted_on(make_engine):
                     assert goal.name in submitted[agent.agent_id]
                     if any(g.name.startswith("op_") for g in _walk(goal)):
                         worked_on.setdefault(agent.agent_id, set()).add(goal.name)
-    assert worked_on
+    assert len(worked_on) >= 4, "most agents pursue goals of their own"
 
 
 def _alone(engine, agent):
@@ -275,3 +275,67 @@ def test_a_reloaded_plan_is_one_tree(make_engine):
     loaded = AgentState.from_dict(agent.to_persisted_dict()).goal_stack
     assert loaded[1] is loaded[0].subgoals[1]
     assert loaded[2] is loaded[1].subgoals[0]
+
+
+def _pursued(agent):
+    return agent.goal_stack[1].name
+
+
+def _plan(agent, *goals):
+    """Give the agent a to-do list and make it busy with the first item."""
+    from village_sim.agents.models import Goal
+
+    root = Goal(name="survive")
+    for name, priority, step in goals:
+        goal = Goal(name=name, priority=priority)
+        goal.add_subgoal(Goal(name=step))
+        root.add_subgoal(goal)
+    first = root.subgoals[0]
+    first.subgoals[0].status = "active"
+    agent.goal_stack = [root, first, first.subgoals[0]]
+
+
+def test_the_next_goal_answers_the_need_of_now(make_engine):
+    """A plan was a to-do list worked through whatever had changed meanwhile."""
+    engine = make_engine()
+    agent = engine.agents[0]
+    _plan(
+        agent,
+        ("rest", 1.0, "op_rest"),
+        ("explore", 0.9, "op_investigate"),
+        ("get_food", 0.4, "op_eat"),
+    )
+    agent.hunger, agent.fatigue = 0.6, 0.0
+    engine.planner.get_next_action(
+        agent, engine.agents, engine._build_context(agent)
+    )
+    assert _pursued(agent) == "get_food"
+
+
+def test_the_most_urgent_need_comes_first_even_while_resting(make_engine):
+    engine = make_engine()
+    agent = engine.agents[0]
+    _plan(agent, ("rest", 1.0, "op_rest"), ("get_food", 0.4, "op_eat"))
+    agent.goal_stack[-1].status = "pending"
+    agent.hunger, agent.fatigue = 0.95, 0.3
+    engine.planner.get_next_action(
+        agent, engine.agents, engine._build_context(agent)
+    )
+    assert _pursued(agent) == "get_food"
+
+
+def test_no_pastime_is_repeated_before_the_others_had_a_turn(make_engine):
+    engine = make_engine()
+    agent = engine.agents[0]
+    agent.role, agent.ambition = "guard", "none"
+    turns = []
+    for _ in range(120):
+        agent.hunger = agent.fatigue = agent.fear = 0.0
+        agent.energy = 1.0
+        engine.step()
+        name = _pursued(agent) if len(agent.goal_stack) > 1 else None
+        if name and (not turns or turns[-1] != name):
+            turns.append(name)
+    assert {"op_enforce", "explore", "socialize"} <= set(turns)
+    enforcing = [i for i, name in enumerate(turns) if name == "op_enforce"]
+    assert all(b - a >= 3 for a, b in zip(enforcing, enforcing[1:]))
