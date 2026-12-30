@@ -1,0 +1,110 @@
+{
+  "key": "zestrea",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "1.3x an exact solitary Bayesian",
+      "metric": "log_food",
+      "contender": "loom",
+      "opponent": "bayes",
+      "min_gain": 0.26236426446749106,
+      "higher_is_better": true
+    },
+    {
+      "name": "beats starting from the elite's average facts",
+      "metric": "food",
+      "contender": "loom",
+      "opponent": "elite",
+      "min_gain": 0.02,
+      "higher_is_better": true
+    },
+    {
+      "name": "beats a library of elders' facts",
+      "metric": "food",
+      "contender": "loom",
+      "opponent": "library",
+      "min_gain": 0.02,
+      "higher_is_better": true
+    },
+    {
+      "name": "a loom from another world keeps at most 25% of the gain",
+      "metric": "kept_gain",
+      "contender": "loom_shuffled",
+      "opponent": null,
+      "min_gain": 0.25,
+      "higher_is_better": false
+    },
+    {
+      "name": "beats a gradient-trained recurrent net",
+      "metric": "food",
+      "contender": "loom",
+      "opponent": "rl2",
+      "min_gain": 0.02,
+      "higher_is_better": true
+    },
+    {
+      "name": "trust evolves from zero to one half",
+      "metric": "trust",
+      "contender": "genes",
+      "opponent": null,
+      "min_gain": 0.5,
+      "higher_is_better": true
+    },
+    {
+      "name": "trust rises above drift (ours)",
+      "metric": "trust",
+      "contender": "genes",
+      "opponent": "genes_drift",
+      "min_gain": 0.2,
+      "higher_is_better": true
+    },
+    {
+      "name": "2x the food of a village whose looms are wiped",
+      "metric": "log_final_food",
+      "contender": "genes",
+      "opponent": "genes_wiped",
+      "min_gain": 0.6931471805599453,
+      "higher_is_better": true
+    },
+    {
+      "name": "nonlinear: 1.2x an exact solitary Bayesian",
+      "metric": "log_nonlinear_food",
+      "contender": "net_loom",
+      "opponent": "net_bayes",
+      "min_gain": 0.1823215567939546,
+      "higher_is_better": true
+    },
+    {
+      "name": "nonlinear: 1.2x the same net without a loom",
+      "metric": "log_nonlinear_food",
+      "contender": "net_loom",
+      "opponent": "net_solo",
+      "min_gain": 0.1823215567939546,
+      "higher_is_better": true
+    },
+    {
+      "name": "nonlinear: beats the linear loom (ours)",
+      "metric": "nonlinear_food",
+      "contender": "net_loom",
+      "opponent": "net_linear_loom",
+      "min_gain": 0.01,
+      "higher_is_better": true
+    },
+    {
+      "name": "knowing when is needed",
+      "metric": "food",
+      "contender": "loom",
+      "opponent": "loom_where_only",
+      "min_gain": 0.02,
+      "higher_is_better": true
+    },
+    {
+      "name": "knowing where is needed",
+      "metric": "food",
+      "contender": "loom",
+      "opponent": "loom_when_only",
+      "min_gain": 0.02,
+      "higher_is_better": true
+    }
+  ]
+}
