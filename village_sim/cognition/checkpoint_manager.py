@@ -14,8 +14,6 @@ class NeuralCheckpointManager:
         {base_dir}/{agent_id}/
             forward_model.pt
             mbrl.pt
-            visual_encoder.pt
-            continuous_policy.pt
     """
 
     def __init__(self, base_dir: str | Path = "data/checkpoints") -> None:
@@ -32,8 +30,6 @@ class NeuralCheckpointManager:
         agent_id: str,
         forward_model: Any | None = None,
         mbrl: Any | None = None,
-        visual_encoder: Any | None = None,
-        continuous_policy: Any | None = None,
     ) -> None:
         """Persist all available model states to disk."""
         ad = self._agent_dir(agent_id)
@@ -46,14 +42,6 @@ class NeuralCheckpointManager:
         if mbrl is not None and hasattr(mbrl, "state_dict"):
             torch.save(mbrl.state_dict(), ad / "mbrl.pt")
             saved["mbrl"] = True
-
-        if visual_encoder is not None and hasattr(visual_encoder, "state_dict"):
-            torch.save(visual_encoder.state_dict(), ad / "visual_encoder.pt")
-            saved["visual_encoder"] = True
-
-        if continuous_policy is not None and hasattr(continuous_policy, "state_dict"):
-            torch.save(continuous_policy.state_dict(), ad / "continuous_policy.pt")
-            saved["continuous_policy"] = True
 
         # Write a small JSON manifest so loaders know what exists
         manifest = ad / "manifest.json"

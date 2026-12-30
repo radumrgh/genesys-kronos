@@ -12,6 +12,7 @@ from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
 
 LEGACY_AGENT_FIELDS = {
+    "use_continuous_movement": True,
     "redstone_learner": {
         "patterns": {"LEVER->PISTON": {"pattern_id": "pat_1", "confidence": 0.8}},
         "next_id": 2,

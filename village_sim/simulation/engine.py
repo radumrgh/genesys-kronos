@@ -33,8 +33,6 @@ from village_sim.cognition.deep_meta_learning import DeepMetaLearningManager
 from village_sim.cognition.neural_causal import NeuralCausalManager
 from village_sim.cognition.goal_generation import GoalGeneratorManager
 from village_sim.cognition.self_modification import SelfModifier
-from village_sim.cognition.visual_perception import VisualPerceptionManager
-from village_sim.cognition.continuous_actions import ContinuousActionManager
 from village_sim.cognition.learned_tom import ToMManager
 from village_sim.cognition.global_workspace import GlobalWorkspace
 from village_sim.cognition.structural_analogy import StructuralAnalogyEngine
@@ -185,9 +183,6 @@ class SimulationEngine:
         self.dream_engine = DreamEngine(self.rng)
         # Phase 41: Structural Analogy
         self.structural_analogy_engine = StructuralAnalogyEngine()
-        # Phase 6: Visual Perception & Continuous Actions
-        self.visual_perception_manager = VisualPerceptionManager()
-        self.continuous_action_manager = ContinuousActionManager()
         # Neural checkpoint manager for persisting model weights
         from pathlib import Path
 

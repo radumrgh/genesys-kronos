@@ -194,9 +194,6 @@ class AgentState:
     # Phase 2: Action invention
     discovered_macros: list[dict[str, Any]] = field(default_factory=list)
     recent_primitive_actions: list[str] = field(default_factory=list)
-    # Phase 6: Continuous physics-based movement
-    use_continuous_movement: bool = False
-    physics_body: Any | None = None
     # Phase 20: Metacognition
     metacognitive_monitor: Any | None = None
     # Phase 29: Norm enforcement
@@ -485,7 +482,6 @@ class AgentState:
             "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
             "goal_lifetime_ticks": self.goal_lifetime_ticks,
             "current_goal_name": self.current_goal_name,
-            "use_continuous_movement": self.use_continuous_movement,
             "source_village_id": self.source_village_id,
             "is_caravan": self.is_caravan,
             "caravan_target_village_id": self.caravan_target_village_id,
@@ -561,7 +557,6 @@ class AgentState:
             "completed_intrinsic_goals": list(self.completed_intrinsic_goals),
             "goal_lifetime_ticks": self.goal_lifetime_ticks,
             "current_goal_name": self.current_goal_name,
-            "use_continuous_movement": self.use_continuous_movement,
             "source_village_id": self.source_village_id,
             "is_caravan": self.is_caravan,
             "caravan_target_village_id": self.caravan_target_village_id,
@@ -694,7 +689,6 @@ class AgentState:
             ),  # type: ignore[arg-type]
             goal_lifetime_ticks=int(payload.get("goal_lifetime_ticks", 0)),
             current_goal_name=str(payload.get("current_goal_name", "")),
-            use_continuous_movement=bool(payload.get("use_continuous_movement", False)),
             source_village_id=payload.get("source_village_id"),
             is_caravan=bool(payload.get("is_caravan", False)),
             caravan_target_village_id=payload.get("caravan_target_village_id"),

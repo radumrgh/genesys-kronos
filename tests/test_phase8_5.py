@@ -2,7 +2,6 @@ from __future__ import annotations
 
 
 from village_sim.world.models import GridPosition
-from village_sim.world.physics import PhysicsBody, ContinuousMovement
 from village_sim.world.grid import SpatialGrid
 
 
@@ -53,80 +52,3 @@ class TestSpatialGrid3D:
         assert "origin" in results
         assert "above" in results
         assert "far" not in results
-
-
-class TestPhysicsBody3D:
-    def test_gravity_pulls_down(self):
-        body = PhysicsBody(x=0, y=0, z=10)
-        body.vz = 0
-        body.step(dt=1.0, world_width=40, world_height=40, world_depth=16)
-        assert body.z < 10  # gravity pulled it down
-
-    def test_ground_collision(self):
-        body = PhysicsBody(x=0, y=0, z=0.5)
-        body.vz = -2.0
-        body.step(dt=1.0, world_width=40, world_height=40, world_depth=16)
-        assert body.z == PhysicsBody.GROUND_LEVEL
-
-    def test_3d_force(self):
-        body = PhysicsBody()
-        body.apply_force(1.0, 0.0, 2.0)
-        assert body.ax == 1.0
-        assert body.az == 2.0
-
-    def test_serialization_roundtrip(self):
-        body = PhysicsBody(1.0, 2.0, 3.0)
-        body.vx = 0.5
-        body.vz = -0.5
-        d = body.to_dict()
-        restored = PhysicsBody.from_dict(d)
-        assert restored.x == 1.0
-        assert restored.z == 3.0
-        assert restored.vz == -0.5
-
-    def test_backward_compat_from_dict_no_z(self):
-        body = PhysicsBody.from_dict({"x": 1.0, "y": 2.0, "vx": 0.1, "vy": 0.2})
-        assert body.z == 0.0
-        assert body.vz == 0.0
-
-
-class TestContinuousMovement3D:
-    def test_jump_impulse(self):
-        class FakeAgent:
-            name = "Test"
-            position = GridPosition(0, 0, 0)
-            physics_body = None
-            last_action = ""
-
-            def update_needs(self, energy_delta, fatigue_delta):
-                pass
-
-        agent = FakeAgent()
-        result = ContinuousMovement.apply_action(
-            agent,
-            0.0,
-            0.0,
-            force_z=1.0,
-            world_width=40,
-            world_height=40,
-            world_depth=16,
-        )
-        assert agent.physics_body is not None
-        assert agent.physics_body.vz > 0
-        assert "move" in result
-
-    def test_horizontal_move_3d(self):
-        class FakeAgent:
-            name = "Test"
-            position = GridPosition(0, 0, 0)
-            physics_body = None
-            last_action = ""
-
-            def update_needs(self, energy_delta, fatigue_delta):
-                pass
-
-        agent = FakeAgent()
-        ContinuousMovement.apply_action(
-            agent, 1.0, 0.0, world_width=40, world_height=40, world_depth=16
-        )
-        assert agent.physics_body.x > 0
