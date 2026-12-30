@@ -5,9 +5,11 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
+from kronos_lab.experiments.mortmain import EXPERIMENT, arms
 from kronos_lab.experiments.mortmain.controls import (
     Central,
     Evolution,
+    Ignorant,
     Networks,
     Oracle,
     Taboo,
@@ -197,7 +199,7 @@ def test_a_council_learns_a_dose_that_no_single_creed_can_state():
     assert not v.covers(x[~died])[:, 0].any() and v.covers(body[None])[0, 0]
 
 
-def run_against_one_pair(make, generations=60):
+def run_against_one_pair(make, generations):
     """Known answer: exactly one pair kills, and it is the most tempting one."""
     world = World(0, "sparse", generations)
     pair = np.zeros((1, PRACTICES))
@@ -208,18 +210,20 @@ def run_against_one_pair(make, generations=60):
 
 
 @pytest.mark.parametrize(
-    "make, least_auc, most_deaths",
+    "make, generations, least_auc, most_deaths",
     [
-        (lambda w: Oracle(w), 0.99, 0.031),
-        (lambda w: Central(np.random.default_rng(0)), 0.95, 0.06),
-        (lambda w: Taboo(np.random.default_rng(0)), 0.90, 0.05),
-        (lambda w: Networks(PRACTICES, np.random.default_rng(0)), 0.90, 0.08),
-        (lambda w: Evolution(w.value, PRACTICES, np.random.default_rng(0)), 0.5, 0.2),
+        (lambda w: Oracle(w), 10, 0.99, 0.031),
+        (lambda w: Central(np.random.default_rng(0)), 40, 0.95, 0.06),
+        (lambda w: Taboo(np.random.default_rng(0)), 60, 0.90, 0.05),
+        (lambda w: Networks(PRACTICES, np.random.default_rng(0)), 25, 0.90, 0.08),
+        (lambda w: Evolution(w.value, PRACTICES, np.random.default_rng(0)), 60, 0.5, 0.2),
     ],
     ids=["oracle", "central", "taboo", "networks", "evolution"],
 )
-def test_every_control_works_when_the_answer_is_simple(make, least_auc, most_deaths):
-    score, deaths = run_against_one_pair(make)
+def test_every_control_works_when_the_answer_is_simple(
+    make, generations, least_auc, most_deaths
+):
+    score, deaths = run_against_one_pair(make, generations)
     assert score >= least_auc
     assert deaths <= most_deaths
 
@@ -249,3 +253,43 @@ def test_conjunctions_lists_every_small_set_of_a_life_once():
         assert len(set(listed)) == 8 + 28 + 56
         inside = np.flatnonzero(sets @ row == sets.sum(axis=1))
         assert sorted(listed) == inside.tolist()
+
+
+def test_every_arm_meets_the_same_offers_and_the_same_luck(monkeypatch):
+    seen = {}
+
+    class Spy(World):
+        def __init__(self, seed, kind, generations):
+            super().__init__(seed, kind, generations)
+            print_ = (self.value, self.available, self.luck, *self.phases)
+            seen.setdefault(kind, []).append(b"".join(a.tobytes() for a in print_))
+
+    monkeypatch.setattr(arms, "World", Spy)
+    monkeypatch.setattr(arms, "GENERATIONS", {"smoke": 2})
+    monkeypatch.setattr(arms, "ASKED_FROM", {"smoke": 1})
+    monkeypatch.setattr(arms, "ASK_FOR", 12)
+    reports = {arm: EXPERIMENT.run(arm, 5, "smoke") for arm in EXPERIMENT.arms}
+    assert np.isfinite([v for r in reports.values() for v in r.values()]).all()
+    for claim in EXPERIMENT.claims:
+        assert claim.metric in reports[claim.contender]
+        assert claim.opponent is None or claim.metric in reports[claim.opponent]
+    assert set(seen) == set(KINDS)
+    assert all(len(set(prints)) == 1 for prints in seen.values())
+
+
+def test_a_run_is_a_pure_function_of_its_arguments():
+    first = EXPERIMENT.run("ask_bounty", 1, "smoke")
+    assert first == EXPERIMENT.run("ask_bounty", 1, "smoke")
+
+
+def test_volunteers_go_where_they_are_sent():
+    world, lives = World(0, "region", 3), []
+
+    class Watcher(Ignorant):
+        def learn(self, x, died):
+            lives.append(x)
+
+    for volunteers in ("region", "anywhere", "bounty"):
+        live(Watcher(), world, volunteers=volunteers, asked_from=0)
+    inside = [x[:, world.region].sum(axis=1).mean() for x in lives[::3]]
+    assert inside[0] > 6 and inside[1] < 4 and inside[2] > 5.5
