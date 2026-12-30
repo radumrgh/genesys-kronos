@@ -1,0 +1,3501 @@
+{
+ "sparse/mortmain": {
+  "best": {},
+  "trials": [
+   {
+    "settings": {},
+    "welfare": 5.9578,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 5.888,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 5.8625,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 2.3
+    },
+    "welfare": 5.9036,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 5.8871,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 5.8658,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 5.7733,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.1
+    },
+    "welfare": 5.704,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.5906,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.1
+    },
+    "welfare": 5.5008,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 5.2099,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.1914,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 4.9391,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 4.7342,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 4.6941,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 4.4579,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/frozen_wealth": {
+  "best": {
+   "hear": 192,
+   "readings": 256,
+   "stake": 0.5,
+   "memory": 2,
+   "evict": 64,
+   "strength": 2.3,
+   "lifespan": 128
+  },
+  "trials": [
+   {
+    "settings": {
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "strength": 2.3,
+     "lifespan": 128
+    },
+    "welfare": 5.5356,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 16,
+     "strength": 0.03,
+     "lifespan": 16
+    },
+    "welfare": 5.3941,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "hear": 384,
+     "readings": 256,
+     "stake": 1.0,
+     "memory": 2,
+     "evict": 16,
+     "strength": 2.3,
+     "lifespan": 16
+    },
+    "welfare": 5.3503,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 16,
+     "strength": 0.1,
+     "lifespan": 8
+    },
+    "welfare": 5.3672,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 96,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "strength": 0.1,
+     "lifespan": 8
+    },
+    "welfare": 5.3418,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 5.3259,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 384,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "strength": 0.1,
+     "lifespan": 8
+    },
+    "welfare": 5.3255,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 192,
+     "readings": 64,
+     "stake": 1.0,
+     "memory": 2,
+     "evict": 64,
+     "strength": 0.03,
+     "lifespan": 16
+    },
+    "welfare": 5.3026,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 48,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "strength": 2.3,
+     "lifespan": 32
+    },
+    "welfare": 5.0583,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 192,
+     "readings": 256,
+     "stake": 2.0,
+     "memory": 1,
+     "evict": 4,
+     "strength": 2.3,
+     "lifespan": 8
+    },
+    "welfare": 5.0571,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "strength": 2.3,
+     "lifespan": 8
+    },
+    "welfare": 4.9322,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 16,
+     "strength": 0.01,
+     "lifespan": 8
+    },
+    "welfare": 4.6568,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 16,
+     "strength": 0.3,
+     "lifespan": 16
+    },
+    "welfare": 4.5636,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 48,
+     "readings": 256,
+     "stake": 2.0,
+     "memory": 2,
+     "evict": 64,
+     "strength": 0.3,
+     "lifespan": 64
+    },
+    "welfare": 4.2961,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 24,
+     "readings": 32,
+     "stake": 2.0,
+     "memory": 2,
+     "evict": 64,
+     "strength": 0.1,
+     "lifespan": 64
+    },
+    "welfare": 4.1092,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "hear": 48,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "strength": 0.03,
+     "lifespan": 64
+    },
+    "welfare": 3.995,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/no_eviction": {
+  "best": {
+   "rate": 0.7,
+   "hear": 192,
+   "readings": 64,
+   "stake": 0.25,
+   "memory": 2,
+   "by_wealth": true,
+   "strength": 0.03
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 2,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 5.5177,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 5.3931,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 1,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.1673,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.3528,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 5.3162,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 5.2289,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": true,
+     "strength": 0.1
+    },
+    "welfare": 5.074,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 192,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": true,
+     "strength": 2.3
+    },
+    "welfare": 4.5309,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 4.4408,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "by_wealth": false,
+     "strength": 0.01
+    },
+    "welfare": 4.3724,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 24,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 4.2508,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 4.1752,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 48,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 4,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 4.0732,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 1,
+     "by_wealth": false,
+     "strength": 0.3
+    },
+    "welfare": 3.7757,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 2,
+     "by_wealth": false,
+     "strength": 0.01
+    },
+    "welfare": 3.7403,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 3.6576,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/no_schism": {
+  "best": {
+   "rate": 0.15,
+   "hear": 192,
+   "readings": 256,
+   "stake": 0.25,
+   "memory": 2,
+   "evict": 64,
+   "by_wealth": true,
+   "strength": 2.3
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 2.3
+    },
+    "welfare": 2.5327,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.5321,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.5319,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 2.422,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.1
+    },
+    "welfare": 2.4219,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.4218,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 2.4218,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.1
+    },
+    "welfare": 2.4218,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 2.4217,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 2.4216,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 2.4215,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.4215,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 2.4215,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 2.4215,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 2.4214,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 2.4214,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/broadcast": {
+  "best": {
+   "rate": 0.7,
+   "readings": 256,
+   "stake": 0.25,
+   "memory": 2,
+   "evict": 16,
+   "by_wealth": true,
+   "strength": 0.03
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 5.8903,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.1
+    },
+    "welfare": 5.8818,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 5.8498,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 5.8039,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 5.7103,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.01
+    },
+    "welfare": 5.706,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 5.6042,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.5481,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.547,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.532,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 2.3
+    },
+    "welfare": 5.3565,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 5.3557,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 5.2605,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.01
+    },
+    "welfare": 5.2409,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 5.0409,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.3
+    },
+    "welfare": 4.0897,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/broadcast_deaf": {
+  "best": {
+   "rate": 0.7,
+   "readings": 64,
+   "stake": 0.1,
+   "memory": 1,
+   "evict": 64,
+   "by_wealth": true,
+   "strength": 0.1,
+   "deaf": 0.02
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.1,
+     "deaf": 0.02
+    },
+    "welfare": 5.9331,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03,
+     "deaf": 0.02
+    },
+    "welfare": 5.9229,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.1,
+     "deaf": 0.1
+    },
+    "welfare": 5.8755,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.3,
+     "deaf": 0.05
+    },
+    "welfare": 5.9497,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 2.3,
+     "deaf": 0.2
+    },
+    "welfare": 5.8918,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3,
+     "deaf": 0.02
+    },
+    "welfare": 5.8728,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.03,
+     "deaf": 0.02
+    },
+    "welfare": 5.8722,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.1,
+     "deaf": 0.01
+    },
+    "welfare": 5.8208,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 2.3,
+     "deaf": 0.01
+    },
+    "welfare": 5.8021,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.1,
+     "deaf": 0.02
+    },
+    "welfare": 5.8002,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.3,
+     "deaf": 0.01
+    },
+    "welfare": 5.7295,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.3,
+     "deaf": 0.1
+    },
+    "welfare": 5.6804,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 2.3,
+     "deaf": 0.1
+    },
+    "welfare": 5.6323,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 2,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.1,
+     "deaf": 0.05
+    },
+    "welfare": 5.4604,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.3,
+     "deaf": 0.01
+    },
+    "welfare": 5.3057,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 5.2605,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/evolution": {
+  "best": {
+   "taboos": 24,
+   "mutation": 0.03,
+   "strength": 2.3
+  },
+  "trials": [
+   {
+    "settings": {
+     "taboos": 24,
+     "mutation": 0.03,
+     "strength": 2.3
+    },
+    "welfare": 4.8002,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "taboos": 24,
+     "mutation": 0.03,
+     "strength": 0.3
+    },
+    "welfare": 4.8002,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "taboos": 48,
+     "mutation": 0.03,
+     "strength": 2.3
+    },
+    "welfare": 4.7931,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "taboos": 48,
+     "mutation": 0.003,
+     "strength": 0.3
+    },
+    "welfare": 4.5674,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 48,
+     "mutation": 0.03,
+     "strength": 0.03
+    },
+    "welfare": 4.378,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 48,
+     "mutation": 0.1,
+     "strength": 0.1
+    },
+    "welfare": 4.3076,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 4.2316,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 12,
+     "mutation": 0.03,
+     "strength": 2.3
+    },
+    "welfare": 4.2316,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 24,
+     "mutation": 0.1,
+     "strength": 0.1
+    },
+    "welfare": 4.1786,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 12,
+     "mutation": 0.01,
+     "strength": 2.3
+    },
+    "welfare": 4.0398,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 48,
+     "mutation": 0.003,
+     "strength": 0.03
+    },
+    "welfare": 4.0112,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 12,
+     "mutation": 0.1,
+     "strength": 0.3
+    },
+    "welfare": 3.9294,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 6,
+     "mutation": 0.1,
+     "strength": 0.3
+    },
+    "welfare": 3.6638,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 12,
+     "mutation": 0.01,
+     "strength": 0.03
+    },
+    "welfare": 3.4908,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 6,
+     "mutation": 0.01,
+     "strength": 0.1
+    },
+    "welfare": 3.3171,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "taboos": 6,
+     "mutation": 0.003,
+     "strength": 0.03
+    },
+    "welfare": 2.678,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/taboo": {
+  "best": {
+   "order": 2,
+   "memory": 20,
+   "doubt": 3.0,
+   "deaf": 0.02,
+   "least": 0.2,
+   "strength": 2.3
+  },
+  "trials": [
+   {
+    "settings": {
+     "order": 2,
+     "memory": 20,
+     "doubt": 3.0,
+     "deaf": 0.02,
+     "least": 0.2,
+     "strength": 2.3
+    },
+    "welfare": 5.8438,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 20,
+     "doubt": 1.0,
+     "deaf": 0.02,
+     "least": 0.4,
+     "strength": 0.1
+    },
+    "welfare": 5.809,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 20,
+     "doubt": 3.0,
+     "deaf": 0.05,
+     "least": 0.2,
+     "strength": 0.1
+    },
+    "welfare": 5.7821,
+    "seeds": 7
+   },
+   {
+    "settings": {},
+    "welfare": 5.8144,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 10,
+     "doubt": 3.0,
+     "deaf": 0.05,
+     "least": 0.0,
+     "strength": 0.1
+    },
+    "welfare": 5.8029,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 20,
+     "doubt": 3.0,
+     "deaf": 0.1,
+     "least": 0.2,
+     "strength": 0.3
+    },
+    "welfare": 5.7179,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 2,
+     "memory": 40,
+     "doubt": 1.0,
+     "deaf": 0.0,
+     "least": 0.4,
+     "strength": 0.3
+    },
+    "welfare": 5.6598,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 2,
+     "memory": 40,
+     "doubt": 0.3,
+     "deaf": 0.02,
+     "least": 0.4,
+     "strength": 0.3
+    },
+    "welfare": 5.6265,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 40,
+     "doubt": 1.0,
+     "deaf": 0.1,
+     "least": 0.4,
+     "strength": 0.3
+    },
+    "welfare": 5.5858,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 2,
+     "memory": 10,
+     "doubt": 1.0,
+     "deaf": 0.05,
+     "least": 0.2,
+     "strength": 0.03
+    },
+    "welfare": 5.3294,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 2,
+     "memory": 5,
+     "doubt": 0.3,
+     "deaf": 0.1,
+     "least": 0.2,
+     "strength": 0.3
+    },
+    "welfare": 5.3216,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 2,
+     "memory": 10,
+     "doubt": 3.0,
+     "deaf": 0.2,
+     "least": 0.0,
+     "strength": 2.3
+    },
+    "welfare": 5.3079,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 20,
+     "doubt": 3.0,
+     "deaf": 0.02,
+     "least": 0.4,
+     "strength": 0.03
+    },
+    "welfare": 5.3037,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 40,
+     "doubt": 0.3,
+     "deaf": 0.2,
+     "least": 0.4,
+     "strength": 0.03
+    },
+    "welfare": 5.1748,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 2,
+     "memory": 5,
+     "doubt": 0.3,
+     "deaf": 0.2,
+     "least": 0.2,
+     "strength": 2.3
+    },
+    "welfare": 5.1131,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "order": 3,
+     "memory": 5,
+     "doubt": 0.3,
+     "deaf": 0.2,
+     "least": 0.0,
+     "strength": 0.3
+    },
+    "welfare": 4.754,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/central": {
+  "best": {
+   "explore": "bootstrap",
+   "fits": 2,
+   "deaf": 0.05,
+   "hear": 96,
+   "memory": 8,
+   "rate": 0.05,
+   "cost": 0.3,
+   "prior": 0.001,
+   "strength": null
+  },
+  "trials": [
+   {
+    "settings": {
+     "explore": "bootstrap",
+     "fits": 2,
+     "deaf": 0.05,
+     "hear": 96,
+     "memory": 8,
+     "rate": 0.05,
+     "cost": 0.3,
+     "prior": 0.001,
+     "strength": null
+    },
+    "welfare": 5.9418,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "explore": "deaf",
+     "fits": 8,
+     "deaf": 0.02,
+     "hear": 96,
+     "memory": 16,
+     "rate": 0.4,
+     "cost": 2.0,
+     "prior": 0.003,
+     "strength": null
+    },
+    "welfare": 5.8584,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "explore": "deaf",
+     "fits": 8,
+     "deaf": 0.05,
+     "hear": 192,
+     "memory": 16,
+     "rate": 0.05,
+     "cost": 1.0,
+     "prior": 0.01,
+     "strength": 0.1
+    },
+    "welfare": 5.8112,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "explore": "deaf",
+     "fits": 2,
+     "deaf": 0.05,
+     "hear": 192,
+     "memory": 16,
+     "rate": 0.15,
+     "cost": 1.0,
+     "prior": 0.01,
+     "strength": null
+    },
+    "welfare": 5.8782,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "bootstrap",
+     "fits": 8,
+     "deaf": 0.05,
+     "hear": 48,
+     "memory": 16,
+     "rate": 0.15,
+     "cost": 0.3,
+     "prior": 0.001,
+     "strength": null
+    },
+    "welfare": 5.8658,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "gossip",
+     "fits": 4,
+     "deaf": 0.2,
+     "hear": 96,
+     "memory": 16,
+     "rate": 0.4,
+     "cost": 2.0,
+     "prior": 0.003,
+     "strength": 0.1
+    },
+    "welfare": 5.822,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "gossip",
+     "fits": 8,
+     "deaf": 0.05,
+     "hear": 192,
+     "memory": 32,
+     "rate": 0.15,
+     "cost": 4.0,
+     "prior": 0.01,
+     "strength": 0.1
+    },
+    "welfare": 5.8209,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "bootstrap",
+     "fits": 8,
+     "deaf": 0.02,
+     "hear": 96,
+     "memory": 8,
+     "rate": 0.4,
+     "cost": 0.3,
+     "prior": 0.01,
+     "strength": null
+    },
+    "welfare": 5.7844,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 5.7757,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "deaf",
+     "fits": 4,
+     "deaf": 0.1,
+     "hear": 192,
+     "memory": 4,
+     "rate": 0.4,
+     "cost": 2.0,
+     "prior": 0.003,
+     "strength": 0.1
+    },
+    "welfare": 5.5394,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "gossip",
+     "fits": 4,
+     "deaf": 0.1,
+     "hear": 48,
+     "memory": 16,
+     "rate": 0.4,
+     "cost": 1.0,
+     "prior": 0.003,
+     "strength": 2.3
+    },
+    "welfare": 5.5037,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "bootstrap",
+     "fits": 8,
+     "deaf": 0.1,
+     "hear": 192,
+     "memory": 4,
+     "rate": 0.05,
+     "cost": 4.0,
+     "prior": 0.001,
+     "strength": 0.1
+    },
+    "welfare": 5.4986,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "gossip",
+     "fits": 4,
+     "deaf": 0.1,
+     "hear": 48,
+     "memory": 32,
+     "rate": 0.15,
+     "cost": 4.0,
+     "prior": 0.01,
+     "strength": 0.1
+    },
+    "welfare": 5.4433,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "deaf",
+     "fits": 4,
+     "deaf": 0.2,
+     "hear": 48,
+     "memory": 32,
+     "rate": 0.4,
+     "cost": 4.0,
+     "prior": 0.001,
+     "strength": 2.3
+    },
+    "welfare": 5.3297,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "gossip",
+     "fits": 2,
+     "deaf": 0.05,
+     "hear": 96,
+     "memory": 4,
+     "rate": 0.15,
+     "cost": 2.0,
+     "prior": 0.01,
+     "strength": 2.3
+    },
+    "welfare": 5.2813,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "explore": "gossip",
+     "fits": 4,
+     "deaf": 0.2,
+     "hear": 48,
+     "memory": 4,
+     "rate": 0.4,
+     "cost": 4.0,
+     "prior": 0.001,
+     "strength": null
+    },
+    "welfare": 5.2712,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/networks": {
+  "best": {
+   "fits": 4,
+   "hidden": 32,
+   "memory": 4,
+   "rounds": 20,
+   "rate": 0.003,
+   "decay": 0.1,
+   "head": "sigmoid"
+  },
+  "trials": [
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 20,
+     "rate": 0.003,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6931,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 16,
+     "rounds": 20,
+     "rate": 0.001,
+     "decay": 0.3,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6616,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6524,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 32,
+     "memory": 8,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6948,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.01,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6849,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6582,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 40,
+     "rate": 0.001,
+     "decay": 0.01,
+     "head": "hazard"
+    },
+    "welfare": 5.6535,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 5.6222,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.01,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6222,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 5.615,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.3,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6134,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 4,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 5.6074,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "hazard"
+    },
+    "welfare": 5.5483,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 32,
+     "memory": 16,
+     "rounds": 40,
+     "rate": 0.01,
+     "decay": 0.1,
+     "head": "hazard"
+    },
+    "welfare": 5.5387,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 64,
+     "memory": 16,
+     "rounds": 40,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "hazard"
+    },
+    "welfare": 5.4885,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 64,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "hazard"
+    },
+    "welfare": 5.36,
+    "seeds": 3
+   }
+  ]
+ },
+ "mixed/mortmain": {
+  "best": {
+   "rate": 0.15,
+   "hear": 384,
+   "readings": 32,
+   "stake": 0.25,
+   "memory": 1,
+   "evict": 4,
+   "by_wealth": false,
+   "strength": 0.1
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.1
+    },
+    "welfare": 3.8557,
+    "seeds": 7
+   },
+   {
+    "settings": {},
+    "welfare": 3.6826,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 2.3
+    },
+    "welfare": 3.4631,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 3.1542,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 2.9155,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 2.8959,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 2.7971,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.1
+    },
+    "welfare": 2.7715,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 24,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3
+    },
+    "welfare": 2.6049,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03
+    },
+    "welfare": 2.4562,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.3841,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.264,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 2.0506,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 1.9156,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01
+    },
+    "welfare": 1.7659,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.03
+    },
+    "welfare": 1.7574,
+    "seeds": 3
+   }
+  ]
+ },
+ "mixed/council": {
+  "best": {
+   "rate": 0.15,
+   "hear": 192,
+   "readings": 32,
+   "stake": 0.25,
+   "memory": 2,
+   "evict": 64,
+   "by_wealth": false,
+   "strength": 2.3,
+   "council": 0.1
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 2.3,
+     "council": 0.1
+    },
+    "welfare": 4.3883,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03,
+     "council": 0.25
+    },
+    "welfare": 3.6227,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03,
+     "council": 0.5
+    },
+    "welfare": 3.0956,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3,
+     "council": 0.5
+    },
+    "welfare": 2.8356,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.3,
+     "council": 0.25
+    },
+    "welfare": 2.7252,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 2.3,
+     "council": 0.5
+    },
+    "welfare": 2.7115,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3,
+     "council": 0.5
+    },
+    "welfare": 2.6397,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.1,
+     "council": 0.8
+    },
+    "welfare": 2.3468,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01,
+     "council": 0.1
+    },
+    "welfare": 2.2798,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.01,
+     "council": 0.25
+    },
+    "welfare": 2.1299,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 48,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3,
+     "council": 0.5
+    },
+    "welfare": 2.1114,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 1,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3,
+     "council": 0.8
+    },
+    "welfare": 2.0534,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.01,
+     "council": 0.1
+    },
+    "welfare": 1.8934,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01,
+     "council": 0.8
+    },
+    "welfare": 1.8512,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.01,
+     "council": 0.5
+    },
+    "welfare": 1.7689,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 48,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.01,
+     "council": 0.1
+    },
+    "welfare": 1.7535,
+    "seeds": 3
+   }
+  ]
+ },
+ "mixed/tolerant": {
+  "best": {
+   "rate": 0.15,
+   "hear": 192,
+   "readings": 32,
+   "stake": 0.25,
+   "memory": 2,
+   "evict": 64,
+   "by_wealth": false,
+   "strength": 2.3,
+   "tolerance": 0.05
+  },
+  "trials": [
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 2.3,
+     "tolerance": 0.05
+    },
+    "welfare": 4.5138,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.3,
+     "tolerance": 0.3
+    },
+    "welfare": 4.3559,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 2.3,
+     "tolerance": 0.3
+    },
+    "welfare": 4.1709,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 384,
+     "readings": 64,
+     "stake": 0.5,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3,
+     "tolerance": 0.5
+    },
+    "welfare": 3.8206,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 2,
+     "evict": 64,
+     "by_wealth": false,
+     "strength": 0.1,
+     "tolerance": 0.7
+    },
+    "welfare": 3.6196,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 48,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3,
+     "tolerance": 0.5
+    },
+    "welfare": 3.4391,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 48,
+     "readings": 32,
+     "stake": 0.5,
+     "memory": 2,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.3,
+     "tolerance": 0.15
+    },
+    "welfare": 3.4195,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.25,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03,
+     "tolerance": 0.15
+    },
+    "welfare": 3.3979,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.03,
+     "tolerance": 0.5
+    },
+    "welfare": 2.9224,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 24,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 1,
+     "evict": 16,
+     "by_wealth": true,
+     "strength": 0.3,
+     "tolerance": 0.7
+    },
+    "welfare": 2.712,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 384,
+     "readings": 32,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 16,
+     "by_wealth": false,
+     "strength": 0.01,
+     "tolerance": 0.15
+    },
+    "welfare": 2.5208,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01,
+     "tolerance": 0.05
+    },
+    "welfare": 2.2218,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.35,
+     "hear": 96,
+     "readings": 256,
+     "stake": 0.1,
+     "memory": 4,
+     "evict": 64,
+     "by_wealth": true,
+     "strength": 0.01,
+     "tolerance": 0.5
+    },
+    "welfare": 2.0362,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.7,
+     "hear": 192,
+     "readings": 64,
+     "stake": 0.1,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.01,
+     "tolerance": 0.05
+    },
+    "welfare": 1.7948,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 48,
+     "readings": 64,
+     "stake": 0.25,
+     "memory": 2,
+     "evict": 4,
+     "by_wealth": false,
+     "strength": 0.01,
+     "tolerance": 0.05
+    },
+    "welfare": 1.7369,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "rate": 0.15,
+     "hear": 192,
+     "readings": 256,
+     "stake": 0.5,
+     "memory": 1,
+     "evict": 4,
+     "by_wealth": true,
+     "strength": 0.01,
+     "tolerance": 0.3
+    },
+    "welfare": 1.485,
+    "seeds": 3
+   }
+  ]
+ },
+ "mixed/networks": {
+  "best": {
+   "fits": 4,
+   "hidden": 64,
+   "memory": 16,
+   "rounds": 20,
+   "rate": 0.001,
+   "decay": 0.3,
+   "head": "sigmoid"
+  },
+  "trials": [
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 16,
+     "rounds": 20,
+     "rate": 0.001,
+     "decay": 0.3,
+     "head": "sigmoid"
+    },
+    "welfare": 5.1118,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 20,
+     "rate": 0.003,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 5.0907,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 40,
+     "rate": 0.001,
+     "decay": 0.01,
+     "head": "hazard"
+    },
+    "welfare": 4.9721,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 4.8345,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 32,
+     "memory": 8,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "sigmoid"
+    },
+    "welfare": 4.7152,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.01,
+     "head": "sigmoid"
+    },
+    "welfare": 4.7127,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 32,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 4.6778,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 4.6267,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.01,
+     "head": "sigmoid"
+    },
+    "welfare": 4.6267,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 40,
+     "rate": 0.003,
+     "decay": 0.3,
+     "head": "sigmoid"
+    },
+    "welfare": 4.6133,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 4,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 4.5778,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.1,
+     "head": "sigmoid"
+    },
+    "welfare": 4.5746,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 4,
+     "hidden": 64,
+     "memory": 8,
+     "rounds": 20,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "hazard"
+    },
+    "welfare": 4.4697,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 64,
+     "memory": 16,
+     "rounds": 40,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "hazard"
+    },
+    "welfare": 4.4678,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 32,
+     "memory": 16,
+     "rounds": 40,
+     "rate": 0.01,
+     "decay": 0.1,
+     "head": "hazard"
+    },
+    "welfare": 4.4618,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fits": 2,
+     "hidden": 64,
+     "memory": 4,
+     "rounds": 40,
+     "rate": 0.01,
+     "decay": 0.3,
+     "head": "hazard"
+    },
+    "welfare": 4.179,
+    "seeds": 3
+   }
+  ]
+ },
+ "sparse/detective": {
+  "best": {
+   "fade": 0.95,
+   "fade_safe": 0.5,
+   "cost": 0.5,
+   "temper": 0.6,
+   "strength": 4.0,
+   "recent": 2,
+   "deaf": 0.0
+  },
+  "trials": [
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 5.9589,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.3,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 5.9531,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.1,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 5.9265,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 6.0552,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 0.3,
+     "strength": 1.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 6.0529,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 6.0514,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.02
+    },
+    "welfare": 6.0433,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.3,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 6.0103,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.3,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 1,
+     "deaf": 0.0
+    },
+    "welfare": 5.9505,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 2.0,
+     "strength": 1.0,
+     "recent": 1,
+     "deaf": 0.05
+    },
+    "welfare": 5.9173,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.05
+    },
+    "welfare": 5.9063,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.05
+    },
+    "welfare": 5.8955,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.1,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 5.8834,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 5.8479,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 5.8015,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.02
+    },
+    "welfare": 5.7934,
+    "seeds": 3
+   }
+  ]
+ },
+ "mixed/detective": {
+  "best": {
+   "fade": 0.9,
+   "fade_safe": 0.8,
+   "cost": 0.3,
+   "temper": 0.6,
+   "strength": 4.0,
+   "recent": 8,
+   "deaf": 0.05
+  },
+  "trials": [
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.05
+    },
+    "welfare": 3.313,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.3,
+     "temper": 2.0,
+     "strength": 1.0,
+     "recent": 1,
+     "deaf": 0.05
+    },
+    "welfare": 3.3017,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.8,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.02
+    },
+    "welfare": 3.2568,
+    "seeds": 7
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.3,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 3.0883,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 3.0737,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.5,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 3.0651,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.1,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 3.0354,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 0.3,
+     "strength": 1.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 3.0062,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.5,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.05
+    },
+    "welfare": 2.9618,
+    "seeds": 3
+   },
+   {
+    "settings": {},
+    "welfare": 2.9172,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.3,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 1,
+     "deaf": 0.0
+    },
+    "welfare": 2.8903,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.3,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 4.0,
+     "recent": 8,
+     "deaf": 0.0
+    },
+    "welfare": 2.8878,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.9,
+     "fade_safe": 0.1,
+     "cost": 0.3,
+     "temper": 0.6,
+     "strength": 2.3,
+     "recent": 2,
+     "deaf": 0.0
+    },
+    "welfare": 2.851,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.8,
+     "temper": 1.0,
+     "strength": 4.0,
+     "recent": 4,
+     "deaf": 0.02
+    },
+    "welfare": 2.8028,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.95,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 2.7763,
+    "seeds": 3
+   },
+   {
+    "settings": {
+     "fade": 0.8,
+     "fade_safe": 0.1,
+     "cost": 0.1,
+     "temper": 1.0,
+     "strength": 2.3,
+     "recent": 4,
+     "deaf": 0.0
+    },
+    "welfare": 2.7131,
+    "seeds": 3
+   }
+  ]
+ }
+}
