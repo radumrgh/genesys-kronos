@@ -23,7 +23,7 @@ from typing import Protocol
 import torch
 from torch import Tensor
 
-LEARNERS = 8
+LEARNERS = 4
 ELDERS = 16
 SHARE = 0.2  # weight of the learners in the field; elders have the rest
 SPREAD = 0.5  # behavioural noise that every body has
@@ -185,61 +185,79 @@ def _score(x: Tensor, bet: Tensor, logvar: Tensor) -> Tensor:
     return 0.5 * (x**2 - logvar - (x - bet) ** 2 * torch.exp(-logvar))
 
 
+def _noise_plan(season: Season, culture: Culture) -> tuple[Tensor, Tensor, Tensor]:
+    """The common lie, its amplitude, and how loose each body stays, [S, V or 1, T]."""
+    if culture.r is None or culture.sync == "none":
+        r = torch.zeros(len(season.kind), 1)
+    else:
+        r = culture.r
+    bins = (torch.arange(season.ticks) // BIN).clamp(max=r.shape[1] - 1)
+    r = r[:, None, bins]
+    loud = SPREAD * r.sqrt() if culture.sync == "code" else 0.0 * r
+    return loud * season.code, loud, SPREAD * (1 - r).sqrt()
+
+
 def live(season: Season, mind: Mind, culture: Culture) -> Record:
     """Run one season. This is the only place where the world moves."""
     kinds = season_kinds(season.world)
     g, phi, a, s = (getattr(kinds, f)[season.kind] for f in _KIND_FIELDS)
+    herd = [season.herd_noise[..., 0]]
+    for t in range(1, season.ticks):
+        herd.append(phi * herd[-1] + (1 - phi**2).sqrt() * season.herd_noise[..., t])
+    herd = torch.stack(herd, -1)  # [S, V, T]
+    lie, loud, loose = _noise_plan(season, culture)
+    own = loose[..., None] * season.private  # [S, V, T, n]
+
+    # The part of each field that owes nothing to what the learners believe.
+    push = (1 - SHARE) * (
+        a[..., None] * herd
+        + s[..., None] * season.field_noise
+        + loose * season.elder_noise / ELDERS**0.5
+    )
+    push = (push + lie + SHARE * own.mean(-1)).unbind(-1)
     cov, var = (c[season.kind] for c in field_start(kinds))
-    x = season.herd_noise[..., 0]
-    field = cov * x + (var - cov**2).sqrt() * season.first_field
-    zero = torch.zeros_like(season.sight[..., 0, :])
-    told = g[..., None].expand_as(zero) if culture.told_gain else zero
-    key, was_told, outcome = zero, zero, zero
-    growths, traitors, fields = [], [], []
-    for t in range(season.ticks):
-        if t:
-            x = phi * x + (1 - phi**2).sqrt() * season.herd_noise[..., t]
-        crowd_x = x[..., None]
-        seen = Seen(
-            field=field[..., None] + SIGHT_NOISE * season.sight[..., t, :],
-            private=PRIVATE_GAIN * crowd_x + season.hint[..., t, :],
-            key=key,
-            gain=told,
-            was_told=was_told,
-            outcome=outcome,
-        )
+    field = cov * herd[..., 0] + (var - cov**2).sqrt() * season.first_field
+
+    # What a body can know at t, apart from the field: shift the past by one tick.
+    crowd = herd[..., None].expand_as(own)
+    nothing = torch.zeros_like(own)
+    key, was_told = nothing, nothing
+    if culture.key == "code":
+        key = _yesterday(lie[..., None].expand_as(own))
+    elif culture.key == "wrong":
+        key = _yesterday((loud * season.wrong_code)[..., None].expand_as(own))
+    elif culture.key == "own":
+        key = _yesterday(own)
+    if culture.reveal:
+        was_told = _yesterday((season.luck < culture.reveal).float())
+    known = zip(
+        (SIGHT_NOISE * season.sight).unbind(2),
+        (PRIVATE_GAIN * crowd + season.hint).unbind(2),
+        key.unbind(2),
+        was_told.unbind(2),
+        (was_told * _yesterday(crowd)).unbind(2),
+        strict=True,
+    )
+    told_gain = nothing[:, :, 0]
+    if culture.told_gain:
+        told_gain = g[..., None].expand_as(told_gain)
+
+    beliefs, logvars, fields = [], [], []
+    for t, (sight, hint, drum, told, outcome) in enumerate(known):
+        seen = Seen(field[..., None] + sight, hint, drum, told_gain, told, outcome)
         belief, logvar = mind.think(t, seen)
-
-        if culture.r is None or culture.sync == "none":
-            r = torch.zeros(len(x), 1)
-        else:
-            r = culture.r[:, min(t // BIN, culture.r.shape[1] - 1), None]
-        loud = SPREAD * r.sqrt() if culture.sync == "code" else 0.0 * r
-        loose = SPREAD * (1 - r).sqrt()
-        lie = loud * season.code[..., t]
-        own = loose[..., None] * season.private[..., t, :]
-        bet = belief + own + lie[..., None]
-        growths.append(_score(crowd_x, bet, logvar).mean(-1))
-        with torch.no_grad():  # it knows the calendar, so it can leave the lie out
-            clean = torch.log((logvar.exp() - loud[..., None] ** 2).clamp_min(0.05))
-            traitors.append(_score(crowd_x, belief + own, clean).mean(-1))
-
-        elders = (
-            a * x
-            + s * season.field_noise[..., t]
-            + lie
-            + loose * season.elder_noise[..., t] / ELDERS**0.5
-        )
-        field = g * field + (1 - SHARE) * elders + SHARE * bet.mean(-1)
+        field = g * field + push[t] + SHARE * belief.mean(-1)
+        beliefs.append(belief)
+        logvars.append(logvar)
         fields.append(field)
 
-        if culture.key == "code":
-            key = lie[..., None].expand_as(zero)
-        elif culture.key == "wrong":
-            key = (loud * season.wrong_code[..., t])[..., None].expand_as(zero)
-        elif culture.key == "own":
-            key = own
-        if culture.reveal:
-            was_told = (season.luck[..., t, :] < culture.reveal).float()
-            outcome = was_told * crowd_x
-    return Record(*(torch.stack(p, -1) for p in (growths, traitors, fields)))
+    intent, logvar = torch.stack(beliefs, 2) + own, torch.stack(logvars, 2)
+    growth = _score(crowd, intent + lie[..., None], logvar).mean(-1)
+    with torch.no_grad():  # one body knows the calendar and leaves the lie out
+        clean = torch.log((logvar.exp() - loud[..., None] ** 2).clamp_min(0.05))
+        traitor = _score(crowd, intent, clean).mean(-1)
+    return Record(growth, traitor, torch.stack(fields, -1))
+
+
+def _yesterday(x: Tensor) -> Tensor:
+    return torch.cat((torch.zeros_like(x[:, :, :1]), x[:, :, :-1]), 2)

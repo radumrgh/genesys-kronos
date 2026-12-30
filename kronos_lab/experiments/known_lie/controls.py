@@ -12,6 +12,7 @@ Approximation: a learner takes its own belief as the average belief of its peers
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 import torch
 from torch import Tensor
@@ -131,3 +132,63 @@ class KalmanBank:
         noise = loose + (drummed if self.culture.sync == "code" else 0.0)
         self.belief = mean
         return mean, torch.log(spread + noise[..., 0])
+
+
+class ReadoutBank(KalmanBank):
+    """Judges the village by the drum alone, then filters under that judgement.
+
+    With the echo of kind k removed, what is left of the field should carry no
+    trace of the last lie. The better that holds, the more kind k is believed.
+    """
+
+    def _weigh(self, miss: Tensor, var: Tensor) -> None:
+        pass  # deliberately deaf to every other sign
+
+    def _begin(self, seen: Seen) -> None:
+        super()._begin(seen)
+        k = self.kinds
+        self.told = self.returned = self.power = torch.zeros_like(seen.field)
+        self.last_key = torch.zeros_like(seen.field)
+        fresh = (1 - SHARE) ** 2 * (k.pull**2 + k.noise**2)
+        self.fresh = fresh + SPREAD**2 + SIGHT_NOISE**2
+
+    def _advance(self, t: int, seen: Seen) -> None:
+        returned = (seen.field - self.assume_echo * self.belief) * self.last_key
+        self.returned = self.returned + returned
+        left = self.returned[..., None] - self.kinds.gain * self.told[..., None]
+        var = self.fresh * self.power[..., None] + 1e-6
+        self.scores = -0.5 * (left**2 / var + torch.log(var))
+        self.told = self.told + seen.field * seen.key
+        self.power = self.power + seen.key**2
+        self.last_key = seen.key
+        super()._advance(t, seen)
+
+
+# What each trained arm does with its noise and what it is told, given learned r.
+CULTURES: dict[str, Callable[[Tensor], Culture]] = {
+    "choir": lambda r: Culture(sync="code", key="code", r=r),
+    "none": lambda r: Culture(),
+    "big": lambda r: Culture(),  # four times the weights and the training
+    "deaf": lambda r: Culture(sync="code", key="wrong", r=r),
+    "solo": lambda r: Culture(key="own"),
+    "quiet": lambda r: Culture(sync="hush", r=r),
+    "outcome_1": lambda r: Culture(reveal=0.01),
+    "oracle": lambda r: Culture(told_gain=True),
+}
+
+_ALL = torch.ones(1, 1)
+_DRUM = Culture(sync="code", key="code", r=_ALL)
+# Untrained arms: world, kind of filter, culture, blind to the group.
+EXACT_ARMS: dict[str, tuple[str, type[KalmanBank], Culture, bool]] = {
+    "exact_none": ("twin", KalmanBank, Culture(), False),
+    "exact_choir": ("twin", KalmanBank, _DRUM, False),
+    "exact_oracle": ("twin", KalmanBank, Culture(told_gain=True), False),
+    "exact_quarter_hush": ("twin", KalmanBank, Culture("hush", r=_ALL / 4), False),
+    "exact_outcome_1": ("twin", KalmanBank, Culture(reveal=0.01), False),
+    "exact_outcome_10": ("twin", KalmanBank, Culture(reveal=0.1), False),
+    "readout": ("twin", ReadoutBank, _DRUM, False),
+    "private_only": ("twin", KalmanBank, Culture(), True),
+    "natural_none": ("natural", KalmanBank, Culture(), False),
+    "natural_choir": ("natural", KalmanBank, _DRUM, False),
+    "natural_oracle": ("natural", KalmanBank, Culture(told_gain=True), False),
+}

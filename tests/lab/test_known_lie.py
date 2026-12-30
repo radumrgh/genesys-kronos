@@ -7,7 +7,13 @@ import math
 import pytest
 import torch
 
-from kronos_lab.experiments.known_lie.controls import KalmanBank
+from kronos_lab.experiments.known_lie import EXPERIMENT
+from kronos_lab.experiments.known_lie.controls import (
+    CULTURES,
+    EXACT_ARMS,
+    KalmanBank,
+    ReadoutBank,
+)
 from kronos_lab.experiments.known_lie.mechanism import Listener, readout_gain
 from kronos_lab.experiments.known_lie.world import (
     ELDERS,
@@ -131,7 +137,7 @@ def test_filter_matches_direct_gaussian_conditioning():
 
 
 def test_a_seed_does_not_depend_on_its_neighbours_in_a_block():
-    drum = lambda net: Culture(sync="code", key="code", r=net.synchrony())  # noqa: E731
+    drum = lambda net: CULTURES["choir"](net.synchrony())  # noqa: E731
     results = []
     for seeds in ([5, 6], [6]):
         net = Listener(seeds, hidden=8)
@@ -141,3 +147,107 @@ def test_a_seed_does_not_depend_on_its_neighbours_in_a_block():
         results.append([p.grad[-1] for p in net.parameters()])
     for a, b in zip(*results, strict=True):
         assert torch.allclose(a, b, atol=1e-5)
+
+
+class Watcher:
+    """Believes nothing and writes down everything it is shown."""
+
+    def __init__(self) -> None:
+        self.seen = []
+
+    def think(self, t, seen):
+        self.seen.append(seen)
+        return torch.zeros_like(seen.field), torch.zeros_like(seen.field)
+
+    def column(self, name: str) -> torch.Tensor:
+        return torch.stack([getattr(s, name) for s in self.seen], 2)
+
+
+def _watch(arm: str, season: Season, r: float = 0.6):
+    watcher = Watcher()
+    record = live(season, watcher, CULTURES[arm](torch.full((1, 12), r)))
+    return watcher, record
+
+
+def test_no_arm_is_shown_more_than_its_culture_says():
+    season = draw("twin", [0], villages=40, ticks=96, stream=4)
+    lie = SPREAD * 0.6**0.5 * season.code[..., :-1]
+    allowed = {
+        "choir": {"key"},
+        "none": set(),
+        "big": set(),
+        "deaf": {"key"},
+        "solo": {"key"},
+        "quiet": set(),
+        "oracle": {"gain"},
+        "outcome_1": {"was_told", "outcome"},
+    }
+    assert set(allowed) == set(CULTURES)
+    hints = []
+    for arm, extras in allowed.items():
+        watcher, _ = _watch(arm, season)
+        hints.append(watcher.column("private"))
+        for name in ("key", "gain", "was_told", "outcome"):
+            assert bool(watcher.column(name).any()) == (name in extras), (arm, name)
+    assert all(torch.equal(h, hints[0]) for h in hints)
+
+    def key(arm):
+        return _watch(arm, season)[0].column("key")[:, :, 1:, 0]
+
+    assert torch.allclose(key("choir"), lie)
+    assert abs(float((key("deaf") * lie).mean())) < 0.02  # a key to nothing
+    assert key("deaf").square().mean() == pytest.approx(lie.square().mean())
+    assert torch.allclose(key("solo"), SPREAD * season.private[:, :, :-1, 0])
+    told = _watch("outcome_1", season)[0].column("was_told").mean()
+    assert 0.005 < float(told) < 0.015
+
+
+def test_the_drum_moves_the_village_only_where_noise_is_synchronised():
+    season = draw("twin", [0], villages=40, ticks=96, stream=4)
+    other = Season(**{**vars(season), "code": -season.code})
+    for arm in CULTURES:
+        a, b = (_watch(arm, s)[1].field for s in (season, other))
+        assert torch.equal(a, b) == (arm not in ("choir", "deaf")), arm
+
+
+def test_synchrony_costs_nothing_and_hush_pays():
+    """Total noise is the same at every r: the drum gets no free energy."""
+    season = draw("twin", [0], villages=4000, ticks=16, stream=5)
+    silent, loud, hushed = (
+        float(_watch(arm, season, r=0.8)[1].growth.mean())
+        for arm in ("none", "choir", "quiet")
+    )
+    assert loud == pytest.approx(silent, abs=0.005)
+    assert hushed - silent == pytest.approx(0.8 * SPREAD**2 / 2, abs=0.005)
+
+
+def test_the_drum_tells_twins_apart_and_silence_does_not():
+    season = draw("twin", [0], villages=200, ticks=96, stream=6)
+    kinds = season_kinds("twin")
+    gullible = (season.kind < 100)[..., None]
+    trust = {}
+    drum = CULTURES["choir"](torch.ones(1, 1))
+    for name, kind_of_bank, culture in (
+        ("silent", KalmanBank, SILENT),
+        ("drum", KalmanBank, drum),
+        ("readout", ReadoutBank, drum),
+        ("readout, wrong key", ReadoutBank, CULTURES["deaf"](torch.ones(1, 1))),
+    ):
+        bank = kind_of_bank(kinds, culture)
+        live(season, bank, culture)
+        says_gullible = bank.credence()[..., :100].sum(-1)
+        right = torch.where(gullible, says_gullible, 1 - says_gullible)
+        trust[name] = float(right.mean())
+    assert trust["silent"] < 0.7
+    assert trust["drum"] > 0.85
+    assert trust["readout"] > 0.65
+    assert trust["readout, wrong key"] == pytest.approx(0.5, abs=0.06)
+
+
+def test_experiment_reports_every_metric_its_claims_need():
+    metrics = {arm: EXPERIMENT.run(arm, 0, "smoke") for arm in EXPERIMENT.arms}
+    assert set(EXPERIMENT.arms) == set(CULTURES) | set(EXACT_ARMS)
+    for claim in EXPERIMENT.claims:
+        for arm in {claim.contender, claim.opponent} - {None}:
+            assert math.isfinite(metrics[arm][claim.metric])
+    assert metrics["choir"] == EXPERIMENT.run("choir", 0, "smoke")
