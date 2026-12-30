@@ -577,7 +577,7 @@ Test philosophy: mock external state (engine, world, context) and verify behavio
 - **Phase 21** ✅: Cultural Evolution — language drift, norm emergence, ritual transmission
 - **Phase 22** ✅: Engine Integration — wire modules 16–19 into live engine and pipeline
 - **Phase 23** ✅: Multi-Agent Redstone Execution — auto-form cooperative construction projects
-- **Phase 24** ✅: Proto-AGI Scorecard v2 — self-modeling + cultural transmission targets
+- **Phase 24** ✅: Behaviour checks in the benchmark (formerly a "scorecard")
 - **Phase 25** ✅: Real-Time UI Extensions — collective mind payload, metacognitive status
 - **Phase 26** ✅: Performance Optimizations — configurable checkpointing interval
 - **Phase 27** ✅: Interactive TUI — slash commands, live dashboard, benchmark runner

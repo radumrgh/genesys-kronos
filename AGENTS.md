@@ -48,7 +48,7 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 | `rules` | list[RuleRecord] | Induced heuristics |
 | `strategy` | str | Current strategy name |
 | `lexicon` | dict | Learned word meanings |
-| `controller_type` | str | Decision architecture: `cognitive`, `mbrl`, `random`, `greedy`, `oracle` |
+| `controller_type` | str | Decision architecture: `cognitive`, `random`, `greedy`, `oracle`, `homebody` |
 
 ### Phase 20-50 Extensions
 | Field | Type | Description |
@@ -70,10 +70,12 @@ Quick reference for working with agents, their cognitive state, and lifecycle.
 | Type | When to Use | Implementation |
 |------|-------------|----------------|
 | `cognitive` | Default | HTNPlanner + UtilityDecisionEngine + BeliefEngine |
-| `mbrl` | Learned planning | Actor-Critic + Neural Forward Model imagination |
 | `random` | Baseline | Uniform random valid action |
 | `greedy` | Baseline | Always address most urgent need |
-| `oracle` | Upper bound | Near-optimal with perfect world knowledge |
+| `oracle` | Baseline | Reads true resource levels and acts early; not a proven upper bound |
+| `homebody` | Baseline | Eats, rests, gathers food until stocked |
+
+`mbrl` cannot run in the engine and raises an error when selected.
 
 Switching: `MetacognitiveMonitor` is biased by `ego_strength`. High-ego agents persist longer in failing strategies (Phase 48).
 
@@ -142,7 +144,7 @@ cs.performance_snapshot           # dict
 
 ### Switch controller manually
 ```python
-agent.controller_type = "mbrl"
+engine.set_controller("homebody")  # all agents, and everyone who joins later
 ```
 
 ### Access metacognitive status

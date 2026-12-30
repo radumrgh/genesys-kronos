@@ -133,7 +133,7 @@ def test_real_switches_are_counted_once_each(engine):
     agent = engine.agents[0]
     monitor = agent.metacognitive_monitor
     monitor.current_strategy = "homebody"
-    for tick in range(30):
+    for tick in range(300):
         monitor.record_outcome("homebody", success=False, tick=tick)
         monitor.record_outcome("greedy", success=True, tick=tick)
     for _ in range(12):

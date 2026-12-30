@@ -474,7 +474,7 @@ Endpoints:
 - `POST /api/tick`: Advances the simulation by 1 tick.
 - `POST /api/reset`: Resets the world with a chosen scenario.
 
-Web UI features: spatial grid with animated agent tokens, per-agent inspector with vitals/beliefs/metacognition/redstone patterns, Collective Mind panel (norms, language drift, rituals, projects), Proto-AGI readiness progress bar, strategy color badges.
+Web UI features: spatial grid with animated agent tokens, per-agent inspector with vitals/beliefs/metacognition/redstone patterns, Collective Mind panel (norms, language drift, rituals, projects), behaviour checks and founder wellbeing, strategy color badges.
 
 ### Main Runner
 
