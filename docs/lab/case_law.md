@@ -214,7 +214,7 @@ Neither the code nor the claims changed between the two. K1 to K4 and K6 match t
 kill test; K0 and the apprentice claim are declared additions. Git cannot show whether the
 full run was started once.
 
-**Reproduction.** Stored values of four arms were recomputed for one or two seeds each and
+**Reproduction.** Stored harvests of six arms were recomputed for one or two seeds each and
 are bit-identical. The committed code on 12 fresh seeds, 5000 to 5011:
 
 | claim | gain | 95% interval | status |
