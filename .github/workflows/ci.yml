@@ -32,8 +32,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
           pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
 
       - name: Run quick tests
         run: |
@@ -63,8 +63,13 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
           pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
+
+      - name: Install a browser for the web page test
+        run: |
+          npm install --global playwright
+          npx --yes playwright install --with-deps chromium
 
       - name: Run slow tests
         run: |
@@ -94,8 +99,8 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[dev]"
           pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]"
 
       - name: Run benchmark
         run: |
@@ -106,6 +111,19 @@ jobs:
         with:
           name: benchmark-results
           path: data/benchmarks/ci_summary.json
+
+  docker:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image and start its commands
+        run: |
+          docker build -t genesys-kronos .
+          docker run --rm genesys-kronos genesys-kronos-tui --help
+          docker run --rm genesys-kronos genesys-kronos-web --help
+          docker run --rm genesys-kronos genesys-kronos-cli --ticks 5
 
   lint:
     runs-on: ubuntu-latest

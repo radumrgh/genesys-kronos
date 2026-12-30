@@ -1,3 +1,5 @@
+> Historical document, kept for reference. It describes plans and claims that were never all true of the code; see the [README](../../README.md) for the current state.
+
 # Genesys Kronos — Project Architecture
 
 This document describes the high-level architecture, data flows, and module boundaries of the Genesys Kronos simulation.

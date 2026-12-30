@@ -1,8 +1,26 @@
-import pytest
-from pathlib import Path
+import sys
 import tempfile
+from pathlib import Path
+
+import pytest
+
+# Tests run from a temporary folder (see below), so make sure this checkout is
+# importable by absolute path whichever way pytest was started.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
+
+
+@pytest.fixture(autouse=True)
+def _run_in_temporary_folder(tmp_path_factory, monkeypatch):
+    """Keep relative paths such as ``data/village.db`` out of the checkout.
+
+    ``SimulationConfig()`` points at the user's saved village by default, and
+    many tests open it with ``reset=True``.
+    """
+    monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))
+
 
 @pytest.fixture
 def mock_config():

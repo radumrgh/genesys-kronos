@@ -1,231 +1,120 @@
-# Genesys Kronos — Architecture
+# Architecture
 
-This document describes the system architecture, data flows, module boundaries, and extension patterns of Genesys Kronos.
-
----
-
-## Design Philosophy
-
-Genesys Kronos is a **hybrid cognitive architecture**: hand-crafted symbolic systems (HTN planning, belief revision, theory of mind) are paired with lightweight learned neural components (forward models, RL planners, meta-learning, causal discovery). The goal is to study how far an explicit multi-agent system can progress toward proto-AGI without relying on LLMs for core reasoning.
-
-Key architectural principles:
-- **Modularity**: each cognitive capability is a self-contained module with a clear interface
-- **Composability**: agents can switch between decision architectures (`cognitive`, `random`, `greedy`, `oracle`) via `controller_type`
-- **Online Learning**: all neural components train continuously from the agent's own experience
-- **Testability**: every module has focused unit tests; integration tests validate tick-level behavior
-- **Stable Surface**: external consumers use `village_sim.sdk` — internal refactoring does not break CLI/TUI/Web UI/tests
-
----
-
-## System Overview
+## Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                         Genesys Kronos Stack                                  │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  Entry Points (CLI / TUI / Web / SDK / Benchmarks)                          │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  Public SDK (village_sim.sdk)                                               │
-│  Simulation | AgentHandle | ConfigBuilder | WorldView | Metrics | Snapshot  │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                         SimulationEngine                                     │
-│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐                  │
-│  │  WorldState │  │  AgentState │  │   MemoryStore       │                  │
-│  │  (grid+POIs)│  │  (needs+bio)│  │   (SQLite+Caches)   │                  │
-│  └──────┬──────┘  └──────┬──────┘  └─────────────────────┘                  │
-│         │                │                                                    │
-│  ┌──────▼────────────────▼────────────────────────────────────────────┐     │
-│  │              Tick Pipeline (6 phases)                               │     │
-│  │  WorldEvent → Political → Social → AgentCognition → Reflection     │     │
-│  └─────────────────────────────────────────────────────────────────────┘     │
-│         │                                                                     │
-│  ┌──────▼──────────────────────────────────────────────────────────────┐    │
-│  │              Cognitive Engine Stack                                  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ HTN Planner │ │ Utility     │ │ Belief Engine │ │ Attention   │  │    │
-│  │  │             │ │ Decision    │ │ + Rule Inducer│ │ + Cross-Mod │  │    │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Sensory     │ │ Extended    │ │ CausalEngine  │ │ Counterfact │  │    │
-│  │  │ Field       │ │ World Model │ │ + Abstraction │ │ Engine      │  │    │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Self        │ │ Learned     │ │ Hierarchical  │ │ Global      │  │    │
-│  │  │ Monitoring  │ │ Theory of   │ │ Memory        │ │ Workspace   │  │    │
-│  │  └─────────────┘ │ Mind        │ │ + Forgetting  │ └─────────────┘  │    │
-│  │                  └─────────────┘ └───────────────┘                  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Social      │ │ Recursive   │ │ Open-Ended    │ │ Structural  │  │    │
-│  │  │ Network     │ │ ToM         │ │ Goal Gen      │ │ Analogy     │  │    │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Self-Mod    │ │ + Safety    │ │ Cognitive     │ │ Concept     │  │    │
-│  │  │ + History   │ │ Constraints │ │ Transfer      │ │ Formation   │  │    │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Narrative   │ │ MythEngine  │ │ Cultural      │ │ Coalition   │  │    │
-│  │  │ Self + Crisis│ │ + Evolution │ │ Revolution    │ │ Negotiator  │  │    │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
-│  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐                  │    │
-│  │  │ Experiment  │ │ Autonomous  │ │ Dreaming      │                  │    │
-│  │  │ Designer    │ │ Curriculum  │ │ + Consolid.   │                  │    │
-│  │  └─────────────┘ └─────────────┘ └───────────────┘                  │    │
-│  └──────────────────────────────────────────────────────────────────────┘    │
-└─────────────────────────────────────────────────────────────────────────────┘
+web server   TUI   CLI   your script
+     \        |     |      /
+        village_sim/sdk.py            public API
+               |
+    simulation/engine.py              one village: state, modules, tick loop
+      |        |         |
+   world/   agents/   cognition/      map, villagers, modules used in a tick
+               |
+           memory/                    SQLite storage
 ```
 
----
+`main.py` and `run_benchmark.py` use the engine directly.
 
-## Data Flows
+| Path | Contents |
+|------|----------|
+| `village_sim/sdk.py` | `Simulation`, `ConfigBuilder`, agent handles, hooks for ticks, events and deaths |
+| `village_sim/config.py` | `SimulationConfig`: every setting, checked when created |
+| `village_sim/rng.py` | Named random streams derived from the seed |
+| `village_sim/simulation/engine.py` | `SimulationEngine`: builds or loads a village and advances it |
+| `village_sim/simulation/pipeline.py` | The phases of a tick |
+| `village_sim/simulation/population.py` | The only way villagers join (`add`) or die (`kill`) |
+| `village_sim/simulation/checkpoint.py` | The whole engine as bytes, and the version of the code that wrote them |
+| `village_sim/simulation/action_handler.py`, `village_sim/simulation/actions/` | What each action does |
+| `village_sim/simulation/scenarios.py` | Scenarios: settings and starting conditions |
+| `village_sim/simulation/snapshot.py` | The whole state as one JSON-ready dictionary, used by the web page |
+| `village_sim/simulation/baselines.py` | Simple controllers to compare against |
+| `village_sim/simulation/metrics.py`, `village_sim/simulation/benchmark.py` | Measurements of a run, and runs over scenarios and seeds |
+| `village_sim/simulation/run_stats.py` | Measurements taken every tick: wellbeing, births, migrants |
+| `village_sim/simulation/ablation.py` | Paired comparisons with and without a component |
+| `village_sim/simulation/fingerprint.py` | A hash of the state, to compare two runs exactly |
+| `village_sim/world/` | Grid, locations, map generation, path finding |
+| `village_sim/agents/` | Villager state, creation, reputation, social network |
+| `village_sim/cognition/` | Planner, utility scoring, beliefs, rules, and the experimental modules |
+| `village_sim/memory/` | Events, beliefs, rules, relationships and saved state |
+| `village_sim/web/` | Web server and page |
+| `village_sim/tui_app.py`, `village_sim/cli_app.py` | Terminal interfaces |
+| `kronos_lab/` | Experiments that do not use the village; results in `docs/lab/` |
 
-### Per-Agent Tick Flow
+## A tick
 
-```
-AgentCognitionPhase.run(engine)
-  └─ for each alive agent:
-       ├─ _step_init()        → biology drift, goal lifetime, belief decay
-       ├─ _step_perception()  → sensory field (5x5)
-       ├─ _step_social_modeling() → ToM, norm violations, ritual sync
-       ├─ _step_metacognition()   → strategy evaluation, ego bias
-       ├─ _step_planning()        → HTN / utility / baseline controller selection
-       ├─ _step_action_execution()→ ActionHandler.dispatch → world mutation
-       ├─ _step_learning()        → world model, causal, experiment recording
-       ├─ _step_advanced_cognition() → attention, causal, counterfactual
-       └─ _step_curriculum()      → gap assessment, learning objective
-```
+`SimulationEngine.step()` advances the clock and runs these phases in order,
+inside one database transaction:
 
-### Memory Flow
+1. **World events**: forest noise, shortages and conflicts, by chance.
+2. **Politics**: the oldest villager who is fit to lead becomes elder, every 100
+   ticks and whenever there is none.
+3. **Agents**: each living villager in turn goes through needs and ageing,
+   perception, modelling of others, planning, action, and learning from the result.
+4. **Social systems**: norms, language, alliances, relationships.
+5. **Cultural upheaval**: conflicts between norms.
+6. **Reflection**: every few ticks, beliefs and rules are revised from recent events.
 
-```
-Events (episodic)
-  → EventRepository (SQLite, LRU cache 512)
-  → SemanticConsolidator.apply_forgetting()   [Tier 2: time decay]
-  → SemanticConsolidator.consolidate()        [pattern matching]
-  → semantic_facts table                       [semantic layer]
-  → KnowledgeRepository (rules, candidates)    [procedural layer]
-```
+Villagers act one after another, so later ones see what earlier ones did. If
+fewer than three are alive, two or three migrants arrive; this is checked every
+20 ticks. The village is saved every `persist_interval` ticks, 25 by default,
+and on closing. With 0 it is never saved, which suits experiments.
 
-### Neural Training Flow (Staggered)
+### How a villager decides
 
-```
-PopulationTrainingPhase (every tick)
-  └─ forward_model_manager.train_all()   if tick % 2 == 0
-```
+With the default `cognitive` controller, a hierarchical planner turns goals into
+a list of steps and proposes the next one. A utility engine scores the possible
+actions. Its choice replaces the planned step if a learned rule speaks against
+that step, if something urgent happens nearby, or if a rule supports a clearly
+better option. A planned meal or rest, or any plan during a critical need, only
+gives way to the first. Other controllers replace this whole decision.
 
----
+## Storage
 
-## Module Boundaries
+A village is one SQLite file. Events, beliefs and rules are rows; everything
+else the engine holds, including networks and random streams, is one checkpoint.
+A save writes both in one transaction, so a crash goes back to one consistent
+tick. A tick that was cut short is never saved.
 
-### World (`village_sim/world/`)
-- **Responsibility**: Spatial grid, locations, resources, pathfinding
-- **Key classes**: `WorldState`, `SpatialGrid`, `GridPosition`
-- **No dependencies on**: agents, cognition, memory
+An attribute added to the engine or its modules is saved without further code,
+but it must be picklable: no lambdas, no open files, no threads. What belongs to
+the process and not to the village is listed in
+`SimulationEngine._outside_checkpoint`. A checkpoint is read only by the code
+that wrote it; other code rebuilds the village from the rows. The web server also
+writes the scenario name to a `.scenario` file next to its database.
 
-### Agents (`village_sim/agents/`)
-- **Responsibility**: Agent state, factory (birth/reproduction), roles, social network
-- **Key classes**: `AgentState`, `Goal`, `SocialNetworkGraph`
-- **No dependencies on**: simulation pipeline, specific cognition modules
+## Web server
 
-### Cognition (`village_sim/cognition/`)
-- **Responsibility**: All decision-making, learning, reasoning, social modeling
-- **Key classes**: `HTNPlanner`, `CausalEngine`, `AttentionEngine`, `NarrativeSelf`, etc.
-- **Dependencies**: may read `AgentState` and `WorldState`; must not mutate engine directly
+Flask answers each request in its own thread and the engine is not thread-safe.
+`Village` in `village_sim/web/server.py` therefore owns the simulation, and
+every access takes its lock. States are sent to browsers while the lock is held,
+so they arrive in order. Each state has a `run_id` that changes when a new
+village starts, which tells the page to clear its log and charts.
 
-### Memory (`village_sim/memory/`)
-- **Responsibility**: Persistence, event storage, knowledge repositories, consolidation
-- **Key classes**: `MemoryStore`, `EventRepository`, `KnowledgeRepository`, `SemanticConsolidator`
-- **Dependencies**: only SQLite + `MemoryEvent` models
+| Request | Effect |
+|---------|--------|
+| `GET /api/state` | current snapshot |
+| `POST /api/tick` | advance one tick, return the snapshot |
+| `POST /api/reset?scenario=C` | start a new village; 400 for an unknown scenario |
+| `GET /api/scenarios` | the available scenarios |
 
-### Simulation (`village_sim/simulation/`)
-- **Responsibility**: Orchestration, pipeline phases, action dispatch, metrics, snapshots
-- **Key classes**: `SimulationEngine`, `ActionHandler`, `SimulationPhase`
-- **Dependencies**: imports and composes all other modules
+Socket.IO clients send `tick`, `reset` and `auto_tick`, and receive
+`state_update`, `auto_run` and `server_error`.
 
----
+## Reproducibility
 
-## Extension Patterns
+The same settings, seed and code give the same run in any process;
+`tests/test_determinism.py` checks this. New randomness must come from a named
+stream in `village_sim/rng.py`, so that adding or removing a component does not
+change the numbers that others draw. Older code still shares the single stream
+`engine.rng`, so removing such a component does reshuffle the rest.
 
-### Adding a New Action Type
+## Known limits
 
-1. Add handler in `village_sim/simulation/actions/<action>.py`
-2. Register in `ActionHandler.__init__`
-3. Add HTN decomposer if goal-driven: `cognition/planning/decomposers/<domain>.py`
-4. Add utility scorer if reactive: `cognition/utility.py`
-5. Add test in `tests/test_actions.py`
-
-### Adding a New Cognitive Phase
-
-1. Implement method in `AgentCognitionPhase` (e.g., `_step_my_phase`)
-2. Call it from `AgentCognitionPhase.run()`
-3. Use `hasattr(engine, "my_engine")` guards for optional modules
-4. Log with consistent prefix: `"my_phase -> {agent.name} | ..."`
-
-### Adding a New Scenario
-
-1. Define in `village_sim/simulation/scenarios.py`
-2. Use `apply_scenario_config(base_config, "my_scenario")`
-3. Hook into `SimulationEngine._apply_scenario()` if world setup needed
-
----
-
-## Performance Characteristics
-
-| Bottleneck | Cost | Mitigation |
-|------------|------|------------|
-| Per-agent NFM training | ~5ms/agent | Staggered (every 2 ticks) |
-| SQLite writes (per tick) | ~3ms | `persist_interval` config; WAL mode |
-| Social network rebuild | ~1ms | Every 20 ticks, not every tick |
-| HTN planning | ~0.5ms/agent | Decomposers are pure Python; cached weights |
-
-Comfortable scale: **~20 agents** on a 40×40 grid with all modules enabled.
-For larger populations, consider:
-- Increasing `persist_interval`
-- Using `ProcessPoolExecutor` for world-model training
-
----
-
-## Persistence Model
-
-### SQLite Schema (simplified)
-
-```
-events              → tick, location, agents_involved, event_type, summary, metadata
-agent_state         → tick, agent_id, state_blob (JSON)
-beliefs             → agent_id, subject, predicate, object, confidence, source_type
-rules               → agent_id, rule_text, confidence, usage_count, status
-candidates          → agent_id, candidate_key, rule_text, confidence, status
-relationships       → agent_id, target_id, trust, familiarity, resentment, attachment
-semantic_facts      → agent_id, subject, predicate, object, confidence, supporting_events
-```
-
-### Neural Checkpoints
-
-- Saved to `data/checkpoints/<agent_id>/`
-- Files: `forward_model.pt`
-- Managed by `NeuralCheckpointManager`
-- Loaded on engine startup if `persist=True`
-
----
-
-## Security & Safety Notes
-
-- **Self-modification bounds**: `genetic_weights` clamped to `[0.1, 2.0]`
-- **Safety layer** (Tier 2): rate limits, rollback on degradation, constitutional rules
-- **No external network calls**: all knowledge is generated internally
-- **No LLM inference**: all text generation is template-based or symbolic
-- **SQLite injection**: all queries use parameterized statements
-
----
-
-## Version History
-
-| Version | Date | Key Changes |
-|---------|------|-------------|
-| v0.1 | 2024 | Phases 1–10: basics, neural forward model, MBRL |
-| v0.2 | 2024 | Phases 11–22: redstone, cultural evolution, metacognition |
-| v0.3 | 2025 | Phases 23–35: multi-world transfer, voxel perception, self-modification |
-| v0.4 | 2025 | Phases 36–42: causal reasoning, concept formation, global workspace |
-| v0.5 | 2025 | Phases 43–50: narrative identity, crisis, goal locking |
-| v0.6 | 2026-04 | Tier 2 & 3: myth evolution, plan repair, coalition, curriculum, revolution + SDK |
-| v0.6.1 | 2026-04 | Code audit: 48 bug fixes across agents, cognition, world, memory, crafting, tests |
-| v0.6.2 | 2026-04 | Config validation, A* 3D pathfinder, pipeline_debug indentation fix |
+- Many modules in `village_sim/cognition/` run without affecting any action.
+  Being called in a tick is not evidence of an effect; compare runs with and
+  without the module.
+- Myths and rituals have never appeared in an ordinary run.
+- The web server refuses requests from other sites by comparing `Origin` with
+  `Host`, but does not check `Host` itself, so an attack by DNS rebinding could
+  still control the village.

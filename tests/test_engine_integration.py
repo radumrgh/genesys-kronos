@@ -142,6 +142,8 @@ class TestIntegrationGenesys(unittest.TestCase):
             shared_home = "house_0"
             shared_position = engine.world.locations[shared_home].center
 
+            a1.gender = "female"
+            a2.gender = "male"
             a1.home_key = shared_home
             a2.home_key = shared_home
             a1.position = shared_position

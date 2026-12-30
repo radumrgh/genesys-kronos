@@ -3,13 +3,15 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from itertools import count
 from pathlib import Path
 
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
-from village_sim.sdk import Simulation, ConfigBuilder
+from village_sim.config import SimulationConfig
+from village_sim.sdk import ConfigBuilder, Simulation
 
 
 console = Console(force_terminal=True)
@@ -140,35 +142,52 @@ def save_results(filename: Path, sim: Simulation, tick: int) -> None:
     console.print(f"[green]Results saved to {filename}[/green]")
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Genesys Kronos CLI dashboard")
-    parser.add_argument("-o", "--output", type=Path, help="Optional JSON output file")
-    parser.add_argument("-t", "--ticks", type=int, help="Max ticks to simulate")
-    return parser.parse_args()
+def _tick_count(value: str) -> int:
+    ticks = int(value)
+    if ticks < 0:
+        raise argparse.ArgumentTypeError("must be 0 or more")
+    return ticks
 
 
-def main() -> None:
-    args = parse_args()
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Run the village and show a live summary. Continues the saved "
+        "village if there is one."
+    )
+    parser.add_argument(
+        "-t", "--ticks", type=_tick_count, help="ticks to run now (default: until Ctrl+C)"
+    )
+    parser.add_argument("-o", "--output", type=Path, help="write a JSON summary here at the end")
+    parser.add_argument(
+        "--db", type=Path, default=SimulationConfig().database_path, help="village database"
+    )
+    parser.add_argument("--reset", action="store_true", help="start a new village")
+    parser.add_argument(
+        "--seed", type=int, default=SimulationConfig().seed, help="seed for a new village"
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
 
     console.print("[yellow]Starting simulation...[/yellow]")
-    sim = Simulation.create(ConfigBuilder().build())
-    tick = 0
-    max_ticks = args.ticks if args.ticks is not None else float("inf")
+    config = ConfigBuilder().database(args.db).seed(args.seed).build()
+    sim = Simulation.create(config, reset=args.reset)
+    steps = count() if args.ticks is None else range(args.ticks)
 
     try:
-        while tick < max_ticks:
+        for _ in steps:
             sim.step()
-            tick = sim.world.tick
-
-            if tick % 5 == 0:
-                print_dashboard(sim, tick)
+            if sim.world.tick % 5 == 0:
+                print_dashboard(sim, sim.world.tick)
                 time.sleep(0.1)
-
             if sim.agents.count(alive_only=True) == 0:
                 break
     except KeyboardInterrupt:
         pass
     finally:
+        tick = sim.world.tick
         console.print(f"\n[yellow]Simulation ended at tick {tick}[/yellow]")
         if args.output is not None:
             save_results(args.output, sim, tick)

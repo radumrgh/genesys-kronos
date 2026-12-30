@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 import json
 import sqlite3
+from collections.abc import Callable
 from pathlib import Path
 
 from village_sim.agents.models import AgentState
@@ -26,6 +27,8 @@ class MemoryStore:
         self.connection.execute("PRAGMA journal_mode=WAL;")
         self.connection.execute("PRAGMA synchronous=NORMAL;")
         self.is_closed = False
+        # Called with every recorded event, before it is written to disk.
+        self.event_listeners: list[Callable[[MemoryEvent], None]] = []
         self._batch_depth = 0
         self._pending_history_events: list[tuple[int, str, str, float, str]] = []
 
@@ -346,6 +349,8 @@ class MemoryStore:
     # Events
     def record_event(self, event: MemoryEvent) -> None:
         self.events.record_event(event, commit=self._batch_depth == 0)
+        for listener in self.event_listeners:
+            listener(event)
 
     def recent_events_for_agent(
         self, agent_id: str, limit: int = 6

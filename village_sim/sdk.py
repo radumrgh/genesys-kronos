@@ -1,9 +1,7 @@
-"""Genesys Kronos — Public SDK Surface.
+"""Genesys Kronos: the public Python API.
 
-This module provides a stable, versioned API for interacting with the
-simulation.  All external consumers (CLI, TUI, Web UI, benchmarks,
-tests) should import from here rather than reaching into internal
-modules directly.
+The CLI, the TUI and the web server are built on this module.  New front
+ends and experiments should use it instead of reaching into the engine.
 
 Example::
 
@@ -19,11 +17,12 @@ Example::
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Callable
 
 from village_sim.config import SimulationConfig
+from village_sim.memory.models import MemoryEvent
 from village_sim.simulation import (
     SimulationEngine,
     build_snapshot,
@@ -32,6 +31,7 @@ from village_sim.simulation import (
     write_snapshot,
 )
 from village_sim.simulation.baselines import validate_controller
+from village_sim.simulation.scenarios import apply_scenario_config, resolve_scenario
 
 logger = logging.getLogger("genesys_kronos.sdk")
 
@@ -63,6 +63,7 @@ class ConfigBuilder:
         return self
 
     def scenario(self, name: str) -> ConfigBuilder:
+        """Use a scenario: its starting conditions and its settings."""
         self._kwargs["scenario_name"] = name
         return self
 
@@ -75,15 +76,35 @@ class ConfigBuilder:
         return self
 
     def build(self) -> SimulationConfig:
-        return SimulationConfig(**self._kwargs)
+        config = SimulationConfig(**self._kwargs)
+        return apply_scenario_config(config, config.scenario_name)
+
+
+def with_scenario(config: SimulationConfig, name: str) -> SimulationConfig:
+    """Switch *config* to another scenario.
+
+    Settings that came from the scenario it had before go back to their
+    defaults, so scenarios do not leak into each other.
+    """
+    defaults = SimulationConfig()
+    leftovers = {
+        key: getattr(defaults, key)
+        for key, value in resolve_scenario(config.scenario_name).config_overrides.items()
+        if getattr(config, key) == value
+    }
+    return apply_scenario_config(replace(config, **leftovers), name)
 
 
 # ---------------------------------------------------------------------------
 # Event hooks
 # ---------------------------------------------------------------------------
 
+# All hooks run after the tick has finished and has been saved, in the order
+# events, deaths, tick.  An exception in a hook is logged and does not stop the run.
 TickCallback = Callable[["Simulation", int], None]
+# (simulation, agent_id, cause); cause is "unknown" if the engine recorded none.
 AgentDeathCallback = Callable[["Simulation", str, str], None]
+# (simulation, event_type, event), with the keys of MemoryEvent in the dict.
 EventCallback = Callable[["Simulation", str, dict[str, Any]], None]
 
 
@@ -207,7 +228,10 @@ class AgentHandle:
     # --- controlled mutations ---------------------------------------------
 
     def set_controller(self, controller_type: str) -> None:
-        """Switch the agent's decision architecture."""
+        """Switch the agent's decision architecture.
+
+        Raises ``ValueError`` for a name the engine cannot run.
+        """
         validate_controller(controller_type)
         self._state().controller_type = controller_type
 
@@ -360,8 +384,7 @@ class Simulation:
         self._engine = engine
         self._hooks = _HookRegistry()
         self._closed = False
-        # Build an agent-id map for O(1) lookups
-        self._refresh_agent_map()
+        self._attach(engine)
 
     # --- constructors -----------------------------------------------------
 
@@ -383,9 +406,13 @@ class Simulation:
         """Advance the simulation by one tick."""
         if self._closed:
             raise RuntimeError("Simulation has been closed")
-        lines = self._engine.step()
+        try:
+            lines = self._engine.step()
+        except BaseException:
+            self._new_events.clear()  # the tick was undone, and its events with it
+            raise
         self._refresh_agent_map()
-        self._emit_tick()
+        self._run_hooks()
         return lines
 
     def run(self, ticks: int) -> list[str]:
@@ -401,17 +428,11 @@ class Simulation:
         """Reset the simulation (optionally with a new scenario)."""
         if self._closed:
             raise RuntimeError("Simulation has been closed")
-        old_engine = self._engine
+        config = self._engine.config
         if scenario is not None:
-            from village_sim.simulation.scenarios import apply_scenario_config
-
-            new_config = apply_scenario_config(old_engine.config, scenario)
-            old_engine.close()
-            self._engine = SimulationEngine(config=new_config, reset=True)
-        else:
-            old_engine.close()
-            self._engine = SimulationEngine(config=old_engine.config, reset=True)
-        self._refresh_agent_map()
+            config = with_scenario(config, scenario)
+        self._engine.close()
+        self._attach(SimulationEngine(config=config, reset=True))
 
     def close(self) -> None:
         """Persist state and release resources."""
@@ -454,23 +475,41 @@ class Simulation:
 
     # --- internal helpers -------------------------------------------------
 
+    def _attach(self, engine: SimulationEngine) -> None:
+        self._engine = engine
+        self._new_events: list[MemoryEvent] = []
+        engine.memory_store.event_listeners.append(self._new_events.append)
+        self._refresh_agent_map()
+        self._alive = {a.agent_id for a in engine.agents if a.is_alive}
+
     def _refresh_agent_map(self) -> None:
         self._engine.agent_map = {a.agent_id: a for a in self._engine.agents}
 
-    def _emit_tick(self) -> None:
-        tick = self._engine.world.tick
-        for cb in self._hooks.on_tick:
-            try:
-                cb(self, tick)
-            except Exception:
-                logger.exception("Tick hook failed")
+    def _run_hooks(self) -> None:
+        events = self._new_events.copy()
+        self._new_events.clear()
+        for event in events:
+            self._call(self._hooks.on_event, event.event_type, asdict(event))
 
-    def _emit_agent_death(self, agent_id: str, cause: str) -> None:
-        for cb in self._hooks.on_agent_death:
+        # Compare who is alive, so that setting ``is_alive`` by hand counts too.
+        alive = {a.agent_id for a in self._engine.agents if a.is_alive}
+        causes = {
+            event.agents_involved[0]: event.metadata["cause"]  # a killer comes second
+            for event in events
+            if event.event_type == "agent_death"
+        }
+        for agent_id in sorted(self._alive - alive):
+            self._call(self._hooks.on_agent_death, agent_id, causes.get(agent_id, "unknown"))
+        self._alive = alive
+
+        self._call(self._hooks.on_tick, self._engine.world.tick)
+
+    def _call(self, callbacks: list[Callable[..., None]], *args: Any) -> None:
+        for callback in callbacks:
             try:
-                cb(self, agent_id, cause)
+                callback(self, *args)
             except Exception:
-                logger.exception("Agent death hook failed")
+                logger.exception("%r hook failed", callback)
 
     def __enter__(self) -> Simulation:
         return self
@@ -515,6 +554,7 @@ __all__ = [
     "Metrics",
     "Snapshot",
     "ConfigBuilder",
+    "with_scenario",
     "BenchmarkRunner",
     "TickCallback",
     "AgentDeathCallback",

@@ -37,17 +37,11 @@ ENV/
 *.db-journal
 *.db-shm
 *.db-wal
-data/*.db
-data/benchmarks/*.db
-data/benchmarks/*.json
-data/test_runs/
-data/agi_trace.log
+/data/
 
 # Neural Model Checkpoints
 *.pt
 checkpoints/
-data/checkpoints/
-data/benchmarks/checkpoints/
 
 # Testing
 .pytest_cache/

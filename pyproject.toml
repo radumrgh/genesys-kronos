@@ -9,26 +9,30 @@ description = "Persistent multi-agent village simulation research sandbox"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "numpy",
-    "rich",
-    "scipy",
-    "torch",
-    "flask",
-    "flask-socketio",
+    "numpy>=2.1",
+    "rich>=13.7",
+    "scipy>=1.14",
+    "torch>=2.5",
+    "flask>=3.0",
+    "flask-socketio>=5.3.6",
 ]
 
 [project.optional-dependencies]
 dev = [
-    "pytest",
+    "pytest>=8.0",
     "ruff==0.17.8",  # keep in step with .github/workflows/ci.yml
 ]
 
 [project.scripts]
 genesys-kronos-cli = "village_sim.cli_app:main"
 genesys-kronos-tui = "village_sim.tui_app:main"
+genesys-kronos-web = "village_sim.web.server:main"
 
 [tool.setuptools.packages.find]
 include = ["village_sim*", "kronos_lab*"]
+
+[tool.setuptools.package-data]
+"village_sim.web" = ["static/**/*"]
 
 [tool.pytest.ini_options]
 markers = [
