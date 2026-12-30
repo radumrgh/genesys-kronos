@@ -1,7 +1,7 @@
 """Settings of every arm, copied by hand from the output of tune.py."""
 
 SETTINGS = {
-    "farkas": {"radius": 4.431, "own_ratio": None, "check": "multiplier",
+    "farkas": {"radius": 4.517, "own_ratio": None, "check": "multiplier",
                "ripe": 2.9, "margin": 1.6},
     "robust": {"ridge": 0.1, "scale": 0.02, "threshold": 0.085},
     "plain": {"ridge": 0.02},  # the inventor's value; not tuned; oracle and hybrid use it
