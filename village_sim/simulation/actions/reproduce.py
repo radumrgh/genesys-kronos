@@ -56,6 +56,9 @@ def handle_reproduce(
     child = create_child_agent(
         agent, partner, handler.world, handler.rng, handler.world.tick, handler.agents
     )
+    child.controller_type = agent.controller_type
+    if handler.on_agent_joined is not None:
+        handler.on_agent_joined(child)
     handler.agents.append(child)
 
     # Self Sacrifice: Agent gives food from inventory to child

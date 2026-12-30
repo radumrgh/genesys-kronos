@@ -1007,24 +1007,6 @@ class AgentCognitionPhase(SimulationPhase):
             )
             ts.decision.metadata["continuous_action"] = action
             ts.decision.metadata.setdefault("decision_source", "continuous")
-        elif agent.controller_type == "mbrl":
-            # Phase 3: MBRL Planner override
-            fm = engine.forward_model_manager.get_or_create(
-                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
-            )
-            mbrl = engine.mbrl_manager.get_or_create(
-                agent.agent_id, forward_model=fm, seed=engine.streams.seed_for(agent.agent_id)
-            )
-            action_name, _ = mbrl.choose_action(
-                agent, ts.context, getattr(agent, "sensory_field", None)
-            )
-            ts.decision = ActionProposal(
-                action_type=action_name,
-                reason="mbrl imagination + policy",
-                predicted_outcome="maximizes imagined return",
-                target_location=ts.context.current_location,
-            )
-            ts.decision.metadata.setdefault("decision_source", "mbrl")
         elif agent.controller_type != "cognitive":
             # Phase 1: Baseline controller override
             controller = get_controller(
@@ -1175,23 +1157,6 @@ class AgentCognitionPhase(SimulationPhase):
                         urgency=0.4,
                     )
                 )
-            # Phase 40 depth: MBRL bid
-            if agent.controller_type == "mbrl" and hasattr(engine, "mbrl_manager"):
-                fm = engine.forward_model_manager.get(agent.agent_id)
-                mbrl = engine.mbrl_manager.get(agent.agent_id)
-                if mbrl is not None and fm is not None:
-                    imagined = mbrl.imagine_rollout(agent, ts.context, steps=3)
-                    if imagined:
-                        best = max(imagined, key=lambda x: x.get("value", 0))
-                        engine.global_workspace.submit_bid(
-                            CognitiveBid(
-                                module_name="mbrl",
-                                proposed_action=best.get("action", "wait"),
-                                confidence=min(1.0, best.get("value", 0.5)),
-                                utility_estimate=best.get("value", 0.5),
-                                urgency=0.5,
-                            )
-                        )
             # Phase 40 depth: ToM bid
             if hasattr(agent, "tom_manager") and agent.tom_manager is not None:
                 tom_preds = []

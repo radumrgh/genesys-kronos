@@ -8,6 +8,7 @@ from statistics import mean
 from typing import Any
 
 from village_sim.config import SimulationConfig
+from village_sim.simulation.baselines import CONTROLLERS
 from village_sim.simulation.evaluation import (
     PROTO_AGI_TARGETS,
     build_proto_agi_scorecard,
@@ -239,11 +240,11 @@ def run_baseline_comparison(
     scenario_names: list[str] | None = None,
     output_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Run the same scenarios with cognitive, random, greedy, and oracle controllers.
+    """Run the same scenarios under the cognitive agent and every baseline.
 
     Returns a comparison payload keyed by controller_type -> scenario -> metrics.
     """
-    controller_types = controller_types or ["cognitive", "random", "greedy", "oracle"]
+    controller_types = controller_types or ["cognitive", *CONTROLLERS]
     scenario_specs = (
         [resolve_scenario(name) for name in scenario_names]
         if scenario_names
@@ -274,9 +275,7 @@ def run_baseline_comparison(
                     scenario.key,
                 )
                 engine = SimulationEngine(config=scenario_config, reset=True)
-                # Override all agents to use the baseline controller
-                for agent in engine.agents:
-                    agent.controller_type = controller
+                engine.set_controller(controller)
                 try:
                     engine.run(ticks)
                     metrics = asdict(engine.metrics_summary())

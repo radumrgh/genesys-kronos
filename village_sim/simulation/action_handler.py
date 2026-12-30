@@ -59,7 +59,9 @@ class ActionHandler:
         pathfinder: Optional[AStarPathfinder] = None,
         emergent_norms_engine=None,
         gender_engine=None,
+        on_agent_joined=None,
     ) -> None:
+        self.on_agent_joined = on_agent_joined
         self.world = world
         self.memory_store = memory_store
         self.belief_engine = belief_engine

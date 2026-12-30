@@ -31,6 +31,7 @@ from village_sim.simulation import (
     run_benchmarks,
     write_snapshot,
 )
+from village_sim.simulation.baselines import validate_controller
 
 logger = logging.getLogger("genesys_kronos.sdk")
 
@@ -212,6 +213,7 @@ class AgentHandle:
 
     def set_controller(self, controller_type: str) -> None:
         """Switch the agent's decision architecture."""
+        validate_controller(controller_type)
         self._state().controller_type = controller_type
 
     def inspect_cognitive_state(self) -> dict[str, Any]:

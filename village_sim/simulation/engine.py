@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import defaultdict
 import logging
 import random
+from collections.abc import Callable
 
 from village_sim.rng import RngStreams
 from village_sim.agents import AgentState, create_initial_agents
@@ -50,6 +51,7 @@ from village_sim.config import SimulationConfig
 from village_sim.world.pathfinding import AStarPathfinder
 from village_sim.memory import MemoryStore
 from village_sim.simulation.events import GeneratedEvent, WorldEventOrchestrator
+from village_sim.simulation.baselines import validate_controller
 from village_sim.simulation.metrics import compute_metrics
 from village_sim.simulation.scenarios import apply_scenario_setup
 from village_sim.world.generator import build_procedural_world
@@ -138,6 +140,10 @@ class SimulationEngine:
                 config.scenario_name, self.world, self.agents, self.rng
             )
             was_loaded = False
+
+        # Controller given to migrants; children take their parent's.
+        self.newcomer_controller = "cognitive"
+        self._agent_setups: list[Callable[[AgentState], None]] = []
 
         # Phase 20/22: Initialize per-agent cognitive extensions
         for agent in self.agents:
@@ -290,6 +296,7 @@ class SimulationEngine:
             pathfinder=self.pathfinder,
             emergent_norms_engine=self.emergent_norms_engine,
             gender_engine=self.gender_engine,
+            on_agent_joined=self._set_up_newcomer,
         )
 
         # Phase 20-22: Restore engine-level cognitive state (deferred until all
@@ -297,6 +304,9 @@ class SimulationEngine:
         if was_loaded:
             cognitive_state = self.memory_store.load_engine_cognitive_state()
             if cognitive_state:
+                self.newcomer_controller = cognitive_state.get(
+                    "newcomer_controller", "cognitive"
+                )
                 if "language_drift" in cognitive_state and hasattr(
                     self, "language_drift"
                 ):
@@ -373,6 +383,28 @@ class SimulationEngine:
             for line in self.step():
                 self.logger.info(line)
 
+    def set_controller(self, controller_type: str) -> None:
+        """Put the whole village, and everyone who joins later, under one controller."""
+        validate_controller(controller_type)
+        self.newcomer_controller = controller_type
+        for agent in self.agents:
+            agent.controller_type = controller_type
+
+    def for_every_agent(self, setup: Callable[[AgentState], None]) -> None:
+        """Apply ``setup`` to each agent now and to each agent that joins later.
+
+        An experiment that changes agents must use this. Changing only the
+        founders leaves children and migrants on the default settings, and they
+        end up scored under a condition they do not follow.
+        """
+        self._agent_setups.append(setup)
+        for agent in self.agents:
+            setup(agent)
+
+    def _set_up_newcomer(self, agent: AgentState) -> None:
+        for setup in self._agent_setups:
+            setup(agent)
+
     def step(self) -> list[str]:
         self.world.advance_tick()
         self._update_agent_grid()
@@ -445,6 +477,8 @@ class SimulationEngine:
             agent.agent_id = f"migrant_{self.world.tick}_{agent.agent_id}"
             agent.name = f"{agent.name} (Migrant)"
             agent.last_action = "migrated"
+            agent.controller_type = self.newcomer_controller
+            self._set_up_newcomer(agent)
 
             # Migrants arrive with some basic supplies
             agent.inventory["food"] = 15
@@ -748,7 +782,9 @@ class SimulationEngine:
         self.memory_store.save_world_state(self.world)
         self.memory_store.save_agents(self.agents)
         # Phase 20-22: Persist engine-level cognitive state
-        cognitive_payload = {}
+        cognitive_payload = {
+            "newcomer_controller": self.newcomer_controller,
+        }
         if hasattr(self, "language_drift"):
             cognitive_payload["language_drift"] = self.language_drift.state_dict()
         if hasattr(self, "emergent_norms_engine"):
