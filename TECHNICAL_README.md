@@ -305,8 +305,6 @@ Two previously disconnected norm systems are now wired into action selection:
 
 Curiosity forms hypotheses from observations and decides when information gain is worth the cost of acting.
 
-Habituation: eating and resting each lower the genetic weight of that need by 0.004.
-
 ### Level 11: Advanced Cognition
 
 - **Attention Engine**: Computes environmental salience to focus processing on the most relevant stimuli.

@@ -17,6 +17,11 @@ def _clamp(value: float) -> float:
     return max(0.0, min(1.0, value))
 
 
+def nudge_weight(weight: float, delta: float) -> float:
+    """Shift a drive weight. The cap of 2.0 must not pull down a drive born above it."""
+    return max(0.1, min(max(2.0, weight), weight + delta))
+
+
 class GoalStatus(str, Enum):
     PENDING = "pending"
     ACTIVE = "active"

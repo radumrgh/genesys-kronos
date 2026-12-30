@@ -3,6 +3,7 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 
+from village_sim.agents.models import nudge_weight
 from village_sim.rng import stable_seed
 
 
@@ -261,9 +262,7 @@ class SelfModifier:
         # Temporarily apply adjustments
         original = {k: agent.genetic_weights.get(k, 1.0) for k in adjustments}
         for trait, delta in adjustments.items():
-            agent.genetic_weights[trait] = max(
-                0.1, min(2.0, agent.genetic_weights.get(trait, 1.0) + delta)
-            )
+            agent.genetic_weights[trait] = nudge_weight(original[trait], delta)
 
         # Predict with adjusted weights
         adjusted = nfm.predict(state, agent.last_action or "move", location)
@@ -386,7 +385,7 @@ class SelfModifier:
         applied = {}
         for trait, delta in adjustments.items():
             old = agent.genetic_weights.get(trait, 1.0)
-            new = max(0.1, min(2.0, old + delta))
+            new = nudge_weight(old, delta)
             agent.genetic_weights[trait] = new
             applied[trait] = new - old
         return applied

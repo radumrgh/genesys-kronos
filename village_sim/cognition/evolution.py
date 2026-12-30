@@ -2,6 +2,8 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING
 
+from village_sim.agents.models import nudge_weight
+
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
     from village_sim.simulation.action_handler import ActionHandler
@@ -38,7 +40,7 @@ class EvolutionEngine:
         if success < 0.65:
             # FAILURE DRIVE: Increase survival traits
             if trait in {"hunger", "fatigue", "fear"}:
-                weights[trait] = min(2.0, weights[trait] + mutation_rate)
+                weights[trait] = nudge_weight(old_val, mutation_rate)
             else:
                 weights[trait] = max(0.1, weights[trait] - mutation_rate)
             mutation_summary = f"{agent.name} evolved survival trait '{trait}' (focusing on needs due to failures)."
@@ -46,7 +48,7 @@ class EvolutionEngine:
         elif success > 0.85:
             # SUCCESS DRIVE: Can afford exploration or socialization
             if trait in {"curiosity", "social", "altruism"}:
-                weights[trait] = min(2.0, weights[trait] + mutation_rate)
+                weights[trait] = nudge_weight(old_val, mutation_rate)
             else:
                 # Optimize: slightly lower hunger awareness if very successful
                 weights[trait] = max(0.1, weights[trait] - (mutation_rate * 0.5))
@@ -55,7 +57,7 @@ class EvolutionEngine:
         else:
             # STABILITY: Small drift
             drift = rng.uniform(-0.03, 0.03)
-            weights[trait] = max(0.1, min(2.0, weights[trait] + drift))
+            weights[trait] = nudge_weight(old_val, drift)
             # No summary for minor drifts to avoid log spam
 
         if mutation_summary:

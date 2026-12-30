@@ -249,8 +249,6 @@ class _AgentTickState:
 
 
 class AgentCognitionPhase(SimulationPhase):
-    HABITUATION_TRAITS = {"eat": "hunger", "rest": "fatigue"}
-    HABITUATION_STEP = -0.08 * 0.05
     PLAN_RULE_VETO_THRESHOLD = -0.12
     REACTIVE_RULE_OVERRIDE_THRESHOLD = 0.10
     REACTIVE_RULE_OVERRIDE_SCORE = 0.85
@@ -1160,14 +1158,6 @@ class AgentCognitionPhase(SimulationPhase):
         )
         if evolution_log:
             lines.append(f"evolve      -> {agent.name:<8} | {evolution_log}")
-
-        # 8. Habituation: satisfying a need slightly lowers its genetic weight
-        trait = self.HABITUATION_TRAITS.get(agent.last_action)
-        if trait in agent.genetic_weights:
-            agent.genetic_weights[trait] = max(
-                0.1,
-                min(3.0, agent.genetic_weights[trait] + self.HABITUATION_STEP),
-            )
 
         if hasattr(engine, "curiosity_engine"):
             # Curiosity-driven hypothesis testing
