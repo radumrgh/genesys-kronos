@@ -115,6 +115,7 @@ change the numbers that others draw. Older code still shares the single stream
 
 ## Known limits
 
+- About 70% of the actions in a run of 300 ticks are moves.
 - Many modules in `village_sim/cognition/` run without affecting any action.
   Being called in a tick is not evidence of an effect; compare runs with and
   without the module.

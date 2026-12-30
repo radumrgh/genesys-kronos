@@ -52,6 +52,25 @@ def test_agent_fields_in_the_reference_exist():
     assert set(documented) <= set(AgentState.__dataclass_fields__)
 
 
+def test_controllers_in_the_reference_are_those_that_run():
+    from village_sim.simulation.baselines import CONTROLLERS
+
+    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    section = text.split("## Controller Types")[1].split("\n## ")[0]
+    documented = re.findall(r"^\| `(\w+)` \|", section, re.MULTILINE)
+    assert sorted(documented) == sorted(["cognitive", *CONTROLLERS])
+
+
+def test_modules_in_the_reference_exist(mock_engine):
+    text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+    section = text.split("### Experimental modules")[1].split("\n## ")[0]
+    documented = re.findall(r"^\| `(agent|engine)\.(\w+)` \| (\w+) \|", section, re.MULTILINE)
+    owners = {"agent": mock_engine.agents[0], "engine": mock_engine}
+    assert len(documented) >= 6
+    for owner, attribute, type_name in documented:
+        assert type(getattr(owners[owner], attribute)).__name__ == type_name
+
+
 def test_scenarios_in_the_readme_match_the_code():
     from village_sim.simulation.scenarios import SCENARIOS
 

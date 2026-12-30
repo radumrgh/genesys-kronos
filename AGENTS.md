@@ -49,7 +49,7 @@ code in [ARCHITECTURE.md](ARCHITECTURE.md).
 |-------|------|-------------|
 | `goal_stack` | list[Goal] | Active goals and their remaining steps |
 | `mental_models` | dict | What the agent assumes about others |
-| `strategy` | str | Current strategy name |
+| `strategy` | str | `balanced`, `independent` or `explorer`; changed when plans keep failing. Not the controller |
 | `lexicon` | dict | Learned word meanings |
 | `genetic_weights` | dict | How much each need counts when goals are chosen |
 | `controller_type` | str | Who decides: `cognitive`, `random`, `greedy`, `oracle` or `homebody` |
@@ -67,14 +67,14 @@ a comparison (`simulation/ablation.py`).
 |-----------|------|-------------|
 | `agent.metacognitive_monitor` | MetacognitiveMonitor | Counts how often the controller's actions succeed. Meant to switch controllers; it never has, because it only knows the current one |
 | `agent.narrative_self` | NarrativeSelf | `identity_traits`, for example `ego_strength`; ego shifts fear and curiosity when goals are chosen |
-| `agent.autonomous_curriculum` | AutonomousCurriculum | Meant to list knowledge gaps; stays empty |
+| `agent.autonomous_curriculum` | AutonomousCurriculum | Meant to list knowledge gaps; almost always empty |
 | `engine.myth_engine` | MythEngine | Meant to hold shared stories; none has appeared in an ordinary run |
 | `engine.coalition_negotiator` | CoalitionNegotiator | Alliances, formed when one agent trusts another enough (the other is not asked); membership has no effect |
 | `engine.cultural_revolution` | CulturalRevolutionEngine | Meant to resolve conflicts between norms |
 
-Everyone in the village has these modules, whether founder, child or migrant:
-`Population.add` in `simulation/population.py` equips whoever joins. An
-`AgentState` that has not joined a village has `None` instead.
+Everyone in the village has the `agent.` modules, whether founder, child or
+migrant: `Population.add` equips whoever joins, from the list `AGENT_MODULES` in
+`simulation/population.py`. An `AgentState` that has not joined has `None` instead.
 
 ---
 
@@ -88,6 +88,10 @@ Everyone in the village has these modules, whether founder, child or migrant:
 | `oracle` | Baseline | Rules that read the true state of the world; not an upper bound |
 | `homebody` | Baseline | Eats when hungry, rests when tired, otherwise gathers food until stocked |
 
+Agents could also switch by themselves through `MetacognitiveMonitor`, where a
+high `ego_strength` makes them persist longer. In practice they never do, because
+it only knows the controller in use.
+
 The baselines are in `simulation/baselines.py`. To compare controllers, run
 `python -m village_sim.simulation.ablation controllers`. A child starts with the
 controller of its parent.
@@ -98,15 +102,19 @@ controller of its parent.
 
 ```
 Spawn (factory.py)
+  → Joins the village (Population.add): modules, setups of an experiment
   → once per tick, while alive:
-      Needs and ageing; death at health ≤ 0
+      Needs and ageing
       Perception (5×5 cells around the agent)
       Models of other agents, goals
       Planning and choice of an action (depends on the controller)
       Action (simulation/actions/)
       Learning from the outcome
   → Reflection, every few ticks: beliefs and rules are revised
-  → Reproduction is an action, possible between compatible agents close to each other
+  → Reproduction is an action, possible between compatible agents close to each other;
+    the child joins with the controller of the parent who acted
+  → Death (Population.kill) at health ≤ 0, in a fight or by suicide: recorded with its
+    cause, mourned by friends; the agent stays in engine.agents with is_alive False
 ```
 
 ---
@@ -213,6 +221,14 @@ if objective:
     print(objective.topic, objective.estimated_difficulty)
 ```
 
+### Query norms
+```python
+for norm in engine.emergent_norms_engine.get_active_norms():
+    print(norm.rule, norm.strength)  # "Do talk for positive outcomes", or "Don't ..."
+```
+Norms follow from how talks, trades and attacks end. The planner leans towards
+what they ask for, and breaking one frightens the agent and may be punished.
+
 ### Query active alliances
 ```python
 for alliance in engine.coalition_negotiator.get_active_alliances_for(agent.agent_id):
@@ -232,6 +248,12 @@ python -m pytest tests/test_determinism.py -v
 
 # A village that is closed and reopened goes on exactly
 python -m pytest tests/test_resume.py -v
+
+# Who joins, who dies, and which modules they have
+python -m pytest tests/test_lifecycle.py -v
+
+# Baseline controllers
+python -m pytest tests/test_controllers.py -v
 
 # Decisions, and survival over hundreds of ticks
 python -m pytest tests/test_decisions.py tests/test_survival.py -v
