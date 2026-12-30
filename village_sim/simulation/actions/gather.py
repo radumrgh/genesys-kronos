@@ -111,4 +111,3 @@ def handle_gather(
         f"{agent.name:<5} gather      -> {resource_type:<14} | "
         f"score={decision.score:.2f} | inv={agent.inventory[resource_type]} fatigue={agent.fatigue:.2f}"
     )
-
