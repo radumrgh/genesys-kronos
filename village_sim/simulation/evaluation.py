@@ -59,9 +59,6 @@ def summarize_benchmark_payload(payload: dict[str, Any]) -> dict[str, dict[str, 
             "language_drift_tokens": float(
                 mean_metrics.get("language_drift_tokens", 0.0)
             ),
-            "redstone_patterns_discovered": float(
-                mean_metrics.get("redstone_patterns_discovered", 0.0)
-            ),
             "metacognitive_calibration_score": float(
                 mean_metrics.get("metacognitive_calibration_score", 0.0)
             ),

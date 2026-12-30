@@ -87,11 +87,6 @@ def compute_metrics(engine) -> MetricsSummary:
     if hasattr(engine, "language_drift"):
         language_drift_tokens = len(engine.language_drift.drifted_tokens)
 
-    redstone_patterns_discovered = 0
-    for agent in engine.agents:
-        if hasattr(agent, "redstone_learner") and agent.redstone_learner is not None:
-            redstone_patterns_discovered += len(agent.redstone_learner.patterns)
-
     metacognitive_calibration_score = 0.0
     calibration_scores = []
     for agent in engine.agents:
@@ -146,7 +141,6 @@ def compute_metrics(engine) -> MetricsSummary:
         strategy_switch_rate=stats.strategy_switch_rate,
         norm_crystallization_count=norm_crystallization_count,
         language_drift_tokens=language_drift_tokens,
-        redstone_patterns_discovered=redstone_patterns_discovered,
         metacognitive_calibration_score=metacognitive_calibration_score,
         cultural_transmission_count=cultural_transmission_count,
     )

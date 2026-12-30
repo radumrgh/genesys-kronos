@@ -119,7 +119,6 @@ class MetricsSummary:
     strategy_switch_rate: float = 0.0  # the same, per living agent and tick
     norm_crystallization_count: int = 0
     language_drift_tokens: int = 0
-    redstone_patterns_discovered: int = 0
     # Share of agents whose current strategy succeeds at least 15% of the time.
     # It does not compare predicted with observed success.
     metacognitive_calibration_score: float = 0.0
