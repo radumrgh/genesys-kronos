@@ -16,6 +16,7 @@ from village_sim.cognition import (
     PatternReflector,
     UtilityDecisionEngine,
 )
+from village_sim.cognition.metacognition import RETIRED_CONTROLLERS
 from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.norms import NormsEngine
 from village_sim.cognition.curiosity import CuriosityEngine
@@ -96,8 +97,8 @@ class SimulationEngine:
         tick, code, payload = saved
         if code != code_version():
             self.logger.warning(
-                "system      -> tick %d was saved by another version of the code: people and "
-                "places are kept, but their learned state and random streams start anew",
+                "system      -> tick %d was saved by another version of the code: people, "
+                "places and statistics are kept, but learned state and random streams start anew",
                 tick,
             )
             return False
@@ -158,6 +159,12 @@ class SimulationEngine:
         self.run_stats = RunStats(self.agents)
         # Controller given to migrants; children take their parent's.
         self.newcomer_controller = "cognitive"
+        if was_loaded:
+            controller, stats = self.memory_store.load_controller_and_stats()
+            if controller is not None and controller not in RETIRED_CONTROLLERS:
+                self.newcomer_controller = controller
+            if stats is not None:
+                self.run_stats.load_state_dict(stats)
 
         # Engines
         self.decision_engine = UtilityDecisionEngine()
@@ -627,7 +634,9 @@ class SimulationEngine:
         with self.memory_store.batch():
             self.memory_store.save_world_state(self.world)
             self.memory_store.save_agents(self.agents)
-            self.memory_store.save_scenario(self.config.scenario_name)
+            self.memory_store.save_village(
+                self.config.scenario_name, self.newcomer_controller, self.run_stats.state_dict()
+            )
             self.memory_store.save_checkpoint(
                 self.world.tick, code_version(), dump_state(state, outside)
             )

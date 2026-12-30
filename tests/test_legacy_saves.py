@@ -6,6 +6,7 @@ import json
 import sqlite3
 from pathlib import Path
 
+import pytest
 import torch
 
 from village_sim.config import SimulationConfig
@@ -44,6 +45,7 @@ def _downgrade(tmp_path: Path) -> None:
     """Rewrite a fresh save so that it looks like one from the old code."""
     db = sqlite3.connect(tmp_path / "village.db")
     db.execute("DROP TABLE checkpoint")
+    db.execute("DROP TABLE village")
     for agent_id, payload in db.execute("SELECT agent_id, payload FROM agent_state").fetchall():
         agent = {**json.loads(payload), **LEGACY_AGENT_FIELDS}
         db.execute(
@@ -85,6 +87,38 @@ def test_old_save_resumes_and_runs(tmp_path):
         for _ in range(12):
             resumed.step()
         assert resumed.world.tick == 24
+    finally:
+        resumed.close()
+
+
+@pytest.mark.parametrize(
+    ("saved", "expected"), [("greedy", "greedy"), ("mbrl", "cognitive"), (None, "cognitive")]
+)
+def test_statistics_and_newcomers_of_an_old_save_are_kept(tmp_path, saved, expected):
+    engine = SimulationEngine(_config(tmp_path), reset=True)
+    for _ in range(3):
+        engine.step()
+    engine.close()
+    _downgrade(tmp_path)
+    if saved is not None:
+        stats = {
+            "founder_ids": ["agent_0", "agent_1", "agent_2"],
+            "ticks": 3,
+            "living_agent_ticks": 9,
+            "strategy_switches": 0,
+            "part_sums": [4.5, 5.4, 6.3, 7.2],
+        }
+        state = {**LEGACY_ENGINE_STATE, "run_stats": stats, "newcomer_controller": saved}
+        db = sqlite3.connect(tmp_path / "village.db")
+        db.execute("UPDATE engine_cognitive_state SET payload = ?", (json.dumps(state),))
+        db.commit()
+        db.close()
+
+    resumed = SimulationEngine(_config(tmp_path))
+    try:
+        assert resumed.newcomer_controller == expected
+        assert resumed.run_stats.ticks == (3 if saved else 0)
+        assert resumed.run_stats.wellbeing == (pytest.approx(0.65) if saved else None)
     finally:
         resumed.close()
 

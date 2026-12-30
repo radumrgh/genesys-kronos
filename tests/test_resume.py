@@ -312,16 +312,20 @@ def test_interval_zero_never_saves(tmp_path):
     db.close()
 
 
+def _change_the_code(database: Path) -> None:
+    db = sqlite3.connect(database)
+    db.execute("UPDATE checkpoint SET code = 'another version'")
+    db.commit()
+    db.close()
+
+
 def test_other_code_resumes_without_learned_state_and_says_so(tmp_path, caplog):
     config = _config(tmp_path / "v.db")
     engine = SimulationEngine(config, reset=True)
     for _ in range(12):
         engine.step()
     engine.close()
-    db = sqlite3.connect(tmp_path / "v.db")
-    db.execute("UPDATE checkpoint SET code = 'another version'")
-    db.commit()
-    db.close()
+    _change_the_code(tmp_path / "v.db")
 
     with caplog.at_level(logging.WARNING, logger="genesys_kronos"):
         resumed = SimulationEngine(config)
@@ -332,6 +336,36 @@ def test_other_code_resumes_without_learned_state_and_says_so(tmp_path, caplog):
             a.agent_id: a.position for a in engine.agents
         }
         resumed.step()
+    finally:
+        resumed.close()
+
+
+def test_other_code_keeps_the_condition_and_the_statistics(tmp_path):
+    """An experiment goes on under its controller, and its wellbeing covers every tick."""
+    config = _config(tmp_path / "v.db")
+    engine = SimulationEngine(config, reset=True)
+    engine.set_controller("greedy")
+    engine.agents[0].is_alive = False
+    for _ in range(12):
+        engine.step()
+    engine.close()
+    before = engine.run_stats
+    _change_the_code(tmp_path / "v.db")
+
+    resumed = SimulationEngine(config)
+    try:
+        after = resumed.run_stats
+        assert after.ticks == before.ticks == 12
+        assert after.wellbeing_parts == before.wellbeing_parts
+        assert after.living_agent_ticks == before.living_agent_ticks
+        assert after.founder_ids == before.founder_ids
+        for agent in resumed.agents[1:]:
+            agent.is_alive = False
+        while resumed.world.tick < 20:
+            resumed.step()
+        migrants = [a for a in resumed.agents if a.agent_id.startswith("migrant_")]
+        assert migrants
+        assert {a.controller_type for a in migrants} == {"greedy"}
     finally:
         resumed.close()
 

@@ -83,8 +83,9 @@ An attribute added to the engine or its modules is saved without further code,
 but it must be picklable: no lambdas, no open files, no threads. What belongs to
 the process and not to the village is listed in
 `SimulationEngine._outside_checkpoint`. A checkpoint is read only by the code
-that wrote it; other code rebuilds the village from the rows. The scenario is a
-row too, so that every front end goes on with the settings the village had.
+that wrote it; other code rebuilds the village from the rows. The scenario, the
+controller of newcomers and the run statistics are therefore rows too, so that an
+experiment goes on under its conditions after a change of the code.
 
 ## Web server
 

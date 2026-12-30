@@ -7,6 +7,7 @@ import sqlite3
 import weakref
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from village_sim.agents.models import AgentState
 from village_sim.memory.event_tally import EventTally
@@ -214,7 +215,9 @@ class MemoryStore:
 
                 CREATE TABLE IF NOT EXISTS village (
                     id INTEGER PRIMARY KEY CHECK (id = 1),
-                    scenario TEXT NOT NULL
+                    scenario TEXT NOT NULL,
+                    newcomer_controller TEXT,
+                    run_stats_json TEXT
                 );
 
                 CREATE TABLE IF NOT EXISTS checkpoint (
@@ -233,6 +236,7 @@ class MemoryStore:
         self._migrate_beliefs_table()
         self._migrate_rules_table()
         self._migrate_rule_candidates_table()
+        self._migrate_village_table()
 
     def _table_columns(self, table_name: str) -> set[str]:
         rows = self.connection.execute(f"PRAGMA table_info({table_name})").fetchall()
@@ -335,6 +339,13 @@ class MemoryStore:
             for column_name, statement in new_columns.items():
                 if column_name not in columns:
                     self.connection.execute(statement)
+
+    def _migrate_village_table(self) -> None:
+        columns = self._table_columns("village")
+        with self.connection:
+            for column_name in ("newcomer_controller", "run_stats_json"):
+                if column_name not in columns:
+                    self.connection.execute(f"ALTER TABLE village ADD COLUMN {column_name} TEXT")
 
     def reset(self) -> None:
         with self.connection:
@@ -525,10 +536,29 @@ class MemoryStore:
         row = self.connection.execute("SELECT scenario FROM village").fetchone()
         return row[0] if row is not None else None
 
-    def save_scenario(self, scenario: str) -> None:
+    def save_village(
+        self, scenario: str, newcomer_controller: str, run_stats: dict[str, Any]
+    ) -> None:
+        """What a run is about; it must outlast a change of the code, unlike a checkpoint."""
         self.connection.execute(
-            "INSERT OR REPLACE INTO village (id, scenario) VALUES (1, ?)", (scenario,)
+            "INSERT OR REPLACE INTO village (id, scenario, newcomer_controller, run_stats_json) "
+            "VALUES (1, ?, ?, ?)",
+            (scenario, newcomer_controller, json.dumps(run_stats)),
         )
+
+    def load_controller_and_stats(self) -> tuple[str | None, dict[str, Any] | None]:
+        """The controller of newcomers and the run statistics, None where not saved."""
+        row = self.connection.execute(
+            "SELECT newcomer_controller, run_stats_json FROM village"
+        ).fetchone()
+        if row is not None:
+            return row[0], json.loads(row[1]) if row[1] else None
+        if self._table_columns("engine_cognitive_state"):  # before there were checkpoints
+            row = self.connection.execute("SELECT payload FROM engine_cognitive_state").fetchone()
+            if row is not None:
+                state = json.loads(row[0])
+                return state.get("newcomer_controller"), state.get("run_stats")
+        return None, None
 
     def save_checkpoint(self, tick: int, code: str, payload: bytes) -> None:
         self.connection.execute(

@@ -66,10 +66,12 @@ python main.py --reset --ticks 200 --scenario C --snapshot data/snapshot.json
 
 A continued village goes on exactly as if it had never stopped, including its
 learned networks and random numbers. If the code has changed since it was saved,
-its world, villagers, relationships, beliefs, rules and events are kept, but
-networks, random numbers, alliances and other learned state start again, and a
-warning says so. The village is saved every 25 ticks and on closing; after a
-crash it goes on from the last save. It keeps the scenario it was started with.
+its world, villagers, relationships, beliefs, rules, events, run statistics and
+the controller of newcomers are kept, but networks, random numbers, alliances
+and other learned state start again, and a warning says so. The village is saved
+every 25 ticks and on closing; after a crash it goes on from the last save. It
+keeps the scenario it was started with. Only one program at a time can have a
+village open.
 
 ### Web server
 
