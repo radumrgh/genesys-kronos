@@ -25,7 +25,7 @@ from .mechanism import (
     train_memory,
     translate,
 )
-from .village import SICKENING, Rules, Village
+from .village import PLENTY, SICKENING, Rules, Village
 from .world import World, generator, make_facts
 
 GENERATIONS = 4  # updates of the shared memory while stories are alive
@@ -77,7 +77,7 @@ class Setup:
 
 
 @lru_cache(maxsize=None)
-def shared_minds(seed: int, scale: str, bits: int = BITS) -> tuple[Memory, ...]:
+def shared_minds(seed: int, scale: str, bits: int) -> tuple[Memory, ...]:
     """The village's memory at each generation: it keeps learning from new experience."""
     size, world = SCALES[scale], World(seed)
     minds = [train_memory(world, size.train_steps, seed * 100, bits)]
@@ -95,22 +95,24 @@ def assumed(seed: int, scale: str, bits: int, generation: int) -> torch.Tensor:
 
 
 @lru_cache(maxsize=None)
-def separate_store(
-    seed: int, scale: str, bits: int, training: str, book: str, size: int
-) -> tuple[Memory, torch.Tensor | None]:
-    """A memory for tradition only, trained on nothing but its own random book, or on noise."""
+def noise_store(seed: int, scale: str, bits: int) -> Memory:
+    """A memory for tradition only, with no expectations: it was trained on random strings."""
+    return train_memory(None, SCALES[scale].train_steps, seed * 100 + 50, bits)
+
+
+@lru_cache(maxsize=None)
+def canon_store(seed: int, scale: str, bits: int, size: int) -> tuple[Memory, torch.Tensor]:
+    """A memory for tradition only, trained on nothing but its own book of random strings."""
+    book = random_book(None, size, generator(seed, 32), stable=False)
     steps = SCALES[scale].train_steps
-    if training == "noise":
-        return train_memory(None, steps, seed * 100 + 50, bits), None
-    canon = random_book(None, size, generator(seed, 32), stable=False)
-    store = train_memory(None, steps, seed * 100 + 50, bits, rehearse=canon, rehearse_share=1.0)
-    return store, canon
+    store = train_memory(None, steps, seed * 100 + 51, bits, rehearse=book, rehearse_share=1.0)
+    return store, book
 
 
 @lru_cache(maxsize=None)
 def rehearsed_mind(seed: int, scale: str, setup: Setup) -> tuple[Memory, torch.Tensor]:
     """The shared memory trained from the start with a share of its nights spent on the book."""
-    first = shared_minds(seed, scale)[0]
+    first = shared_minds(seed, scale, BITS)[0]
     book = make_book(setup, seed, scale, first, 0)
     steps = SCALES[scale].train_steps
     mind = train_memory(
@@ -124,7 +126,7 @@ def make_book(setup: Setup, seed: int, scale: str, mind: Memory, generation: int
     if setup.book == "dream":
         return dream(mind, setup.size, gen, candidates)
     if setup.book == "alien":  # what a mind raised in another world finds ordinary
-        return dream(shared_minds(seed ^ 1, scale)[generation], setup.size, gen, candidates)
+        return dream(shared_minds(seed ^ 1, scale, BITS)[generation], setup.size, gen, candidates)
     if setup.book == "lived":
         return lived_book(World(seed), mind, setup.size, gen, candidates)
     return random_book(mind, setup.size, gen, setup.book == "random_stable", candidates)
@@ -140,10 +142,10 @@ def codec_for(setup: Setup, seed: int, scale: str, generation: int = 0):
             mind, expected, setup.alike
         )
     book = None
-    if setup.store_bits:
-        mind, book = separate_store(
-            seed, scale, setup.store_bits, setup.store_training, setup.book, setup.size
-        )
+    if setup.store_bits and setup.store_training == "noise":
+        mind = noise_store(seed, scale, setup.store_bits)
+    elif setup.store_bits:
+        mind, book = canon_store(seed, scale, setup.store_bits, setup.size)
     elif setup.rehearse:
         mind, book = rehearsed_mind(seed, scale, setup)
         expected = expectation(mind, SCALES[scale].drifts)
@@ -186,7 +188,7 @@ def telling(codec, seed: int, scale: str) -> dict[str, float]:
 
 def canon(setup: Setup, seed: int, scale: str) -> dict[str, float]:
     """Measurement 2. The canon is every exception the first generation still understands."""
-    codecs = [codec_for(setup, seed, scale, g) for g in range(GENERATIONS + 1)]
+    codecs = [codec_for(static_part(setup), seed, scale, g) for g in range(GENERATIONS + 1)]
     facts = make_facts(World(seed), SCALES[scale].facts)
     look = facts.look[:, None].expand(-1, LINEAGES, -1)
     strange = facts.values != facts.expected_by_rule
@@ -208,48 +210,55 @@ def canon(setup: Setup, seed: int, scale: str) -> dict[str, float]:
     }
 
 
-def village(setup: Setup, seed: int, scale: str) -> dict[str, float]:
+def village(setup: Setup, seed: int, scale: str, rules: Rules) -> dict[str, float]:
     """Measurement 3."""
-    rules = SCALES[scale].rules
     generations = math.ceil(rules.nights / rules.generation)
-    codecs = [codec_for(setup, seed, scale, g) for g in range(generations)]
+    codecs = [codec_for(static_part(setup), seed, scale, g) for g in range(generations)]
     out = Village(
         World(seed), codecs, rules, setup.source, setup.refresh, setup.translated, setup.dread
     ).run()
     return out | {"log_life": math.log(out["life"])}
 
 
+# Settings chosen by ``tune.py`` on seeds below 1000; the record is in docs/lab/mythos.md.
+MYTHOS = Setup(size=200, source="stories", refresh=1)
 ARMS: dict[str, Setup] = {
-    "mythos": Setup(source="stories"),
-    # ablations
-    "lived_book": Setup(book="lived"),
-    "alien_book": Setup(book="alien"),
-    "no_expectation": Setup(expect=False),
-    "nearest_story": Setup(simulate=False),
-    "no_translation": Setup(source="stories", translated=False),
+    "mythos": MYTHOS,
+    # ablations: the mechanism with one part removed
+    "lived_book": replace(MYTHOS, book="lived", size=300, source=None),
+    "alien_book": replace(MYTHOS, book="alien", size=450, source=None),
+    "no_expectation": replace(MYTHOS, expect=False, source=None),
+    "nearest_story": replace(MYTHOS, simulate=False, source=None),
+    "no_translation": replace(MYTHOS, translated=False),
     # controls
-    "random_code": Setup(book="random_stable"),
-    "split_memory": Setup(book="random", life_bits=5, store_bits=5),
-    "extra_memory": Setup(book="random", store_bits=BITS),
-    "literal": Setup(telling="literal", source="stories"),
+    "random_code": replace(MYTHOS, book="random_stable", size=450, source=None),
+    "split_memory": Setup(
+        book="random", size=450, life_bits=3, store_bits=7, store_training="noise"
+    ),
+    "extra_memory": Setup(book="random", size=450, store_bits=BITS, store_training="noise"),
+    "literal": Setup(telling="literal", source="stories", refresh=1),
     "plain": Setup(telling="literal", source="nothing"),
-    "taboo": Setup(telling="literal", source="taboo"),
-    "exact": Setup(telling="exact", source="stories"),
+    "taboo": Setup(telling="literal", source="taboo", dread=2),
+    "exact": Setup(telling="exact", source="stories", refresh=1),
 }
 HAS_CANON = ("mythos", "no_translation")
+IN_PLENTY = ("mythos", "literal", "plain", "taboo", "exact")
 
 
 def run_setup(
-    setup: Setup, seed: int, scale: str, with_canon: bool, tell: bool = True
+    setup: Setup, seed: int, scale: str, with_canon: bool, in_plenty: bool
 ) -> dict[str, float]:
     torch.set_num_threads(1)
     out = {}
-    if tell and setup.source in (None, "stories"):
+    if setup.source in (None, "stories"):
         out |= telling(codec_for(static_part(setup), seed, scale), seed, scale)
     if with_canon:
         out |= canon(setup, seed, scale)
     if setup.source:
-        out |= village(setup, seed, scale)
+        out |= village(setup, seed, scale, SCALES[scale].rules)
+    if in_plenty:
+        rules = PLENTY if scale == "full" else replace(SCALES[scale].rules, offers=3)
+        out |= {f"{k}_plenty": v for k, v in village(setup, seed, scale, rules).items()}
     return out
 
 
@@ -259,5 +268,5 @@ def static_part(setup: Setup) -> Setup:
 
 
 def run(arm: str, seed: int, scale: str) -> dict[str, float]:
-    return run_setup(ARMS[arm], seed, scale, arm in HAS_CANON)
+    return run_setup(ARMS[arm], seed, scale, arm in HAS_CANON, arm in IN_PLENTY)
 

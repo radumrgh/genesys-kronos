@@ -22,14 +22,19 @@ GAIN = torch.tensor([0.0, -1.0, 1.0, 2.5])
 
 @dataclass(frozen=True)
 class Rules:
-    """Fixed before any arm was tuned, and never varied between arms."""
+    """The same for every arm.
+
+    One offer a day makes refusing food costly. With three, even perfect writing lost to
+    "never touch a thing with a tale", so that world cannot tell codes apart; it is
+    still measured, as ``PLENTY``.
+    """
 
     agents: int = 32
     species: int = 96
     nights: int = 240
     generation: int = 60  # nights between two updates of the shared memory
     witnesses: int = 6  # stories one head can hold about one thing
-    offers: int = 3  # things met per day
+    offers: int = 1  # things met per day
     talk: float = 0.2  # chance per day and thing that a neighbour's story is heard
     bystanders: int = 3  # people who find a body
     max_age: int = 80
@@ -38,6 +43,9 @@ class Rules:
     active_cost: float = 1.0
     rest_cost: float = 0.5
     gather: float = 0.5  # safe, but not enough to live on
+
+
+PLENTY = Rules(offers=3)
 
 
 class Script:

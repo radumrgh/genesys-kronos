@@ -89,7 +89,7 @@ def test_stories_carry_facts_that_the_same_mind_erases_when_told_literally():
 
 def test_shared_weights_give_every_agent_the_same_expectation_and_book():
     mind = mech.train_memory(World(0), steps=20, seed=0)
-    assert torch.equal(mech.expectation(mind), mech.expectation(mind))
+    assert torch.equal(mech.expectation(mind, runs=3), mech.expectation(mind, runs=3))
     books = [mech.dream(mind, 16, generator(1), scenes=256) for _ in range(2)]
     assert torch.equal(*books)
 
