@@ -561,3 +561,16 @@ def test_talking_plants_no_made_up_beliefs(make_engine):
         _act(engine, one, "talk", target_agent_id=two.agent_id)
     learned = set(engine.memory_store.load_beliefs(two.agent_id)) - before
     assert {(s, p) for s, p, _ in learned} == {(one.agent_id, "is")}
+
+
+def test_nobody_talks_with_the_dead(make_engine):
+    """The talk was carried out, trust grew, and it counted for the norm on talking."""
+    engine = make_engine()
+    agent, late = engine.agents[:2]
+    agent.trust[late.agent_id] = late.trust[agent.agent_id] = 0.9
+    late.is_alive = False
+    before = agent.trust_of(late.agent_id)
+    _act(engine, agent, "talk", target_agent_id=late.agent_id)
+    assert not engine.action_handler.last_success[agent.agent_id]
+    assert agent.trust_of(late.agent_id) == before
+    assert not engine.emergent_norms_engine.outcomes

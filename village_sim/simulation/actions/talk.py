@@ -37,7 +37,7 @@ def handle_talk(
     target = next(
         (other for other in handler.agents if other.agent_id == target_agent_id), None
     )
-    if target is None:
+    if target is None or not target.is_alive:
         return Failed(f"{agent.name} cannot talk - {target_agent_id} not found")
     mutual_trust = (
         agent.trust_of(target.agent_id) + target.trust_of(agent.agent_id)
