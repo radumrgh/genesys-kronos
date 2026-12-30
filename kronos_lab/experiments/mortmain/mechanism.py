@@ -31,6 +31,7 @@ class Settings:
     memory: int = 1  # generations of survivors kept on record
     evict: int = 16  # most houses unseated in one generation; 0 is an ablation
     strength: float = 2.3  # how strongly a villager believes a creed they heard
+    by_wealth: bool = False  # True: believe a creed in proportion to its wealth
     council: float = 0.0  # share of new creeds that are councils (depth)
     # Ablations. The full mechanism uses the defaults.
     gossip: bool = True  # False: everyone hears every creed
@@ -163,6 +164,8 @@ class Mortmain:
         elif len(seats):
             heard[:] = self.rng.random(heard.shape) >= self.s.deaf
         weight = -self.s.strength * heard
+        if self.s.by_wealth:
+            weight = weight * self.wealth[seats]
         return lambda x: (weight * self.covers(x, seats)).sum(axis=1)
 
     def ask(self, x: np.ndarray) -> np.ndarray:
