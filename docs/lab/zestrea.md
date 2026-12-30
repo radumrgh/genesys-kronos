@@ -166,6 +166,9 @@ about 15). No bug has been found since. Mean food, standard deviation over seeds
 
 ### What killed it
 
+*The independent review below confirms the result but not the next paragraph: a culture that
+keeps no elder's facts apart beats the library.*
+
 **The premise is false in this world.** What an elder learned is useless on average, but not
 to the one newborn whose garden is similar. Gardens differ in only two directions, so
 among 64 remembered elders somebody is always close, and a newborn's own first meals tell
@@ -234,6 +237,81 @@ the statistics used here. Park and Oliva (1902.03356) and Flennerhag et al. (190
 a preconditioner with a central gradient. Cook et al. (2406.00392) accumulate skills over
 generations. Heyes, *Cognitive Gadgets*, makes the conceptual claim that ways of learning are
 inherited culturally. The RL^2 control follows Duan et al. (1611.02779).
+
+## Independent review
+
+Written by someone who did not build the experiment. **The verdict "killed" is right for the
+loom as designed. The explanation given for it is not.**
+
+**History.** Claims and tuning were committed in f26fb5a, the result in 0383211, 36 minutes
+later. Only tests changed in between. The commit that froze the claims already predicted the
+defeat. The thresholds are intact.
+
+**Reproduction.** Ten fresh seeds, 5000 to 5009, all arms: all 13 claims get the same
+status. Loom 0.241, library 0.309, gain -0.067 [-0.072, -0.062].
+
+**Bugs.** None found that changes a result. One unfairness: the loom's random tasting was a
+constant (0.3), while the Bayesian arms tuned their curiosity. With it tuned (24 trials, best
+value 0) the loom earns 0.252 and still loses to the library by 0.057 [0.050, 0.064].
+
+**The bar was high.** The kill test asks for the library plus 0.02. On the fresh seeds that is
+0.329, and a body that knows everything earns 0.338. The loom does not come near even the
+library, so this did not decide the verdict.
+
+### Stronger control: elders write what they believed, not what they felt
+
+`BeliefLoom` in `review.py`. It holds 104 numbers like a loom, is told the rank like a loom,
+and mixes in a stranger hypothesis like the library. The dead write their posterior belief.
+Same 16 trials on seeds 0 to 3, scored on seeds 5000 to 5009:
+
+| Culture | Passed on | Food | Against the library |
+|---|---|---|---|
+| everything known | - | 0.338 | |
+| **leading directions of one generation's beliefs** | 104 numbers | **0.324** | **+0.015 [0.014, 0.016]** |
+| library | about 3100 | 0.309 | |
+| beliefs written one death at a time | 104 | 0.304 | -0.005 [-0.006, -0.003] |
+| loom, Bayesian body | 104 | 0.289 | |
+| loom as designed | 104 | 0.241 | -0.067 [-0.072, -0.062] |
+| the delay alone | 8 | 0.147 | |
+
+- The best culture here throws away who knew what and keeps only the shared directions and
+  the delay. So the library's lead does **not** show that facts of similar elders are needed,
+  and "the premise is false in this world" is not supported.
+- What fails is the writer (raw evidence, a method of moments) and the reader (a gradient
+  step). With both replaced, culture that carries how to learn beats culture that carries
+  facts, at a thirtieth of the size.
+- This rescues nothing frozen: +0.015 is below the claimed 0.02, the control was built after
+  the result was known, and its best form needs a generation to pool its beliefs at once.
+
+### Two worlds the author did not try
+
+Arms retuned with 16 trials in each world. The library got 3 more in the first.
+
+| World | loom | loom, Bayesian body | library | beliefs one by one | beliefs pooled | solitary Bayes |
+|---|---|---|---|---|---|---|
+| garden redrawn in mid-life | 0.125 | 0.177 | 0.155 | 0.148 | 0.185 | 0.055 |
+| cue variances 1/rank | 0.151 | 0.220 | 0.309 | 0.307 | not run | 0.183 |
+
+- **When facts expire within a life**, structure beats facts even with the author's own writer:
+  loom with a Bayesian body against library +0.022 [0.018, 0.026], pooled beliefs +0.030
+  [0.024, 0.036]. The loom as designed still loses, by 0.030 [0.020, 0.040]. The Bayesian
+  arms could forget old meals. Pooling there used the beliefs of three generations, so the
+  village stores as much as a library. The library may still lack a better way to change elder.
+- **With coloured cues the loom breaks**: 0.032 [0.023, 0.041] *below* solitary Bayes. Raw
+  evidence points where cues vary, not where they matter. The supported claim "1.3x solitary
+  Bayes" therefore depends on white cues. Beliefs do not have this flaw.
+
+### Closest work
+
+From search results, not full texts. Duong, Wang and Zhang (arXiv 2501.13390) and its follow-up
+(2612.02637) study a sequence of linear bandits with a shared subspace; the follow-up reduces
+it to online PCA, which is what a loom does. Jiang and Zhu (2510.26284) estimate a shared prior
+covariance across bandits by empirical Bayes, close to `BeliefLoom`. Thompson et al. (*Science*,
+2022) show human populations passing on algorithms. We found no earlier work with an ownerless
+object, written at death, whose use and writing evolve from zero; the learning mathematics is
+not new.
+
+    python -m kronos_lab.experiments.zestrea.review        # skips what review.json holds
 
 ## Reproduce
 

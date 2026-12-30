@@ -77,7 +77,7 @@ def _loom_bayes(eco: Ecology, seed: int, s: Mapping) -> np.ndarray:
             gram = (1 - s["heresy"]) * inside + s["heresy"] * gram
             delay = (1 - s["heresy"]) * loom.when**2 + s["heresy"] * delay
         nobody = np.zeros((season.lives, season.meals, 1))
-        belief = controls.BeliefFilter(gram, nobody, eco.delays, eco.noise)
+        belief = controls.BeliefFilter(gram, nobody, eco.delays, eco.noise, s.get("fade", 1.0))
         eaten, _ = controls.bayes_live(
             season, [belief], [np.log(delay)[None, :, None]], s["bonus"])
         for body in _raw_evidence(season, eaten, eco.delays):
@@ -106,7 +106,8 @@ def _solo(eco: Ecology, seed: int, s: Mapping) -> np.ndarray:
 
 def _bayes(eco: Ecology, seed: int, s: Mapping) -> np.ndarray:
     return _score(World(eco, seed), range(0, eco.generations, THIN),
-                  lambda g, season: controls.solitary_bayes(season, eco, s["bonus"]))
+                  lambda g, season: controls.solitary_bayes(
+                      season, eco, s["bonus"], fade=s.get("fade", 1.0)))
 
 
 def _oracle(eco: Ecology, seed: int, s: Mapping) -> np.ndarray:

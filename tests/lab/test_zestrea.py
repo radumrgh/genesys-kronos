@@ -1,5 +1,6 @@
 """Fast tests of the dowry: same world for all, and every part works where the answer is known."""
 
+import json
 from dataclasses import replace
 
 import numpy as np
@@ -11,6 +12,7 @@ from kronos_lab.experiments.zestrea.controls import BeliefFilter, ElderLibrary, 
 from kronos_lab.experiments.zestrea.mechanism import Loom, Rule, live, neutral_rule
 from kronos_lab.experiments.zestrea.network import NetCulture, NetSettings, interaction_gram
 from kronos_lab.experiments.zestrea.recurrent import RecurrentCulture, RecurrentSettings
+from kronos_lab.experiments.zestrea.review import PLAN, RECORD, BeliefLoom
 from kronos_lab.experiments.zestrea.world import Ecology, World, interaction_features
 
 SMALL = Ecology(cues=12, relevant=2, delays=4, meals=30, lives=16, era=6, generations=12)
@@ -229,3 +231,50 @@ def test_every_arm_is_tuned_and_the_run_is_a_pure_function():
         first = EXPERIMENT.run(arm, 1, "smoke")
         arms._played.cache_clear()
         assert first == EXPERIMENT.run(arm, 1, "smoke")
+
+
+# --- independent review ----------------------------------------------------------
+
+
+def test_the_reviewers_worlds_leave_the_authors_world_untouched():
+    base, still = World(SMALL, 2).season(3), World(replace(SMALL, gardens=2), 2).season(3)
+    half = SMALL.meals // 2
+    np.testing.assert_array_equal(base.cues, still.cues)
+    np.testing.assert_array_equal(base.worth[:, :half], still.worth[:, :half])
+    np.testing.assert_allclose(
+        still.worth[:, half:], np.einsum("nmc,nc->nm", still.cues, still.facts)[:, half:])
+    assert not np.allclose(base.worth[:, half:], still.worth[:, half:])
+    assert np.linalg.matrix_rank(np.r_[base.facts, still.facts], tol=1e-9) == SMALL.relevant
+    tinted = World(replace(SMALL, colour=1.0, meals=400), 2).season(3).cues.var((0, 1))
+    assert tinted[0] / tinted[-1] == pytest.approx(SMALL.cues, rel=0.1)
+    assert tinted.mean() == pytest.approx(1, rel=0.05)
+
+
+def test_a_fading_filter_forgets_and_fade_one_changes_nothing():
+    season = World(replace(SMALL, gardens=2, noise=0.05, meals=60), 0).season(0)
+    gram, nobody = linear_gram(season.cues, 1 / SMALL.cues), np.zeros((SMALL.lives, 60, 1))
+    eaten, error = np.ones((SMALL.lives, 60)), {}
+    for fade in (1.0, 0.9):
+        belief = BeliefFilter(gram, nobody, SMALL.delays, 0.05, fade)
+        for t in range(59):
+            belief.observe(t, season.outcome(t, eaten), eaten)
+        mean = belief.predict(59, eaten)[0][:, season.delay, 0]
+        error[fade] = ((mean - season.worth[:, 59]) ** 2).mean()
+    assert error[0.9] < error[1.0] / 2
+
+
+@pytest.mark.parametrize("how", [{"writing": 0.1}, {"archive": 3}])
+def test_a_belief_loom_recovers_the_known_subspace_and_delay(how):
+    world = World(SMALL, 0)
+    basis, delay = world.truth(0)
+    loom = BeliefLoom(SMALL, 0, bonus=0.3, heresy=0.1, stranger=0.2, **how)
+    for g in range(25):
+        loom.generation(world.season(g, era=0))
+    assert np.linalg.norm(basis.T @ loom.where) ** 2 / 2 > 0.95
+    assert loom.when.argmax() == delay
+
+
+def test_the_review_record_is_complete():
+    record = json.loads(RECORD.read_text("utf-8"))
+    for world, names in PLAN.items():
+        assert all(len(record[world][arm]["food"]) == 10 for arm in names)

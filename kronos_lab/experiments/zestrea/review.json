@@ -1,0 +1,2515 @@
+{
+ "base": {
+  "belief_loom": {
+   "chosen": {
+    "bonus": 0.60768,
+    "heresy": 0.05078,
+    "stranger": 0.05746,
+    "writing": 0.32724
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "heresy": 0.01124,
+      "stranger": 0.05824,
+      "writing": 0.1463
+     },
+     "score": 0.2784
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "heresy": 0.05078,
+      "stranger": 0.05746,
+      "writing": 0.32724
+     },
+     "score": 0.3058
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "heresy": 0.03732,
+      "stranger": 0.0554,
+      "writing": 0.17349
+     },
+     "score": 0.2891
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "heresy": 0.12926,
+      "stranger": 0.05411,
+      "writing": 0.08897
+     },
+     "score": 0.2804
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "heresy": 0.02531,
+      "stranger": 0.04489,
+      "writing": 0.11133
+     },
+     "score": 0.2755
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "heresy": 0.07764,
+      "stranger": 0.10191,
+      "writing": 0.24686
+     },
+     "score": 0.3054
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "heresy": 0.25074,
+      "stranger": 0.0456,
+      "writing": 0.16697
+     },
+     "score": 0.3025
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "heresy": 0.01882,
+      "stranger": 0.0766,
+      "writing": 0.2221
+     },
+     "score": 0.2893
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "heresy": 0.06329,
+      "stranger": 0.04433,
+      "writing": 0.29501
+     },
+     "score": 0.3048
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "heresy": 0.01926,
+      "stranger": 0.08237,
+      "writing": 0.05643
+     },
+     "score": 0.2381
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "heresy": 0.05694,
+      "stranger": 0.08082,
+      "writing": 0.0569
+     },
+     "score": 0.2505
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "heresy": 0.03034,
+      "stranger": 0.061,
+      "writing": 0.0579
+     },
+     "score": 0.2432
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "heresy": 0.07909,
+      "stranger": 0.0417,
+      "writing": 0.20191
+     },
+     "score": 0.2681
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "heresy": 0.10758,
+      "stranger": 0.27946,
+      "writing": 0.03618
+     },
+     "score": 0.2247
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "heresy": 0.05394,
+      "stranger": 0.18827,
+      "writing": 0.13113
+     },
+     "score": 0.2377
+    },
+    {
+     "settings": {
+      "bonus": 2.6102,
+      "heresy": 0.17622,
+      "stranger": 0.39863,
+      "writing": 0.44973
+     },
+     "score": 0.2372
+    }
+   ],
+   "food": [
+    0.30070190740212355,
+    0.29780339217568286,
+    0.3302594594595981,
+    0.30183904389138944,
+    0.29675789305923406,
+    0.2910792681266382,
+    0.2896434492044828,
+    0.3087520378957645,
+    0.302597874132481,
+    0.3227805700877202
+   ]
+  },
+  "belief_archive": {
+   "chosen": {
+    "bonus": 0.23273,
+    "heresy": 0.05694,
+    "stranger": 0.08082,
+    "archive": 1
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "heresy": 0.01124,
+      "stranger": 0.05824,
+      "archive": 1
+     },
+     "score": 0.3165
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "heresy": 0.05078,
+      "stranger": 0.05746,
+      "archive": 2
+     },
+     "score": 0.3171
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "heresy": 0.03732,
+      "stranger": 0.0554,
+      "archive": 2
+     },
+     "score": 0.3199
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "heresy": 0.12926,
+      "stranger": 0.05411,
+      "archive": 3
+     },
+     "score": 0.3155
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "heresy": 0.02531,
+      "stranger": 0.04489,
+      "archive": 3
+     },
+     "score": 0.3123
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "heresy": 0.07764,
+      "stranger": 0.10191,
+      "archive": 3
+     },
+     "score": 0.316
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "heresy": 0.25074,
+      "stranger": 0.0456,
+      "archive": 2
+     },
+     "score": 0.3184
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "heresy": 0.01882,
+      "stranger": 0.0766,
+      "archive": 1
+     },
+     "score": 0.3189
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "heresy": 0.06329,
+      "stranger": 0.04433,
+      "archive": 2
+     },
+     "score": 0.3178
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "heresy": 0.01926,
+      "stranger": 0.08237,
+      "archive": 2
+     },
+     "score": 0.3179
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "heresy": 0.05694,
+      "stranger": 0.08082,
+      "archive": 1
+     },
+     "score": 0.3264
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "heresy": 0.03034,
+      "stranger": 0.061,
+      "archive": 1
+     },
+     "score": 0.321
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "heresy": 0.07909,
+      "stranger": 0.0417,
+      "archive": 1
+     },
+     "score": 0.2863
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "heresy": 0.10758,
+      "stranger": 0.27946,
+      "archive": 3
+     },
+     "score": 0.3164
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "heresy": 0.05394,
+      "stranger": 0.18827,
+      "archive": 3
+     },
+     "score": 0.2618
+    },
+    {
+     "settings": {
+      "bonus": 2.6102,
+      "heresy": 0.17622,
+      "stranger": 0.39863,
+      "archive": 2
+     },
+     "score": 0.2386
+    }
+   ],
+   "food": [
+    0.3191827492980812,
+    0.31690303541835774,
+    0.3464424189195433,
+    0.32153368932070203,
+    0.3159014643476343,
+    0.3105151516860962,
+    0.3104547795852895,
+    0.3305963178066205,
+    0.3214365351519364,
+    0.3434475801037225
+   ]
+  },
+  "delay_only": {
+   "chosen": {
+    "bonus": 0.17195,
+    "stranger": 0.02233,
+    "writing": 0.07635
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "stranger": 0.02233,
+      "writing": 0.07635
+     },
+     "score": 0.1497
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "stranger": 0.09308,
+      "writing": 0.07546
+     },
+     "score": 0.1361
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "stranger": 0.06955,
+      "writing": 0.07309
+     },
+     "score": 0.1492
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "stranger": 0.22538,
+      "writing": 0.0716
+     },
+     "score": 0.1471
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "stranger": 0.04816,
+      "writing": 0.06082
+     },
+     "score": 0.1433
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "stranger": 0.13912,
+      "writing": 0.12452
+     },
+     "score": 0.1476
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "stranger": 0.42194,
+      "writing": 0.06166
+     },
+     "score": 0.1449
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "stranger": 0.03639,
+      "writing": 0.09702
+     },
+     "score": 0.1462
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "stranger": 0.11465,
+      "writing": 0.06016
+     },
+     "score": 0.1371
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "stranger": 0.03719,
+      "writing": 0.10338
+     },
+     "score": 0.1496
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "stranger": 0.10374,
+      "writing": 0.10168
+     },
+     "score": 0.1492
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "stranger": 0.05717,
+      "writing": 0.07951
+     },
+     "score": 0.1372
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "stranger": 0.14157,
+      "writing": 0.05702
+     },
+     "score": 0.0874
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "stranger": 0.18944,
+      "writing": 0.3007
+     },
+     "score": 0.1484
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "stranger": 0.09856,
+      "writing": 0.21292
+     },
+     "score": 0.0741
+    },
+    {
+     "settings": {
+      "bonus": 2.6102,
+      "stranger": 0.3022,
+      "writing": 0.41017
+     },
+     "score": 0.076
+    }
+   ],
+   "food": [
+    0.14538927105673324,
+    0.14394652650376255,
+    0.15991505781670962,
+    0.1449105530130699,
+    0.1429956901441272,
+    0.14092541311119675,
+    0.1416990818512061,
+    0.14850257407974818,
+    0.1476821053455989,
+    0.1548112370826054
+   ]
+  },
+  "library_more": {
+   "chosen": {
+    "spread": 0.24109,
+    "keep": 1.0,
+    "stranger": 0.04433,
+    "bonus": 0.5,
+    "memory": 2,
+    "fade": 0.98
+   },
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.98
+     },
+     "score": 0.3111
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.95
+     },
+     "score": 0.296
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.9
+     },
+     "score": 0.1691
+    }
+   ],
+   "food": [
+    0.3039960668149723,
+    0.3022736668062444,
+    0.330122771086926,
+    0.30390420041699434,
+    0.3002949134145363,
+    0.2948229386115405,
+    0.294441780669619,
+    0.31480062637318906,
+    0.3073848207925056,
+    0.32793671451834394
+   ]
+  },
+  "loom_exploration": {
+   "chosen": {
+    "exploration": 0.0,
+    "step": 0.4,
+    "score": 0.2554
+   },
+   "trials": [
+    {
+     "exploration": 0.0,
+     "step": 0.4,
+     "score": 0.2554
+    },
+    {
+     "exploration": 0.0,
+     "step": 0.58,
+     "score": 0.2547
+    },
+    {
+     "exploration": 0.0,
+     "step": 0.8,
+     "score": 0.2483
+    },
+    {
+     "exploration": 0.0,
+     "step": 1.1,
+     "score": 0.2408
+    },
+    {
+     "exploration": 0.1,
+     "step": 0.4,
+     "score": 0.2521
+    },
+    {
+     "exploration": 0.1,
+     "step": 0.58,
+     "score": 0.2532
+    },
+    {
+     "exploration": 0.1,
+     "step": 0.8,
+     "score": 0.2485
+    },
+    {
+     "exploration": 0.1,
+     "step": 1.1,
+     "score": 0.2386
+    },
+    {
+     "exploration": 0.2,
+     "step": 0.4,
+     "score": 0.2483
+    },
+    {
+     "exploration": 0.2,
+     "step": 0.58,
+     "score": 0.2484
+    },
+    {
+     "exploration": 0.2,
+     "step": 0.8,
+     "score": 0.2452
+    },
+    {
+     "exploration": 0.2,
+     "step": 1.1,
+     "score": 0.2369
+    },
+    {
+     "exploration": 0.3,
+     "step": 0.4,
+     "score": 0.2422
+    },
+    {
+     "exploration": 0.3,
+     "step": 0.58,
+     "score": 0.244
+    },
+    {
+     "exploration": 0.3,
+     "step": 0.8,
+     "score": 0.2427
+    },
+    {
+     "exploration": 0.3,
+     "step": 1.1,
+     "score": 0.2335
+    },
+    {
+     "exploration": 0.45,
+     "step": 0.4,
+     "score": 0.2319
+    },
+    {
+     "exploration": 0.45,
+     "step": 0.58,
+     "score": 0.236
+    },
+    {
+     "exploration": 0.45,
+     "step": 0.8,
+     "score": 0.2372
+    },
+    {
+     "exploration": 0.45,
+     "step": 1.1,
+     "score": 0.2276
+    },
+    {
+     "exploration": 0.6,
+     "step": 0.4,
+     "score": 0.2213
+    },
+    {
+     "exploration": 0.6,
+     "step": 0.58,
+     "score": 0.2285
+    },
+    {
+     "exploration": 0.6,
+     "step": 0.8,
+     "score": 0.2273
+    },
+    {
+     "exploration": 0.6,
+     "step": 1.1,
+     "score": 0.2252
+    }
+   ],
+   "food": [
+    0.2538326837551911,
+    0.2564073821893327,
+    0.2655986386069863,
+    0.256931665457094,
+    0.23463070070471506,
+    0.24904421890657436,
+    0.24520539471112224,
+    0.2586136463980779,
+    0.23439167065183247,
+    0.2643982894383216
+   ]
+  }
+ },
+ "two gardens per life": {
+  "loom": {
+   "chosen": {
+    "writing": 0.47752,
+    "heresy": 0.05394,
+    "step": 1.12467
+   },
+   "trials": [
+    {
+     "settings": {
+      "writing": 0.0701,
+      "heresy": 0.01124,
+      "step": 0.56323
+     },
+     "score": 0.0709
+    },
+    {
+     "settings": {
+      "writing": 0.16691,
+      "heresy": 0.05078,
+      "step": 0.55878
+     },
+     "score": 0.1133
+    },
+    {
+     "settings": {
+      "writing": 0.05731,
+      "heresy": 0.03732,
+      "step": 0.5469
+     },
+     "score": 0.0627
+    },
+    {
+     "settings": {
+      "writing": 0.04527,
+      "heresy": 0.12926,
+      "step": 0.53935
+     },
+     "score": 0.0505
+    },
+    {
+     "settings": {
+      "writing": 0.13323,
+      "heresy": 0.02531,
+      "step": 0.48314
+     },
+     "score": 0.1071
+    },
+    {
+     "settings": {
+      "writing": 0.09674,
+      "heresy": 0.07764,
+      "step": 0.78328
+     },
+     "score": 0.087
+    },
+    {
+     "settings": {
+      "writing": 0.08723,
+      "heresy": 0.25074,
+      "step": 0.48764
+     },
+     "score": 0.0581
+    },
+    {
+     "settings": {
+      "writing": 0.03189,
+      "heresy": 0.01882,
+      "step": 0.66198
+     },
+     "score": 0.0362
+    },
+    {
+     "settings": {
+      "writing": 0.15969,
+      "heresy": 0.06329,
+      "step": 0.47959
+     },
+     "score": 0.1062
+    },
+    {
+     "settings": {
+      "writing": 0.08868,
+      "heresy": 0.01926,
+      "step": 0.69095
+     },
+     "score": 0.0876
+    },
+    {
+     "settings": {
+      "writing": 0.08631,
+      "heresy": 0.05694,
+      "step": 0.68324
+     },
+     "score": 0.0826
+    },
+    {
+     "settings": {
+      "writing": 0.16483,
+      "heresy": 0.03034,
+      "step": 0.57883
+     },
+     "score": 0.1168
+    },
+    {
+     "settings": {
+      "writing": 0.38868,
+      "heresy": 0.07909,
+      "step": 0.46259
+     },
+     "score": 0.1123
+    },
+    {
+     "settings": {
+      "writing": 0.07633,
+      "heresy": 0.10758,
+      "step": 1.41946
+     },
+     "score": 0.066
+    },
+    {
+     "settings": {
+      "writing": 0.47752,
+      "heresy": 0.05394,
+      "step": 1.12467
+     },
+     "score": 0.125
+    },
+    {
+     "settings": {
+      "writing": 0.16483,
+      "heresy": 0.03034,
+      "step": 0.57883
+     },
+     "score": 0.1168
+    }
+   ],
+   "food": [
+    0.1218997506261663,
+    0.1175425716140251,
+    0.14199029423717505,
+    0.12273188975749395,
+    0.12377696746477732,
+    0.11314896290576291,
+    0.11906583020184076,
+    0.13098961036965212,
+    0.12302265008860795,
+    0.13623165809352428
+   ]
+  },
+  "loom_bayes": {
+   "chosen": {
+    "bonus": 0.23637,
+    "writing": 0.43105,
+    "heresy": 0.02389,
+    "fade": 0.98
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "writing": 0.03304,
+      "heresy": 0.03093,
+      "fade": 1.0
+     },
+     "score": 0.035
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "writing": 0.11504,
+      "heresy": 0.0305,
+      "fade": 0.95
+     },
+     "score": 0.1264
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "writing": 0.08917,
+      "heresy": 0.02935,
+      "fade": 0.98
+     },
+     "score": 0.1134
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "writing": 0.24918,
+      "heresy": 0.02862,
+      "fade": 0.9
+     },
+     "score": 0.1739
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "writing": 0.06468,
+      "heresy": 0.0235,
+      "fade": 0.9
+     },
+     "score": 0.0718
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "writing": 0.16345,
+      "heresy": 0.05588,
+      "fade": 0.9
+     },
+     "score": 0.1535
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "writing": 0.43105,
+      "heresy": 0.02389,
+      "fade": 0.98
+     },
+     "score": 0.1776
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "writing": 0.05061,
+      "heresy": 0.04133,
+      "fade": 1.0
+     },
+     "score": 0.0544
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "writing": 0.13802,
+      "heresy": 0.02319,
+      "fade": 0.98
+     },
+     "score": 0.1432
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "writing": 0.05159,
+      "heresy": 0.04463,
+      "fade": 0.95
+     },
+     "score": 0.0671
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "writing": 0.12647,
+      "heresy": 0.04374,
+      "fade": 1.0
+     },
+     "score": 0.1063
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "writing": 0.07513,
+      "heresy": 0.03249,
+      "fade": 0.98
+     },
+     "score": 0.0895
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "writing": 0.16596,
+      "heresy": 0.02174,
+      "fade": 1.0
+     },
+     "score": 0.0963
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "writing": 0.21408,
+      "heresy": 0.16224,
+      "fade": 0.9
+     },
+     "score": 0.1724
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "writing": 0.12093,
+      "heresy": 0.10688,
+      "fade": 0.9
+     },
+     "score": 0.0355
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "writing": 0.21408,
+      "heresy": 0.16224
+     },
+     "score": 0.1285
+    }
+   ],
+   "food": [
+    0.1703979068702805,
+    0.1663543341701179,
+    0.211189425824067,
+    0.18025304462876562,
+    0.15788524455746214,
+    0.14968606262647344,
+    0.16329529858617595,
+    0.1904413528209984,
+    0.17242538854128067,
+    0.20627308322180735
+   ]
+  },
+  "library": {
+   "chosen": {
+    "spread": 0.24109,
+    "keep": 1.0,
+    "stranger": 0.04433,
+    "bonus": 0.5,
+    "memory": 2
+   },
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.08641,
+      "keep": 0.25,
+      "stranger": 0.05824,
+      "bonus": 0.0,
+      "memory": 1,
+      "fade": 0.95
+     },
+     "score": 0.0
+    },
+    {
+     "settings": {
+      "spread": 0.25474,
+      "keep": 0.5,
+      "stranger": 0.05746,
+      "bonus": 0.25,
+      "memory": 2,
+      "fade": 0.9
+     },
+     "score": 0.0688
+    },
+    {
+     "settings": {
+      "spread": 0.06722,
+      "keep": 0.5,
+      "stranger": 0.0554,
+      "bonus": 0.25,
+      "memory": 2,
+      "fade": 0.95
+     },
+     "score": 0.1209
+    },
+    {
+     "settings": {
+      "spread": 0.0501,
+      "keep": 0.25,
+      "stranger": 0.05411,
+      "bonus": 1.0,
+      "memory": 3,
+      "fade": 0.98
+     },
+     "score": 0.0989
+    },
+    {
+     "settings": {
+      "spread": 0.19237,
+      "keep": 0.5,
+      "stranger": 0.04489,
+      "bonus": 0.25,
+      "memory": 3,
+      "fade": 0.98
+     },
+     "score": 0.1423
+    },
+    {
+     "settings": {
+      "spread": 0.12908,
+      "keep": 0.5,
+      "stranger": 0.10191,
+      "bonus": 0.5,
+      "memory": 3,
+      "fade": 0.95
+     },
+     "score": 0.142
+    },
+    {
+     "settings": {
+      "spread": 0.11347,
+      "keep": 0.25,
+      "stranger": 0.0456,
+      "bonus": 1.0,
+      "memory": 2,
+      "fade": 0.95
+     },
+     "score": 0.1011
+    },
+    {
+     "settings": {
+      "spread": 0.03237,
+      "keep": 0.5,
+      "stranger": 0.0766,
+      "bonus": 0.0,
+      "memory": 1,
+      "fade": 0.95
+     },
+     "score": 0.0
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.9
+     },
+     "score": 0.0903
+    },
+    {
+     "settings": {
+      "spread": 0.11582,
+      "keep": 1.0,
+      "stranger": 0.08237,
+      "bonus": 0.0,
+      "memory": 2,
+      "fade": 1.0
+     },
+     "score": 0.0
+    },
+    {
+     "settings": {
+      "spread": 0.11197,
+      "keep": 0.5,
+      "stranger": 0.08082,
+      "bonus": 0.5,
+      "memory": 1,
+      "fade": 1.0
+     },
+     "score": 0.1111
+    },
+    {
+     "settings": {
+      "spread": 0.25081,
+      "keep": 0.25,
+      "stranger": 0.061,
+      "bonus": 0.25,
+      "memory": 1,
+      "fade": 1.0
+     },
+     "score": 0.0878
+    },
+    {
+     "settings": {
+      "spread": 0.7306,
+      "keep": 1.0,
+      "stranger": 0.0417,
+      "bonus": 0.5,
+      "memory": 1,
+      "fade": 0.95
+     },
+     "score": 0.1223
+    },
+    {
+     "settings": {
+      "spread": 0.09608,
+      "keep": 0.25,
+      "stranger": 0.27946,
+      "bonus": 0.5,
+      "memory": 3,
+      "fade": 1.0
+     },
+     "score": 0.1066
+    },
+    {
+     "settings": {
+      "spread": 0.94427,
+      "keep": 0.5,
+      "stranger": 0.18827,
+      "bonus": 0.25,
+      "memory": 3,
+      "fade": 0.95
+     },
+     "score": 0.1191
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2
+     },
+     "score": 0.1466
+    }
+   ],
+   "food": [
+    0.14226736214961647,
+    0.14015686667382424,
+    0.17786344588245045,
+    0.14105123004668263,
+    0.13584383891457488,
+    0.12827826407652285,
+    0.126965441659575,
+    0.15478859462164427,
+    0.14236271400009032,
+    0.1634436222686993
+   ]
+  },
+  "bayes": {
+   "chosen": {
+    "bonus": 0.05464,
+    "fade": 0.98
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "fade": 1.0
+     },
+     "score": 0.0514
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "fade": 0.95
+     },
+     "score": 0.034
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "fade": 0.95
+     },
+     "score": 0.0567
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "fade": 1.0
+     },
+     "score": 0.0538
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "fade": 0.95
+     },
+     "score": 0.0389
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "fade": 0.95
+     },
+     "score": 0.0451
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "fade": 1.0
+     },
+     "score": 0.05
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "fade": 0.98
+     },
+     "score": 0.0583
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "fade": 0.9
+     },
+     "score": 0.0194
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "fade": 0.9
+     },
+     "score": 0.0354
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "fade": 0.95
+     },
+     "score": 0.0486
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "fade": 0.98
+     },
+     "score": 0.039
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "fade": 0.9
+     },
+     "score": 0.0076
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "fade": 1.0
+     },
+     "score": 0.0516
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "fade": 0.95
+     },
+     "score": 0.0133
+    },
+    {
+     "settings": {
+      "bonus": 0.091
+     },
+     "score": 0.0538
+    }
+   ],
+   "food": [
+    0.058126399169703774,
+    0.04961792646892663,
+    0.0788367732546999,
+    0.05300920995722836,
+    0.04646544097179623,
+    0.050843773009055265,
+    0.04912482646487439,
+    0.06396700351211974,
+    0.05915322838769761,
+    0.04148474728980254
+   ]
+  },
+  "belief_loom": {
+   "chosen": {
+    "bonus": 0.27475,
+    "heresy": 0.07764,
+    "stranger": 0.10191,
+    "writing": 0.24686,
+    "fade": 1.0
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "heresy": 0.01124,
+      "stranger": 0.05824,
+      "writing": 0.1463,
+      "fade": 0.98
+     },
+     "score": 0.1296
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "heresy": 0.05078,
+      "stranger": 0.05746,
+      "writing": 0.32724,
+      "fade": 1.0
+     },
+     "score": 0.1463
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "heresy": 0.03732,
+      "stranger": 0.0554,
+      "writing": 0.17349,
+      "fade": 0.95
+     },
+     "score": 0.1048
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "heresy": 0.12926,
+      "stranger": 0.05411,
+      "writing": 0.08897,
+      "fade": 0.9
+     },
+     "score": 0.0463
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "heresy": 0.02531,
+      "stranger": 0.04489,
+      "writing": 0.11133,
+      "fade": 0.98
+     },
+     "score": 0.1284
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "heresy": 0.07764,
+      "stranger": 0.10191,
+      "writing": 0.24686,
+      "fade": 1.0
+     },
+     "score": 0.1491
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "heresy": 0.25074,
+      "stranger": 0.0456,
+      "writing": 0.16697,
+      "fade": 1.0
+     },
+     "score": 0.1428
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "heresy": 0.01882,
+      "stranger": 0.0766,
+      "writing": 0.2221,
+      "fade": 0.98
+     },
+     "score": 0.1429
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "heresy": 0.06329,
+      "stranger": 0.04433,
+      "writing": 0.29501,
+      "fade": 0.95
+     },
+     "score": 0.1239
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "heresy": 0.01926,
+      "stranger": 0.08237,
+      "writing": 0.05643,
+      "fade": 0.9
+     },
+     "score": 0.0348
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "heresy": 0.05694,
+      "stranger": 0.08082,
+      "writing": 0.0569,
+      "fade": 1.0
+     },
+     "score": 0.0993
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "heresy": 0.03034,
+      "stranger": 0.061,
+      "writing": 0.0579,
+      "fade": 0.9
+     },
+     "score": 0.0272
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "heresy": 0.07909,
+      "stranger": 0.0417,
+      "writing": 0.20191,
+      "fade": 0.9
+     },
+     "score": 0.0158
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "heresy": 0.10758,
+      "stranger": 0.27946,
+      "writing": 0.03618,
+      "fade": 0.95
+     },
+     "score": 0.0725
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "heresy": 0.05394,
+      "stranger": 0.18827,
+      "writing": 0.13113,
+      "fade": 0.98
+     },
+     "score": 0.0896
+    },
+    {
+     "settings": {
+      "bonus": 2.6102,
+      "heresy": 0.17622,
+      "stranger": 0.39863,
+      "writing": 0.44973,
+      "fade": 0.98
+     },
+     "score": 0.1047
+    }
+   ],
+   "food": [
+    0.1406061458686313,
+    0.1417836781506476,
+    0.18503611138903725,
+    0.14725055754170083,
+    0.13013766620081735,
+    0.13189748733367732,
+    0.13091842486186817,
+    0.15996721701418906,
+    0.13963098707309396,
+    0.1707447381707394
+   ]
+  },
+  "belief_archive": {
+   "chosen": {
+    "bonus": 0.43778,
+    "heresy": 0.02531,
+    "stranger": 0.04489,
+    "archive": 3,
+    "fade": 0.98
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "heresy": 0.01124,
+      "stranger": 0.05824,
+      "archive": 1,
+      "fade": 0.95
+     },
+     "score": 0.1374
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "heresy": 0.05078,
+      "stranger": 0.05746,
+      "archive": 2,
+      "fade": 0.9
+     },
+     "score": 0.0501
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "heresy": 0.03732,
+      "stranger": 0.0554,
+      "archive": 2,
+      "fade": 0.95
+     },
+     "score": 0.1202
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "heresy": 0.12926,
+      "stranger": 0.05411,
+      "archive": 3,
+      "fade": 0.98
+     },
+     "score": 0.1486
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "heresy": 0.02531,
+      "stranger": 0.04489,
+      "archive": 3,
+      "fade": 0.98
+     },
+     "score": 0.1896
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "heresy": 0.07764,
+      "stranger": 0.10191,
+      "archive": 3,
+      "fade": 0.95
+     },
+     "score": 0.1143
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "heresy": 0.25074,
+      "stranger": 0.0456,
+      "archive": 2,
+      "fade": 0.95
+     },
+     "score": 0.1342
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "heresy": 0.01882,
+      "stranger": 0.0766,
+      "archive": 1,
+      "fade": 0.95
+     },
+     "score": 0.1333
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "heresy": 0.06329,
+      "stranger": 0.04433,
+      "archive": 2,
+      "fade": 0.9
+     },
+     "score": 0.0497
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "heresy": 0.01926,
+      "stranger": 0.08237,
+      "archive": 2,
+      "fade": 1.0
+     },
+     "score": 0.1632
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "heresy": 0.05694,
+      "stranger": 0.08082,
+      "archive": 1,
+      "fade": 1.0
+     },
+     "score": 0.1662
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "heresy": 0.03034,
+      "stranger": 0.061,
+      "archive": 1,
+      "fade": 1.0
+     },
+     "score": 0.1598
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "heresy": 0.07909,
+      "stranger": 0.0417,
+      "archive": 1,
+      "fade": 0.95
+     },
+     "score": 0.0977
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "heresy": 0.10758,
+      "stranger": 0.27946,
+      "archive": 3,
+      "fade": 1.0
+     },
+     "score": 0.1616
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "heresy": 0.05394,
+      "stranger": 0.18827,
+      "archive": 3,
+      "fade": 0.95
+     },
+     "score": 0.083
+    },
+    {
+     "settings": {
+      "bonus": 2.6102,
+      "heresy": 0.17622,
+      "stranger": 0.39863,
+      "archive": 2,
+      "fade": 0.9
+     },
+     "score": 0.0316
+    }
+   ],
+   "food": [
+    0.19062016853945402,
+    0.16751131080279746,
+    0.2208808042163685,
+    0.17346483679526414,
+    0.1814329170821157,
+    0.15725368545462398,
+    0.15807941786496857,
+    0.20690032352793344,
+    0.18266385952471245,
+    0.20882056419095932
+   ]
+  },
+  "library_more": {
+   "chosen": {
+    "spread": 0.24109,
+    "keep": 1.0,
+    "stranger": 0.04433,
+    "bonus": 0.5,
+    "memory": 2,
+    "fade": 0.95
+   },
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.98
+     },
+     "score": 0.1548
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.95
+     },
+     "score": 0.1557
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2,
+      "fade": 0.9
+     },
+     "score": 0.0903
+    }
+   ],
+   "food": [
+    0.14835330526227486,
+    0.14179163287773996,
+    0.20087180169836105,
+    0.1533705844716343,
+    0.13922235821916426,
+    0.13092042350479177,
+    0.13110542418678722,
+    0.1703310989455749,
+    0.15392829701674993,
+    0.1800947016041776
+   ]
+  }
+ },
+ "coloured cues": {
+  "loom": {
+   "chosen": {
+    "writing": 0.08723,
+    "heresy": 0.25074,
+    "step": 0.48764
+   },
+   "trials": [
+    {
+     "settings": {
+      "writing": 0.0701,
+      "heresy": 0.01124,
+      "step": 0.56323
+     },
+     "score": 0.1155
+    },
+    {
+     "settings": {
+      "writing": 0.16691,
+      "heresy": 0.05078,
+      "step": 0.55878
+     },
+     "score": 0.1335
+    },
+    {
+     "settings": {
+      "writing": 0.05731,
+      "heresy": 0.03732,
+      "step": 0.5469
+     },
+     "score": 0.1247
+    },
+    {
+     "settings": {
+      "writing": 0.04527,
+      "heresy": 0.12926,
+      "step": 0.53935
+     },
+     "score": 0.137
+    },
+    {
+     "settings": {
+      "writing": 0.13323,
+      "heresy": 0.02531,
+      "step": 0.48314
+     },
+     "score": 0.1309
+    },
+    {
+     "settings": {
+      "writing": 0.09674,
+      "heresy": 0.07764,
+      "step": 0.78328
+     },
+     "score": 0.1267
+    },
+    {
+     "settings": {
+      "writing": 0.08723,
+      "heresy": 0.25074,
+      "step": 0.48764
+     },
+     "score": 0.1479
+    },
+    {
+     "settings": {
+      "writing": 0.03189,
+      "heresy": 0.01882,
+      "step": 0.66198
+     },
+     "score": 0.1043
+    },
+    {
+     "settings": {
+      "writing": 0.15969,
+      "heresy": 0.06329,
+      "step": 0.47959
+     },
+     "score": 0.1399
+    },
+    {
+     "settings": {
+      "writing": 0.08868,
+      "heresy": 0.01926,
+      "step": 0.69095
+     },
+     "score": 0.1144
+    },
+    {
+     "settings": {
+      "writing": 0.08631,
+      "heresy": 0.05694,
+      "step": 0.68324
+     },
+     "score": 0.1268
+    },
+    {
+     "settings": {
+      "writing": 0.16483,
+      "heresy": 0.03034,
+      "step": 0.57883
+     },
+     "score": 0.1267
+    },
+    {
+     "settings": {
+      "writing": 0.38868,
+      "heresy": 0.07909,
+      "step": 0.46259
+     },
+     "score": 0.1441
+    },
+    {
+     "settings": {
+      "writing": 0.07633,
+      "heresy": 0.10758,
+      "step": 1.41946
+     },
+     "score": 0.1028
+    },
+    {
+     "settings": {
+      "writing": 0.47752,
+      "heresy": 0.05394,
+      "step": 1.12467
+     },
+     "score": 0.1097
+    },
+    {
+     "settings": {
+      "writing": 0.16483,
+      "heresy": 0.03034,
+      "step": 0.57883
+     },
+     "score": 0.1267
+    }
+   ],
+   "food": [
+    0.1401980857414582,
+    0.16353006313728488,
+    0.12327872193939308,
+    0.1502267596013271,
+    0.14811119654455634,
+    0.18952970260326257,
+    0.15558162002491183,
+    0.16479109433860734,
+    0.11336198613884846,
+    0.16060987993831555
+   ]
+  },
+  "loom_bayes": {
+   "chosen": {
+    "bonus": 0.19463,
+    "writing": 0.21408,
+    "heresy": 0.16224
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "writing": 0.03304,
+      "heresy": 0.03093
+     },
+     "score": 0.1797
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "writing": 0.11504,
+      "heresy": 0.0305
+     },
+     "score": 0.1948
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "writing": 0.08917,
+      "heresy": 0.02935
+     },
+     "score": 0.191
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "writing": 0.24918,
+      "heresy": 0.02862
+     },
+     "score": 0.1933
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "writing": 0.06468,
+      "heresy": 0.0235
+     },
+     "score": 0.1882
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "writing": 0.16345,
+      "heresy": 0.05588
+     },
+     "score": 0.2013
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "writing": 0.43105,
+      "heresy": 0.02389
+     },
+     "score": 0.1938
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "writing": 0.05061,
+      "heresy": 0.04133
+     },
+     "score": 0.186
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "writing": 0.13802,
+      "heresy": 0.02319
+     },
+     "score": 0.194
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "writing": 0.05159,
+      "heresy": 0.04463
+     },
+     "score": 0.1905
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "writing": 0.12647,
+      "heresy": 0.04374
+     },
+     "score": 0.1976
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "writing": 0.07513,
+      "heresy": 0.03249
+     },
+     "score": 0.1927
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "writing": 0.16596,
+      "heresy": 0.02174
+     },
+     "score": 0.1879
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "writing": 0.21408,
+      "heresy": 0.16224
+     },
+     "score": 0.2129
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "writing": 0.12093,
+      "heresy": 0.10688
+     },
+     "score": 0.1838
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "writing": 0.21408,
+      "heresy": 0.16224
+     },
+     "score": 0.2129
+    }
+   ],
+   "food": [
+    0.2044206699788602,
+    0.23568160918682052,
+    0.20609424202810062,
+    0.21069924086107159,
+    0.21004155391390616,
+    0.2600515042981317,
+    0.21239328307545458,
+    0.236983480864113,
+    0.17376228135224983,
+    0.24591753443768113
+   ]
+  },
+  "library": {
+   "chosen": {
+    "spread": 0.24109,
+    "keep": 1.0,
+    "stranger": 0.04433,
+    "bonus": 0.5,
+    "memory": 2
+   },
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.08641,
+      "keep": 0.25,
+      "stranger": 0.05824,
+      "bonus": 0.0,
+      "memory": 1
+     },
+     "score": 0.0
+    },
+    {
+     "settings": {
+      "spread": 0.25474,
+      "keep": 0.5,
+      "stranger": 0.05746,
+      "bonus": 0.25,
+      "memory": 2
+     },
+     "score": 0.2723
+    },
+    {
+     "settings": {
+      "spread": 0.06722,
+      "keep": 0.5,
+      "stranger": 0.0554,
+      "bonus": 0.25,
+      "memory": 2
+     },
+     "score": 0.2525
+    },
+    {
+     "settings": {
+      "spread": 0.0501,
+      "keep": 0.25,
+      "stranger": 0.05411,
+      "bonus": 1.0,
+      "memory": 3
+     },
+     "score": 0.2296
+    },
+    {
+     "settings": {
+      "spread": 0.19237,
+      "keep": 0.5,
+      "stranger": 0.04489,
+      "bonus": 0.25,
+      "memory": 3
+     },
+     "score": 0.2752
+    },
+    {
+     "settings": {
+      "spread": 0.12908,
+      "keep": 0.5,
+      "stranger": 0.10191,
+      "bonus": 0.5,
+      "memory": 3
+     },
+     "score": 0.277
+    },
+    {
+     "settings": {
+      "spread": 0.11347,
+      "keep": 0.25,
+      "stranger": 0.0456,
+      "bonus": 1.0,
+      "memory": 2
+     },
+     "score": 0.2283
+    },
+    {
+     "settings": {
+      "spread": 0.03237,
+      "keep": 0.5,
+      "stranger": 0.0766,
+      "bonus": 0.0,
+      "memory": 1
+     },
+     "score": 0.0
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2
+     },
+     "score": 0.3058
+    },
+    {
+     "settings": {
+      "spread": 0.11582,
+      "keep": 1.0,
+      "stranger": 0.08237,
+      "bonus": 0.0,
+      "memory": 2
+     },
+     "score": 0.0
+    },
+    {
+     "settings": {
+      "spread": 0.11197,
+      "keep": 0.5,
+      "stranger": 0.08082,
+      "bonus": 0.5,
+      "memory": 1
+     },
+     "score": 0.2575
+    },
+    {
+     "settings": {
+      "spread": 0.25081,
+      "keep": 0.25,
+      "stranger": 0.061,
+      "bonus": 0.25,
+      "memory": 1
+     },
+     "score": 0.2103
+    },
+    {
+     "settings": {
+      "spread": 0.7306,
+      "keep": 1.0,
+      "stranger": 0.0417,
+      "bonus": 0.5,
+      "memory": 1
+     },
+     "score": 0.2962
+    },
+    {
+     "settings": {
+      "spread": 0.09608,
+      "keep": 0.25,
+      "stranger": 0.27946,
+      "bonus": 0.5,
+      "memory": 3
+     },
+     "score": 0.2394
+    },
+    {
+     "settings": {
+      "spread": 0.94427,
+      "keep": 0.5,
+      "stranger": 0.18827,
+      "bonus": 0.25,
+      "memory": 3
+     },
+     "score": 0.2809
+    },
+    {
+     "settings": {
+      "spread": 0.24109,
+      "keep": 1.0,
+      "stranger": 0.04433,
+      "bonus": 0.5,
+      "memory": 2
+     },
+     "score": 0.3058
+    }
+   ],
+   "food": [
+    0.2941983260544587,
+    0.3138481573265974,
+    0.3067734084460762,
+    0.31104098118458856,
+    0.29200163654348954,
+    0.32617846194468414,
+    0.3037345241444784,
+    0.32938644952417945,
+    0.28081057087074235,
+    0.3368523740346933
+   ]
+  },
+  "bayes": {
+   "chosen": {
+    "bonus": 0.12827
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195
+     },
+     "score": 0.1791
+    },
+    {
+     "settings": {
+      "bonus": 0.60768
+     },
+     "score": 0.1686
+    },
+    {
+     "settings": {
+      "bonus": 0.12827
+     },
+     "score": 0.1793
+    },
+    {
+     "settings": {
+      "bonus": 0.091
+     },
+     "score": 0.178
+    },
+    {
+     "settings": {
+      "bonus": 0.43778
+     },
+     "score": 0.1726
+    },
+    {
+     "settings": {
+      "bonus": 0.27475
+     },
+     "score": 0.1767
+    },
+    {
+     "settings": {
+      "bonus": 0.23637
+     },
+     "score": 0.1778
+    },
+    {
+     "settings": {
+      "bonus": 0.05464
+     },
+     "score": 0.1767
+    },
+    {
+     "settings": {
+      "bonus": 0.56981
+     },
+     "score": 0.1698
+    },
+    {
+     "settings": {
+      "bonus": 0.24209
+     },
+     "score": 0.1778
+    },
+    {
+     "settings": {
+      "bonus": 0.23273
+     },
+     "score": 0.1777
+    },
+    {
+     "settings": {
+      "bonus": 0.59673
+     },
+     "score": 0.1688
+    },
+    {
+     "settings": {
+      "bonus": 2.07946
+     },
+     "score": 0.1275
+    },
+    {
+     "settings": {
+      "bonus": 0.19463
+     },
+     "score": 0.1783
+    },
+    {
+     "settings": {
+      "bonus": 2.80572
+     },
+     "score": 0.1118
+    },
+    {
+     "settings": {
+      "bonus": 0.091
+     },
+     "score": 0.178
+    }
+   ],
+   "food": [
+    0.17888977286869379,
+    0.19766202613613829,
+    0.1768372227512232,
+    0.18042578117461294,
+    0.1622737702762955,
+    0.20619509256181162,
+    0.18312610043098682,
+    0.20741372658067778,
+    0.13789499447107292,
+    0.19851496505249708
+   ]
+  },
+  "belief_loom": {
+   "chosen": {
+    "bonus": 0.23637,
+    "heresy": 0.25074,
+    "stranger": 0.0456,
+    "writing": 0.16697
+   },
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.17195,
+      "heresy": 0.01124,
+      "stranger": 0.05824,
+      "writing": 0.1463
+     },
+     "score": 0.2807
+    },
+    {
+     "settings": {
+      "bonus": 0.60768,
+      "heresy": 0.05078,
+      "stranger": 0.05746,
+      "writing": 0.32724
+     },
+     "score": 0.3017
+    },
+    {
+     "settings": {
+      "bonus": 0.12827,
+      "heresy": 0.03732,
+      "stranger": 0.0554,
+      "writing": 0.17349
+     },
+     "score": 0.292
+    },
+    {
+     "settings": {
+      "bonus": 0.091,
+      "heresy": 0.12926,
+      "stranger": 0.05411,
+      "writing": 0.08897
+     },
+     "score": 0.2909
+    },
+    {
+     "settings": {
+      "bonus": 0.43778,
+      "heresy": 0.02531,
+      "stranger": 0.04489,
+      "writing": 0.11133
+     },
+     "score": 0.282
+    },
+    {
+     "settings": {
+      "bonus": 0.27475,
+      "heresy": 0.07764,
+      "stranger": 0.10191,
+      "writing": 0.24686
+     },
+     "score": 0.304
+    },
+    {
+     "settings": {
+      "bonus": 0.23637,
+      "heresy": 0.25074,
+      "stranger": 0.0456,
+      "writing": 0.16697
+     },
+     "score": 0.3044
+    },
+    {
+     "settings": {
+      "bonus": 0.05464,
+      "heresy": 0.01882,
+      "stranger": 0.0766,
+      "writing": 0.2221
+     },
+     "score": 0.2885
+    },
+    {
+     "settings": {
+      "bonus": 0.56981,
+      "heresy": 0.06329,
+      "stranger": 0.04433,
+      "writing": 0.29501
+     },
+     "score": 0.3022
+    },
+    {
+     "settings": {
+      "bonus": 0.24209,
+      "heresy": 0.01926,
+      "stranger": 0.08237,
+      "writing": 0.05643
+     },
+     "score": 0.2609
+    },
+    {
+     "settings": {
+      "bonus": 0.23273,
+      "heresy": 0.05694,
+      "stranger": 0.08082,
+      "writing": 0.0569
+     },
+     "score": 0.2717
+    },
+    {
+     "settings": {
+      "bonus": 0.59673,
+      "heresy": 0.03034,
+      "stranger": 0.061,
+      "writing": 0.0579
+     },
+     "score": 0.2658
+    },
+    {
+     "settings": {
+      "bonus": 2.07946,
+      "heresy": 0.07909,
+      "stranger": 0.0417,
+      "writing": 0.20191
+     },
+     "score": 0.2684
+    },
+    {
+     "settings": {
+      "bonus": 0.19463,
+      "heresy": 0.10758,
+      "stranger": 0.27946,
+      "writing": 0.03618
+     },
+     "score": 0.2623
+    },
+    {
+     "settings": {
+      "bonus": 2.80572,
+      "heresy": 0.05394,
+      "stranger": 0.18827,
+      "writing": 0.13113
+     },
+     "score": 0.2455
+    },
+    {
+     "settings": {
+      "bonus": 2.6102,
+      "heresy": 0.17622,
+      "stranger": 0.39863,
+      "writing": 0.44973
+     },
+     "score": 0.2411
+    }
+   ],
+   "food": [
+    0.29122357834268414,
+    0.31495493429438753,
+    0.30317143478273245,
+    0.3108784612582852,
+    0.29038822936142483,
+    0.32284924381615726,
+    0.30088760419273,
+    0.325439683481219,
+    0.2720971337919936,
+    0.3353081017218159
+   ]
+  }
+ }
+}

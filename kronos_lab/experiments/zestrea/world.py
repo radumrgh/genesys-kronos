@@ -25,6 +25,8 @@ class Ecology:
     noise: float = 0.5
     shared: float = 0.0  # part of a garden that is common to all lives
     interaction: float = 0.0  # part of a meal's worth that is a product of cues
+    gardens: int = 1  # private gardens in one life; more than one makes facts go stale
+    colour: float = 0.0  # cue variances fall as rank ** -colour, 0 is white
 
 
 def orthonormal(matrix: np.ndarray) -> np.ndarray:
@@ -40,6 +42,7 @@ class Season:
     """One generation of lives. Agents may read ``cues``, ``dither`` and ``outcome``.
 
     ``worth``, ``facts`` and ``delay`` are the hidden truth, for scoring and oracles.
+    ``facts`` is the garden a life ends with.
     """
 
     cues: np.ndarray  # (lives, meals, cues)
@@ -99,6 +102,9 @@ class World:
         rng = self._rng(1, generation)
         n = lives or eco.lives
         cues = rng.standard_normal((n, eco.meals, eco.cues))
+        if eco.colour:
+            spread = np.arange(1, eco.cues + 1.0) ** (-eco.colour / 2)
+            cues = cues * spread / np.sqrt((spread**2).mean())
         noise = eco.noise * rng.standard_normal((n, eco.meals))
         dither = rng.standard_normal((n, eco.meals))
         inner = unit_rows(rng.standard_normal((n, eco.relevant)))
@@ -106,6 +112,11 @@ class World:
         inner = unit_rows(np.sqrt(eco.shared) * common + np.sqrt(1 - eco.shared) * inner)
         facts = inner @ basis.T
         worth = np.matmul(cues, facts[:, :, None])[..., 0]
+        if eco.gardens > 1:  # the garden is redrawn at equal intervals, unannounced
+            later = self._rng(3, generation).standard_normal((eco.gardens - 1, n, eco.relevant))
+            for i, block in enumerate(np.array_split(np.arange(eco.meals), eco.gardens)[1:]):
+                facts = unit_rows(later[i]) @ basis.T
+                worth[:, block] = np.matmul(cues[:, block], facts[:, :, None])[..., 0]
         if eco.interaction:
             taste = unit_rows(rng.standard_normal((n, 2)))
             pairs = np.matmul(interaction_features(cues @ basis), taste[:, :, None])[..., 0]

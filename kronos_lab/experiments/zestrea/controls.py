@@ -21,12 +21,15 @@ class BeliefFilter:
 
     ``gram[n, s, t]`` is the prior covariance of the worth of the cues of ticks s
     and t; ``guess[n, t, m]`` is their worth according to elder m. The filter uses
-    only entries up to the present tick.
+    only entries up to the present tick. ``fade`` below 1 makes old meals and old
+    evidence count less, for lives whose garden may change.
     """
 
-    def __init__(self, gram: np.ndarray, guess: np.ndarray, delays: int, noise: float) -> None:
+    def __init__(self, gram: np.ndarray, guess: np.ndarray, delays: int, noise: float,
+                 fade: float = 1.0) -> None:
         n, meals, elders = guess.shape
-        self.noise = noise
+        self.noise, self.fade = noise, fade
+        gram = gram * fade ** np.abs(np.subtract.outer(np.arange(meals), np.arange(meals)))
         # one empty tick at the end stands for every tick before birth
         self.gram = np.pad(gram, ((0, 0), (0, 1), (0, 1)))
         self.guess = np.pad(guess, ((0, 0), (0, 1), (0, 0)))
@@ -64,7 +67,7 @@ class BeliefFilter:
         self.root[:, :, t, :t] = (
             -np.matmul(row[:, :, None], self.root[:, :, :t, :t])[:, :, 0] / scale)
         self.root[:, :, t, t] = 1.0 / scale[..., 0]
-        self.log_evidence -= 0.5 * new**2 + np.log(scale)
+        self.log_evidence = self.fade * self.log_evidence - (0.5 * new**2 + np.log(scale))
 
 
 def posterior(filters: list[BeliefFilter], log_priors: list[np.ndarray]) -> list[np.ndarray]:
@@ -100,11 +103,12 @@ def linear_gram(cues: np.ndarray, variance: float) -> np.ndarray:
     return variance * np.matmul(cues, cues.transpose(0, 2, 1))
 
 
-def solitary_bayes(season: Season, ecology: Ecology, bonus: float, gram=None) -> np.ndarray:
+def solitary_bayes(season: Season, ecology: Ecology, bonus: float, gram=None,
+                   fade: float = 1.0) -> np.ndarray:
     if gram is None:
         gram = linear_gram(season.cues, 1 / ecology.cues)
     nobody = np.zeros((season.lives, season.meals, 1))
-    belief = BeliefFilter(gram, nobody, ecology.delays, ecology.noise)
+    belief = BeliefFilter(gram, nobody, ecology.delays, ecology.noise, fade)
     return bayes_live(season, [belief], [np.zeros((1, 1, 1))], bonus)[0]
 
 
@@ -118,6 +122,22 @@ def told_everything(season: Season, ecology: Ecology, features: np.ndarray, bonu
     return bayes_live(season, [belief], [delay], bonus)[0]
 
 
+def evidence_of(part: BeliefFilter, weight: np.ndarray, season: Season, eaten: np.ndarray):
+    """What a life of outcomes says about its garden at death, averaged over delays.
+
+    Times the prior covariance of gardens, this is the posterior mean of the garden
+    minus its prior mean.
+    """
+    total = np.zeros((season.lives, season.cues.shape[2]))
+    age = np.arange(season.meals)[::-1]
+    meals = season.cues * (eaten * part.fade**age)[..., None]
+    pull = (part.residual * weight[:, :, None, :]).sum(3)
+    for k in range(pull.shape[1]):
+        dual = np.matmul(part.root[:, k].transpose(0, 2, 1), pull[:, k, :, None])[..., 0][:, k:]
+        total += np.matmul(dual[:, None], meals[:, : dual.shape[1]])[:, 0]
+    return total
+
+
 class ElderLibrary:
     """Culture of facts at its best: what elders knew, chosen by each newborn's own evidence.
 
@@ -127,10 +147,11 @@ class ElderLibrary:
     """
 
     def __init__(self, ecology: Ecology, spread: float, memory: int, keep: float,
-                 stranger: float, bonus: float, delay_votes: bool = True) -> None:
+                 stranger: float, bonus: float, delay_votes: bool = True,
+                 fade: float = 1.0) -> None:
         self.pass_on_delay = delay_votes  # off: only facts about gardens are inherited
         self.ecology, self.spread, self.bonus = ecology, spread, bonus
-        self.keep, self.stranger = keep, stranger
+        self.keep, self.stranger, self.fade = keep, stranger, fade
         self.memos: deque[np.ndarray] = deque(maxlen=memory)
         self.delay_votes: deque[np.ndarray] = deque(maxlen=memory)
 
@@ -138,7 +159,7 @@ class ElderLibrary:
         eco, n = self.ecology, season.lives
         gram = linear_gram(season.cues, 1 / eco.cues)
         nobody = np.zeros((n, season.meals, 1))
-        filters = [BeliefFilter(gram, nobody, eco.delays, eco.noise)]
+        filters = [BeliefFilter(gram, nobody, eco.delays, eco.noise, self.fade)]
         even = np.full(eco.delays, 1 / eco.delays)
         priors = [np.log(even)[None, :, None]]
         memos = None
@@ -149,7 +170,7 @@ class ElderLibrary:
                 votes = 0.8 * np.mean(self.delay_votes, 0) + 0.2 * even
             guess = season.cues @ memos.T
             filters.append(
-                BeliefFilter(gram * self.spread, guess, eco.delays, eco.noise)
+                BeliefFilter(gram * self.spread, guess, eco.delays, eco.noise, self.fade)
             )
             priors[0] = priors[0] + np.log(self.stranger)
             priors.append(np.log(votes)[None, :, None] + np.log((1 - self.stranger) / len(memos)))
@@ -165,15 +186,10 @@ class ElderLibrary:
         """Posterior mean of each garden, averaged over delays and elders."""
         eco = self.ecology
         total = np.zeros((season.lives, eco.cues))
-        meals = season.cues * eaten[..., None]
         for part, weight, variance in zip(
             filters, belief, (1 / eco.cues, self.spread / eco.cues), strict=False
         ):
-            pull = (part.residual * weight[:, :, None, :]).sum(3)
-            for k in range(eco.delays):
-                dual = np.matmul(part.root[:, k].transpose(0, 2, 1), pull[:, k, :, None])[..., 0]
-                dual = dual[:, k:]
-                total += variance * np.matmul(dual[:, None], meals[:, : dual.shape[1]])[:, 0]
+            total += variance * evidence_of(part, weight, season, eaten)
         if memos is not None:
             total += belief[1].sum(1) @ memos
         return total
