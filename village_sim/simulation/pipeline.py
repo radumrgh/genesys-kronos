@@ -226,39 +226,6 @@ class CulturalUpheavalPhase(SimulationPhase):
 
         return lines
 
-        # Tier 3: Coalition negotiation at social interactions
-        if engine.world.tick % 15 == 0 and hasattr(engine, "coalition_negotiator"):
-            for agent in engine.agents:
-                if not agent.is_alive:
-                    continue
-                for other in engine.agents:
-                    if other.agent_id == agent.agent_id or not other.is_alive:
-                        continue
-                    trust = agent.trust_of(other.agent_id)
-                    if trust > 0.6:
-                        existing = engine.coalition_negotiator.get_active_alliances_for(
-                            agent.agent_id
-                        )
-                        if not any(other.agent_id in a.members for a in existing):
-                            terms = {
-                                "no_attack_members": True,
-                                "share_food": trust > 0.8,
-                            }
-                            alliance = engine.coalition_negotiator.propose_alliance(
-                                agent.agent_id, other.agent_id, terms, trust
-                            )
-                            if alliance:
-                                lines.append(
-                                    f"coalition   -> {agent.name} forms alliance with {other.name}"
-                                )
-
-        # Tier 2: Myth evolution
-        if engine.world.tick % 30 == 0 and hasattr(engine, "myth_engine"):
-            myth_logs = engine.myth_engine.evolve_myths(engine.world.tick)
-            lines.extend(myth_logs)
-
-        return lines
-
 
 class _AgentTickState:
     """Shared mutable state for one agent's tick, passed between _step_* methods."""

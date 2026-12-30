@@ -850,17 +850,6 @@ class HTNPlanner:
 
         return choose_wealth_route_func(self, agent, context)
 
-    def _choose_knowledge_route(
-        self,
-        agent: AgentState,
-        context: DecisionContext,
-    ) -> dict[str, Any]:
-        from village_sim.cognition.planning.decomposers.knowledge import (
-            choose_knowledge_route as choose_knowledge_route_func,
-        )
-
-        return choose_knowledge_route_func(self, agent, context)
-
     def _choose_explore_route(
         self,
         agent: AgentState,
