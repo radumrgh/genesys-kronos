@@ -1,6 +1,6 @@
 """Thresholds by a rule, from the room between arms on tuning seeds, and the test's power.
 
-    python -m kronos_lab.experiments.testament.power
+    python -m kronos_lab.experiments.testament.power [ARM ...]     # default: all arms
 
 The room is what knowing everything would add to an opponent. The rule, fixed before any
 arm was tuned:
@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import math
+import sys
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -32,7 +33,7 @@ EQUALS = "base world: not worse than the library, at a thirtieth of its memory"
 SMALL = "base world: beats a library of the same memory"
 COLOUR = "coloured cues: beats learning alone"
 COLOUR_EQUALS = "coloured cues: not worse than the library"
-LOCKED = "first generation after a revolution: a dead truth costs little"
+LOCKED = "newborns at the moment of a revolution: a dead truth costs little"
 FOREIGN = "an object from another world costs little"
 RECOVERS = "food is back at 90% within ten generations of a revolution"
 PAIRS = {
@@ -41,7 +42,7 @@ PAIRS = {
     SMALL: ("food", "testament", "library_two", BEAT),
     COLOUR: ("colour_food", "testament", "bayes", BEAT),
     COLOUR_EQUALS: ("colour_food", "testament", "library", -EQUAL),
-    LOCKED: ("after_0", "testament", "bayes", -REFUSE),
+    LOCKED: ("at_revolution", "testament", "bayes", -REFUSE),
     FOREIGN: ("food", "testament_foreign", "bayes", -REFUSE),
 }
 
@@ -74,11 +75,13 @@ def forecast(record: Mapping) -> dict[str, dict[str, float]]:
     return out
 
 
-def main() -> None:
+def main(chosen_arms: list[str]) -> None:
     from kronos_lab.experiments.testament import arms
 
     record = {"seeds": list(SEEDS), "arms": {}}
-    for arm in arms.ARMS:
+    if chosen_arms:
+        record = json.loads(RECORD.read_text("utf-8"))
+    for arm in chosen_arms or arms.ARMS:
         series: dict[str, list[float]] = {}
         for seed in SEEDS:
             metrics = {}
@@ -97,4 +100,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[1:])

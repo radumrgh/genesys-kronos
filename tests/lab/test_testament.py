@@ -172,6 +172,15 @@ def test_after_a_revolution_the_doubt_of_the_dead_replaces_the_object():
     assert doubts[0] > 0.3 > 0.1 > doubts[-1]  # its first dead already repair it for the later
 
 
+def test_certain_doubt_writes_a_finite_belief():
+    """In this very case the chances of eight delays add up to a hair above one."""
+    eco = replace(SMALL, delays=8, meals=10, lives=40)
+    will = Testament(eco, **{**READER, "stranger": 1 - 2e-16})
+    for g in range(3):
+        will.generation(World(eco, 1).season(g))
+        assert np.isfinite(will.where).all()
+
+
 def test_a_newborn_can_refuse_a_false_object():
     eco = replace(SMALL, meals=40)
     will, _ = grown(eco=eco)
@@ -193,6 +202,14 @@ def test_the_delay_alone_never_carries_a_direction():
     will, _ = grown(where_too=False)
     assert will.size == SMALL.delays
     assert np.count_nonzero(will.where) == 0
+
+
+def test_visitors_at_a_revolution_leave_no_trace():
+    settings = arms.first_settings("testament", "base")
+    visitors = []
+    with_them = arms.curve("testament", SMALL, 0, settings, visitors)
+    np.testing.assert_array_equal(with_them, arms.curve("testament", SMALL, 0, settings))
+    assert len(visitors) == arms.VISITS
 
 
 # --- controls -------------------------------------------------------------------
@@ -253,6 +270,12 @@ def test_every_arm_meets_the_same_world(monkeypatch):
 # --- the contract ---------------------------------------------------------------
 
 
+def test_newborns_start_undecided():
+    for world, chosen in arms.tuned().items():
+        for arm in set(chosen) & set(arms.FAMILY):
+            assert chosen[arm]["stranger"] == 0.5, (world, arm)
+
+
 def test_a_full_run_uses_seeds_from_6000():
     assert arms.world_seed(1000, "full") == 6000
     assert arms.world_seed(1015, "full") == 6015
@@ -283,7 +306,9 @@ def test_all_arms_had_the_same_tuning_budget():
     record = json.loads(arms.TUNING_FILE.read_text("utf-8"))
     for world, entries in record.items():
         assert set(entries) == set(arms.PLAN[world])
-        assert len({len(e["trials"]) for e in entries.values()}) == 1, world
+        trials = {arm: len(entry["trials"]) for arm, entry in entries.items()}
+        assert {trials.pop(a) for a in ("testament", "library", "statistician")} == {32}, world
+        assert set(trials.values()) == {24}, world
 
 
 def test_a_life_knows_its_own_segments():

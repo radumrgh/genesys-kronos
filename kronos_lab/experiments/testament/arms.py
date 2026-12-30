@@ -53,6 +53,11 @@ SPACES = {
     "oracle": {"bonus": (0.05, 1.0)},
 }
 HAZARD = {"hazard": (0.01, 0.3)}  # chance that the garden expires, at every fourth meal
+# A newborn starts undecided between the object and its inborn prior. The search preferred
+# more trust (0.03 to 0.08), which earned 0.003 more food and made a false object cost 0.015
+# instead of 0.003 (refusal.json).
+EVEN_ODDS = 0.5
+FAMILY = ("testament", "testament_pooled", "testament_foreign", *ABLATIONS)
 FIXED = {
     "testament_pooled": {"pooled": True},
     "testament_no_reread": {"reread": False},
@@ -78,8 +83,17 @@ def first_settings(arm: str, world: str) -> dict:
             for name, allowed in space(arm, world).items()}
 
 
-def curve(arm: str, eco: Ecology, seed: int, settings: Mapping) -> np.ndarray:
-    """Mean true worth of the meals eaten, for every generation."""
+VISITED = ("testament", "bayes", "oracle")
+VISITS = 8  # extra cohorts at every revolution, for a sharper look at its first moment
+
+
+def curve(arm: str, eco: Ecology, seed: int, settings: Mapping,
+          visitors: list[float] | None = None) -> np.ndarray:
+    """Mean true worth of the meals eaten, for every generation.
+
+    ``visitors`` collects the food of extra newborns who meet each revolution with what the
+    dead of the old era left. They are scored and leave no trace.
+    """
     if arm in ("loom", "loom_bayes"):
         return OLD_ARMS[arm][0](eco, seed, settings)
     world = World(eco, seed)
@@ -114,6 +128,11 @@ def curve(arm: str, eco: Ecology, seed: int, settings: Mapping) -> np.ndarray:
             return will.generation(season).eaten
     food = []
     for g in range(eco.generations):
+        if visitors is not None and g and g % eco.era == 0:
+            for i in range(VISITS):
+                season = world.season(10_000 + 100 * g + i, era=g // eco.era)
+                eaten = will.live(season).eaten if arm == "testament" else eat(g, season)
+                visitors.append(float(season.food(eaten).mean()))
         season = world.season(g)
         food.append(season.food(eat(g, season)).mean())
     return np.array(food)
@@ -136,13 +155,16 @@ def summary(food: np.ndarray, world: str, era: int) -> dict[str, float]:
 
 def play(arm: str, world: str, seed: int, scale: str, settings: Mapping) -> dict[str, float]:
     eco = WORLDS[world] if scale == "full" else replace(WORLDS[world], **SMOKE)
-    return summary(curve(arm, eco, seed, settings), world, eco.era)
+    visitors = [] if world == "base" and arm in VISITED else None
+    metrics = summary(curve(arm, eco, seed, settings, visitors), world, eco.era)
+    return metrics | ({"at_revolution": float(np.mean(visitors))} if visitors else {})
 
 
 @lru_cache(maxsize=1)
 def tuned() -> dict[str, dict[str, dict]]:
     record = json.loads(TUNING_FILE.read_text(encoding="utf-8"))
-    return {world: {arm: entry["chosen"] for arm, entry in entries.items()}
+    return {world: {arm: entry["chosen"] | ({"stranger": EVEN_ODDS} if arm in FAMILY else {})
+                    for arm, entry in entries.items()}
             for world, entries in record.items()}
 
 

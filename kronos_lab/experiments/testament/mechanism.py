@@ -202,7 +202,7 @@ class Testament:
         chance /= chance.sum()  # (priors, likely delays)
         delay = np.zeros(self.ecology.delays)
         delay[likely] = chance.sum(0)
-        doubt = float(chance[0].sum())
+        doubt = min(float(chance[0].sum()), 1.0)  # rounding may put certainty above one
         if not self.where_too:
             return np.zeros((self.ecology.cues, 1)), delay, doubt
         at, rank = int(chance.sum(0).argmax()), self.where.shape[1]
