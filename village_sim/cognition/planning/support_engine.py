@@ -20,6 +20,10 @@ if TYPE_CHECKING:
     from village_sim.cognition.utility import DecisionContext
 
 
+# What marks a goal as self-made; the steps below it are ordinary steps
+GOAL_ONLY_KEYS = {"intrinsic", "intrinsic_subgoal", "skill"}
+
+
 def goal_step(planner: "HTNPlanner", 
     name: str,
     depth: int,
@@ -67,7 +71,8 @@ def step_metadata(
     carry_goal_trace: bool = False,
 ) -> dict[str, Any]:
     if carry_goal_trace:
-        return planner._merge_metadata(goal.metadata, metadata)
+        trace = {k: v for k, v in goal.metadata.items() if k not in GOAL_ONLY_KEYS}
+        return planner._merge_metadata(trace, metadata)
     return dict(metadata or {})
 
 
