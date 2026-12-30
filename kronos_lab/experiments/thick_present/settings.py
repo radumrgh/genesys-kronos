@@ -17,7 +17,8 @@ LAWS: dict[str, Law] = {
     )
 }
 LAWS |= {name: Law(sharpness=2.0, temperature=0.01, prior=0.08)
-         for name in ("hand", "place", "told_by_the_living")}
+         for name in ("place", "told_by_the_living")}
+LAWS["hand"] = Law(sharpness=3.0, temperature=0.005, trust=0.5, rate=1.0, awake=1.0, prior=0.15)
 RULE = Budding()
 BEST_FIXED: dict[int, tuple[int, Law]] = {6: (1, _START), 12: (2, _START), 20: (3, _START)}
 SCRIPTS = {"known": Script(), "hidden": Script(scout="spare")}

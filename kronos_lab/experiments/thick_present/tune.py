@@ -22,6 +22,8 @@ from . import arms
 from .controls import Script
 from .mechanism import Law
 from .selves import Budding
+from .settings import LAWS
+from .train import Recipe, train
 
 BUDGET = 16  # settings per arm
 SEEDS = (0, 1, 2)  # of eight worlds each
@@ -36,6 +38,12 @@ SPACE = {
     "prior": (0.03, 0.08, 0.15, 0.3),
 }
 BUD_SPACE = {"bud": (0.15, 0.25, 0.4), "fuse": (0.04, 0.08, 0.15), "patience": (6, 12)}
+
+
+# The learned arms cost minutes per setting, so they get four short trainings each.
+TRIAL_UPDATES = 80
+RECIPES = [Recipe(updates=TRIAL_UPDATES, step=step, helper=helper)
+           for step in (1e-3, 3e-3) for helper in (0.0, 1.0)]
 
 
 def _draw(space: dict, seed: int, first: dict) -> list[dict]:
@@ -59,6 +67,8 @@ def candidates(arm: str) -> list:
         scout = ("team", "spare") if arm == "script_hidden" else ("team",)
         grid = itertools.product(teams, choice, scout, compact)
         return [Script(*setting) for setting in grid]
+    if arm in ("tissue", "flat"):
+        return RECIPES
     if arm == "budding":
         rules = [Budding(**s) for s in _draw(BUD_SPACE, 1, asdict(Budding()))]
         return list(zip(laws(), rules, strict=True))
@@ -66,6 +76,15 @@ def candidates(arm: str) -> list:
         most = min(4, int(arm.removeprefix("fixed_")) // 3)
         return [(1 + i % most, law) for i, law in enumerate(laws())]
     return laws()
+
+
+def score_recipe(kind: str, recipe: Recipe) -> float:
+    law = LAWS["hand"]
+    with torch.enable_grad():
+        rule = train(kind, law, replace(arms.HIDDEN, worlds=recipe.worlds), recipe, 0)
+    rule.requires_grad_(False)
+    runs = [arms.run_mind(kind, law, arms.HIDDEN, seed, rule=rule) for seed in SEEDS]
+    return mean(world.harvest().mean().item() for world in runs)
 
 
 def score(arm: str, setting, seed: int) -> float:
@@ -100,7 +119,8 @@ def score(arm: str, setting, seed: int) -> float:
 
 
 ALL = (*arms.KNOWN_BUILDS, "script_known", "script_hidden", "hand", "place",
-       "told_by_the_living", "fixed_6", "fixed_12", "fixed_20", "two_selves", "budding")
+       "told_by_the_living", "fixed_6", "fixed_12", "fixed_20", "two_selves", "budding",
+       "tissue", "flat")
 
 
 def main() -> None:
@@ -109,8 +129,14 @@ def main() -> None:
     for arm in parser.parse_args().arms or ALL:
         started = time.process_time()
         with torch.no_grad():
-            table = [(mean(score(arm, s, seed) for seed in SEEDS), i, s)
-                     for i, s in enumerate(candidates(arm))]
+            table = []
+            for i, setting in enumerate(candidates(arm)):
+                if arm in ("tissue", "flat"):
+                    value = score_recipe(arm, setting)
+                    print(f"# {arm} {setting} {value:.3f}", flush=True)
+                else:
+                    value = mean(score(arm, setting, seed) for seed in SEEDS)
+                table.append((value, i, setting))
         table.sort(key=lambda row: -row[0])
         print(json.dumps({
             "arm": arm, "tried": len(table), "best": round(table[0][0], 3),

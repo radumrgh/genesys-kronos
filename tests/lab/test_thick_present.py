@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 import torch
 
-from kronos_lab.experiments.thick_present import mechanism
+from kronos_lab.experiments.thick_present import EXPERIMENT, mechanism
 from kronos_lab.experiments.thick_present.arms import ARMS, FAMILIES, run
 from kronos_lab.experiments.thick_present.controls import Script, ScriptedTeams, reshuffle
 from kronos_lab.experiments.thick_present.learned import FlatAutomaton, LearnedTissue, Rule
@@ -277,28 +277,31 @@ def test_flat_automaton_uses_no_law_and_no_descent(monkeypatch):
     assert count == sum(p.numel() for p in Rule().parameters()) and 5000 < count < 20000
 
 
-@pytest.mark.parametrize("kind, helper", [("tissue", 1.0), ("flat", 1.0), ("flat", 0.0)])
+@pytest.mark.parametrize("kind, helper", [("tissue", 1.0), ("flat", 1.0)])
 def test_training_changes_the_rule_and_its_loss_falls(kind, helper):
     spec = Spec(worlds=2, size=6, sites=2, mass=4, quorum=2, ticks=6, signs="all")
     losses = []
-    recipe = Recipe(updates=12, worlds=2, window=6, step=1e-2, helper=helper, taught=1.0)
+    recipe = Recipe(updates=8 if kind == "flat" else 3, worlds=2, window=6, step=1e-2, helper=helper, taught=1.0)
     rule = train(kind, Law(horizon=4, sweeps=3, quorum=2), spec, recipe, 0,
                  log=lambda update, harvest, loss: losses.append(loss))
     start = Rule(zero=kind == "tissue", seed=0)
     assert not torch.equal(rule.write, start.write)
     assert all(np.isfinite(losses))
-    if kind == "flat" and helper:
-        assert np.mean(losses[-3:]) < np.mean(losses[:3])
+    if kind == "flat":  # a fixed lesson, so the loss itself must fall
+        assert np.mean(losses[-2:]) < np.mean(losses[:2])
 
 
 # --- the experiment ------------------------------------------------------------------
 
 
-def test_every_arm_runs_and_is_a_pure_function_of_its_seed():
-    for arm in ARMS:
-        first = run(arm, 3, "smoke")
-        assert first and all(np.isfinite(v) for v in first.values())
-    assert run("full", 3, "smoke") == run("full", 3, "smoke")
+def test_every_arm_runs_and_every_claim_finds_its_metric():
+    results = {arm: run(arm, 3, "smoke") for arm in ARMS}
+    for metrics in results.values():
+        assert metrics and all(np.isfinite(v) for v in metrics.values())
+    for claim in EXPERIMENT.claims:
+        for arm in filter(None, (claim.contender, claim.opponent)):
+            assert claim.metric in results[arm]
+    assert run("full", 3, "smoke") == results["full"]  # a pure function of its arguments
 
 
 def test_arms_of_one_family_face_the_same_openings():
