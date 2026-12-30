@@ -574,3 +574,24 @@ def test_nobody_talks_with_the_dead(make_engine):
     assert not engine.action_handler.last_success[agent.agent_id]
     assert agent.trust_of(late.agent_id) == before
     assert not engine.emergent_norms_engine.outcomes
+
+
+def test_one_drop_in_plan_success_undoes_one_change(make_engine):
+    """The drop stayed on record, so every later review wiped what evolution had done."""
+    engine = make_engine()
+    agent = engine.agents[0]
+    modifier = engine.self_modifier
+
+    def review(tick, plan_success):
+        agent.plan_success_rate = plan_success
+        agent.efficiency_history = [1.0] * 20  # doing well, so weights change
+        return modifier.adjust_cognitive_weights(agent, tick=tick) or {}
+
+    born_with = agent.genetic_weights["social"]
+    assert review(25, 0.9)["social"] > 0
+    assert "__rollback__" in review(50, 0.6)
+    assert agent.genetic_weights["social"] == born_with
+
+    agent.genetic_weights["social"] += 0.05  # evolution, meanwhile
+    assert "__rollback__" not in review(75, 0.6)
+    assert agent.genetic_weights["social"] >= born_with + 0.05

@@ -52,6 +52,7 @@ class SelfModificationSafety:
         self, agent_id: str, current_perf: float
     ) -> dict[str, float] | None:
         last = self._last_perf.get(agent_id)
+        self._last_perf[agent_id] = current_perf
         if (
             last is not None
             and (current_perf - last) < self.DEGRADATION_ROLLBACK_THRESHOLD
@@ -60,15 +61,14 @@ class SelfModificationSafety:
             snapshot = self._rollback_snapshots.get(agent_id)
             if snapshot:
                 return snapshot
-        self._last_perf[agent_id] = current_perf
         return None
 
 
 class SelfModifier:
     """Adjusts an agent's weights by fixed rules, and lets agents vote on norms.
 
-    Nothing here is learned. A safety layer limits the rate of changes, protects
-    the survival drives and undoes a change after plans start failing.
+    Nothing here is learned. A safety layer limits the rate of changes, leaves the
+    hunger drive alone and undoes the last change after plans start failing.
     """
 
     LEARNING_RATE = 0.02
