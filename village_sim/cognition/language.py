@@ -311,55 +311,6 @@ class CompositionalTokenGenerator:
 
         return word[:2] + "x"
 
-    def generate_grounded_token(
-        self, agent: AgentState, context: str = "talk"
-    ) -> Optional[GeneratedToken]:
-        """Phase 35: Generate a token grounded in agent's current state.
-
-        Instead of fixed dictionaries, atoms come from beliefs, sensory
-        field, and social context.
-        """
-        grounded = self._resolve_grounded_atoms(agent)
-
-        if not grounded["subjects"] or not grounded["predicates"]:
-            return None
-
-        # Pick a subject based on attention focus or top belief
-        subjects = list(grounded["subjects"].keys())
-        if agent.attention_focus:
-            # Prefer subjects matching attention
-            matched = [
-                s
-                for s in subjects
-                if any(
-                    af.lower() in s.lower() or s.lower() in af.lower()
-                    for af in agent.attention_focus
-                )
-            ]
-            if matched:
-                subjects = matched
-
-        subject = self.rng.choice(subjects)
-        predicate = self.rng.choice(list(grounded["predicates"].keys()))
-
-        # Pick an object compatible with type checking
-        objects = list(grounded["objects"].keys())
-        sub_type = grounded["subjects"].get(subject, (subject, TYPE_LOCATION))[1]
-        pred_type = grounded["predicates"].get(predicate, (predicate, TYPE_RELATION))[1]
-        valid_objects = [
-            obj
-            for obj in objects
-            if self._type_check_composition(
-                sub_type, pred_type, grounded["objects"].get(obj, (obj, TYPE_STATE))[1]
-            )
-        ]
-        if valid_objects:
-            object_value = self.rng.choice(valid_objects)
-        else:
-            object_value = self.rng.choice(objects)
-
-        return self.generate_token(agent, subject, predicate, object_value)
-
     def generate_from_pattern(
         self, agent: AgentState, pattern_type: str, context: dict
     ) -> Optional[GeneratedToken]:

@@ -4,14 +4,13 @@ import random
 
 from village_sim.cognition.language import (
     CompositionalTokenGenerator,
-    GeneratedToken,
     TYPE_AGENT,
     TYPE_LOCATION,
     TYPE_RESOURCE,
     TYPE_STATE,
     TYPE_RELATION,
 )
-from village_sim.cognition.symbolic_nl import SymbolicNLGenerator, TokenParser
+from village_sim.cognition.symbolic_nl import SymbolicNLGenerator
 from village_sim.agents.models import AgentState
 from village_sim.world.models import GridPosition
 
@@ -99,65 +98,6 @@ class TestCompositionalLanguage:
         grounded = gen._resolve_grounded_atoms(agent)
         assert "Alice" in grounded["subjects"]
         assert "Bob" in grounded["subjects"]
-
-    def test_generate_grounded_token_returns_token(self):
-        gen = CompositionalTokenGenerator(random.Random(42))
-        agent = self._make_agent()
-        agent.beliefs = {
-            ("forest", "is", "dangerous"): MockBelief("forest", "is", "dangerous", 0.9),
-        }
-
-        token = gen.generate_grounded_token(agent)
-        assert token is not None
-        assert isinstance(token, GeneratedToken)
-        assert token.components["s"] is not None
-        assert token.components["p"] is not None
-        assert token.components["o"] is not None
-
-    def test_generate_grounded_token_uses_attention(self):
-        gen = CompositionalTokenGenerator(random.Random(42))
-        agent = self._make_agent()
-        agent.attention_focus = ["forest"]
-        agent.beliefs = {
-            ("forest", "is", "dangerous"): MockBelief("forest", "is", "dangerous", 0.9),
-            ("well", "has", "scarcity"): MockBelief("well", "has", "scarcity", 0.9),
-        }
-
-        token = gen.generate_grounded_token(agent)
-        assert token is not None
-        # Should prefer subjects matching attention focus
-        assert token.components["s"] == "forest"
-
-    def test_token_parser_parse_known_token(self):
-        parser = TokenParser()
-        lexicon = {
-            "tok-frst-is-dngr": {"s": "forest", "p": "is", "o": "dangerous"},
-        }
-        parsed = parser.parse_token("tok-frst-is-dngr", lexicon)
-        assert parsed is not None
-        assert parsed["s"] == "forest"
-        assert parsed["p"] == "is"
-        assert parsed["o"] == "dangerous"
-
-    def test_token_parser_parse_unknown_token(self):
-        parser = TokenParser()
-        lexicon = {}
-        parsed = parser.parse_token("unknown", lexicon)
-        assert parsed is None
-
-    def test_token_parser_infer_belief(self):
-        parser = TokenParser()
-        lexicon = {
-            "tok-frst-is-dngr": {"s": "forest", "p": "is", "o": "dangerous"},
-        }
-        belief = parser.infer_belief_from_token(
-            "tok-frst-is-dngr", lexicon, "speaker_1"
-        )
-        assert belief is not None
-        assert belief["subject"] == "forest"
-        assert belief["predicate"] == "is"
-        assert belief["object"] == "dangerous"
-        assert belief["source_agent_id"] == "speaker_1"
 
     def test_nl_generator_from_tokens(self):
         gen = SymbolicNLGenerator("test")

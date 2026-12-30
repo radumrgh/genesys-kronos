@@ -155,7 +155,6 @@ For each alive agent, in order:
   25. **Intrinsic goal progress** (Phase 31) — read `completed_intrinsic_goals` from agent and update `OpenEndedGoalGenerator` progress
   26. **Interventional causal recording** (Phase 32) — mark causal observations as interventional when agent pursues "experiment" goals; `CausalEngine` gives 3x weight to interventional evidence
   27. **Belief-conditioned monologue** (Phase 33) — `SelfMonitoringEngine` generates narratives from agent needs, beliefs, goals, social state, and performance trend; pipeline passes `memory_store.list_beliefs()`, `goal_stack`, and `mental_models`
-  29. **Token-based talk** (Phase 35) — speaker generates grounded tokens via `CompositionalTokenGenerator.generate_grounded_token()`; listener parses with `TokenParser` and infers beliefs; lexicons expand bidirectionally
    30. **Extended world model recording** (Phase 36) — pipeline enriches state snapshots with terrain type, resource density, nearby agent count, avg trust, inventory size; `ExtendedWorldModel` trains shared encoder + 4 heads with curriculum auto-advance
    31. **Concept formation** (Phase 38) — ingest beliefs into `ConceptFormationEngine` every 50 ticks; formed concepts modulate HTN evaluation
    32. **Learned ToM** (Phase 39) — predict nearby agents' actions with `ToMPredictor`, record outcomes, train online every 10 ticks; surprise triggers attention spike

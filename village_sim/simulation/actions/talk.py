@@ -107,36 +107,6 @@ def handle_talk(
 
     observe_for_norms(handler, "talk", trust_delta > 0, agent, target)
 
-    # Phase 35: Token-based communication
-    tokens_exchanged: list[str] = []
-    token_parser = None
-    if hasattr(handler, "token_generator") and handler.token_generator is not None:
-        from village_sim.cognition.symbolic_nl import TokenParser
-
-        token_parser = TokenParser()
-
-        # Speaker generates grounded tokens
-        generated = handler.token_generator.generate_grounded_token(agent)
-        if generated:
-            tokens_exchanged.append(generated.token)
-            # Listener tries to learn the token
-            if generated.token not in target.lexicon:
-                target.lexicon[generated.token] = generated.components
-            # Listener parses token into belief
-            if token_parser is not None:
-                belief_data = token_parser.infer_belief_from_token(
-                    generated.token, target.lexicon, speaker_id=agent.agent_id
-                )
-                if belief_data and hasattr(handler, "belief_engine"):
-                    handler.belief_engine.observe(
-                        agent=target,
-                        subject=belief_data["subject"],
-                        predicate=belief_data["predicate"],
-                        object_value=belief_data["object"],
-                        confidence=belief_data["confidence"],
-                        current_tick=handler.world.tick,
-                    )
-
     if trust_delta > 0:
         handler.belief_engine.observe(
             agent=agent,
@@ -211,7 +181,6 @@ def handle_talk(
                     "attachment_delta": attachment_delta,
                 },
                 "rumors_shared": rumors_shared,
-                "tokens_exchanged": tokens_exchanged,
                 "concepts_shared": concepts_shared,
             },
         )
@@ -253,8 +222,7 @@ def handle_talk(
                     f"goal={goal_name} | trust={agent.trust_of(target.agent_id):.2f}"
                 )
 
-    token_str = f" tokens={tokens_exchanged}" if tokens_exchanged else ""
     return (
         f"{agent.name:<5} talk        -> {target.name:<8} | "
-        f"score={decision.score:.2f} | trust={agent.trust_of(target.agent_id):.2f} familiar={agent.familiarity_of(target.agent_id):.2f}{token_str}"
+        f"score={decision.score:.2f} | trust={agent.trust_of(target.agent_id):.2f} familiar={agent.familiarity_of(target.agent_id):.2f}"
     )

@@ -216,10 +216,8 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Type signatures**: atoms carry types — `AGENT`, `LOCATION`, `RESOURCE`, `STATE`, `ACTION`, `RELATION`. `SUBJECT_ATOMS`, `PREDICATE_ATOMS`, `OBJECT_ATOMS` now map to `(value, type)` tuples
 - **Grounding**: `_resolve_grounded_atoms()` extracts candidate atoms from: (1) agent beliefs (subject/object from high-confidence beliefs), (2) sensory field (terrain/resources), (3) social context (trust/attachment keys as AGENT subjects)
 - **Type checking**: `_type_check_composition(subject_type, predicate_type, object_type)` enforces a simple grammar — predicate must be RELATION, object STATE is always valid, LOCATION↔LOCATION and RESOURCE↔RESOURCE are valid for spatial/resource relations
-- **Grounded generation**: `generate_grounded_token()` picks subject from grounded atoms, preferring attention focus matches. Validates object type compatibility before composing
-- **TokenParser**: `parse_token()` looks up agent-generated tokens in listener lexicon and extracts S/P/O. `infer_belief_from_token()` converts parsed tokens into belief records for `BeliefRevisionEngine`
 - **NL generation**: `SymbolicNLGenerator.generate_from_tokens()` composes utterances from lexicon tokens using grammar patterns (`simple`, `statement`, `question`)
-- **Talk integration**: `handle_talk()` generates grounded tokens via `token_generator.generate_grounded_token()`, shares them with listener (lexicon expansion), and listener infers beliefs via `TokenParser.infer_belief_from_token()`
+- **Talk integration**: the word for a belief travels with the belief itself, in `_share_top_belief_as_rumor()`; the listener may learn it and records the speaker as the source
 
 ### Learned Theory of Mind (Phase 39)
 

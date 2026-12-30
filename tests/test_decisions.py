@@ -550,3 +550,14 @@ def test_breaking_a_norm_frightens_the_one_who_does_it(make_engine, monkeypatch)
     engine.step()
     assert agent.last_action == "attack"
     assert agent.norm_violations == ["Don't attack"]
+
+
+def test_talking_plants_no_made_up_beliefs(make_engine):
+    """Every talk used to teach the listener a random "observation" as its own."""
+    engine = make_engine(enable_rumor_propagation=False)
+    one, two = engine.agents[:2]
+    before = set(engine.memory_store.load_beliefs(two.agent_id))
+    for _ in range(5):
+        _act(engine, one, "talk", target_agent_id=two.agent_id)
+    learned = set(engine.memory_store.load_beliefs(two.agent_id)) - before
+    assert {(s, p) for s, p, _ in learned} == {(one.agent_id, "is")}
