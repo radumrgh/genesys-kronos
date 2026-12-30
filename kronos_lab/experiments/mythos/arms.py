@@ -50,7 +50,7 @@ class Scale:
 SCALES = {
     "full": Scale(3000, 600, 1000, (1, 3, 6, 12, 25, 50), 20_000, 4096, 15, 64, Rules()),
     "smoke": Scale(
-        40, 10, 100, (1, 12), 2_000, 512, 3, 8, Rules(agents=8, species=12, nights=12, generation=4)
+        20, 5, 100, (1, 12), 2_000, 256, 3, 8, Rules(agents=8, species=12, nights=12, generation=4)
     ),
 }
 

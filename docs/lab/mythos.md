@@ -139,7 +139,7 @@ thresholds stay as the inventor set them.
 ## Result: killed
 
 Full run, once, seeds 1000 to 1015, claims frozen in commit 7c3a0ab. No bug has been found
-since, and nothing was rerun.
+since, and nothing was rerun. The only later code change made the smoke scale smaller.
 
 | claim | needed | gain | 95% interval | status |
 |---|---|---|---|---|
@@ -199,8 +199,8 @@ after the run and need their own frozen test, with `lived_book` as the contender
 - Village gains depend on scarcity. Where food is plentiful, `taboo` beats mythos (log life
   -0.088, -0.125 to -0.051), and beats perfect writing too. The scarce world was chosen on
   tuning seeds after seeing this.
-- Random strings did not enter the village in the full run. On tuning seeds they gave 42 nights
-  against 47 in the scarce world.
+- Random strings did not enter the village in the full run. On tuning seeds, in the scarce world,
+  the best of three book sizes gave 42 nights against 47.
 - One network is shared by all heads, bit for bit. Agents with individual brains would not
   agree on books or expectations. This was not tested.
 - The pointer from a story to its object is never damaged.
