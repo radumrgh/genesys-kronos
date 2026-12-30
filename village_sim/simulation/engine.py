@@ -4,6 +4,7 @@ from collections import defaultdict
 import logging
 import random
 
+from village_sim.rng import RngStreams
 from village_sim.agents import AgentState, create_initial_agents
 from village_sim.agents.social_network import SocialNetworkGraph
 from village_sim.cognition import (
@@ -86,7 +87,10 @@ class SimulationEngine:
         self.village_id = village_id
         self.logger = logging.getLogger("genesys_kronos")
         self.rng = random.Random(config.seed)
-        self.memory_store = MemoryStore(config.database_path)
+        self.streams = RngStreams(config.seed)
+        self.memory_store = MemoryStore(
+            config.database_path, rng=self.streams.get("forgetting")
+        )
         self.norms_engine = NormsEngine(self.memory_store)
         self.myth_engine = MythEngine(rng=self.rng)
         self.coalition_negotiator = CoalitionNegotiator()
@@ -183,7 +187,7 @@ class SimulationEngine:
         self.causal_engine = CausalEngine()
         self.counterfactual_engine = CounterfactualEngine(self.rng)
         self.self_monitoring_engine = SelfMonitoringEngine()
-        self.analogy_engine = AnalogyEngine()
+        self.analogy_engine = AnalogyEngine(self.streams.get("analogy"))
         # Phase 36: Extended World Model (replaces Neural Forward Model)
         self.forward_model_manager = ExtendedWorldModelManager()
         # Phase 3: Model-Based RL Planner
@@ -330,7 +334,7 @@ class SimulationEngine:
                     continue
                 if "forward_model" in states:
                     fm = self.forward_model_manager.get_or_create(
-                        agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                        agent.agent_id, seed=self.streams.seed_for(agent.agent_id)
                     )
                     try:
                         fm.load_state_dict(states["forward_model"])
@@ -338,12 +342,12 @@ class SimulationEngine:
                         pass
                 if "mbrl" in states:
                     fm = self.forward_model_manager.get_or_create(
-                        agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                        agent.agent_id, seed=self.streams.seed_for(agent.agent_id)
                     )
                     mbrl = self.mbrl_manager.get_or_create(
                         agent.agent_id,
                         forward_model=fm,
-                        seed=hash(agent.agent_id) % 2**31,
+                        seed=self.streams.seed_for(agent.agent_id),
                     )
                     try:
                         mbrl.load_state_dict(states["mbrl"])
@@ -770,7 +774,7 @@ class SimulationEngine:
                     continue
                 fm = (
                     self.forward_model_manager.get_or_create(
-                        agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                        agent.agent_id, seed=self.streams.seed_for(agent.agent_id)
                     )
                     if hasattr(self, "forward_model_manager")
                     else None
@@ -779,7 +783,7 @@ class SimulationEngine:
                     self.mbrl_manager.get_or_create(
                         agent.agent_id,
                         forward_model=fm,
-                        seed=hash(agent.agent_id) % 2**31,
+                        seed=self.streams.seed_for(agent.agent_id),
                     )
                     if hasattr(self, "mbrl_manager") and fm is not None
                     else None

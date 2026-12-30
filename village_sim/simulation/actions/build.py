@@ -1,5 +1,4 @@
 from __future__ import annotations
-import random
 from typing import TYPE_CHECKING
 from village_sim.world.models import LocationArea, LocationType, GridPosition
 
@@ -40,7 +39,7 @@ def handle_build(
 
     max_x, max_y = handler.world.width - 4, handler.world.height - 4
     for _ in range(20):
-        hx, hy = random.randint(2, max_x), random.randint(2, max_y)
+        hx, hy = handler.rng.randint(2, max_x), handler.rng.randint(2, max_y)
         # Check if occupied
         is_clear = True
         for loc in handler.world.locations.values():

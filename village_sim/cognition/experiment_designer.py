@@ -136,7 +136,7 @@ class ExperimentDesigner:
         avg_a = _average(outcomes_a)
         avg_b = _average(outcomes_b)
         diffs = {
-            k: avg_a.get(k, 0.0) - avg_b.get(k, 0.0) for k in set(avg_a) | set(avg_b)
+            k: avg_a.get(k, 0.0) - avg_b.get(k, 0.0) for k in sorted(set(avg_a) | set(avg_b))
         }
 
         # Tier 2: Effect size (Cohen's d approximation) and Welch t-test

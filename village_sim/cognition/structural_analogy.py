@@ -34,7 +34,7 @@ class RelationalStructure:
     def to_dict(self) -> dict[str, Any]:
         return {
             "name": self.name,
-            "nodes": list(self.nodes),
+            "nodes": sorted(self.nodes),
             "edges": list(self.edges),
         }
 
@@ -56,14 +56,16 @@ class AlignmentMapper:
 
         # Sort source nodes by number of relations (more connected first)
         src_nodes = sorted(
-            source.nodes, key=lambda n: len(source.relations_of(n)), reverse=True
+            sorted(source.nodes),
+            key=lambda n: len(source.relations_of(n)),
+            reverse=True,
         )
 
         for sn in src_nodes:
             best_tn = None
             best_score = -1.0
             sr = source.relations_of(sn)
-            for tn in target.nodes:
+            for tn in sorted(target.nodes):
                 if tn in matched_target:
                     continue
                 tr = target.relations_of(tn)

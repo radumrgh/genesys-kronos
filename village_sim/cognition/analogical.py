@@ -31,7 +31,8 @@ class Analogy:
 class AnalogyEngine:
     """Analogical reasoning - transfer lessons between domains."""
 
-    def __init__(self):
+    def __init__(self, rng: random.Random | None = None):
+        self.rng = rng or random.Random(0)
         self.analogies: dict[str, dict[str, Analogy]] = defaultdict(dict)
         self.domain_experience: dict[str, list[dict]] = defaultdict(list)
         self.max_experience_per_domain = 30
@@ -110,7 +111,7 @@ class AnalogyEngine:
         successful = [e for e in experiences if e.get("success")]
 
         if successful:
-            return random.choice(successful)
+            return self.rng.choice(successful)
         return None
 
     def generalize_analogy(self, analogy: Analogy) -> None:

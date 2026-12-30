@@ -27,13 +27,16 @@ class RandomController(BaselineController):
     ACTIONS = ["move", "eat", "rest", "talk", "gather", "investigate"]
     LOCATIONS = ["field", "forest", "tavern", "well", "home"]
 
+    def __init__(self, rng: random.Random | None = None) -> None:
+        self.rng = rng or random.Random(0)
+
     def choose_action(
         self,
         agent: AgentState,
         engine: SimulationEngine,
     ) -> ActionProposal:
-        action = random.choice(self.ACTIONS)
-        target = random.choice(self.LOCATIONS)
+        action = self.rng.choice(self.ACTIONS)
+        target = self.rng.choice(self.LOCATIONS)
         return ActionProposal(
             action_type=action,
             reason="random baseline",
@@ -206,7 +209,11 @@ CONTROLLERS: dict[str, type[BaselineController]] = {
 }
 
 
-def get_controller(controller_type: str) -> BaselineController:
+def get_controller(
+    controller_type: str, rng: random.Random | None = None
+) -> BaselineController:
+    if controller_type == "random":
+        return RandomController(rng)
     cls = CONTROLLERS.get(controller_type)
     if cls is None:
         raise ValueError(f"Unknown baseline controller: {controller_type}")

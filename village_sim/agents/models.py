@@ -738,11 +738,12 @@ class AgentState:
             agent.meta_reasoner.load_state_dict(payload["meta_reasoner"])
 
         from village_sim.cognition.grammar import EmergentGrammar
+        from village_sim.rng import stable_seed
         import random
 
         if payload.get("emergent_grammar"):
             agent.emergent_grammar = EmergentGrammar(
-                random.Random(hash(agent.agent_id))
+                random.Random(stable_seed(agent.agent_id))
             )
             agent.emergent_grammar.load_state_dict(payload["emergent_grammar"])
 

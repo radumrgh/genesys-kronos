@@ -132,7 +132,7 @@ class RedstoneLearner:
         curr: Dict[GridPosition, int],
     ) -> List[Tuple[GridPosition, int, int]]:
         """Find all positions where power changed."""
-        all_pos = set(prev.keys()) | set(curr.keys())
+        all_pos = sorted(set(prev) | set(curr), key=lambda p: (p.x, p.y, p.z))
         result = []
         for pos in all_pos:
             old_p = prev.get(pos, 0)

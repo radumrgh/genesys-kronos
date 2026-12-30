@@ -636,7 +636,7 @@ class AgentCognitionPhase(SimulationPhase):
         # Phase 6: Visual Perception (CNN on rendered world view)
         if hasattr(engine, "visual_perception_manager"):
             vp = engine.visual_perception_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             agent.visual_features = vp.encode_view(
                 engine.world, agent.position, engine.agents
@@ -660,7 +660,7 @@ class AgentCognitionPhase(SimulationPhase):
                     volume_size=8,
                     feature_dim=32,
                     num_block_types=len(BlockType),
-                    seed=hash(agent.agent_id) % 2**31,
+                    seed=engine.streams.seed_for(agent.agent_id),
                 )
                 engine.adaptive_perception_manager[agent.agent_id] = {
                     "trainer": OnlinePerceptionTrainer(model, lr=1e-4),
@@ -779,7 +779,7 @@ class AgentCognitionPhase(SimulationPhase):
                 1, alive_count
             )
             meta = engine.deep_meta_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             modulation = meta.predict_modulation(
                 engine.world.is_night,
@@ -977,7 +977,7 @@ class AgentCognitionPhase(SimulationPhase):
         ):
             # Phase 6: Continuous action space
             cas = engine.continuous_action_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             # Build state vector from existing features + visual features
             state_parts = [
@@ -1010,10 +1010,10 @@ class AgentCognitionPhase(SimulationPhase):
         elif agent.controller_type == "mbrl":
             # Phase 3: MBRL Planner override
             fm = engine.forward_model_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             mbrl = engine.mbrl_manager.get_or_create(
-                agent.agent_id, forward_model=fm, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, forward_model=fm, seed=engine.streams.seed_for(agent.agent_id)
             )
             action_name, _ = mbrl.choose_action(
                 agent, ts.context, getattr(agent, "sensory_field", None)
@@ -1027,7 +1027,9 @@ class AgentCognitionPhase(SimulationPhase):
             ts.decision.metadata.setdefault("decision_source", "mbrl")
         elif agent.controller_type != "cognitive":
             # Phase 1: Baseline controller override
-            controller = get_controller(agent.controller_type)
+            controller = get_controller(
+                agent.controller_type, engine.streams.get("random_controller")
+            )
             ts.decision = controller.choose_action(agent, engine)
             ts.decision.metadata.setdefault(
                 "decision_source", f"baseline_{agent.controller_type}"
@@ -1330,7 +1332,7 @@ class AgentCognitionPhase(SimulationPhase):
             )
             loc = engine.world.location_key_at(agent.position) or "unknown"
             fm = engine.forward_model_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             fm.record_experience(
                 ts.state_before, ts.state_after, ts.decision.action_type, loc
@@ -1339,10 +1341,10 @@ class AgentCognitionPhase(SimulationPhase):
         # Phase 3: MBRL transition recording (all agents learn in background)
         if hasattr(engine, "mbrl_manager") and hasattr(engine, "forward_model_manager"):
             fm = engine.forward_model_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             mbrl = engine.mbrl_manager.get_or_create(
-                agent.agent_id, forward_model=fm, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, forward_model=fm, seed=engine.streams.seed_for(agent.agent_id)
             )
             ts.state_after = engine.action_handler._state_snapshot(agent)
             reward = compute_reward(ts.state_before, ts.state_after, agent.is_alive)
@@ -1368,7 +1370,11 @@ class AgentCognitionPhase(SimulationPhase):
                 tick=engine.world.tick,
             )
             if engine.world.tick % 10 == 0:
-                switch = StrategySwitcher.apply(agent, agent.metacognitive_monitor)
+                switch = StrategySwitcher.apply(
+                    agent,
+                    agent.metacognitive_monitor,
+                    rng=engine.streams.get("metacognition"),
+                )
                 if switch:
                     lines.append(
                         f"meta_switch -> {agent.name:<8} | switched to {switch} strategy"
@@ -1460,7 +1466,7 @@ class AgentCognitionPhase(SimulationPhase):
                 dtype=torch.float32,
             )
             causal_engine = engine.neural_causal_manager.get_or_create(
-                agent.agent_id, seed=hash(agent.agent_id) % 2**31
+                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
             )
             causal_engine.record_transition(state_before_vec, state_delta)
 

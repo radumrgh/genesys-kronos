@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import random
 import sqlite3
 from pathlib import Path
 from typing import Any
@@ -18,7 +19,9 @@ from village_sim.world.models import WorldState
 
 
 class MemoryStore:
-    def __init__(self, database_path: Path) -> None:
+    def __init__(
+        self, database_path: Path, rng: random.Random | None = None
+    ) -> None:
         self.database_path = Path(database_path)
         self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self.connection = sqlite3.connect(self.database_path, check_same_thread=False)
@@ -34,7 +37,7 @@ class MemoryStore:
         self.knowledge = KnowledgeRepository(self.connection)
         self.state = StateRepository(self.connection)
         # Phase 1: Hierarchical Memory
-        self.hierarchical = HierarchicalMemory(self.connection)
+        self.hierarchical = HierarchicalMemory(self.connection, rng=rng)
 
         self.initialize_schema()
         self.events.prime_recent_cache()

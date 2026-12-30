@@ -132,7 +132,7 @@ class CompositionalTokenGenerator:
                             atoms["subjects"][res] = (res, TYPE_RESOURCE)
 
         # Ground nearby agent names from trust/attachment
-        for other_id in set(list(agent.trust.keys()) + list(agent.attachment.keys())):
+        for other_id in sorted(set(agent.trust) | set(agent.attachment)):
             atoms["subjects"][other_id] = (other_id, TYPE_AGENT)
 
         return atoms

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
@@ -98,7 +99,10 @@ class MetacognitiveMonitor:
         return strat.success_rate >= 0.15
 
     def should_switch_strategy(
-        self, ego_strength: float = 0.5, rng_seed: int | None = None
+        self,
+        ego_strength: float = 0.5,
+        rng_seed: int | None = None,
+        rng: random.Random | None = None,
     ) -> Optional[str]:
         """Phase 48: Check if we should pivot to a different controller.
 
@@ -143,9 +147,8 @@ class MetacognitiveMonitor:
                 return best_alt
 
         # Occasionally explore random strategy
-        import random
-
-        rng = random.Random(rng_seed) if rng_seed is not None else random
+        if rng is None:
+            rng = random.Random(rng_seed)
         if rng.random() < self.EXPLORATION_CHANCE:
             alternatives = [n for n in self.strategies if n != self.current_strategy]
             if alternatives:
@@ -200,14 +203,16 @@ class StrategySwitcher:
     """Applies metacognitive strategy recommendations to agents."""
 
     @staticmethod
-    def apply(agent, monitor: MetacognitiveMonitor) -> Optional[str]:
+    def apply(
+        agent, monitor: MetacognitiveMonitor, rng: random.Random | None = None
+    ) -> Optional[str]:
         """Switch agent's controller_type if monitor recommends it."""
         # Phase 48: Fetch Ego Strength for metacognitive bias
         ego = 0.5
         if hasattr(agent, "narrative_self") and agent.narrative_self is not None:
             ego = agent.narrative_self.identity_traits.get("ego_strength", 0.5)
 
-        recommendation = monitor.should_switch_strategy(ego_strength=ego)
+        recommendation = monitor.should_switch_strategy(ego_strength=ego, rng=rng)
         if recommendation is not None:
             agent.controller_type = recommendation
             monitor.current_strategy = recommendation

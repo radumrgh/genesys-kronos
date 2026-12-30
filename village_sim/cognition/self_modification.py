@@ -3,6 +3,8 @@ from __future__ import annotations
 from typing import Any
 import numpy as np
 
+from village_sim.rng import stable_seed
+
 
 class SelfModificationHistory:
     """Tracks self-modification attempts and their outcomes for meta-learning.
@@ -491,7 +493,7 @@ class SelfModifier:
         """Select proposal type based on agent characteristics."""
         # Deterministic but varied per agent
         types = ["restrict", "encourage", "conditional", "temporal"]
-        idx = hash(agent.agent_id) % len(types)
+        idx = stable_seed(agent.agent_id) % len(types)
         return types[idx]
 
     @staticmethod

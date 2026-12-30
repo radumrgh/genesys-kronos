@@ -53,8 +53,11 @@ class SemanticConsolidator:
         "death": ("world", "is", "dangerous"),
     }
 
-    def __init__(self, connection: sqlite3.Connection) -> None:
+    def __init__(
+        self, connection: sqlite3.Connection, rng: random.Random | None = None
+    ) -> None:
         self.connection = connection
+        self.rng = rng or random.Random(0)
         self._ensure_schema()
 
     def _ensure_schema(self) -> None:
@@ -101,7 +104,7 @@ class SemanticConsolidator:
             survival_prob = math.exp(
                 -self.FORGETTING_DECAY_RATE * age * emotional_rescue
             )
-            if random.random() < survival_prob:
+            if self.rng.random() < survival_prob:
                 survivors.append(event)
         return survivors
 
@@ -283,9 +286,11 @@ class HierarchicalMemory:
     - Procedural: validated rules (existing rules table)
     """
 
-    def __init__(self, connection: sqlite3.Connection) -> None:
+    def __init__(
+        self, connection: sqlite3.Connection, rng: random.Random | None = None
+    ) -> None:
         self.connection = connection
-        self.consolidator = SemanticConsolidator(connection)
+        self.consolidator = SemanticConsolidator(connection, rng=rng)
 
     def query(
         self,

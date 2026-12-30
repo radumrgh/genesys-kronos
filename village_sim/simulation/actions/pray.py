@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import random
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -11,10 +12,8 @@ if TYPE_CHECKING:
 MESSAGES_TO_CREATOR = []
 
 
-def generate_prayer_message(agent: AgentState, world) -> str:
+def generate_prayer_message(agent: AgentState, world, rng: random.Random) -> str:
     """Generate philosophical message based on agent's experiences."""
-    import random
-
     memories = getattr(agent, "memories", [])
     experiences = getattr(agent, "experiences", [])
     beliefs = getattr(agent, "beliefs", {})
@@ -36,7 +35,7 @@ def generate_prayer_message(agent: AgentState, world) -> str:
             "The cold took {}. Do you not care?",
             "Why must we lose those we love?",
         ]
-        msg = random.choice(death_messages).format(
+        msg = rng.choice(death_messages).format(
             recent_deaths[0].get("name", "our friend")
         )
         message_candidates.append(("death", 0.9, msg))
@@ -50,7 +49,7 @@ def generate_prayer_message(agent: AgentState, world) -> str:
             "Knowledge came to us. Is that from you?",
             "We found secrets of matter. Why reveal them?",
         ]
-        msg = random.choice(discovery_messages).format(
+        msg = rng.choice(discovery_messages).format(
             discovery_events[-1].get("item", "something")
         )
         message_candidates.append(("discovery", 0.6, msg))
@@ -60,7 +59,7 @@ def generate_prayer_message(agent: AgentState, world) -> str:
             ("mortality", 0.7, "I feel my end coming. Will I cease to exist?")
         )
 
-    if random.random() < 0.3:
+    if rng.random() < 0.3:
         world_age = world.tick
         if world_age > 500:
             message_candidates.append(
@@ -89,10 +88,10 @@ def generate_prayer_message(agent: AgentState, world) -> str:
             "We exist - but why?",
             "Do you hear us beyond the void?",
         ]
-        return random.choice(existential_base)
+        return rng.choice(existential_base)
 
     message_candidates.sort(key=lambda x: x[1], reverse=True)
-    return random.choice(message_candidates[:3])[2]
+    return rng.choice(message_candidates[:3])[2]
 
 
 def handle_pray(
@@ -146,7 +145,7 @@ def handle_pray(
         return summary
 
     if altar_built:
-        msg = generate_prayer_message(agent, world)
+        msg = generate_prayer_message(agent, world, handler.rng)
 
         MESSAGES_TO_CREATOR.append(
             {
