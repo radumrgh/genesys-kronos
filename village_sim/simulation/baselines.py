@@ -3,10 +3,11 @@
 A claim about the cognitive agent means nothing until it is compared with these.
 None of them learns, plans or remembers.
 
-Two properties of the current world matter when reading their results: resting
-works anywhere, not only in a house, and food in the inventory can be eaten
-anywhere. ``greedy`` and ``oracle`` walk to shelter before resting; ``homebody``
-does not bother.
+The world is generous, and that decides their ranking: resting works anywhere,
+and eating at any named place works without food. ``greedy`` and ``oracle`` walk
+to shelter before resting and pay for the walk. ``random`` rests and eats so often
+by chance that it outscores all the others on wellbeing. A high score in this
+world is therefore not evidence of intelligence.
 """
 
 from __future__ import annotations
@@ -47,7 +48,7 @@ class BaselineController:
 
 
 class RandomController(BaselineController):
-    """Picks a random action and a random place. The floor any agent must beat.
+    """Picks a random action and a random place.
 
     ``talk`` without a partner makes the agent walk to the well.
     """
@@ -140,11 +141,9 @@ class OracleController(_NeedsController):
 
 
 class HomebodyController(BaselineController):
-    """Eat when hungry, rest when tired, otherwise fetch food. Nothing else.
+    """Eat when hungry, rest when tired, fetch food until stocked, then rest."""
 
-    This is the control that matters most: the cognitive agent has to beat it to
-    justify its cost.
-    """
+    STOCK = 10
 
     def choose_action(
         self, agent: AgentState, engine: SimulationEngine
@@ -152,8 +151,10 @@ class HomebodyController(BaselineController):
         here = engine.world.location_key_at(agent.position)
         if agent.hunger > 0.5 and _has_food(agent):
             return _act("eat", "homebody: hungry", here)
-        if agent.fatigue > 0.5 or agent.energy < 0.5:
+        if agent.fatigue > 0.5 or agent.energy < 0.4:
             return _act("rest", "homebody: tired", here)
+        if agent.inventory.get("food", 0) >= self.STOCK:
+            return _act("rest", "homebody: nothing to do", here)
         if here == "field":
             return _act("gather", "homebody: stock up", here)
         return _act("move", "homebody: fetch food", "field")

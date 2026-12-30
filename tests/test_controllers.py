@@ -114,6 +114,19 @@ def test_starving_agent_standing_in_the_field_feeds_itself(make_engine, controll
     assert agent.hunger < 0.6
 
 
+def test_homebody_stocks_up_and_then_stays_put(make_engine):
+    engine = make_engine("homebody", agents=1)
+    agent = engine.agents[0]
+    agent.hunger, agent.fatigue, agent.energy = 0.1, 0.1, 0.9
+    agent.inventory["food"] = 0
+    agent.position = engine.world.locations["field"].cells[0]
+    engine.step()
+    assert agent.last_action == "gather"
+    agent.inventory["food"] = 10
+    engine.step()
+    assert agent.last_action == "rest"
+
+
 def test_migrants_follow_the_condition_under_test(make_engine):
     engine = make_engine("greedy")
     set_up = []

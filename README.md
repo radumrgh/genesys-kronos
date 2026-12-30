@@ -237,7 +237,7 @@ Agents can be configured with different decision architectures via `controller_t
 | `random` | Random valid actions (baseline) |
 | `greedy` | Always addresses most urgent need (baseline) |
 | `oracle` | Acts earlier than greedy and reads true resource levels (baseline; not a proven upper bound) |
-| `homebody` | Eats when hungry, rests when tired, otherwise gathers food. The control to beat |
+| `homebody` | Eats when hungry, rests when tired, gathers food until stocked, then rests (baseline) |
 
 `mbrl` cannot run in the engine and is refused when selected.
 
