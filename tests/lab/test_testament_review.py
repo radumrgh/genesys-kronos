@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from kronos_lab.experiments.testament import review
+from kronos_lab.experiments.testament import EXPERIMENT, power, review
 from kronos_lab.experiments.testament.review import (
     WORLDS, BlendingLibrary, Place, TwoPeoples, corrupt, lie)
 from kronos_lab.experiments.zestrea.world import Ecology, World
@@ -106,3 +106,12 @@ def test_every_arm_had_its_budget_and_fresh_seeds_were_never_tuned_on():
     for name in WORLDS:
         for arm in review.plan(name):
             assert len(record[name][arm]["trials"]) == (32 if name in review.AUTHORS else 24)
+
+
+def test_the_recovery_claim_is_passed_even_by_those_who_inherit_nothing():
+    """So it is no evidence: every arm is compared with its own settled food."""
+    folder = review.RECORD.parent
+    result = json.loads((folder / "result.json").read_text("utf-8"))
+    passes = review.who_else_passes(result, EXPERIMENT.claims)
+    assert set(passes[power.RECOVERS]) == set(EXPERIMENT.arms) - {"testament"}
+    assert passes[power.EXPIRES] == ["oracle"]

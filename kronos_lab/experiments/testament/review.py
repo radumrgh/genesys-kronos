@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from kronos_lab.core import judge
 from kronos_lab.experiments.testament import arms, controls
 from kronos_lab.experiments.testament.body import Life, Prior, live
 from kronos_lab.experiments.testament.mechanism import (
@@ -145,6 +146,7 @@ class Place:
     liars: float = 0.0
     memory: tuple[int, ...] = (1, 2, 3)  # generations a library may keep, for its tuning
     ranks: tuple[int, ...] = ()  # sizes the testament may choose from, if not just one
+    like: str = ""  # not tuned: every arm keeps its settings of this world
 
 
 BASE = replace(Ecology(), generations=60)
@@ -161,6 +163,9 @@ WORLDS = {
     "eight": Place(replace(BASE, relevant=8)),
     # two deaths between births, 128 deaths in an era
     "few": Place(replace(BASE, lives=2, era=64, generations=256), memory=(8, 16, 32)),
+    # the body looks for a new garden at every fourth meal, and the author's garden expires
+    # at the 20th; here it expires at the 14th and the 27th
+    "off the grid": Place(replace(BASE, gardens=3), like="expiry"),
 }
 AUTHORS = ("base", "expiry", "colour")
 
@@ -282,6 +287,8 @@ def tune(arm: str, name: str) -> dict:
 
 def plan(name: str) -> tuple[str, ...]:
     """The author's arms keep the settings that he found for his own worlds."""
+    if WORLDS[name].like:
+        return ()
     return ("blending",) if name in AUTHORS else ARMS
 
 
@@ -300,13 +307,29 @@ def variants(name: str, record: Mapping) -> dict[str, tuple[str, dict]]:
     return out
 
 
+def who_else_passes(result: Mapping, claims) -> dict[str, list[str]]:
+    """Every arm that would have supported a claim in the contender's place, on its numbers."""
+    out = {}
+    for claim in claims:
+        for arm, series in result["arms"].items():
+            if arm in (claim.contender, claim.opponent) or claim.metric not in series:
+                continue
+            values = {arm: series[claim.metric]}
+            if claim.opponent:
+                values[claim.opponent] = result["arms"][claim.opponent][claim.metric]
+            if judge(replace(claim, contender=arm), values).status == "supported":
+                out.setdefault(claim.name, []).append(arm)
+    return out
+
+
 def _saved() -> dict:
     return json.loads(RECORD.read_text("utf-8")) if RECORD.exists() else {}
 
 
 def main(command: str, names: list[str]) -> None:
     for name in names or WORLDS:
-        record = _saved().get(name, {})
+        record, place = _saved().get(name, {}), WORLDS[name]
+        source = _saved()[place.like] if place.like else record
         food = record.setdefault("food", {}) if command == "score" else {}
         if command == "tune":
             jobs = {arm: lambda arm=arm: record.update({arm: tune(arm, name)})
@@ -315,7 +338,8 @@ def main(command: str, names: list[str]) -> None:
             jobs = {label: lambda label=label, arm=arm, s=s: food.update({label: [
                         [round(float(f), 5) for f in curve(arm, WORLDS[name], seed, s)]
                         for seed in FRESH]})
-                    for label, (arm, s) in variants(name, record).items() if label not in food}
+                    for label, (arm, s) in variants(place.like or name, source).items()
+                    if label not in food}
         for label, job in jobs.items():
             job()
             everything = {**_saved(), name: record}  # another process may have added a world
