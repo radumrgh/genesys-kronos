@@ -217,3 +217,111 @@ certificates for attacked sensors (Imhotep-SMT, Shoukry et al. 2015); robust dis
 learning by projections (Chouvardas, Slavakis, Theodoridis 2011); randomized Kaczmarz with
 adversarial workers (Huang, Li, Needell); learning from hints (Abu-Mostafa 1992);
 distributed truth maintenance (Malheiro, Jennings, Oliveira).
+
+## Independent review
+
+Done by someone who did not build it. Code: `review.py`, tests:
+`tests/lab/test_farkas_review.py`. The judged arms, `claims.json` and `result.json` are
+untouched. **The verdict stands: killed.** No bug was found that explains it.
+
+**Order of events.** `claims.json` was committed alone, 50 minutes before the result, and
+has one commit. Between the two only `result.json` and this document changed. The record
+depends on commit times, which the author's machine wrote.
+
+**Reproduction.** Seed 1000 gives the stored numbers again for `farkas` and `robust`. On
+12 fresh seeds (5000 to 5011) all nine claims get the same status:
+
+| Claim | Gain | 95% interval | Status |
+|---|---|---|---|
+| speech against solo | 3.42 | 2.95 to 3.88 | supported |
+| against value-only | 2.37 | 1.84 to 2.91 | supported |
+| against predictions | 3.57 | 3.17 to 3.98 | supported |
+| against averaging weights | 3.84 | 3.41 to 4.28 | supported |
+| false proofs | 0 of 156 | | supported |
+| proofs travel | 92% | 83% to 101% | supported |
+| proofs against belief | 0.207 | 0.123 to 0.291 | supported |
+| **proofs against robust regression** | **-0.020** | **-0.030 to -0.009** | **refuted** |
+| honest talk against quiet lies | 3.41 | 3.03 to 3.80 | supported |
+
+**Stronger controls.** Tuned on the author's seeds and rules, and committed before any
+fresh seed was run with them. 20 fresh seeds (5000 to 5019):
+
+| Arm | Regret, honest | Regret, lies | Guilty caught | Trips |
+|---|---|---|---|---|
+| farkas | 0.0088 | 0.0458 | 72% | 34 |
+| robust | 0.0072 | 0.0163 | 73% | 25 |
+| proof_then_robust | 0.0072 | 0.0185 | 73% | 35 |
+| **evidence** | **0.0054** | **0.0086** | **81%** | **27** |
+| no_proof | 0.0088 | 0.2506 | | |
+| calibrated_predictions | 0.0351 | | | |
+
+- `evidence` is a Gaussian process that asks whether some speakers describe another
+  world (their own smooth error added to the truth), and opens a trial on the Bayes
+  factor. It had ten configurations, as `farkas` did: ridge 0.005, 0.02, 0.1; lie size 1
+  or 5; lies independent or shared. Tuning regrets ran from 0.0074 to 0.0236; chosen 0.02,
+  1, independent, alarm 4.884. `farkas` has 0.037 more regret (0.016 to 0.058). `evidence`
+  is as good as the author's oracle (0.0091 on 12 of these seeds), so little is left to
+  win. Its assumption that a lie is smooth is true in this world, and it raised one false
+  alarm in 20 honest villages, though it banned nobody honest.
+- `proof_then_robust` tries by tension and acts by the tuned robust regression. It is
+  0.027 better than `farkas` (0.013 to 0.042) and not distinguishable from `robust`
+  (-0.0022, -0.0068 to 0.0025). So the loss lies in how the mind acts before a trial is
+  over: projection must satisfy a liar who is not yet convicted. The author's hybrid acts
+  by plain ridge, which does the same, and therefore missed this. As a way to open
+  trials, tension adds nothing measurable and costs ten more trips.
+- `calibrated_predictions` repairs a weak control. The author's `predictions` states a
+  value everywhere with an error of 0.06, even about places the speaker knows nothing of.
+  With honest uncertainty, tuning regret falls from 0.112 to 0.031 (ridge 0.005, six tried).
+  Speech as constraints still wins, by 1.96 in log2 (1.66 to 2.26), not by 3.7.
+
+**Other worlds.** Same 20 seeds. "Recalibrated" sets each alarm again on 60 honest lives
+of that world. Gains are of `farkas` in regret under lies; negative is worse.
+
+| World | Alarms | farkas | robust | evidence | Gain over robust | Honest villages with a proof |
+|---|---|---|---|---|---|---|
+| stated errors from 0.03 to 0.6 | inherited | 0.068 | 0.036 | 0.012 | -0.032 (-0.047 to -0.017) | 0 of 20 |
+| same | recalibrated | 0.066 | 0.038 | 0.012 | -0.028 (-0.043 to -0.012) | 0 of 20 |
+| value has one cliff of height 1 | inherited | 0.132 | 0.079 | 0.095 | -0.053 (-0.067 to -0.039) | **20 of 20** |
+| same | recalibrated | 0.257 | 0.098 | 0.103 | -0.160 (-0.201 to -0.118) | 0 of 20 |
+
+- Honest speakers who say how sure they are should favour sentences with a tolerance. They
+  do not. The negative result is therefore not an artefact of equal precision.
+- One cliff that no smooth mind can hold is enough for every honest villager to "prove"
+  that somebody lies (`robust` alarms everywhere too). Recalibrating gives R = 98; then
+  no proof can be reached, 0.3% of the guilty are caught, and `farkas` equals believing
+  everybody. "No false proofs" is a property of a world that fits the body's kernel.
+
+**Objections to the claims.**
+
+- K5 against `robust` could not be passed. It needs a gain of 0.02, and the whole regret
+  of `robust` is 0.017 (0.019 in tuning, known before freezing). A flawless mind would
+  have failed. This does not save the idea, because the measured gain is significantly
+  below zero, but the threshold should have been a share of the regret left to win.
+- K3 looks at 3 villagers at the end of childhood in 12 of every 13 villages. Through
+  whole lives with all villagers, no proof appeared in 200 more honest villages (seeds
+  6000 to 6199; `robust` alarmed in 1). That supports K3 better than the judged count, yet
+  zero of 200 still allows a true rate of 1.5%.
+- K2 compares with a control whose tuned share is 0, so it repeats K1 against a solo mind
+  whose birth weights are fixed. It says nothing more about averaging.
+- Smaller statements that did not hold on fresh seeds: the author's hybrid was better than
+  `farkas` under lies (0.0099, 0.0035 to 0.0163), and checking by multiplier rather than
+  residual was no longer distinguishable (0.0086, -0.0092 to 0.0264). `fedavg` was at best
+  equal again (0.0018, 0.0000 to 0.0036).
+
+**Closest published work.** The first two were checked in their text.
+
+- Shoukry et al., [arXiv 1412.4324](https://arxiv.org/abs/1412.4324) (2014): a convex
+  check finds a set of sensors inconsistent, a heuristic shortens the UNSAT certificate,
+  and it names the sensors that may be attacked. This is the proof layer, for one solver
+  and a linear system.
+- Scharnhorst et al., [arXiv 2104.09582](https://arxiv.org/abs/2104.09582) (2021): the
+  same feasible set (bounded kernel norm, bounded noise) and its dual, with the remark
+  that new samples can make it infeasible and a lower estimate of the norm from data.
+- Konstantinov and Lampert, [arXiv 1901.10310](https://arxiv.org/abs/1901.10310) (2019):
+  weighting untrusted sources, close to `robust` (abstract read). Groot, Birlutiu and Heskes (2011,
+  [doi](https://doi.org/10.1007/978-3-642-21738-8_21)): Gaussian processes with several
+  unreliable annotators, close to `evidence`. Khanduri et al. (ICLR 2022): kernel learning
+  without exchanging parameters. The last two were read as search summaries only.
+
+What we did not find elsewhere: quoting a shortened certificate to a learner with other
+random features, who derives it again. That part works here and earns nothing here.

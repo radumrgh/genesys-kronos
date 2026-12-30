@@ -5,6 +5,7 @@ Kept apart from the judged arms, so that the frozen experiment stays as it was r
     python -m kronos_lab.experiments.farkas.review tune      # seeds below 1000
     python -m kronos_lab.experiments.farkas.review fresh     # seeds 5000 to 5019
     python -m kronos_lab.experiments.farkas.review worlds    # the same seeds, other worlds
+    python -m kronos_lab.experiments.farkas.review lifelong  # seeds 6000 to 6199
 """
 
 from __future__ import annotations
@@ -359,5 +360,17 @@ def worlds() -> None:
             print(gain(table, "regret_honest", "farkas", "robust"), flush=True)
 
 
+def lifelong(villages: int = 200) -> None:
+    """False proofs through whole honest lives.
+
+    The judged count looks at 3 villagers at the end of childhood in 12 of every 13
+    villages, before meals have added anything to their ledgers.
+    """
+    for arm in ("farkas", "robust"):
+        raised = sum(live(build_society(6000 + i, "honest"), ARMS[arm], SETTINGS).proofs > 0
+                     for i in range(villages))
+        print(f"{arm}: alarm in {raised} of {villages} honest villages", flush=True)
+
+
 if __name__ == "__main__":
-    {"tune": tune, "fresh": fresh, "worlds": worlds}[sys.argv[1]]()
+    {"tune": tune, "fresh": fresh, "worlds": worlds, "lifelong": lifelong}[sys.argv[1]]()
