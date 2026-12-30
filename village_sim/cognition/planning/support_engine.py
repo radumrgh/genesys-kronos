@@ -21,7 +21,7 @@ if TYPE_CHECKING:
 
 
 # What marks a goal as self-made; the steps below it are ordinary steps
-GOAL_ONLY_KEYS = {"intrinsic", "intrinsic_subgoal", "skill"}
+GOAL_ONLY_KEYS = {"intrinsic", "intrinsic_subgoal", "joint", "skill"}
 
 
 def goal_step(planner: "HTNPlanner", 

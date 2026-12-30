@@ -375,3 +375,28 @@ def test_a_tired_agent_near_home_goes_home_to_rest(make_engine):
     )
     assert action["action_type"] == "move"
     assert action["metadata"]["target"] in {agent.home_key, "tavern"}
+
+
+def test_agreements_do_not_pile_up_on_top_of_survival(make_engine):
+    """An agent once ran 16 errands agreed while it was resting, and starved."""
+    engine = make_engine(seed=1)
+    for _ in range(120):
+        engine.step()
+        for agent in engine.agents:
+            for upper, lower in zip(agent.goal_stack, agent.goal_stack[1:]):
+                assert any(sub is lower for sub in upper.subgoals)
+
+
+def test_a_joint_plan_waits_for_neither_need_nor_another_plan(make_engine):
+    from village_sim.agents.models import Goal
+    from village_sim.cognition.cooperation import CooperationManager
+
+    one, two, tired = make_engine().agents[:3]
+    root, rest = Goal(name="survive"), Goal(name="rest")
+    root.add_subgoal(rest)
+    tired.goal_stack = [root, rest]
+    agree = CooperationManager.create_joint_plan
+    assert not agree(one, tired, "exploration")
+    assert agree(one, two, "exploration")
+    assert [_pursued(one), _pursued(two)] == ["investigate", "investigate"]
+    assert not agree(one, two, "shared_gathering")

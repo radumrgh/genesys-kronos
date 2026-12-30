@@ -1,14 +1,13 @@
 from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Optional
-from village_sim.agents.models import Goal, GoalStatus
+from village_sim.agents.models import Goal, GoalStatus, SURVIVAL_GOALS
 from village_sim.cognition.goal_generation import SKILL_GOALS
 from village_sim.cognition.rule_engine import ActionRuleEngine, RuleEvaluationResult
 from village_sim.cognition.utility import ActionProposal, DecisionContext
 from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_HTN = COEFFICIENTS["htn"]
-SURVIVAL_GOALS = frozenset({"get_food", "rest"})
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -416,8 +415,6 @@ class HTNPlanner:
         if not failed:
             self._track_intrinsic_completion(agent, goal)
         parent = agent.goal_stack[-1]
-        if not any(sub is goal for sub in parent.subgoals):
-            return  # a joint plan laid on top of the agent's own
         if parent is not agent.goal_stack[0]:
             if failed:
                 parent.status = GoalStatus.FAILED

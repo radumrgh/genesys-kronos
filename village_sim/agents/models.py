@@ -117,13 +117,19 @@ class Goal:
         return f"Goal(name={self.name}, status={self.status}, priority={self.priority}, children={len(self.subgoals)})"
 
 
+# the goals that see to a bodily need; no pastime or agreement interrupts them
+SURVIVAL_GOALS = frozenset({"get_food", "rest"})
+
+
 def _load_goal_stack(saved: list[dict[str, Any]]) -> list[Goal]:
-    """Each stack entry is a node of the tree under the first one, not a copy of it."""
-    stack: list[Goal] = []
-    for data in saved:
-        goal = Goal.from_dict(data)
-        siblings = stack[-1].subgoals if stack else []
-        stack.append(next((s for s in siblings if s.to_dict() == goal.to_dict()), goal))
+    """The stack is a path down the tree under its first entry, not a list of copies."""
+    stack = [Goal.from_dict(data) for data in saved[:1]]
+    for data in saved[1:]:
+        wanted = Goal.from_dict(data).to_dict()
+        node = next((s for s in stack[-1].subgoals if s.to_dict() == wanted), None)
+        if node is None:
+            break  # older saves piled unrelated goals on top
+        stack.append(node)
     return stack
 
 
