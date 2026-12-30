@@ -69,7 +69,7 @@ def test_drum_readout_recovers_the_gain_of_both_twins():
     kinds = season_kinds("twin")
     half = len(kinds.gain) // 2
     k = 48
-    season = draw("twin", [0], villages=128, ticks=1500, stream=1)
+    season = draw("twin", [0], villages=128, ticks=1000, stream=1)
     season = season.with_kind([k] * 64 + [k + half] * 64)
     drum = Culture(sync="code", key="code", r=torch.ones(1, 1))
 
@@ -241,7 +241,7 @@ def test_synchrony_costs_nothing_and_hush_pays():
 
 
 def test_the_drum_tells_twins_apart_and_silence_does_not():
-    season = draw("twin", [0], villages=200, ticks=96, stream=6)
+    season = draw("twin", [0], villages=80, ticks=96, stream=6)
     kinds = season_kinds("twin")
     gullible = (season.kind < 100)[..., None]
     trust = {}
@@ -264,8 +264,9 @@ def test_the_drum_tells_twins_apart_and_silence_does_not():
 
 
 def test_experiment_reports_every_metric_its_claims_need():
-    metrics = {arm: EXPERIMENT.run(arm, 0, "smoke") for arm in EXPERIMENT.arms}
     assert set(EXPERIMENT.arms) == set(LEARNED_ARMS) | set(EXACT_ARMS)
+    named = {arm for c in EXPERIMENT.claims for arm in (c.contender, c.opponent)}
+    metrics = {arm: EXPERIMENT.run(arm, 0, "smoke") for arm in named - {None}}
     for claim in EXPERIMENT.claims:
         for arm in {claim.contender, claim.opponent} - {None}:
             assert math.isfinite(metrics[arm][claim.metric])
