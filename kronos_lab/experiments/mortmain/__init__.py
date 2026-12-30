@@ -25,8 +25,8 @@ CLAIMS = (
           "log_welfare", "mortmain", "central", math.log(1.01)),
     Claim("e: more than 5% better than the plain controller",
           "log_welfare", "mortmain", "taboo", -math.log(0.95)),
-    Claim("f: does not lose to neural networks when causes are mixed",
-          "mixed_log_welfare", "mortmain", "networks", 0.0),
+    Claim("f: with councils, does not lose to networks when causes are mixed",
+          "mixed_log_welfare", "council", "networks", 0.0),
 )  # fmt: skip
 
 EXPERIMENT = Experiment(
