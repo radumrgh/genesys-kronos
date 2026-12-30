@@ -339,3 +339,39 @@ def test_no_pastime_is_repeated_before_the_others_had_a_turn(make_engine):
     assert {"op_enforce", "explore", "socialize"} <= set(turns)
     enforcing = [i for i, name in enumerate(turns) if name == "op_enforce"]
     assert all(b - a >= 3 for a, b in zip(enforcing, enforcing[1:]))
+
+
+def _farthest_from_home(engine, agent):
+    home = engine.world.locations[agent.home_key].center
+    return max(
+        (loc.center for loc in engine.world.locations.values()), key=home.distance_to
+    )
+
+
+def test_an_exhausted_agent_rests_where_it_stands(make_engine):
+    """It used to walk home first, getting more tired at every step."""
+    engine = make_engine()
+    agent = engine.agents[0]
+    _alone(engine, agent)
+    agent.position = _farthest_from_home(engine, agent)
+    agent.fatigue, agent.hunger, agent.fear, agent.goal_stack = 0.9, 0.1, 0.0, []
+    engine.step()
+    assert agent.last_action == "rest"
+    assert agent.fatigue < 0.5
+
+
+def test_a_tired_agent_near_home_goes_home_to_rest(make_engine):
+    engine = make_engine()
+    agent = engine.agents[0]
+    home = engine.world.locations[agent.home_key]
+    agent.position = type(home.center)(home.center.x + 4, home.center.y)
+    assert engine.world.location_key_at(agent.position) not in {agent.home_key, "tavern"}
+    agent.fatigue, agent.hunger, agent.goal_stack = 0.4, 0.0, []
+    engine.planner._generate_high_level_goals(
+        agent, engine.agents, forced_goal_name="rest"
+    )
+    action = engine.planner.get_next_action(
+        agent, engine.agents, engine._build_context(agent)
+    )
+    assert action["action_type"] == "move"
+    assert action["metadata"]["target"] in {agent.home_key, "tavern"}

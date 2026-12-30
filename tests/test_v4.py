@@ -555,7 +555,7 @@ class V4Tests(unittest.TestCase):
         agent.position = self.world.locations["well"].center
         agent.energy = 0.10
         agent.hunger = 0.2
-        agent.fatigue = 0.84
+        agent.fatigue = 0.5  # tired, but able to walk to a shelter
         planner = HTNPlanner(self.world)
 
         home_danger = BeliefRecord(

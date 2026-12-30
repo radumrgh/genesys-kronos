@@ -1,6 +1,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING
 from village_sim.simulation.actions.result import Failed
+from village_sim.simulation.coefficients import COEFFICIENTS
 
 if TYPE_CHECKING:
     from village_sim.agents import AgentState
@@ -72,7 +73,9 @@ def handle_move(
 
     agent.goal = f"move_to:{target_location}"
     agent.last_action = "move"
-    agent.update_needs(fatigue_delta=0.01, energy_delta=-0.02)
+    agent.update_needs(
+        fatigue_delta=COEFFICIENTS["agent"].MOVE_FATIGUE, energy_delta=-0.02
+    )
     agent.update_emotions(calm_delta=-0.01)
 
     location_after_move = (
