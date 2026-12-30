@@ -280,11 +280,17 @@ class MemoryStore:
         self.knowledge.clear_caches()
         self._pending_history_events.clear()
 
-    def close(self) -> None:
-        """Keep what was recorded and close the file."""
+    def close(self, keep: bool = True) -> None:
+        """Keep or drop what was recorded since the last commit and close the file."""
         if not self.is_closed:
-            self.connection.commit()
-            self.connection.execute("VACUUM")  # give back the room of older checkpoints
+            if keep:
+                self.connection.commit()
+            else:
+                self.connection.rollback()
+            # Give back the room of older checkpoints, unless the file is in use
+            # or the disk is full: the village is safe either way.
+            with contextlib.suppress(sqlite3.OperationalError):
+                self.connection.execute("VACUUM")
             self.connection.close()
             self.is_closed = True
 

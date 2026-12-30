@@ -72,6 +72,7 @@ class SimulationEngine:
         self.config = config
         self.logger = logging.getLogger("genesys_kronos")
         self.memory_store = MemoryStore(config.database_path)
+        self._tick_unfinished = False
         if reset:
             self.memory_store.reset()
         if not self._resume():
@@ -232,6 +233,7 @@ class SimulationEngine:
                 self.logger.info(line)
 
     def step(self) -> list[str]:
+        self._tick_unfinished = True
         self.world.advance_tick()
         self._update_agent_grid()
 
@@ -254,6 +256,7 @@ class SimulationEngine:
                 if recovery_lines:
                     lines.extend(recovery_lines)
 
+        self._tick_unfinished = False
         interval = self.config.persist_interval
         if interval and self.world.tick % interval == 0:
             self.save()
@@ -596,11 +599,22 @@ class SimulationEngine:
                 )
 
     def close(self) -> None:
-        """Save and let go of the file; closing twice does nothing."""
+        """Save and let go of the file; closing twice does nothing.
+
+        A tick that an error or Ctrl+C cut short leaves people half updated, so
+        then, as when saving fails, the file keeps the last good save.
+        """
         if self.memory_store.is_closed:
             return
+        keep = not self.config.persist_interval  # never saved, but the events stay
         try:
-            if self.config.persist_interval:
+            if self._tick_unfinished and not keep:
+                self.logger.warning(
+                    "system      -> tick %d was cut short: the village stays as it was last saved",
+                    self.world.tick,
+                )
+            elif not keep:
                 self.save()
+                keep = True
         finally:
-            self.memory_store.close()
+            self.memory_store.close(keep=keep)

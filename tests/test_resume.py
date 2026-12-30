@@ -146,6 +146,72 @@ def test_a_failed_tick_leaves_no_trace_in_the_database(tmp_path, monkeypatch):
     engine.memory_store.close()
 
 
+@pytest.mark.parametrize("error", [KeyboardInterrupt, RuntimeError])
+def test_a_tick_that_was_cut_short_is_not_saved_on_closing(tmp_path, monkeypatch, error):
+    """Ctrl+C lands inside a tick, and every client then closes the village."""
+    from village_sim.simulation.fingerprint import state_fingerprint
+
+    config = _config(tmp_path / "v.db", persist_interval=5)
+    engine = SimulationEngine(config, reset=True)
+    fingerprints = {}
+    for _ in range(8):
+        engine.step()
+        fingerprints[engine.world.tick] = state_fingerprint(engine)
+    handler = type(engine.action_handler)
+    execute, calls = handler.execute, []
+
+    def interrupted(*args):
+        calls.append(args)
+        if len(calls) == 2:  # one agent has acted, the others have not
+            raise error
+        return execute(*args)
+
+    monkeypatch.setattr(handler, "execute", interrupted)
+    with pytest.raises(error):
+        engine.step()
+    monkeypatch.setattr(handler, "execute", execute)
+    engine.close()
+
+    resumed = SimulationEngine(config)
+    try:
+        assert resumed.world.tick == 5
+        assert state_fingerprint(resumed) == fingerprints[5]
+        assert max(e.tick for e in resumed.memory_store.list_events()) <= 5
+        for tick in (6, 7, 8):
+            resumed.step()
+            assert state_fingerprint(resumed) == fingerprints[tick]
+    finally:
+        resumed.close()
+
+
+def test_a_village_that_cannot_be_saved_keeps_its_last_good_save(tmp_path):
+    config = _config(tmp_path / "v.db", persist_interval=5)
+    engine = SimulationEngine(config, reset=True)
+    for _ in range(5):
+        engine.step()
+    engine.myth_engine.evolve_myths = lambda tick: []
+    for _ in range(3):
+        engine.step()
+    with pytest.raises((pickle.PicklingError, AttributeError, TypeError)):
+        engine.close()
+    assert engine.memory_store.is_closed
+    db = sqlite3.connect(tmp_path / "v.db")
+    assert db.execute("SELECT tick FROM checkpoint").fetchone()[0] == 5
+    assert db.execute("SELECT MAX(tick) FROM events").fetchone()[0] <= 5
+    db.close()
+
+
+def test_closing_does_not_fail_when_the_file_cannot_be_shrunk(tmp_path):
+    engine = SimulationEngine(_config(tmp_path / "v.db", persist_interval=0), reset=True)
+    engine.memory_store.commit()
+    engine.memory_store.connection.execute("PRAGMA busy_timeout=0")
+    other = sqlite3.connect(tmp_path / "v.db", isolation_level=None)
+    other.execute("BEGIN IMMEDIATE")
+    engine.close()
+    assert engine.memory_store.is_closed
+    other.close()
+
+
 def test_interval_zero_never_saves(tmp_path):
     """For experiments that nobody resumes, and that may hold unsaveable patches."""
     engine = SimulationEngine(_config(tmp_path / "v.db", persist_interval=0), reset=True)
