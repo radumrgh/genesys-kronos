@@ -227,3 +227,120 @@ As listed by the inventor, who read mostly abstracts; not checked again here.
   bits in natural text, over a clean channel.
 - Griffiths and Kalish (2007): iterated learning converges to the learners' prior.
 - Perez et al. (arXiv 2407.04503): attractors in chains of retelling by language models.
+
+## Independent review
+
+By a second agent who did not build the experiment. **The verdict "killed" stands.** No bug
+explains it. The claims were frozen at 16:26 (7c3a0ab) and the result recorded at 17:30
+(c6b47bc); between them and since, only the smoke scale changed. Intervals below are 95%,
+paired by seed. The controls are in `review.py`, with known-answer tests in
+`tests/lab/test_mythos_review.py`; `python -m kronos_lab.experiments.mythos.review main 5000`
+reprints one seed. None of them is part of the frozen claims.
+
+### Reproduction, seeds 5000 to 5007
+
+| claim | gain | interval | status |
+|---|---|---|---|
+| own dreams beat random strings (needs 0.15) | 0.057 | 0.036 to 0.077 | **refuted** |
+| one memory beats the best equal split (0.15) | 0.381 | 0.322 to 0.441 | supported |
+| the dreams must be one's own (0.10) | 0.143 | 0.118 to 0.168 | supported |
+| 15% longer lives than literal gossip (0.140) | 0.204 | 0.143 to 0.264 | supported, barely |
+| longer lives than plain (0) | 0.230 | 0.163 to 0.297 | supported |
+| canon lost per generation (at most 0.10) | 0.029 | 0.023 to 0.035 | supported |
+| dreaming beats lived scenes (0) | -0.001 | -0.013 to 0.011 | undecided |
+| reading a tale beats taboo (0) | 0.178 | 0.094 to 0.262 | supported |
+
+All eight statuses are the same as in the full run.
+
+### Why random strings do well
+
+A random string starts with 3.65 effects of 6 that nobody would expect. After 12 retellings
+0.62 are left, about the same as for a dreamed story (0.54). The memory turns random strings
+into ordinary stories by itself, and a listener who simulates his own retelling knows which.
+So surprises do end up near the memory's stable points in both arms; choosing those points in
+advance is what adds little. (Two tuning seeds, a description, not a test.)
+
+### A stronger control: ordinary stories without dreams
+
+`ordinary`: story k is "a thing that looks like this and is exactly as everyone would assume".
+It needs only the expectation that all arms already share: no drifting, nothing witnessed. It
+had 5 book sizes in tuning, against 10 settings for mythos. `separable` is plain code design:
+simulate the memory and greedily keep the stories that are confused least. `careful` is
+literal gossip with a listener that simulates retelling, which the literal arm lacked.
+
+Seeds 5000 to 5007. Lives are in the scarce village; the gain is mythos minus the control.
+
+| arm | exceptions, 12 hops, 6 lines | mythos minus it | 1 line | 50 hops, 6 lines | nights | mythos minus it (log) |
+|---|---|---|---|---|---|---|
+| mythos | .850 | | .588 | .592 | 49.4 | |
+| **ordinary** | **.869** | **-.019 (-.023, -.016)** | .646 | .639 | 49.8 | -.006 (-.027, .015) |
+| separable, from ordinary | .871 | -.021 (-.028, -.015) | .663 | .623 | | |
+| separable, from dreams | .883 | -.033 (-.045, -.021) | .619 | .492 | | |
+| separable, from lived scenes | .883 | -.033 (-.045, -.021) | .609 | .450 | | |
+| separable, from random strings | .822 | .028 (.016, .040) | .500 | .387 | 47.2 | .044 (.020, .069) |
+| random strings, 32 stories in the village | .793 | .057 (.036, .077) | .418 | .416 | 47.4 | .043 (.032, .055) |
+| lived scenes, 200 stories in the village | .851 | -.001 (-.013, .011) | .590 | .558 | 49.5 | .002 (-.014, .017) |
+| literal, careful listener | .088 | .762 (.741, .782) | .055 | .027 | 38.9 | .228 (.163, .293) |
+| taboo about deadly things only | | | | | 44.6 | .103 (.051, .156) |
+
+In this world dreaming is not just unproven, it is beaten by a one-line book. The post hoc
+advantage with one line also belongs to `ordinary`, which is .058 (.037, .078) better there.
+In the village, random strings already give 47.4 of the 49.4 nights.
+
+One unfairness was found. `taboo` was tuned where food is plentiful (`dread=2`) and then used
+where it is scarce, where shunning merely poor food is costly. With `dread=0`, chosen on seeds 0
+to 7 in the scarce world, its gap to mythos falls from .178 to .103. The claim still holds.
+The frozen arm was left as it is, so that `result.json` keeps describing the code.
+
+### Another world: only 16 kinds of appearance
+
+The mechanism needs many ordinary stories. In `FamilyWorld` the last four appearance tokens
+repeat the first four, so ordinary life has 16 scenes instead of 256. The exception rate is
+the same. Book sizes were retuned on seeds below 1000 for telling and again for the village.
+Village sizes were retuned after a first held-out run had shown `ordinary` doing badly with its
+telling size (37.3 nights); the table has the retuned values.
+
+| arm | exceptions, 12 hops, 6 lines (16 seeds) | mythos minus it | nights (8 seeds) | mythos minus it (log) |
+|---|---|---|---|---|
+| mythos | .699 | | 47.6 | |
+| lived scenes | .686 | .013 (-.001, .028) | 47.8 | -.004 (-.014, .007) |
+| random strings | .608 | .091 (.079, .102) | 41.8 | .128 (.100, .156) |
+| ordinary | .629 | .070 (.050, .090) | 43.7 | .089 (.062, .115) |
+| alien dreams | .516 | .183 (.165, .201) | | |
+| separable, from dreams | .761 | -.062 (-.075, -.049) | | |
+| separable, from lived scenes | .752 | -.053 (-.072, -.035) | | |
+| literal | .158 | .541 (.520, .562) | 41.1 | .151 (.113, .188) |
+| taboo about deadly things only | | | 44.8 | .069 (.017, .122) |
+| exact | 1 | | 50.3 | -.052 (-.078, -.026) |
+
+- The killing result holds: the margin over random strings is larger but still below .15.
+- Dreaming still does not beat lived scenes, with either way of choosing the book
+  (.008, -.003 to .020, with `separable`).
+- `ordinary` loses its lead here: most of its 256 appearances do not exist in this world, so
+  the memory never learned to keep them. A book has to come from scenes the memory knows.
+- The gain over literal gossip is no longer clearly above 15% (.113 against .140 needed).
+
+### What the evidence supports
+
+Surprises coded against a shared expectation survive a lossy shared memory far better than
+literal reports, if the code words are scenes that memory finds ordinary and the listener
+knows how it distorts. Where the scenes come from does not matter: dreams, witnessed scenes and,
+in a varied world, the expectation itself all serve. All of this assumes identical brains and an
+undamaged pointer from tale to object, which the reviewer did not relax either.
+
+### Prior work, checked
+
+- MESH (arXiv 2202.00159) is by Sharma, Chandra and Fiete; Chaudhuri joins on the later
+  Vector-HaSH paper (Nature, 2025). It ties arbitrary content to predetermined stable states.
+- Goldfeld, Bresler, Polyanskiy, "Information storage in the stochastic Ising model" (arXiv
+  1805.03027). **The closest in principle, and missing from the inventor's list**: a medium that
+  keeps relaxing stores information by coding over its own stable configurations.
+- Singh and Datta, "Information transmission under Markovian noise" (arXiv 2409.17743): how much
+  survives n uses of the same channel, in terms of the part of the state space it preserves.
+- Perez et al. (arXiv 2407.04503) and Mohamed et al., "LLM as a Broken Telephone" (arXiv
+  2502.20258) measure the loss in retelling chains; neither uses the attractors as a code.
+
+Abstracts and search summaries were read, not full papers. No source was found that codes
+surprises against a shared learned memory in its own ordinary scenes and translates them when
+the memory is retrained. That combination may be new; the principle of storing in stable states
+of the noise is not.
