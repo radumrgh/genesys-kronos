@@ -87,3 +87,31 @@ def test_old_save_resumes_and_runs(tmp_path):
         assert resumed.world.tick == 24
     finally:
         resumed.close()
+
+
+def test_save_with_a_pending_circuit_plan_resumes(tmp_path):
+    """A voxel village could be saved while an agent planned to place a block."""
+    engine = SimulationEngine(_config(tmp_path), reset=True)
+    engine.step()
+    engine.close()
+    step = {"name": "op_place", "priority": 1.0, "metadata": {"block": "lever"}}
+    place = {"name": "place_circuit_components", "priority": 1.1, "subgoals": [step]}
+    plan = {"name": "build_redstone_circuit", "priority": 1.2, "subgoals": [place]}
+    db = sqlite3.connect(tmp_path / "village.db")
+    for agent_id, payload in db.execute("SELECT agent_id, payload FROM agent_state").fetchall():
+        agent = {**json.loads(payload), "goal_stack": [plan], "hunger": 0.1, "fatigue": 0.1}
+        db.execute(
+            "UPDATE agent_state SET payload = ? WHERE agent_id = ?",
+            (json.dumps(agent), agent_id),
+        )
+    db.commit()
+    db.close()
+
+    resumed = SimulationEngine(_config(tmp_path), reset=False)
+    try:
+        for _ in range(3):
+            resumed.step()
+        assert resumed.world.tick == 4
+        assert all(a.goal_stack[0].name == "survive" for a in resumed.agents)
+    finally:
+        resumed.close()

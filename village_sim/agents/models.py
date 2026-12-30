@@ -9,6 +9,9 @@ from village_sim.simulation.coefficients import COEFFICIENTS
 
 CO_AGENT = COEFFICIENTS["agent"]
 
+# Planner operators that old saves may still hold but that no longer exist.
+RETIRED_OPERATORS = frozenset({"op_place"})
+
 
 def _clamp(value: float) -> float:
     return max(0.0, min(1.0, value))
@@ -83,6 +86,10 @@ class Goal:
         for sg_data in data.get("subgoals", []):
             goal.add_subgoal(cls.from_dict(sg_data, parent=goal))
         return goal
+
+    def contains(self, names: frozenset[str]) -> bool:
+        """True if this goal or any goal below it has one of these names."""
+        return self.name in names or any(g.contains(names) for g in self.subgoals)
 
     def is_finished(self) -> bool:
         return self.status in {GoalStatus.COMPLETED, GoalStatus.FAILED}
@@ -707,6 +714,8 @@ class AgentState:
 
         if agent.controller_type in RETIRED_CONTROLLERS:
             agent.controller_type = "cognitive"
+        if any(goal.contains(RETIRED_OPERATORS) for goal in agent.goal_stack):
+            agent.goal_stack = []  # the planner makes a new plan on the next tick
         if payload.get("metacognitive_monitor"):
             agent.metacognitive_monitor = MetacognitiveMonitor()
             agent.metacognitive_monitor.load_state_dict(
