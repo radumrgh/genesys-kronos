@@ -153,5 +153,8 @@ class DeepMetaLearningManager:
     def get(self, agent_id: str) -> DeepMetaLearner | None:
         return self._learners.get(agent_id)
 
+    def remove(self, agent_id: str) -> None:
+        self._learners.pop(agent_id, None)
+
     def train_all(self) -> dict[str, float | None]:
         return {aid: learner.train_step() for aid, learner in self._learners.items()}

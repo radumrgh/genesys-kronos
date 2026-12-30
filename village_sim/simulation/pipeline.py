@@ -1499,6 +1499,12 @@ class AgentCognitionPhase(SimulationPhase):
                             f"analogy     -> {src:<8} | -> {tgt} | inf={inf['source_edge']} (conf={inf['confidence']:.2f})"
                         )
 
+        # Networks of the dead are never read again, so stop training them
+        for agent in engine.agents:
+            if not agent.is_alive:
+                engine.forward_model_manager.remove(agent.agent_id)
+                engine.deep_meta_manager.remove(agent.agent_id)
+
         # Phase 1/36: Extended World Model training step (staggered: every 2 ticks)
         if hasattr(engine, "forward_model_manager") and engine.world.tick % 2 == 0:
             losses = engine.forward_model_manager.train_all()
