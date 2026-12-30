@@ -115,14 +115,6 @@ The grid is flattened to a 100-dim vector.
 - Danger beliefs: cells labeled "dangerous" or "scarcity" in the agent's beliefs receive up to 4× path cost
 - Goal tolerance: allows reaching a cell even if it is inside an obstacle zone
 
-### Deep Meta-Learning (Phase 3)
-
-`DeepMetaLearner` modulates genetic weights from context:
-- `_ContextEmbeddingNet`: MLP(6 → 32 → 7, sigmoid) maps world context to modulation weights
-- Context features: is_night, alive_count/20, avg_hunger, avg_energy, resource_field/2, resource_forest/2.5
-- Every 10 ticks, each agent's `genetic_weights` are nudged toward the predicted modulation
-- Trained online by recording (context, observed_best_weights) pairs
-
 ### Social Network Graph (Phase 4)
 
 `SocialNetworkGraph` maintains a dynamic directed graph of agent relationships:
@@ -173,11 +165,10 @@ Two previously disconnected norm systems are now wired into action selection:
 - **Internalization**: citizens with `trust > 0.6` toward the enforcer adopt active norms into `agent.internalized_norms`
 - **AgentState extensions**: `norm_violations: list[str]`, `internalized_norms: set[str]`
 
-### Learned Attention (Phase 30)
+### Attention (Phase 30)
 
-`AttentionEngine` upgraded from static shared weights to per-agent learned attention:
-- **Per-agent weights**: initialized from `agent.genetic_weights` (hunger, fatigue, fear, social/altruism, curiosity); each agent has its own attention profile
-- **Relevance feedback**: `apply_relevance_feedback(attended, outcome_score)` nudges the corresponding weight up/down by `LR × (1 - w)` or `LR × w`; clamped to [0.1, 2.0]
+`AttentionEngine` weighs salience per agent:
+- **Per-agent weights**: read from `agent.genetic_weights` (hunger, fatigue, fear, social/altruism, curiosity); each agent has its own attention profile
 - **SensoryField integration**: `_compute_spatial_salience()` scans the 5×5 grid for food/agent/danger cells and produces `spatial_food`, `spatial_agents`, `spatial_danger` signals
 - **NFM surprise**: pipeline passes `nfm_surprise` (last prediction error) into `compute_salience()`; high error → high `surprise_*` salience
 - **Softmax selection**: `update_attention_focus()` uses `temperature = max(0.1, 1.0 - curiosity)`; sharper selection when curiosity is low, more exploratory when high

@@ -10,7 +10,6 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Sensory Field** (Phase 2): agents perceive a raw `5×5` local grid with terrain codes, agent presence, stimulus intensity, and resource levels.
 - **Action Invention** (Phase 2): agents discover macro-actions by composing primitive sequences that repeat with success.
 - **A* Pathfinding** (Phase 2): obstacle-aware 3D navigation with danger-belief cost weighting, z-axis movement, and configurable max iterations.
-- **Deep Meta-Learning** (Phase 3): a context-embedding network modulates genetic trait weights from world state (night, population, resources).
 - **Social Network Graph** (Phase 4): PageRank reputation propagation, label-propagation community detection, and dynamic relationship graphs.
 - **Recursive Theory of Mind** (Phase 4): depth-2/3 mental simulations for negotiation, deception detection, and alliance evaluation.
 - **Open-Ended Goal Generation** (Phase 5): intrinsic motivation from information gain, competence gain, and social connection — agents spawn their own goals.
@@ -26,7 +25,7 @@ Genesys Kronos is a multi-agent simulation sandbox focused on emergent behavior 
 - **Interactive TUI** (Phase 27): terminal UI with slash commands (`/run`, `/runlive`, `/test`, `/benchmark`, `/reset`, `/snapshot`, `/config`, `/help`, `/quit`). Live dashboard updates during simulation.
 - **Counterfactual NFM** (Phase 28): `CounterfactualEngine` uses the learned world model to simulate alternative actions instead of utility proxies. State snapshots are captured before every action and fed into NFM-based regret computation.
 - **Norm Enforcement** (Phase 29): crystallized norms now constrain behavior — HTN planner applies compliance bonuses, pipeline applies pre-action violation penalties, and `handle_enforce()` performs graduated sanctions proportional to norm strength. Agents internalize norms via trust-based adoption.
-- **Learned Attention** (Phase 30): `AttentionEngine` salience weights become per-agent (initialized from `genetic_weights`) and update via relevance feedback. Integrates `SensoryField` for spatial salience, uses NFM prediction error as a surprise signal, and selects focus via softmax with curiosity-driven temperature.
+- **Per-Agent Attention** (Phase 30): `AttentionEngine` weighs salience with each agent's own `genetic_weights`. Integrates `SensoryField` for spatial salience, uses NFM prediction error as a surprise signal, and selects focus via softmax with curiosity-driven temperature.
 - **Goal-HTN Bridge** (Phase 31): `IntrinsicGoal` gains composable subgoals (`AND`/`THEN`/`OR`) and dynamic target resolution from context. `OpenEndedGoalGenerator.to_htn_goal()` bridges into `HTNPlanner.submit_intrinsic_goal()`, integrating self-generated goals into the hierarchical stack with progress feedback.
 - **Interventional Causal Reasoning** (Phase 32): `CausalEngine` now maintains a `causal_dag` built from observed links. Supports `do()` operator for intervention simulation (with NFM when warm), interventional flag on observations (3x weight), and simplified backdoor-criterion interventional effect estimation. HTN planner prefers interventional over observational causal bias.
 - **Belief-Conditioned Inner Monologue** (Phase 33): `SelfMonitoringEngine.generate_self_commentary()` replaced 3 hardcoded strings with template-based narratives driven by agent state: need state (hunger/fatigue/energy/fear), beliefs (high-confidence world beliefs), goal progress (top of goal_stack), social assessment (attachment/trust), and temporal context (performance trend). Bugfix: missing `return` on "Things didn't go as expected" line.
@@ -85,7 +84,6 @@ village_sim/
 |-- cognition/     # planner, utility, belief revision, strategy, curiosity, ML
 |   |-- perception.py             # Phase 2: sensory field generator
 |   |-- action_invention.py       # Phase 2: macro-action discovery
-|   |-- deep_meta_learning.py     # Phase 3: contextual weight modulation
 |   |-- recursive_tom.py          # Phase 4: recursive theory of mind
 |   |-- goal_generation.py        # Phase 5/31: intrinsic motivation goals + HTN bridge
 |   |-- self_modification.py      # Phase 5: cognitive weight adjustment + voting
@@ -256,7 +254,6 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 |-------|-------------|--------|
 | 1 | Hierarchical Memory, Benchmarking | ✅ Done |
 | 2 | Sensory Field, Action Invention, A* Pathfinding | ✅ Done |
-| 3 | Deep Meta-Learning | ✅ Done |
 | 4 | Social Network Graph, Recursive ToM | ✅ Done |
 | 5 | Open-Ended Goals, Self-Modification, Cognitive State Transfer | ✅ Done |
 | 8.5 | 3D Foundation: GridPosition z, 3D SpatialGrid | ✅ Done |
@@ -270,7 +267,7 @@ The project follows a 5-phase roadmap documented in `plan.md`:
 | 27 | Interactive TUI: Slash commands, live dashboard, benchmark runner | ✅ Done |
 | 28 | Counterfactual NFM: NFM-driven counterfactual simulation | ✅ Done |
 | 29 | Norm Enforcement: HTN compliance, violation penalties, internalization | ✅ Done |
-| 30 | Learned Attention: Per-agent salience weights with relevance feedback | ✅ Done |
+| 30 | Attention: per-agent salience weights | ✅ Done |
 | 31 | Goal-HTN Bridge: Composable intrinsic goals with dynamic targets | ✅ Done |
 | 32 | Interventional Causal Reasoning: DAG + do-calculus + backdoor criterion | ✅ Done |
 | 33 | Belief-Conditioned Inner Monologue: Template-based self-narrative | ✅ Done |

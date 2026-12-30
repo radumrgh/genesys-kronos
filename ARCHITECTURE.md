@@ -50,8 +50,8 @@ Key architectural principles:
 │  │  │ Field       │ │ World Model │ │ + Abstraction │ │ Engine      │  │    │
 │  │  └─────────────┘ └─────────────┘ └───────────────┘ └─────────────┘  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
-│  │  │ Deep Meta   │ │ Learned     │ │ Hierarchical  │ │ Global      │  │    │
-│  │  │ Learning    │ │ Theory of   │ │ Memory        │ │ Workspace   │  │    │
+│  │  │ Self        │ │ Learned     │ │ Hierarchical  │ │ Global      │  │    │
+│  │  │ Monitoring  │ │ Theory of   │ │ Memory        │ │ Workspace   │  │    │
 │  │  └─────────────┘ │ Mind        │ │ + Forgetting  │ └─────────────┘  │    │
 │  │                  └─────────────┘ └───────────────┘                  │    │
 │  │  ┌─────────────┐ ┌─────────────┐ ┌───────────────┐ ┌─────────────┐  │    │
@@ -109,8 +109,7 @@ Events (episodic)
 
 ```
 PopulationTrainingPhase (every tick)
-  ├─ forward_model_manager.train_all()   if tick % 2 == 0
-  └─ deep_meta_manager.train_all()       if tick % 5 == 0
+  └─ forward_model_manager.train_all()   if tick % 2 == 0
 ```
 
 ---

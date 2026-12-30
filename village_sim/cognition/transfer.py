@@ -34,7 +34,6 @@ class AgentCognitiveState:
     def __init__(self, agent_id: str) -> None:
         self.agent_id = agent_id
         self.forward_model_state: dict[str, Any] | None = None
-        self.meta_learning_state: dict[str, Any] | None = None
         self.action_invention_state: dict[str, Any] | None = None
         self.goal_generator_state: dict[str, Any] | None = None
         self.beliefs_snapshot: list[dict[str, Any]] = []
@@ -59,11 +58,6 @@ class AgentCognitiveState:
             fm = engine.forward_model_manager.get(agent.agent_id)
             if fm is not None:
                 cs.forward_model_state = fm.state_dict()
-
-        if hasattr(engine, "deep_meta_manager"):
-            meta = engine.deep_meta_manager.get(agent.agent_id)
-            if meta is not None:
-                cs.meta_learning_state = meta.state_dict()
 
         if hasattr(engine, "action_invention"):
             inv = engine.action_invention.get(agent.agent_id)
@@ -130,7 +124,6 @@ class AgentCognitiveState:
         raw_dict = {
             "agent_id": self.agent_id,
             "forward_model_state": self.forward_model_state,
-            "meta_learning_state": self.meta_learning_state,
             "action_invention_state": self.action_invention_state,
             "goal_generator_state": self.goal_generator_state,
             "beliefs_snapshot": self.beliefs_snapshot,
@@ -151,10 +144,6 @@ class AgentCognitiveState:
         if self.forward_model_state and hasattr(engine, "forward_model_manager"):
             fm = engine.forward_model_manager.get_or_create(agent.agent_id)
             fm.load_state_dict(self.forward_model_state)
-
-        if self.meta_learning_state and hasattr(engine, "deep_meta_manager"):
-            meta = engine.deep_meta_manager.get_or_create(agent.agent_id)
-            meta.load_state_dict(self.meta_learning_state)
 
         if self.action_invention_state and hasattr(engine, "action_invention"):
             inv = engine.action_invention.get_or_create(agent.agent_id)

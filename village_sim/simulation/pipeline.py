@@ -1,8 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Any, List
 
-import torch
-
 from village_sim.agents.reputation import ReputationManager
 from village_sim.cognition.evolution import EvolutionEngine
 from village_sim.cognition.strategy import StrategyManager
@@ -629,56 +627,6 @@ class AgentCognitionPhase(SimulationPhase):
             if pivot_log:
                 lines.append(f"strategy    -> {agent.name:<8} | pivot: {pivot_log}")
 
-        # Phase 3: Deep Meta-Learning — modulate genetic weights from ts.context
-        if hasattr(engine, "deep_meta_manager") and engine.world.tick % 10 == 0:
-            alive_count = sum(1 for a in engine.agents if a.is_alive)
-            avg_hunger = sum(a.hunger for a in engine.agents if a.is_alive) / max(
-                1, alive_count
-            )
-            avg_energy = sum(a.energy for a in engine.agents if a.is_alive) / max(
-                1, alive_count
-            )
-            meta = engine.deep_meta_manager.get_or_create(
-                agent.agent_id, seed=engine.streams.seed_for(agent.agent_id)
-            )
-            modulation = meta.predict_modulation(
-                engine.world.is_night,
-                alive_count,
-                avg_hunger,
-                avg_energy,
-                engine.world.available_resource("field"),
-                engine.world.available_resource("forest"),
-            )
-            # Apply modulation as a gentle nudge to existing genetic weights
-            for trait, factor in modulation.items():
-                old = agent.genetic_weights.get(trait, 1.0)
-                agent.genetic_weights[trait] = 0.8 * old + 0.2 * factor
-            # Record target modulation for future training
-            target = torch.tensor(
-                [
-                    agent.genetic_weights.get(t, 1.0)
-                    for t in [
-                        "hunger",
-                        "fatigue",
-                        "fear",
-                        "curiosity",
-                        "social",
-                        "altruism",
-                        "calm",
-                    ]
-                ],
-                dtype=torch.float32,
-            )
-            ctx_vec = meta.encode_context(
-                engine.world.is_night,
-                alive_count,
-                avg_hunger,
-                avg_energy,
-                engine.world.available_resource("field"),
-                engine.world.available_resource("forest"),
-            )
-            meta.record(ctx_vec, target)
-
         # Phase 4: Recursive Theory of Mind — strategic simulation
         if engine.world.tick % 15 == 0:
             from village_sim.cognition.recursive_tom import RecursiveTheoryOfMind
@@ -1166,14 +1114,6 @@ class AgentCognitionPhase(SimulationPhase):
                 if summary and summary != "No story yet.":
                     lines.append(f"narrative   -> {agent.name:<8} | {summary}")
 
-        # Phase 30: Attention relevance feedback
-        if hasattr(engine, "attention_engine") and agent.attention_focus:
-            outcome_score = engine.action_handler.last_outcomes.get(agent.agent_id, 0.0)
-            for focus in agent.attention_focus:
-                engine.attention_engine.apply_relevance_feedback(
-                    agent, focus, outcome_score
-                )
-
         # Phase 31: Intrinsic goal progress feedback
         if hasattr(engine, "goal_generator_manager"):
             gen = engine.goal_generator_manager.get(agent.agent_id)
@@ -1503,7 +1443,6 @@ class AgentCognitionPhase(SimulationPhase):
         for agent in engine.agents:
             if not agent.is_alive:
                 engine.forward_model_manager.remove(agent.agent_id)
-                engine.deep_meta_manager.remove(agent.agent_id)
 
         # Phase 1/36: Extended World Model training step (staggered: every 2 ticks)
         if hasattr(engine, "forward_model_manager") and engine.world.tick % 2 == 0:
@@ -1514,16 +1453,6 @@ class AgentCognitionPhase(SimulationPhase):
                         (a.name for a in engine.agents if a.agent_id == aid), aid
                     )
                     lines.append(f"nfm_train   -> {agent_name:<8} | loss={loss:.4f}")
-
-        # Phase 3: Deep Meta-Learning training step (staggered: every 5 ticks)
-        if hasattr(engine, "deep_meta_manager") and engine.world.tick % 5 == 0:
-            meta_losses = engine.deep_meta_manager.train_all()
-            for aid, loss in meta_losses.items():
-                if loss is not None and loss > 0.0:
-                    agent_name = next(
-                        (a.name for a in engine.agents if a.agent_id == aid), aid
-                    )
-                    lines.append(f"meta_train  -> {agent_name:<8} | loss={loss:.4f}")
 
     def _step_curriculum(
         self,
