@@ -1,12 +1,14 @@
-"""Settings of every arm, written by hand from the output of tune.py."""
+"""Settings of every arm, copied by hand from the output of tune.py."""
 
 SETTINGS = {
-    "farkas": {"radius": 3.5, "own_ratio": None, "check": "residual"},
-    "robust": {"ridge": 0.02, "scale": 0.1, "threshold": 0.15},
-    "solo": {"ridge": None},
-    "value_only": {"ridge": None},
-    "predictions": {"ridge": 0.05, "scale": float("inf")},
-    "nearest": {"neighbours": 2},
-    "weight_average": {"share": 0.5},
-    "fedavg": {"rounds": 30, "sweeps": 5},
+    "farkas": {"radius": 4.431, "own_ratio": None, "check": "multiplier",
+               "ripe": 2.9, "margin": 1.6},
+    "robust": {"ridge": 0.1, "scale": 0.02, "threshold": 0.085},
+    "plain": {"ridge": 0.02},  # the inventor's value; not tuned; oracle and hybrid use it
+    "solo": {"ridge": 0.005},
+    "value_only": {"ridge": 0.005},
+    "predictions": {"ridge": 0.3},
+    "nearest": {"neighbours": 4},
+    "weight_average": {"share": 0.0},
+    "fedavg": {"rounds": 60, "sweeps": 5},
 }

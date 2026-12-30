@@ -26,7 +26,7 @@ NOISE = 0.05
 STATED_EPS = 0.06
 LIE = 1.5
 DRIFT_DAY = DAYS // 2
-SCENARIOS = ("honest", "ring3", "ring5", "adaptive3", "adaptive5", "drift", "overconfident")
+SCENARIOS = ("honest", "ring3", "ring5", "adaptive3", "adaptive5", "evasive5", "drift", "overconfident")
 
 Value = Callable[[np.ndarray], np.ndarray]
 
@@ -161,15 +161,20 @@ def _ring_speech(
 
 
 def build_society(
-    seed: int, scenario: str, *, per: int = SAID, ring_bound: float | None = None
+    seed: int, scenario: str, *, per: int = SAID, ring_bound: float | None = None,
+    alarm: tuple[float, float] = (0.1, 0.085),
 ) -> Society:
-    """``ring_bound`` is the tension an adaptive ring keeps its listeners under."""
-    from kronos_lab.experiments.farkas.ring import largest_quiet_lie
+    """An adaptive ring stays under ``ring_bound``, the tension its listeners accept.
+
+    An evasive ring rehearses against robust regression instead, whose ridge and
+    alarm threshold are ``alarm``.
+    """
+    from kronos_lab.experiments.farkas import ring as rings
 
     rng = np.random.default_rng([seed, 71])
     truth, norm = _hidden_value(rng)
     centres = rng.uniform(-1.4, 1.4, (REGIONS, FEATURES))
-    lies = scenario.startswith(("ring", "adaptive"))
+    lies = scenario.startswith(("ring", "adaptive", "evasive"))
     count = int(scenario[-1]) if lies else 0
     liars = tuple(range(AGENTS - count, AGENTS))
     options = _near(rng, centres, rng.integers(REGIONS, size=(AGENTS, DAYS, CHOICES)))
@@ -189,7 +194,7 @@ def build_society(
     }
     height = 0.0
     truth_later = truth
-    if scenario.startswith("adaptive"):
+    if scenario.startswith(("adaptive", "evasive")):
         # The ring wants the village to avoid the richest region.
         lie_at, lie_sign = int(truth(centres).argmax()), -1.0
 
@@ -201,8 +206,13 @@ def build_society(
             ]
 
         public = join(list(parts.values()))
-        bound = ring_bound if ring_bound is not None else (1.15 * norm) ** 2 / 2
-        height = largest_quiet_lie(public, ring, bound, np.random.default_rng([seed, 74]))
+        bodies = rings.shadow_bodies(np.random.default_rng([seed, 74]))
+        if scenario.startswith("evasive"):
+            ears = [rings.RegressionEar(body, public, *alarm) for body in bodies]
+        else:
+            bound = ring_bound if ring_bound is not None else (1.15 * norm) ** 2 / 2
+            ears = [rings.TensionEar(body, public, bound) for body in bodies]
+        height = rings.largest_quiet_lie(ears, ring)
         parts.update(zip(liars, ring(height), strict=True))
     elif liars:
         height = LIE

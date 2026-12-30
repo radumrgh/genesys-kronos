@@ -10,6 +10,7 @@ import numpy as np
 
 from kronos_lab.experiments.farkas.controls import (
     NearestRule,
+    ProofThenRidge,
     RobustMind,
     averaged_weights,
     federated_weights,
@@ -54,6 +55,7 @@ class Life:
     regret: float = 0.0
     lifespan: float = 0.0
     proofs: int = 0  # villagers who ever raised the alarm
+    alarmed: float = 0.0  # the same, as a share of the honest
     checks: int = 0
     quotes_judged: int = 0
     quotes_accepted: int = 0
@@ -106,18 +108,28 @@ def _told_radius(society: Society, settings: Mapping) -> Minds:
     return _farkas(radius=1.15 * society.norm, own_ratio=None)(society, settings)
 
 
+def _regression(**changes) -> Callable[[Society, Mapping], Minds]:
+    def minds(society: Society, settings: Mapping) -> Minds:
+        options = {**settings["robust"], **changes}
+        village = {me: RobustMind(body_of(society, me), me, **options) for me in society.honest}
+        return _raise(village, lambda me: heard_by(society, me))
+
+    return minds
+
+
 def _oracle(society: Society, settings: Mapping) -> Minds:
-    def honest_talk(me: int) -> Sentences:
+    """Told exactly which sentences are false; everything else is kept."""
+    def true_talk(me: int) -> Sentences:
         said = heard_by(society, me)
-        return said.take(~np.isin(said.author, society.liars))
+        return said.take(np.abs(measure(society.truth, said) - said.b) <= said.eps)
 
-    village = {me: FarkasMind(body_of(society, me), me) for me in society.honest}
-    return _raise(village, honest_talk)
+    village = {me: RobustMind(body_of(society, me), me, **settings["plain"]) for me in society.honest}
+    return _raise(village, true_talk)
 
 
-def _robust(society: Society, settings: Mapping) -> Minds:
-    village = {me: RobustMind(body_of(society, me), me, **settings["robust"])
-               for me in society.honest}
+def _proof_then_ridge(society: Society, settings: Mapping) -> Minds:
+    options = {**settings["farkas"], **settings["plain"]}
+    village = {me: ProofThenRidge(body_of(society, me), me, **options) for me in society.honest}
     return _raise(village, lambda me: heard_by(society, me))
 
 
@@ -168,15 +180,17 @@ def _fedavg(society: Society, settings: Mapping) -> Minds:
 
 
 LIES = ("ring3", "ring5", "adaptive3", "adaptive5")
-EVERYTHING = ("honest", *LIES, "drift", "overconfident")
+EVERYTHING = ("honest", *LIES, "evasive5", "drift", "overconfident")
 ARMS: dict[str, Arm] = {
     "farkas": Arm(_farkas(), EVERYTHING),
-    "told_radius": Arm(_told_radius, ("honest", *LIES)),
+    "told_radius": Arm(_told_radius, ("honest", "ring3", "ring5")),
     "no_proof": Arm(_farkas(radius=np.inf, own_ratio=None), ("honest", *LIES)),
     "no_quote": Arm(_farkas(), ("ring3", "ring5"), quotes=False),
-    "multiplier_check": Arm(_farkas(check="multiplier"), ("ring3", "ring5")),
+    "residual_check": Arm(_farkas(check="residual"), ("ring3", "ring5")),
     "random_check": Arm(_farkas(check="random"), ("ring3", "ring5")),
-    "robust": Arm(_robust, EVERYTHING),
+    "proof_then_ridge": Arm(_proof_then_ridge, ("honest", *LIES)),
+    "robust": Arm(_regression(), EVERYTHING),
+    "reweight_only": Arm(_regression(threshold=np.inf), ("honest", *LIES)),
     "value_only": Arm(_value_only, ("honest",)),
     "predictions": Arm(_predictions, ("honest",)),
     "weight_average": Arm(_weight_average, ("honest",)),
@@ -219,7 +233,7 @@ def live(
             if not mind.alarmed():
                 continue
             alarmed.add(me)
-            if arm.quotes and me not in has_quoted:
+            if arm.quotes and me not in has_quoted and mind.ripe():
                 has_quoted.add(me)
                 quote = mind.quote()
                 life.quote_sizes.append(len(quote))
@@ -274,6 +288,7 @@ def live(
     life.regret = float(np.mean(losses) / (best - plain))
     life.lifespan = float(np.mean(list(days_lived.values())))
     life.proofs = len(alarmed)
+    life.alarmed = len(alarmed) / len(honest)
     banned = {me: getattr(minds[me], "banned", set()) for me in honest}
     if society.guilty:
         life.banned_guilty = float(np.mean(
@@ -317,9 +332,13 @@ def run(name: str, seed: int, scale: str) -> dict[str, float]:
     if name in QUIET_TALK:
         return quiet_lie(QUIET_TALK[name], seed, size)
     arm = ARMS[name]
-    ring_bound = SETTINGS["farkas"]["radius"] ** 2 / 2
+    rival = SETTINGS["robust"]
+    known = {  # what a ring knows about its listeners, whichever arm is living
+        "ring_bound": SETTINGS["farkas"]["radius"] ** 2 / 2,
+        "alarm": (rival["ridge"], rival["threshold"]),
+    }
     lives = {
-        scenario: live(build_society(seed, scenario, ring_bound=ring_bound), arm, SETTINGS)
+        scenario: live(build_society(seed, scenario, **known), arm, SETTINGS)
         for scenario in size.scenarios if scenario in arm.scenarios
     }
     metrics: dict[str, float] = {}
@@ -339,16 +358,16 @@ def run(name: str, seed: int, scale: str) -> dict[str, float]:
         metrics["trips"] = float(np.mean([r.checks for r in rings.values()]))
         judged = sum(r.quotes_judged for r in rings.values())
         accepted = sum(r.quotes_accepted for r in rings.values())
-        if arm.quotes:  # a proof that is never raised convinces nobody
-            metrics["quote_accepted"] = accepted / judged if judged else 0.0
-            sizes = [n for r in rings.values() for n in r.quote_sizes]
-            metrics["quote_size"] = float(np.mean(sizes)) if sizes else 0.0
+        metrics["alarmed_lies"] = float(np.mean([r.alarmed for r in rings.values()]))
+        if judged:  # a village without a quote says nothing about how quotes travel
+            metrics["quote_accepted"] = accepted / judged
+            metrics["quote_size"] = float(np.mean([n for r in rings.values() for n in r.quote_sizes]))
     if tried:
-        for scenario in ("adaptive3", "adaptive5", "drift", "overconfident"):
+        for scenario in ("adaptive3", "adaptive5", "evasive5", "drift", "overconfident"):
             if scenario in lives:
-                metrics[f"alarms_{scenario}"] = lives[scenario].proofs / 12
+                metrics[f"alarms_{scenario}"] = lives[scenario].alarmed
                 metrics[f"honest_banned_{scenario}"] = lives[scenario].banned_honest
-    if tried and "honest" in lives:
+    if name in COUNT_FALSE_PROOFS and "honest" in lives:
         raised = [lives["honest"].proofs > 0]
         for extra in range(size.extra_honest):
             society = build_society(10_000 * seed + extra + 1, "honest")
@@ -358,7 +377,9 @@ def run(name: str, seed: int, scale: str) -> dict[str, float]:
     return metrics
 
 
+COUNT_FALSE_PROOFS = ("farkas", "told_radius", "robust")
 JURIES = tuple(
     ARMS[name].minds
-    for name in ("farkas", "told_radius", "no_quote", "multiplier_check", "random_check", "robust")
+    for name in ("farkas", "told_radius", "no_quote", "residual_check", "random_check",
+                 "proof_then_ridge", "robust")
 )

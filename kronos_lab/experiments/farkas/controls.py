@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from kronos_lab.experiments.farkas.mechanism import Body, Juror, Ledger, Mind
+from kronos_lab.experiments.farkas.mechanism import Body, FarkasMind, Juror, Ledger, Mind
 from kronos_lab.experiments.farkas.world import Sentences, Society, join
 
 ROUNDS = 10  # of reweighting
@@ -53,6 +53,9 @@ class RobustMind(Juror, Ledger):
     def alarmed(self) -> bool:
         return self.alarm > self.threshold
 
+    def ripe(self) -> bool:
+        return self.alarmed()
+
     def predict(self, x: np.ndarray) -> np.ndarray:
         return self.body(x) @ self._weights
 
@@ -66,6 +69,23 @@ class RobustMind(Juror, Ledger):
         self.add(self.not_banned(quote))
         self.settle()
         return self.alarmed()
+
+
+class ProofThenRidge(FarkasMind):
+    """Trials run on tension, but behaviour comes from ridge regression.
+
+    This is how the inventor's own lying experiments scored the mechanism. It shows
+    whether a loss comes from the proofs or from the projection rule.
+    """
+
+    def __init__(self, body: Body, me: int, ridge: float, **options) -> None:
+        super().__init__(body, me, **options)
+        self.ridge = ridge
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        held = np.flatnonzero(self.held)
+        gram = self.gram[np.ix_(held, held)] + self.ridge * np.eye(len(held))
+        return self.body(x) @ (np.linalg.solve(gram, self.said.b[held]) @ self.rows[held])
 
 
 class NearestRule(Ledger):

@@ -3,15 +3,17 @@
 import numpy as np
 import pytest
 
-from kronos_lab.experiments.farkas import arms
+from kronos_lab.experiments.farkas import EXPERIMENT, arms, ring
 from kronos_lab.experiments.farkas.arms import ARMS, live
 from kronos_lab.experiments.farkas.controls import NearestRule, RobustMind
 from kronos_lab.experiments.farkas.mechanism import (
     Body,
     FarkasMind,
     Mind,
+    exact_step,
     rederives,
     shrink_proof,
+    tension_of,
 )
 from kronos_lab.experiments.farkas.settings import SETTINGS
 from kronos_lab.experiments.farkas.world import (
@@ -20,6 +22,7 @@ from kronos_lab.experiments.farkas.world import (
     Sentences,
     build_society,
     join,
+    measure,
 )
 
 
@@ -173,7 +176,7 @@ def test_a_check_convicts_the_liar_and_closes_the_trial():
 
 @pytest.fixture(scope="module")
 def lying_village():
-    return build_society(2, "ring5").of_listeners(3)
+    return build_society(2, "ring5").of_listeners(2)
 
 
 def life_of(arm, society):
@@ -185,8 +188,7 @@ def test_every_arm_gets_the_same_world(monkeypatch):
 
     def spy(seed, scenario, **options):
         society = build_society(seed, scenario, **options)
-        key = (seed, scenario, tuple(sorted(options.items())))
-        seen.setdefault(key, set()).add(society.fingerprint())
+        seen.setdefault((seed, scenario), set()).add(society.fingerprint())
         return society
 
     monkeypatch.setattr(arms, "build_society", spy)
@@ -195,7 +197,7 @@ def test_every_arm_gets_the_same_world(monkeypatch):
     for arm in ARMS:
         if arm not in arms.QUIET_TALK:
             arms.run(arm, 5, "smoke")
-    assert {key[:2] for key in seen} >= {(5, "honest"), (5, "ring3")}
+    assert set(seen) >= {(5, "honest"), (5, "ring3")}
     assert all(len(prints) == 1 for prints in seen.values())
 
 
@@ -238,11 +240,12 @@ def test_value_only_minds_hear_no_relation_from_others(lying_village):
         assert (mind.said.a[others, 1] == 0).all()
 
 
-def test_solo_minds_hear_nobody_and_the_oracle_hears_no_liar(lying_village):
+def test_solo_minds_hear_nobody_and_the_oracle_hears_no_false_sentence(lying_village):
     for me, mind in ARMS["solo"].minds(lying_village, SETTINGS).items():
         assert set(mind.said.author) == {me}
     for mind in ARMS["oracle"].minds(lying_village, SETTINGS).values():
-        assert not set(mind.said.author) & set(lying_village.liars)
+        error = np.abs(measure(lying_village.truth, mind.said) - mind.said.b)
+        assert (error <= mind.said.eps).all()
 
 
 def test_robust_regression_discounts_the_speaker_who_contradicts_the_rest():
@@ -271,3 +274,99 @@ def test_shared_body_averaging_agrees_on_one_mind(lying_village):
     assert np.allclose(births, births[0]) and np.abs(births).max() > 0
     private = ARMS["weight_average"].minds(lying_village, SETTINGS)
     assert len({mind.body.width for mind in private.values()}) > 1
+
+
+def test_the_hybrid_tries_by_tension_but_acts_by_regression(lying_village):
+    hybrid = ARMS["proof_then_ridge"].minds(lying_village, SETTINGS)
+    full = ARMS["farkas"].minds(lying_village, SETTINGS)
+    sites = lying_village.options[0, 0]
+    for me in full:
+        assert hybrid[me].tension == full[me].tension
+        assert not np.allclose(hybrid[me].predict(sites), full[me].predict(sites))
+
+
+def test_reweighting_alone_never_opens_a_trial(lying_village):
+    life = life_of("reweight_only", lying_village)
+    assert life.checks == life.proofs == 0
+
+
+def test_claims_carry_the_inventors_thresholds():
+    claims = {claim.name: claim for claim in EXPERIMENT.claims}
+    assert claims["no_false_proofs"].min_gain <= 0.01
+    assert claims["proofs_travel"].min_gain >= 0.80
+    halved = [c for c in EXPERIMENT.claims if c.metric == "log2_regret_honest"]
+    assert len(halved) == 4 and all(c.min_gain >= 1.0 for c in halved)
+    assert EXPERIMENT.full_seeds >= 20
+
+
+def test_a_proof_is_quoted_only_once_it_has_grown_past_the_bound():
+    mind = FarkasMind(body(0), me=0, radius=3.0, ripe=2.0)
+    mind.add(contradiction())
+    mind.settle()
+    assert mind.alarmed() and mind.ripe()
+    mind.tension = 1.5 * mind.bound
+    assert mind.alarmed() and not mind.ripe()
+
+
+def test_a_wider_margin_keeps_more_tension_in_the_quote():
+    society = build_society(206, "ring5").of_listeners(3)
+    minds = [m for m in ARMS["farkas"].minds(society, SETTINGS).values() if m.ripe()]
+    assert minds
+
+    def kept(mind, margin):
+        again = Mind(mind.body)
+        again.add(shrink_proof(mind, mind.bound, margin))
+        again.ruminate(300, stop=3 * mind.bound)
+        return again.tension / mind.bound
+
+    thin = [kept(mind, 1.1) for mind in minds]
+    thick = [kept(mind, 2.0) for mind in minds]
+    assert min(thin) > 1.0
+    assert sum(thick) > sum(thin)
+
+
+def test_a_few_sweeps_already_reach_the_exact_optimum():
+    """Optimality: idle sentences fit, working ones sit exactly on their edge."""
+    society = build_society(200, "honest").of_listeners(3)
+    for me in society.honest:
+        mind = Mind(arms.body_of(society, me))
+        mind.add(arms.heard_by(society, me))
+        mind.ruminate(60)
+        error = mind.said.b - mind.gram @ mind.multipliers
+        works = mind.multipliers != 0
+        edge = np.sign(mind.multipliers) * mind.said.eps
+        assert np.abs(error - edge)[works].max() < 2e-3
+        assert (np.abs(error) - mind.said.eps)[~works].max() < 2e-3
+
+
+def test_a_rehearsed_ring_stays_quiet_and_a_slightly_larger_lie_would_not():
+    rng = np.random.default_rng(3)
+    places = rng.normal(size=(15, FEATURES)) * 0.5
+    public = join([value(x, 1.0, 0.06, 1) for x in places])
+
+    def plan(height):
+        return [value(x, 1.0 - height, 0.06, 2) for x in places + 0.1]
+
+    for ear in (ring.TensionEar(body(1), public, 5.0), ring.RegressionEar(body(1), public, 0.1, 0.1)):
+        height = ring.largest_quiet_lie([ear], plan)
+        assert 0.0 < height < ring.HIGHEST
+        assert ear.quiet(join(plan(height)))
+        assert not ear.quiet(join(plan(height + 0.05)))
+
+
+def test_an_exact_step_is_refused_when_it_would_lower_tension():
+    """A check repeats the place it checks, so the exact step can be singular."""
+    rng = np.random.default_rng(0)
+    taken = 0
+    for _ in range(2000):
+        n = int(rng.integers(2, 6))
+        rows = body(1, 200)(rng.normal(size=(n, FEATURES)))
+        rows = np.concatenate([rows, rows[:1] * (1 + 1e-15)])
+        gram, target = rows @ rows.T, rng.normal(size=n + 1)
+        eps, lam = np.full(n + 1, 0.06), rng.normal(size=n + 1) * 0.1
+        before = tension_of(gram @ lam, target, eps, lam)
+        after = exact_step(gram, target, eps, lam, limit=np.inf)
+        if after is not None:
+            taken += 1
+            assert tension_of(gram @ after, target, eps, after) >= before
+    assert taken > 100

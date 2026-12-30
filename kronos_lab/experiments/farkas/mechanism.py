@@ -14,9 +14,12 @@ import numpy as np
 from kronos_lab.experiments.farkas.world import FEATURES, Sentences, join
 
 SWEEPS = 150
+LEAP_EVERY = 8  # sweeps between exact steps
+LEAP = 10.0  # about R^2 / 2: with more tension than this, an exact step is not trusted
 STOP = 3.0  # keep looking for a proof until tension is this many times the bound
 TINY = 1e-9  # 'x beats x' has no direction to push in
 MARGIN = 1.3  # a quote must keep this much tension, or it does not travel
+RIPE = 1.5  # and is not spoken before tension has grown this far past the bound
 
 
 class Body:
@@ -42,17 +45,57 @@ def tension_of(gradient: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: n
     return float(lam @ target - eps @ np.abs(lam) - 0.5 * lam @ gradient)
 
 
+def exact_step(
+    gram: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: np.ndarray, limit: float
+) -> np.ndarray | None:
+    """Solve exactly for the sentences now at work, retiring those that go quiet.
+
+    Tension only rises along the way, unless the system is singular, as it is when two
+    sentences share a place. Returns None if tension would fall or explode.
+    """
+    before = tension_of(gram @ lam, target, eps, lam)
+    lam = lam.copy()
+    for _ in range(len(lam)):
+        work = np.flatnonzero(lam)
+        if not len(work):
+            return None
+        now, side = lam[work], np.sign(lam[work])
+        try:
+            exact = np.linalg.solve(gram[np.ix_(work, work)], target[work] - eps[work] * side)
+        except np.linalg.LinAlgError:
+            return None
+        crossing = exact * side <= 0
+        if not crossing.any():
+            lam[work] = exact
+            return lam if before <= tension_of(gram @ lam, target, eps, lam) <= limit else None
+        share = np.where(crossing, now / np.where(crossing, now - exact, 1.0), np.inf)
+        first = int(share.argmin())
+        lam[work] = now + share[first] * (exact - now)
+        lam[work[first]] = 0.0
+    return None
+
+
 def project(
     gram: np.ndarray, target: np.ndarray, eps: np.ndarray, lam: np.ndarray, sweeps: int,
     stop: float | None = None, tolerance: float = 1e-3,
 ) -> tuple[np.ndarray, float]:
-    """Dual coordinate ascent. Sentences that already fit are never touched."""
+    """Dual coordinate ascent. Sentences that already fit are never touched.
+
+    Every few sweeps an exact step on the working sentences saves the slow tail. It
+    is refused when it would explode, as it does when the sentences contradict.
+    """
     lam = lam.copy()
     size = np.maximum(gram.diagonal(), TINY)
     pull, slack, root = 1.0 / size, eps / size, np.sqrt(size)
     gradient = gram @ lam
     aim, pull_of, slack_of = target.tolist(), pull.tolist(), slack.tolist()
-    for _ in range(sweeps):
+    consistent = True  # until an exact step explodes
+    for sweep in range(1, sweeps + 1):
+        if consistent and sweep % LEAP_EVERY == 0:
+            leap = exact_step(gram, target, eps, lam, LEAP)
+            consistent = leap is not None
+            if consistent:
+                lam, gradient = leap, gram @ leap
         z = lam + (target - gradient) * pull
         wanted = np.sign(z) * np.maximum(np.abs(z) - slack, 0.0)
         moving = np.flatnonzero(np.abs(wanted - lam) * root > tolerance)
@@ -157,11 +200,11 @@ class Mind(Ledger):
         return self.body(x) @ self.weights
 
 
-def shrink_proof(mind: Mind, bound: float) -> Sentences:
+def shrink_proof(mind: Mind, bound: float, margin: float = MARGIN) -> Sentences:
     """Drop the quietest quarter again and again while the proof keeps a margin."""
     index = np.flatnonzero(mind.held & (mind.multipliers != 0))
     lam = mind.multipliers[index]
-    goal = min(MARGIN * bound, bound + 0.5 * (mind.tension - bound))
+    goal = min(margin * bound, bound + 0.5 * (mind.tension - bound))
     drop = 0.25
     while len(index) > 1:
         quiet = np.argsort(np.abs(lam))[: max(1, int(len(index) * drop))]
@@ -236,13 +279,15 @@ class FarkasMind(Juror, Mind):
 
     def __init__(
         self, body: Body, me: int, radius: float = np.inf, own_ratio: float | None = None,
-        check: str = "residual", birth: np.ndarray | None = None,
+        check: str = "residual", ripe: float = RIPE, margin: float = MARGIN,
+        birth: np.ndarray | None = None,
     ) -> None:
         Mind.__init__(self, body, birth)
         Juror.__init__(self, me)
         self.radius = radius
         self.own_ratio = own_ratio
         self.check = check
+        self.ripeness, self.margin = ripe, margin
         self._dice = np.random.default_rng([me, 7])
 
     @property
@@ -266,8 +311,11 @@ class FarkasMind(Juror, Mind):
     def alarmed(self) -> bool:
         return self.tension > self.bound
 
+    def ripe(self) -> bool:
+        return self.tension > self.ripeness * self.bound
+
     def quote(self) -> Sentences:
-        return shrink_proof(self, self.bound)
+        return shrink_proof(self, self.bound, self.margin)
 
     def receive(self, quote: Sentences) -> bool:
         """Accept a proof only if my own brain derives it again."""
