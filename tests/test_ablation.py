@@ -154,6 +154,37 @@ def test_culture_off_really_stops_culture(tmp_path):
     assert not [line for line in off_logs if line.startswith(CULTURE_LINES)]
 
 
+def test_culture_off_replaces_only_methods_that_a_run_uses(tmp_path, monkeypatch):
+    """Switching off what nobody calls would look like evidence of no effect."""
+    from village_sim.simulation.engine import SimulationEngine
+
+    switched, called = set(), set()
+
+    def watch(target, **results):
+        for method in results:
+            name = f"{type(target).__name__}.{method}"
+            original = getattr(target, method)
+            switched.add(name)
+
+            def watched(*args, _name=name, _original=original, **kwargs):
+                called.add(_name)
+                return _original(*args, **kwargs)
+
+            setattr(target, method, watched)
+
+    monkeypatch.setattr(ablation, "_disable", watch)
+    engine = SimulationEngine(
+        replace(SMALL, starting_agents=6, database_path=tmp_path / "v.db", persist_interval=0),
+        reset=True,
+    )
+    ablation.culture_off(engine)
+    for _ in range(60):
+        engine.step()
+    engine.close()
+    # Rituals have never appeared in an ordinary run: see ARCHITECTURE.md, known limits.
+    assert switched - called == {"RitualTransmission.synchronize_ritual"}
+
+
 def test_neural_training_off_really_stops_training(tmp_path):
     _, on_logs = _engine_under("cognitive", tmp_path, 30)
     _, off_logs = _engine_under("neural_training_off", tmp_path, 30)

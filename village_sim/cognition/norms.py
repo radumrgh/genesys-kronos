@@ -81,10 +81,3 @@ class NormsEngine:
             return f"Observed {actor.name} violate norm: {violated_norm}"
         
         return None
-
-    def get_norm_compliance_bonus(self, agent_id: str, plan_rules: list[str]) -> float:
-        """Returns a bonus/penalty based on compliance with active norms."""
-        score = 0.1 * len(set(plan_rules) & set(self.active_norms.keys()))
-        # Penalize taboos heavily
-        taboo_penalty = sum(2.0 for r in plan_rules if r in self.taboos)
-        return score - taboo_penalty

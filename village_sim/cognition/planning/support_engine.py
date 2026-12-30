@@ -266,12 +266,6 @@ def norm_compliance_bias(
             if norm.action == proposal.action_type:
                 bias += (-0.08 if norm.forbids else 0.08) * norm.strength
 
-    # Legacy norms engine compliance
-    if planner._norms_engine is not None and proposal.applied_rules:
-        bias += planner._norms_engine.get_norm_compliance_bonus(
-            agent.agent_id, proposal.applied_rules
-        )
-
     return round(bias, 4)
 
 

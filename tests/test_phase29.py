@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from unittest.mock import MagicMock
-
 from village_sim.cognition.planner import HTNPlanner
 from village_sim.cognition.cultural_evolution import EmergentNormsEngine, EmergentNorm
 from village_sim.agents.models import AgentState
@@ -37,13 +35,10 @@ class TestNormEnforcement:
 
     def test_norm_compliance_bias_from_internalized_norms(self):
         world = MockWorld()
-        norms_engine = MagicMock()
-        norms_engine.get_norm_compliance_bonus = MagicMock(return_value=0.0)
         emergent = EmergentNormsEngine()
 
         planner = HTNPlanner(
             world,
-            norms_engine=norms_engine,
             emergent_norms_engine=emergent,
         )
 

@@ -32,14 +32,6 @@ class SimulationConfig:
     database_path: Path = Path("data/village.db")
     seed: int = 7
 
-    # Biological Simulation (modified for population growth)
-    max_health: float = 1.0
-    starvation_health_penalty: float = 0.03
-    old_age_threshold: int = 600
-    max_lifespan: int = 1200
-    reproduction_cooldown: int = 24
-    min_trust_for_offspring: float = 0.30
-
     # Level 9: Crafting & Experiment
     discover_chance: float = 0.25
 
@@ -78,11 +70,6 @@ class SimulationConfig:
             errors.append(
                 f"min_goal_lifetime must be >= 0, got {self.min_goal_lifetime}"
             )
-        if self.old_age_threshold >= self.max_lifespan:
-            errors.append(
-                f"old_age_threshold ({self.old_age_threshold}) must be < "
-                f"max_lifespan ({self.max_lifespan})"
-            )
 
         for name in [
             "forest_noise_chance",
@@ -98,9 +85,6 @@ class SimulationConfig:
             "belief_decay_per_tick",
             "contradiction_penalty",
             "hearsay_penalty_per_hop",
-            "starvation_health_penalty",
-            "max_health",
-            "min_trust_for_offspring",
         ]:
             val = getattr(self, name)
             if not (0.0 <= val <= 1.0):

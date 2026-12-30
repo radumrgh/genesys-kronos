@@ -98,7 +98,6 @@ def culture_off_except_emergent_norms(engine: SimulationEngine) -> None:
         engine.norms_engine,
         update_norms=None,
         observe_violation=None,
-        get_norm_compliance_bonus=0.0,
     )
     _disable(engine.myth_engine, evolve_myths=[])
     _disable(engine.dream_engine, process_dreams=None, process_collective_unconscious=[])

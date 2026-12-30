@@ -81,7 +81,6 @@ class HTNPlanner:
         experiment_engine=None,
         causal_engine: Optional[CausalEngine] = None,
         counterfactual_engine: Optional[CounterfactualEngine] = None,
-        norms_engine=None,
         emergent_norms_engine=None,
         concept_formation_engine=None,
         global_workspace=None,
@@ -90,7 +89,6 @@ class HTNPlanner:
         self._experiment_engine = experiment_engine
         self._causal_engine = causal_engine
         self._counterfactual_engine = counterfactual_engine
-        self._norms_engine = norms_engine
         self._emergent_norms_engine = emergent_norms_engine
         self._concept_formation_engine = concept_formation_engine
         self._global_workspace = global_workspace

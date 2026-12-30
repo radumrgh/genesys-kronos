@@ -212,7 +212,6 @@ class SimulationEngine:
             self.experiment_engine,
             causal_engine=self.causal_engine,
             counterfactual_engine=self.counterfactual_engine,
-            norms_engine=self.norms_engine,
             emergent_norms_engine=self.emergent_norms_engine,
             concept_formation_engine=self.concept_formation_engine,
             global_workspace=self.global_workspace,
