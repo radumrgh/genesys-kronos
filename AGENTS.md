@@ -25,7 +25,7 @@ code in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `joy` | 0.0–1.0 | Positive emotional state |
 | `despair` | 0.0–1.0 | Hopelessness |
 | `anger` | 0.0–1.0 | Makes attacks an option |
-| `age` | 0–`max_age` | Increments every tick |
+| `age` | int | Increments every tick; health falls from 80% of `max_age` on, and faster past it |
 
 ### Combat & Corruption
 | Field | Range | Description |
@@ -68,7 +68,7 @@ except through `ego_strength`. Do not describe them as working features.
 | `agent.narrative_self` | NarrativeSelf | `identity_traits`, for example `ego_strength`; ego shifts fear and curiosity when goals are chosen |
 | `agent.autonomous_curriculum` | AutonomousCurriculum | Meant to list knowledge gaps; stays empty |
 | `engine.myth_engine` | MythEngine | Meant to hold shared stories; none has appeared in an ordinary run |
-| `engine.coalition_negotiator` | CoalitionNegotiator | Alliances between agents that trust each other; membership has no effect |
+| `engine.coalition_negotiator` | CoalitionNegotiator | Alliances, formed when one agent trusts another enough (the other is not asked); membership has no effect |
 | `engine.cultural_revolution` | CulturalRevolutionEngine | Meant to resolve conflicts between norms |
 
 Agents born or arriving during a run may have `None` for
@@ -95,7 +95,7 @@ the same seeds and scenario for each.
 ```
 Spawn (factory.py)
   → once per tick, while alive:
-      Needs and ageing; death at health ≤ 0 or age ≥ max_age
+      Needs and ageing; death at health ≤ 0
       Perception (5×5 cells around the agent)
       Models of other agents, goals
       Planning and choice of an action (depends on the controller)

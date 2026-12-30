@@ -97,7 +97,7 @@ change the numbers that others draw. Older code still shares the single stream
 
 ## Known limits
 
-Found by an audit of commit `edbffa4` in December 2026. Check the code before
+Found by an audit of commit `1af2cd9` in December 2026. Check the code before
 relying on any of these, because repairs are under way.
 
 - Most actions are moves, and villagers under the `cognitive` controller are
@@ -109,7 +109,10 @@ relying on any of these, because repairs are under way.
   Being called in a tick is not evidence of an effect; compare runs with and
   without the module.
 - Myths and rituals have never appeared in an ordinary run.
-- A continued village loses the position of its random generators and most of
-  its learned networks.
+- A continued village loses the position of its random generators, most of its
+  learned networks, its alliances and its myths.
 - Each snapshot reads the full event history again, so long runs become slower
   when they are watched in the browser.
+- The web server refuses requests from other sites by comparing `Origin` with
+  `Host`, but does not check `Host` itself, so an attack by DNS rebinding could
+  still control the village.

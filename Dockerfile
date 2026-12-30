@@ -12,7 +12,8 @@ COPY village_sim/ ./village_sim/
 RUN pip install --no-cache-dir ".[dev]"
 
 COPY tests/ ./tests/
-COPY *.py *.md ./
+COPY docs/ ./docs/
+COPY *.py *.md LICENSE Dockerfile ./
 
 EXPOSE 5000
 

@@ -19,7 +19,7 @@ how many hand-picked thresholds a run had passed, several of which did not
 measure what their names said. Please do not cite any of them, and ignore any
 `proto_agi` figure you still find in a report.
 
-An audit in December 2026 (of commit `edbffa4`) found that:
+An audit in December 2026 (of commit `1af2cd9`) found that:
 
 - a controller of a few lines (eat when hungry, rest when tired, otherwise fetch
   food) kept villagers in better condition than the full cognitive stack, mainly
@@ -63,7 +63,9 @@ python main.py --reset --ticks 200 --scenario C --snapshot data/snapshot.json
 
 A continued village keeps its world, villagers, relationships, beliefs, rules
 and events. It does not continue exactly as an uninterrupted run would: the
-random generator restarts from the seed and most learned networks start again.
+random generator restarts from the seed, most learned networks start again and
+alliances are lost. Only the web server remembers the scenario; give `main.py`
+the same `--scenario` again.
 
 ### Web server
 
@@ -98,7 +100,7 @@ docker compose up web        # http://127.0.0.1:5000, on this computer only
 ```python
 from village_sim.sdk import ConfigBuilder, Simulation
 
-config = ConfigBuilder().database("data/demo.db").agents(8).seed(7).scenario("C").build()
+config = ConfigBuilder().database("data/demo/village.db").agents(8).seed(7).scenario("C").build()
 
 with Simulation.create(config, reset=True) as sim:
     sim.on_event(lambda sim, kind, event: print(event["tick"], kind, event["summary"]))
