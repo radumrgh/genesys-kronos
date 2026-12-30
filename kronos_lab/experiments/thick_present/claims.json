@@ -1,0 +1,94 @@
+{
+  "key": "thick_present",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "K1 futures must touch: others frozen",
+      "metric": "harvest",
+      "contender": "full",
+      "opponent": "frozen_others",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K1 futures must touch: another world's",
+      "metric": "harvest",
+      "contender": "full",
+      "opponent": "otherworld",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K1 futures must touch: uncoupled",
+      "metric": "harvest",
+      "contender": "full",
+      "opponent": "uncoupled",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K2 selves matter: one self",
+      "metric": "harvest",
+      "contender": "full",
+      "opponent": "one_self",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K2 selves matter: reshuffled",
+      "metric": "harvest",
+      "contender": "full",
+      "opponent": "reshuffled",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K3 thickness pays at equal compute",
+      "metric": "harvest",
+      "contender": "full",
+      "opponent": "thin_6",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K4 selves find their own number",
+      "metric": "gap_to_best_fixed",
+      "contender": "budding",
+      "opponent": null,
+      "min_gain": -0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K5 the time axis beats plain layers",
+      "metric": "harvest_hidden",
+      "contender": "learned",
+      "opponent": "flat",
+      "min_gain": 0.03,
+      "higher_is_better": true
+    },
+    {
+      "name": "K6 learning beats the hand rule",
+      "metric": "harvest_hidden",
+      "contender": "learned",
+      "opponent": "hand",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "K7 local tissue reaches global script",
+      "metric": "harvest_hidden",
+      "contender": "learned",
+      "opponent": "script_hidden",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "K8 an institution carries value",
+      "metric": "harvest_after_turnover",
+      "contender": "place",
+      "opponent": "place_wiped",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    }
+  ]
+}

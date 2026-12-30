@@ -2,7 +2,7 @@
 
 **Question.** Can bodies coordinate because their futures touch before they do?
 
-**Verdict:** @@VERDICT@@
+**Verdict:** not run yet. The claims are frozen in `claims.json`.
 
 ## The idea
 
@@ -92,4 +92,65 @@ learned rule was not combined with budding or with place memory.
   running. `told_by_the_living`: the memory of a site dies with the last living body that
   saw it open. `schedule_given`: upper reference.
 
-@@REST@@
+## Tuning record
+
+All on seeds below 1000. The hand-rule arms each got the same 16 settings of the law (the
+inventor's first, then 15 random draws from the space in `tune.py`), on the same three seeds
+of eight worlds. The crowd arms got 16 settings on two seeds of eight worlds for each crowd
+size; `best_fixed` got 16 (count, setting) pairs **for each** crowd size, while `budding` had to
+find one setting for all three. The scripts were searched exhaustively (8 and 16 settings).
+The best mean won. The chosen values are in `settings.py`.
+
+| arm | inventor's setting | best | second | worst | CPU s |
+|---|---|---|---|---|---|
+| `full` | 0.532 | 0.656 | 0.633 | 0.490 | 68 |
+| `frozen_others` | 0.447 | 0.477 | 0.476 | 0.424 | 66 |
+| `otherworld` | 0.453 | 0.463 | 0.462 | 0.416 | 60 |
+| `uncoupled` | 0.450 | 0.468 | 0.468 | 0.418 | 49 |
+| `one_self` | 0.456 | 0.468 | 0.467 | 0.416 | 28 |
+| `reshuffled` | 0.474 | 0.479 | 0.474 | 0.387 | 50 |
+| `never_descends` | 0.303 | 0.477 | 0.395 | 0.034 | 43 |
+| `thin_6` | 0.471 | 0.584 | 0.565 | 0.417 | 46 |
+| `thick_18` | 0.577 | 0.649 | 0.645 | 0.544 | 47 |
+| `script_known` |  | 0.662 | 0.662 | 0.285 | 9 |
+| `hand` | 0.587 | 0.620 | 0.611 | 0.509 | 45 |
+| `script_hidden` |  | 0.650 | 0.634 | 0.280 | 29 |
+| `fixed_6` | 0.372 | 0.443 | 0.436 | 0.000 | 32 |
+| `fixed_12` | 0.473 | 0.744 | 0.722 | 0.000 | 49 |
+| `fixed_20` | 0.535 | 0.920 | 0.893 | 0.518 | 50 |
+| `two_selves` | 0.596 | 0.651 | 0.636 | 0.453 | 128 |
+| `budding` | 0.638 | 0.699 | 0.683 | 0.592 | 344 |
+| `place` | 0.526 | 0.565 | 0.548 | 0.448 | 108 |
+| `told_by_the_living` | 0.532 | 0.549 | 0.541 | 0.439 | 130 |
+
+Several winners use the lowest temperature in the space, so it may not have been low enough.
+
+**Learned arms.** Two rounds of four short trainings each (400 ticks in 4 worlds), scored on
+the same 24 worlds as `hand`, which has 0.620 there.
+
+| round | tissue | score | flat automaton | score |
+|---|---|---|---|---|
+| 1 | step 1e-3, harvest only | 0.625 | step 1e-3, harvest only | 0.000 |
+| 1 | step 1e-3, imagined harvest too | 0.625 | step 1e-3, taught for half | 0.000 |
+| 1 | step 3e-3, harvest only | 0.616 | step 3e-3, harvest only | 0.000 |
+| 1 | step 3e-3, imagined harvest too | 0.639 | step 3e-3, taught for half | 0.000 |
+| 2 | step 1e-2, harvest only | 0.596 | step 3e-3, taught throughout, window 2 | 0.044 |
+| 2 | step 1e-2, imagined harvest too | 0.603 | step 1e-2, taught throughout, window 2 | 0.109 |
+| 2 | step 3e-3, imagined too, window 5 | 0.614 | step 1e-2, taught throughout, window 1 | 0.182 |
+| 2 | **step 3e-3, harvest only, window 20** | 0.641 | step 1e-2, taught for 3/4, window 2 | 0.083 |
+| extra | | | **step 1e-2, window 1, teacher moves bodies in half the worlds** | 0.253 |
+| extra | | | step 2e-2, the same | 0.210 |
+
+A flat automaton trained on harvest alone never finds a quorum, so it never sees a gradient
+worth following. That says little about the time axis, so I gave it more than the tissue had: a
+teacher (the tuned hand-written tissue, copied move by move), two extra trials, and half again as
+many training ticks in the final runs. The final trainings were two independent replicates per
+arm, 2400 ticks for the tissue and 3600 for the flat automaton, about equal in CPU time. Full
+seeds alternate between the two replicates.
+
+On the same 24 worlds the final weights score 0.610 and 0.611 (tissue), and 0.327 and 0.332
+(flat). The harvest of the tissue's training worlds shows no trend after the first few
+episodes. The flat automaton's own worlds climbed from 0.00 to about 0.28 by tick 1900 and then
+stayed between 0.20 and 0.29 (replicate 0).
+
+(The result section is written after the full run.)

@@ -70,7 +70,8 @@ SCRIPTS = {
     "known": Script(teams=2, choice="earliest", scout="team", compact=True),
     "hidden": Script(teams=2, choice="earliest", scout="spare", compact=True),
 }
+# About the same CPU time for both: nine minutes a replicate. The flat automaton sees more ticks.
 RECIPES = {
-    "tissue": Recipe(),
-    "flat": Recipe(),
+    "tissue": Recipe(ticks=2400, window=20, step=3e-3),
+    "flat": Recipe(ticks=3600, lesson=1, step=1e-2, helper=1.0, taught=1.0, shown=True),
 }

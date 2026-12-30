@@ -41,6 +41,7 @@ class Recipe:
     step: float = 3e-3
     helper: float = 0.0  # weight of the helper signal
     taught: float = 0.5  # part of training in which the flat automaton has a teacher
+    shown: bool = False  # the teacher moves the bodies in every second lesson world
 
 
 def make(kind: str, law: Law, worlds: int, strands: int, size: int, seed: int, rule: Rule):
@@ -60,7 +61,7 @@ def _opening(world: Worlds, time: int) -> Tensor:
 def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
           strands: int = 2, log=None) -> Rule:
     rule = Rule(zero=kind == "tissue", seed=replicate)
-    done = 0
+    done = episode = 0
     optimiser = torch.optim.Adam(rule.parameters(), lr=recipe.step)
     schedule = torch.optim.lr_scheduler.LambdaLR(
         optimiser,
@@ -74,6 +75,7 @@ def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
         window = recipe.lesson if taught else recipe.window
         if world is None or world.time + window > spec.ticks:
             seed = next(seeds)
+            episode += 1
             world = Worlds(spec, seed)
             mind = make(kind, law, spec.worlds, strands, spec.size, seed, rule)
             bodies = world.bodies(labels, strands)
@@ -82,12 +84,13 @@ def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
         for _ in range(window):
             view = world.observe(law.horizon)
             mind.attend(bodies, view)
-            prob = mind.flow_at(world.pos, labels)
+            prob = moves = mind.flow_at(world.pos, labels)
             if taught:
                 with torch.no_grad():
                     teacher.think(bodies.detach(), view.known + law.prior * view.unknown)
                     lesson = teacher.flow_at(world.pos, labels)
                     teacher.descend()
+                moves = lesson if recipe.shown and episode % 2 else prob
                 loss = loss - (lesson * torch.log(prob + 1e-6)).sum(-1).mean()
             elif kind == "tissue" and recipe.helper > 0:
                 future = torch.stack(
@@ -97,7 +100,7 @@ def train(kind: str, law: Law, spec: Spec, recipe: Recipe, replicate: int,
                     spec.worlds * window)
             ground = bodies.reshape(-1, 1, spec.size, spec.size)
             expected = push(ground, mind.flow[:, :, :1]).view_as(bodies)
-            world.step(prob.detach())
+            world.step(moves.detach())
             bodies = world.bodies(labels, strands) + expected - expected.detach()
             if not taught:
                 fed = _opening(world, world.time) * _quorum(bodies.sum(1), spec)
