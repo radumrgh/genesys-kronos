@@ -20,6 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest",
+    "ruff==0.17.8",  # keep in step with .github/workflows/ci.yml
 ]
 
 [project.scripts]
@@ -33,3 +34,10 @@ include = ["village_sim*"]
 markers = [
     "slow: marks tests as slow (deselect with '-m not slow')",
 ]
+
+[tool.ruff]
+target-version = "py311"
+
+[tool.ruff.lint]
+# Real errors only: syntax errors (E9), undefined names, unused imports (F).
+select = ["E9", "F"]

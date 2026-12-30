@@ -1,11 +1,9 @@
 import logging
-import threading
 import time
 from pathlib import Path
 
 from flask import Flask, jsonify, request, send_from_directory
-from flask_socketio import SocketIO, emit
-from dataclasses import replace
+from flask_socketio import SocketIO
 
 from village_sim.sdk import Simulation, ConfigBuilder
 from village_sim.simulation import build_snapshot
@@ -92,7 +90,6 @@ def handle_disconnect():
 
 @socketio.on("tick")
 def handle_ws_tick():
-    import time
     start = time.time()
     sim = get_simulation()
     

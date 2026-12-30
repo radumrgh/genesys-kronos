@@ -121,8 +121,8 @@ jobs:
       - name: Install linting tools
         run: |
           python -m pip install --upgrade pip
-          pip install ruff
+          pip install ruff==0.17.8  # keep in step with pyproject.toml
 
       - name: Run ruff check
         run: |
-          ruff check village_sim/ tests/
+          ruff check .

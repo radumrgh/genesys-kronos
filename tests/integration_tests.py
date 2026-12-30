@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import gc
 import shutil
 import tempfile
 import unittest

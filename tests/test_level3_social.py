@@ -1,10 +1,8 @@
 from __future__ import annotations
-import gc
 import shutil
 import unittest
 import tempfile
 from pathlib import Path
-from unittest.mock import patch
 from village_sim.config import SimulationConfig
 from village_sim.simulation.engine import SimulationEngine
 from village_sim.cognition.tom import TheoryOfMind
