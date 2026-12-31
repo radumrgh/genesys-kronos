@@ -1,6 +1,13 @@
 """How the claims, the contender and the number of seeds are chosen. Written before any
 learner was tuned; ``power.json`` holds the measurements the rule is applied to.
 
+**One amendment, made before the claims were frozen.** The first measurement
+(``power_first.json``) put the contender level with the recipe control: 0.592 against 0.597. Eight
+tuning valleys had been too few to choose by. The learners were then compared again on
+32 tuning valleys, now also halfway between their own promise and the recipe book
+(``tune.py second``), and the control was searched again there too. The claims, the shares and
+the least gains below did not change.
+
 **The contender** is the learner with the highest mean score at 15,000 village pots on the
 tuning seeds, among those that are told nothing about the form of the hidden process and were
 not prepared on other valleys. A learner that is given a small state with smooth moves is told

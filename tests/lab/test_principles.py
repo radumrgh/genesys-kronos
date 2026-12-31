@@ -8,7 +8,8 @@ import numpy as np
 import pytest
 import torch
 
-from kronos_lab.experiments.principles import arms, controls, learners, planner, recipes, valley
+from kronos_lab.experiments.principles import (
+    EXPERIMENT, arms, controls, learners, planner, power, recipes, valley)
 from kronos_lab.experiments.principles.adapter import PROTOTYPE, prototype, valley_of
 
 NET = {"members": 2, "scale": "log", "doubt": 0.2, "blur": 0.0, "batch": 128, "steps": 5,
@@ -203,3 +204,36 @@ def test_a_run_is_a_pure_function():
     again = arms.run("features", 0, "smoke")
     assert {k: v for k, v in first.items() if k != "cpu"} == {
         k: v for k, v in again.items() if k != "cpu"}
+
+
+# --- the contract ----------------------------------------------------------------
+
+
+def test_every_arm_runs_and_every_claim_has_its_metric():
+    first = {arm: arms.run(arm, 1, "smoke") for arm in EXPERIMENT.arms}
+    for claim in EXPERIMENT.claims:
+        for arm in filter(None, (claim.contender, claim.opponent)):
+            assert np.isfinite(first[arm][claim.metric])
+    assert first["neighbours"]["new"] == 0  # it was found best to keep to recipes people ate
+
+
+def test_thresholds_seeds_and_contender_follow_from_the_rule():
+    record = json.loads(power.RECORD.read_text("utf-8"))
+    assert max(record["seeds"]) < 1000
+    assert EXPERIMENT.claims[0].min_gain == power.SCORE_AT_LEAST
+    assert EXPERIMENT.claims[2].min_gain == power.gain_over_recipes(record)
+    assert EXPERIMENT.full_seeds == power.full_seeds(record)
+    second = json.loads((arms.FOLDER / "tuning" / "second.json").read_text("utf-8"))
+    scores = {kind: entry["score"] for kind, entry in second.items() if kind != "recipes"}
+    assert max(scores, key=scores.get) == arms.CONTENDER == record["contender_is"]
+    assert set(scores) <= set(arms.UNPREPARED)
+
+
+def test_the_control_was_searched_as_hard_as_the_learners():
+    def trials(name):
+        return len(json.loads((arms.FOLDER / "tuning" / f"{name}.json").read_text())["trials"])
+
+    assert trials("recipes") == trials("recurrent") == 32
+    assert {trials(name) for name in ("features", "regimes", "neighbours")} == {24}
+    second = json.loads((arms.FOLDER / "tuning" / "second.json").read_text("utf-8"))
+    assert len(second["recipes"]["trials"]) == len(second["neighbours"]["trials"]) == 24

@@ -189,7 +189,8 @@ def evaluate(make, seed: int, ticks: int = TICKS, plan: Plan | None = None,
     """``score``: food, 0 for random cooks and 1 for people who know everything.
 
     ``opening``: food in the first 100 pots at pits that opened after the lessons ended, as a
-    share of the best recipe there. Missing if no such pit was used 100 times.
+    share of the best recipe there. Missing if no such pit was used 100 times; ``opened`` says how
+    many were.
     ``fresh``: the same for 24 pits nobody has seen, asked of the plan directly. Every pit
     counts, also those where the villagers would not have dug. ``promise``: food promised at
     those pits per food received. ``new``: share of those recipes that were not in the lesson
@@ -200,7 +201,7 @@ def evaluate(make, seed: int, ticks: int = TICKS, plan: Plan | None = None,
     taught = max(_pots(seed, "watch")[1])
     openings = [np.mean(rates[:FIRST_POTS]) / _best_rate(seed, pit)
                 for pit, rates in meals.items() if pit > taught and len(rates) >= FIRST_POTS]
-    out = {"score": (food - low) / (high - low)}
+    out = {"score": (food - low) / (high - low), "opened": len(openings)}
     if openings:
         out["opening"] = float(np.mean(openings))
     if plan is not None:

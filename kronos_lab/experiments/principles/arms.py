@@ -17,41 +17,72 @@ import numpy as np
 from kronos_lab.experiments.principles import controls, learners, planner, recipes, valley
 
 FOLDER = Path(__file__).parent
-UNPREPARED = ("recurrent", "features", "regimes", "neighbours")  # may become the contender
-HINTED = ("small_state", "form_only")
+CONTENDER = "neighbours"  # by the rule in power.py, from tuning/second.json
+UNPREPARED = ("neighbours", "recurrent", "features", "regimes")
+HINTED = ("small_state", "form_only")  # told part of the form; told the form without the numbers
+ARMS = ("rule", "watch", "truth", "told", "told_careful", "recipes", "recipes@life", CONTENDER,
+        f"{CONTENDER}@village1500", f"{CONTENDER}@life", *UNPREPARED[1:], *HINTED)
 LESSON = "village15000"
 SMOKE_TICKS, SMOKE_STEPS = 600, 10
 
 
-def best_of(trials: list[dict]) -> tuple[dict, tuple[float, int] | None]:
-    """The best trial that was run on all seeds: settings, and (caution, reach)."""
+def read_guard(name: str) -> tuple | None:
+    """"caution,reach" or "caution,reach,book" as numbers and whether the book is used."""
+    if name == "none":
+        return None
+    caution, reach, *book = name.split(",")
+    return float(caution), int(reach), bool(book)
+
+
+def best_of(trials: list[dict]) -> tuple[dict, tuple | None]:
+    """The best trial that was run on all seeds: settings and guard."""
     seeds = max(len(trial["rows"]) for trial in trials)
     best = max((t for t in trials if len(t["rows"]) == seeds), key=lambda trial: trial["score"])
-    if best["guard"] == "none":
-        return best["settings"], None
-    caution, reach = best["guard"].split(",")
-    return best["settings"], (float(caution), int(reach))
+    return best["settings"], read_guard(best["guard"])
 
 
 @lru_cache(maxsize=None)
-def chosen(kind: str) -> tuple[dict, tuple[float, int] | None]:
+def chosen(kind: str) -> tuple[dict, tuple | None]:
+    """From the second search if the learner was in it, else from the first."""
+    second = json.loads((FOLDER / "tuning" / "second.json").read_text("utf-8"))
+    if kind in second:
+        return second[kind]["settings"], read_guard(second[kind]["guard"])
     return best_of(json.loads((FOLDER / "tuning" / f"{kind}.json").read_text("utf-8"))["trials"])
 
 
 def plan_of(kind: str, lesson: valley.Lesson, seed: int, scale: str = "full") -> valley.Plan:
     """What villagers do who were given this lesson and learn in this way."""
-    if kind == "told":
-        if scale == "smoke":
-            return controls.told_plan(valley.physics(seed))
-        return controls.told_plan(controls.told_fit(lesson, seed))
     heap = valley.heap(lesson)
+    if kind in ("told", "told_careful"):
+        physics = valley.physics(seed) if scale == "smoke" else _told(lesson, seed)
+        return (controls.told_plan(physics) if kind == "told"
+                else controls.told_but_careful(physics, heap))
     settings, guard = chosen(kind)
     if kind == "recipes":
         return controls.recipe_book(heap, settings)
     if scale == "smoke" and "steps" in settings:
         settings = {**settings, "steps": SMOKE_STEPS}
     learner = learners.LEARNERS[kind](heap, seed, settings)
-    return planner.planner(learner, heap, *guard)
+    return guarded(learner, heap, guard)
+
+
+def guarded(learner, heap: valley.Heap, guard: tuple) -> valley.Plan:
+    caution, reach, with_book = guard
+    if with_book:
+        learner = controls.WithBook(learner, controls.Book(heap, chosen("recipes")[0]))
+    return planner.planner(learner, heap, caution, reach)
+
+
+_LAST: dict = {}
+
+
+def _told(lesson: valley.Lesson, seed: int):
+    """The fit is slow and two arms use it, so the last one is kept."""
+    key = (seed, len(lesson.food), int(lesson.pit[0]), float(lesson.food.sum()))
+    if key not in _LAST:
+        _LAST.clear()
+        _LAST[key] = controls.told_fit(lesson, seed)
+    return _LAST[key]
 
 
 def fingerprint(*folders: Path) -> str:

@@ -32,10 +32,12 @@ def planner(learner, heap: Heap, caution: float, reach: int) -> Plan:
     return planners(learner, heap, [(caution, reach)])[caution, reach]
 
 
-def planners(learner, heap: Heap, guards: Iterable[tuple[float, int]]) -> dict[tuple, Plan]:
+def planners(learner, heap: Heap, guards: Iterable[tuple[float, int]],
+             rows: np.ndarray | None = None) -> dict[tuple, Plan]:
     """One plan for each (caution, reach). Together they ask the learner once for each look."""
     guards = list(guards)
-    rows = candidates(heap, max(reach for _, reach in guards))
+    if rows is None:
+        rows = candidates(heap, max(reach for _, reach in guards))
     ticks = torch.tensor(recipes.ticks()[rows])
     allowed = {reach: torch.tensor(np.isin(rows, candidates(heap, reach)))
                for reach in {reach for _, reach in guards}}

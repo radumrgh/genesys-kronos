@@ -2,12 +2,21 @@
 
     python -m kronos_lab.experiments.principles.tune ARM [ARM ...]    # skips recorded trials
     python -m kronos_lab.experiments.principles.tune more ARM [...]   # eight steps beyond that
+    python -m kronos_lab.experiments.principles.tune second           # writes tuning/second.json
 
 Sixteen random settings, then eight steps around the best one so far; half of both for the two
 references that are told something about the form. A trial is scored by the
 quick forecast (``valley.forecast``) on eight valleys; it stops after four if it is more than
 0.05 behind the best trial on the same four. ``more`` was given to the leading learner, whose best values lay at the edge of their ranges
 (see ``WIDER``), and to the recipe control. Caution and reach cost no new fit, so every trial tries all of them.
+
+``second`` was added after the first power measurement (``power_first.json``). It showed that eight
+valleys are too few to rank these learners, that the leader was level with the recipe control, and
+that promises for recipes nobody ate are the main source of loss. So the learners that had matched
+the control are compared again on 32 valleys (seeds 0 to 31), each alone and halfway between its
+own promise and the average food in the recipe book. The two that are quick to fit, the
+Gaussian process and the control, are also searched again there, with 24 trials each. The nets
+keep their settings.
 """
 
 from __future__ import annotations
@@ -19,6 +28,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from kronos_lab.experiments.principles import controls, learners, planner, valley
 
@@ -106,7 +116,76 @@ def tune(arm: str, make: Callable, space: Mapping, folder: Path = FOLDER, more: 
         print(arm, i, len(rows), guard, round(score, 4), settings, trials[-1]["cpu"], flush=True)
 
 
-if __name__ == "__main__":
+SECOND_SEEDS = tuple(range(32))
+CAUTIONS = (0.0, 0.5, 1.0, 2.0, 4.0)
+SLOW, QUICK = ("recurrent", "features"), "neighbours"
+PITS = 36  # more than any valley opens
+
+
+class _Remembered:
+    """A learner's promises for eaten recipes at the first pits of a valley, kept on disk."""
+
+    def __init__(self, kind: str, settings: Mapping, seed: int, heap: valley.Heap):
+        looks = [valley.physics(seed).pit(pit)[1] for pit in range(PITS)]
+        self.names = [tuple(look.tolist()) for look in looks]
+
+        def learn():
+            learner, rows = learners.LEARNERS[kind](heap, seed, settings), planner.candidates(heap, 0)
+            return np.array([learner.promises(look, rows).numpy() for look in looks])
+
+        self.food = valley.cached(f"promises-{kind}-{seed}", learn)
+
+    def promises(self, look, rows):
+        return torch.tensor(self.food[self.names.index(tuple(np.asarray(look).tolist()))])
+
+
+def second_scores(kind: str, settings: Mapping, book: Mapping, seed: int) -> dict[str, float]:
+    heap = valley.heap(valley.lesson(seed, "village15000"))
+    if kind == "recipes":
+        return {"none": valley.forecast(controls.recipe_book(heap, settings), seed)}
+    learner = (learners.LEARNERS[kind](heap, seed, settings) if kind == QUICK
+               else _Remembered(kind, settings, seed, heap))
+    out, rows = {}, planner.candidates(heap, 0)
+    for name, mind in (("", learner), (",book", controls.WithBook(
+            learner, controls.Book(heap, book)))):
+        plans = planner.planners(mind, heap, [(c, 0) for c in CAUTIONS], rows)
+        out |= {f"{caution},0{name}": valley.forecast(plan, seed)
+                for (caution, _), plan in plans.items()}
+    return out
+
+
+def second() -> None:
+    first = {}
+    for kind in ("recipes", QUICK, *SLOW):
+        trials = json.loads((FOLDER / "tuning" / f"{kind}.json").read_text("utf-8"))["trials"]
+        whole = [t for t in trials if len(t["rows"]) == len(SEEDS)]
+        first[kind] = max(whole, key=lambda t: t["score"])["settings"]
+    path = FOLDER / "tuning" / "second.json"
+    out = json.loads(path.read_text("utf-8")) if path.exists() else {}
+    for kind in first:
+        if kind in out:
+            continue
+        trials: list = []
+        for i in range(1 if kind in SLOW else 24):
+            rng = np.random.default_rng([i, 92])
+            settings = (first[kind] if i == 0 else draw(SPACES[kind], rng) if i < 16
+                        else step(max(trials, key=lambda t: t["score"])["settings"], SPACES[kind], rng))
+            rows = [second_scores(kind, settings, out["recipes"]["settings"] if out else {}, seed)
+                    for seed in SECOND_SEEDS]
+            guard, score = best_guard(rows)
+            trials.append({"settings": settings, "guard": guard, "score": round(score, 4),
+                           "guards": {g: round(float(np.mean([row[g] for row in rows])), 4)
+                                      for g in rows[0]},
+                           "rows": [round(float(row[guard]), 4) for row in rows]})
+            print(kind, i, guard, round(score, 4), settings, flush=True)
+        out[kind] = {**max(trials, key=lambda t: t["score"]), "trials": [
+            {k: v for k, v in t.items() if k != "rows"} for t in trials]}
+        path.write_text(json.dumps(out, indent=1) + "\n", "utf-8")
+
+
+if __name__ == "__main__" and sys.argv[1:] == ["second"]:
+    second()
+elif __name__ == "__main__":
     names = sys.argv[1:]
     further = names[0] == "more"
     for name in names[further:]:

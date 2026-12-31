@@ -27,7 +27,7 @@ from functools import lru_cache
 
 import numpy as np
 import torch
-from scipy.linalg import solve_triangular
+from scipy.linalg import cho_factor, cho_solve
 from torch.nn.functional import silu, softmax
 
 from kronos_lab.experiments.principles import recipes
@@ -384,9 +384,10 @@ class Neighbours:
         same = heap.pit[:, None] == heap.pit[None]
         prior = self._prior(self.seen, self.seen) * self._sight(heap.look, same)
         noise = self.scale.noise**2 / heap.count + s["doubt"] ** 2
-        self.root = np.linalg.cholesky(prior + np.diag(noise))
-        half = np.linalg.solve(self.root, self.scale.target)
-        self.answer = np.linalg.solve(self.root.T, half).astype(np.float32)
+        inverse = cho_solve(cho_factor(prior + np.diag(noise), lower=True), np.eye(len(noise)))
+        self.answer = (inverse @ self.scale.target).astype(np.float32)
+        self.inverse = inverse.astype(np.float32)
+        self.pits = [np.flatnonzero(heap.pit == pit) for pit in range(heap.pit.max() + 1)]
 
     def _recipe_features(self, rows):
         plain = counts()[rows].numpy()
@@ -404,29 +405,30 @@ class Neighbours:
         gap = ((np.atleast_2d(look)[:, None] - self.look[None]) ** 2).sum(-1)
         return (1 - self.s["apart"]) * np.exp(-gap / (2 * self.s["sight"] ** 2)) + self.s["apart"] * same
 
+    def _compare(self, rows):
+        """What does not depend on the look: likeness to the eaten recipes, summed by pit."""
+        alike = np.concatenate([
+            self._prior(self._recipe_features(part), self.seen).astype(np.float32)
+            for part in np.array_split(rows, max(1, len(rows) // 20_000))])
+        self.rows, count = rows, len(self.pits)
+        self.mean = np.stack([alike[:, pit] @ self.answer[pit] for pit in self.pits], 1)
+        self.known = np.empty((len(rows), count, count), np.float32)
+        for p, pit in enumerate(self.pits):
+            left = alike[:, pit] @ self.inverse[pit]
+            for q, other in enumerate(self.pits):
+                self.known[:, p, q] = (left[:, other] * alike[:, other]).sum(1)
+
     def promises(self, look, rows):
-        """Mean food of every recipe, and of the ``UNSURE`` most promising ones the doubt too.
-
-        Comes as an ensemble of two, one doubt above the mean and one below, so that the planner
-        treats all learners alike. The rest is not in the running and gets no food.
-        """
-        if getattr(self, "rows", None) is not rows:  # likeness of recipes is the same at any pit
-            self.rows = rows
-            self.alike = np.concatenate([
-                self._prior(self._recipe_features(part), self.seen).astype(np.float32)
-                for part in np.array_split(rows, max(1, len(rows) // 20_000))])
-        sight = self._sight(look, 0.0)[0].astype(np.float32)
-        mean = self.alike @ (sight * self.answer)
-        value = self.scale.food(torch.tensor(mean)).numpy() / recipes.ticks()[rows]
-        top = np.argpartition(-value, min(UNSURE, len(rows) - 1))[:UNSURE]
-        cross = self.alike[top] * sight
-        half = solve_triangular(self.root, cross.T, lower=True)
-        doubt = np.sqrt(np.maximum(1 - (half**2).sum(0), 0)) / 2**0.5  # std of two is 2**.5 apart
-        out = np.full((2, len(rows)), -np.inf, np.float32)
-        out[:, top] = mean[top] + np.array([[1], [-1]]) * doubt
-        return torch.where(torch.isinf(torch.tensor(out)), 0.0, self.scale.food(torch.tensor(out)))
+        """An ensemble of two, one doubt above the mean and one below, so that the planner treats
+        all learners alike."""
+        if getattr(self, "rows", None) is not rows:
+            self._compare(rows)
+        sight = self._sight(look, 0.0)[0][[pit[0] for pit in self.pits]].astype(np.float32)
+        doubt = np.sqrt(np.maximum(1 - np.einsum("rpq,p,q->r", self.known, sight, sight), 0))
+        doubt = doubt / 2**0.5  # the standard deviation of two numbers is 2**-0.5 of their gap
+        out = self.mean @ sight + np.array([[1], [-1]], np.float32) * doubt
+        return self.scale.food(torch.tensor(out.astype(np.float32)))
 
 
-UNSURE = 2_000
 LEARNERS = {"features": Features, "recurrent": Recurrent, "regimes": Regimes,
             "neighbours": Neighbours, "small_state": SmallState, "form_only": FormOnly}
