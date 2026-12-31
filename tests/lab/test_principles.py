@@ -3,6 +3,7 @@
 import json
 import os
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -32,6 +33,9 @@ def heap():
 
 def test_the_prototype_gives_its_recorded_food_and_stays_untouched():
     before = sorted(os.listdir(PROTOTYPE))
+    names = ("world", "agents", "arms", "go")
+    loaded = {name: sys.modules.get(name) for name in names}  # other tests may have packages so named
+    prototype.cache_clear()
     proto = prototype()
     kind, settings = proto.arms.ARMS["rule"]
     got = proto.agents.run(lambda w, s: kind(w, s, **settings), 6000, c=proto.config)
@@ -39,7 +43,8 @@ def test_the_prototype_gives_its_recorded_food_and_stays_untouched():
     assert got["food"] == next(r["food"] for r in recorded if (
         r["stage"], r["arm"], r["seed"]) == ("base", "rule", 6000))
     assert sorted(os.listdir(PROTOTYPE)) == before
-    assert not {"world", "agents", "arms", "go"} & set(sys.modules)
+    assert Path(proto.world.__file__).parent == PROTOTYPE
+    assert {name: sys.modules.get(name) for name in names} == loaded
 
 
 def test_lab_seeds_lead_to_valleys_the_design_never_saw():
