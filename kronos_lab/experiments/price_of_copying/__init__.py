@@ -8,8 +8,8 @@ from kronos_lab.experiments.price_of_copying.arms import ARMS, run
 from kronos_lab.experiments.price_of_copying.rule import SMALLEST
 
 # Set by the rule from the tuning valleys (tuning.json); a test checks both.
-TOLERANCE = SMALLEST
-VALLEYS = 56
+TOLERANCE = 0.032
+VALLEYS = 216
 
 EXPERIMENT = Experiment(
     key="price_of_copying",

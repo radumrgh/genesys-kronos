@@ -1,6 +1,6 @@
 """Forecasts of what a set of pots teaches, fitted on tuning valleys and then frozen.
 
-    python -m kronos_lab.experiments.price_of_copying.forecast PIECES LAST_SEED   # writes forecast.json
+    python -m kronos_lab.experiments.price_of_copying.forecast   # tuning.json to forecast.json
 
 Three rivals explain knowledge without looking at what the fitter found:
 - coverage: seven things anybody can count (``pots.MEASURES``);
@@ -14,7 +14,6 @@ in one valley, so its weights are fitted on departures from each valley's mean.
 from __future__ import annotations
 
 import json
-import sys
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -23,8 +22,11 @@ import numpy as np
 from kronos_lab.experiments.price_of_copying.pots import MEASURES
 
 RECORD = Path(__file__).parent / "forecast.json"
+TUNING = Path(__file__).parent / "tuning.json"
 KINDS = ("coverage", "distinct", "information")
-RIDGE = 1.0  # one pot set's worth of doubt about every standardised weight
+# Kept as first written. On valleys left out, 10 explains a little more (0.193 against 0.185),
+# but it pulls the forecast towards "no difference" and so would create an unexplained rest.
+RIDGE = 1.0
 SIZES = ("", "whole_")
 
 
@@ -75,13 +77,11 @@ def left_out(pieces: Sequence[Mapping], kind: str) -> dict[str, float]:
     return {"explained": 1 - wrong / total}
 
 
-def main(folder: str, last: int) -> None:
-    from kronos_lab.experiments.price_of_copying import pieces as store
-
-    store.os.environ["PRICE_OF_COPYING_PIECES"] = folder
-    record = {"tuning_seeds": last, "measures": MEASURES, "rules": {}, "left_out": {}}
-    for world in store.MAKERS:
-        known = [store.piece(world, seed) for seed in range(last)]
+def main() -> None:
+    tuning = json.loads(TUNING.read_text("utf-8"))
+    record = {"tuning_seeds": tuning["seeds"], "measures": MEASURES, "rules": {}, "left_out": {}}
+    for world in ("craft", "garden"):
+        known = tuning[world]
         kinds = KINDS if world == "craft" else KINDS[:2]
         record["rules"][world] = {kind: fit(known, kind) for kind in kinds}
         record["left_out"][world] = {kind: left_out(known, kind) for kind in kinds}
@@ -90,4 +90,4 @@ def main(folder: str, last: int) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], int(sys.argv[2]))
+    main()

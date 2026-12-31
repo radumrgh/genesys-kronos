@@ -1,12 +1,18 @@
 """Fast tests of the price of copying: every part is checked where the answer is known."""
 
 import hashlib
+import json
 import sys
+from dataclasses import asdict
 
 import numpy as np
 import pytest
 
-from kronos_lab.experiments.price_of_copying import craft, fitter, garden, pots, rule, score
+from kronos_lab.core import HELD_OUT_SEED
+from kronos_lab.experiments.price_of_copying import (
+    EXPERIMENT, TOLERANCE, VALLEYS, arms, checks, craft, exchange, fitter, forecast, garden,
+    pieces, pots, rule, score, tuning,
+)
 from kronos_lab.experiments.price_of_copying.craft import Pots, agents, world
 
 VALLEY = craft.valley(200)
@@ -200,3 +206,67 @@ def test_the_rule_for_the_number_of_valleys():
     assert rule.valleys_needed(0.12, 0.05) == 96
     assert rule.tolerance(0.06) == pytest.approx(0.03)
     assert rule.tolerance(0.2) == rule.SMALLEST
+
+
+def test_tolerance_and_valleys_follow_from_the_tuning_record():
+    found = tuning.power(json.loads(forecast.TUNING.read_text("utf-8"))["craft"])
+    assert found["forecast"]["threshold"] == TOLERANCE
+    assert max(one["valleys"] for one in found.values()) == VALLEYS == EXPERIMENT.full_seeds
+    assert {claim.min_gain for claim in EXPERIMENT.claims} == {rule.SMALLEST, -TOLERANCE}
+
+
+def test_the_frozen_forecast_is_what_the_tuning_valleys_give():
+    known = json.loads(forecast.TUNING.read_text("utf-8"))
+    for place, rules in arms.frozen()["rules"].items():
+        for kind, frozen in rules.items():
+            assert np.allclose(forecast.fit(known[place], kind)["weights"], frozen["weights"])
+
+
+# --- the bookkeeping -----------------------------------------------------------------------
+
+
+def test_a_forecast_recovers_a_law_and_ignores_how_hard_a_valley_is():
+    rng, valleys = np.random.default_rng(7), []
+    for _ in range(10):
+        hard, valley = rng.normal(), {}
+        for arm in range(8):
+            seen = rng.normal(size=7)
+            valley[f"set {arm}"] = {"coverage": seen.tolist(), "knowledge": hard + 0.3 * seen[1]}
+        valleys.append(valley)
+    weights = np.array(forecast.fit(valleys, "coverage")["weights"])
+    assert np.allclose(weights, [0, 0.3, 0, 0, 0, 0, 0], atol=0.02)
+    assert forecast.left_out(valleys, "distinct")["explained"] > 0.99
+
+
+def test_the_horizon_is_the_lead_divided_by_the_loss():
+    found = exchange.horizon(np.full(5, 0.1), np.full(5, 0.02), 3000)
+    assert found["repaid after ticks"] == 15000
+    assert exchange.horizon(np.full(5, 0.1), np.full(5, -0.02), 3000)["repaid after ticks"] == "never"
+
+
+def test_later_valleys_hold_the_claims_only(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRICE_OF_COPYING_PIECES", str(tmp_path))
+    piece = {"copiers_0": {"food": 0.5, "knowledge": 0.6, "coverage": [0.0] * 7, "each": [0.6]}}
+    late = HELD_OUT_SEED + pieces.EVERY_ARM
+    (tmp_path / f"craft-{late}-{pieces.MARK}.json").write_text(json.dumps({"arms": piece}))
+    assert arms.run("random", late, "full") == {}
+    found = arms.run("copiers_0", late, "full")
+    start = arms.frozen()["rules"]["craft"]["coverage"]["start"]
+    assert found["beyond_coverage"] == pytest.approx(0.6 - start)
+    assert "each" not in found
+
+
+def test_a_garden_piece_is_whole_and_repeatable(monkeypatch, tmp_path):
+    monkeypatch.setenv("PRICE_OF_COPYING_PIECES", str(tmp_path))
+    first = pieces.piece("garden", 3, keep=False)
+    assert set(first) == {arm.removeprefix("garden_") for arm in arms.ARMS if "garden_" in arm}
+    assert first == json.loads(json.dumps(pieces.garden_piece(3)))
+
+
+def test_claims_and_checks_are_the_frozen_ones():
+    folder = craft.Path(checks.__file__).parent
+    if (folder / "claims.json").exists():
+        frozen = json.loads((folder / "claims.json").read_text("utf-8"))["claims"]
+        assert frozen == [asdict(claim) for claim in EXPERIMENT.claims]
+        assert json.loads((folder / "checks.json").read_text("utf-8")) == [
+            asdict(check) for check in checks.CHECKS]

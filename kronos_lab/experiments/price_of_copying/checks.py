@@ -67,13 +67,17 @@ def explained(arms: Mapping[str, Mapping[str, Sequence[float]]], prefix: str, ki
             if inside and f"{size}beyond_{kind}" in arm:
                 found.append(arm[f"{size}knowledge"])
                 left.append(arm[f"{size}beyond_{kind}"])
-    known, rest = np.array(found), np.array(left)
+    least = min(len(series) for series in found)  # valleys in which every arm was studied
+    known, rest = (np.array([series[:least] for series in z]) for z in (found, left))
     return float(1 - ((rest - rest.mean(0)) ** 2).sum() / ((known - known.mean(0)) ** 2).sum())
 
 
 def judge_all(arms: Mapping[str, Mapping[str, Sequence[float]]]) -> dict:
-    verdicts = [judge(check, {name: arms[name].get(check.metric, []) for name in arms})
-                for check in CHECKS]
+    verdicts = []
+    for check in CHECKS:
+        pair = {name: arms[name][check.metric] for name in (check.contender, check.opponent) if name}
+        least = min(map(len, pair.values()))  # some arms were studied in the first valleys only
+        verdicts.append(judge(check, {name: series[:least] for name, series in pair.items()}))
     return {
         "checks": [asdict(verdict) for verdict in verdicts],
         "explained": {world: {kind: round(explained(arms, prefix, kind), 3) for kind in kinds}

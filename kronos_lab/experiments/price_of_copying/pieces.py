@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 
+from kronos_lab.core import HELD_OUT_SEED
 from kronos_lab.experiments.price_of_copying import craft, garden, ordinary, pots as sets, score
 from kronos_lab.experiments.price_of_copying.fitter import NUMBERS, PRIOR_MEAN, PRIOR_SD, Fitter, add_up, truth
 from kronos_lab.experiments.price_of_copying.rule import MAIN_POTS
@@ -28,6 +29,8 @@ REPEATS = {"copiers_0": 4, "copiers_100": 4, "varied_good": 4}
 FEW = 2
 UNSEEN_PITS = 24
 ROUNDING = 0.01  # error of the fitter's own arithmetic in log food; matters beyond 400 repeats
+# Every arm is studied in the first valleys, the arms that carry claims in all of them.
+EVERY_ARM = 48
 KEPT = ("knowledge", "coverage", "doubt_near", "doubt_odd")
 SHARES = {"copiers_0": 0.0, "copiers_25": 0.25, "copiers_50": 0.5, "copiers_75": 0.75,
           "copiers_100": 1.0}
@@ -55,18 +58,21 @@ def craft_piece(seed: int) -> dict[str, dict]:
     several = [make_sets(number, runs, quota, rng) for _ in range(max(REPEATS.values()))]
     piece = {arm: average([study(number, main[arm], looks, test, search=i)
                            for i, main in enumerate(several[: REPEATS.get(arm, FEW)])])
-             for arm in several[0]}
+             for arm in several[0] if arm in REPEATS or seed < HELD_OUT_SEED + EVERY_ARM}
     main = several[0]
-    for arm, run in runs.items():
+    for arm in runs.keys() & piece.keys():
+        run = runs[arm]
         piece[arm] |= {"food": run.food / run.best, "eaten": len(run.pots), "best": run.best,
                        "watching": run.watching, "alive": run.alive}
+    if seed >= HELD_OUT_SEED + EVERY_ARM:
+        return piece
     physics = craft.physics_at(number, 0, False)
-    for arm in ("copiers_0", "copiers_100", "varied_good"):  # is it in the pots, or was it not found?
+    for arm in REPEATS:  # is it in the pots, or was it not found?
         fitter = Fitter(add_up(main[arm], looks))
         helped = fitter.fit_from(true_point(physics, fitter), number)
         piece[arm]["in_the_pots"] = score.opening(helped.numbers, helped.cloud, test)["free"]
         piece[arm]["net"] = ordinary.net_opening(main[arm], looks, test, number)
-    for arm in ("copiers_0", "copiers_100", "varied_good"):
+    for arm in REPEATS:
         rough = ordinary.descent(main[arm], looks, number)
         piece[arm]["descent"] = score.opening(rough, np.repeat(rough[None], 32, 0), test)["free"]
     for arm in SHARES:  # equal time: everything the village ate in the run

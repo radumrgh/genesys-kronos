@@ -25,7 +25,9 @@ def run(arm: str, seed: int, scale: str) -> dict[str, float]:
     Both scales do the same work; a smoke run is only shorter in valleys.
     """
     world = "garden" if arm.startswith(GARDEN) else "craft"
-    found = pieces.piece(world, seed)[arm.removeprefix(GARDEN)]
+    found = pieces.piece(world, seed).get(arm.removeprefix(GARDEN))
+    if found is None:  # not studied in this valley, see ``pieces.EVERY_ARM``
+        return {}
     out = {name: float(value) for name, value in found.items() if not isinstance(value, list)}
     for size in SIZES:
         if f"{size}coverage" not in found or f"{size}knowledge" not in found:

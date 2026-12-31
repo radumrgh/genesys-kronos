@@ -50,8 +50,10 @@ def table(arms: dict) -> dict:
         for size in ("whole_", ""):
             for share in list(SHARES)[1:]:
                 some, none = arms[prefix + share], arms[f"{prefix}copiers_0"]
+                known = len(some[f"{size}knowledge"])  # valleys in which this share was studied
+                some, none = ({k: v[:known] for k, v in arm.items()} for arm in (some, none))
                 bought = np.subtract(some["food"], none["food"])
-                lost = np.subtract(none[f"{size}knowledge"], some[f"{size}knowledge"])
+                lost = np.subtract(none[f"{size}knowledge"][:len(bought)], some[f"{size}knowledge"])
                 name = f"{world}, {'all pots of the run' if size else 'equal pots and pits'}, {share}"
                 out[name] = horizon(bought, lost, length)
     return out
