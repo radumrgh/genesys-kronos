@@ -2,8 +2,9 @@
 
     python -m kronos_lab.experiments.testament.review tune [WORLD ...]     # seeds 0 to 2
     python -m kronos_lab.experiments.testament.review score [WORLD ...]    # fresh seeds
+    python -m kronos_lab.experiments.testament.review table
 
-Both skip what ``review.json`` holds.
+The first two skip what ``review.json`` holds.
 
 The testament differs from the library in what is passed on and also in how it is read: its
 newborns may blend what the dead knew, and its dead may erase what they doubt, while a reader
@@ -27,7 +28,7 @@ from pathlib import Path
 
 import numpy as np
 
-from kronos_lab.core import judge
+from kronos_lab.core import Claim, judge
 from kronos_lab.experiments.testament import arms, controls
 from kronos_lab.experiments.testament.body import Life, Prior, live
 from kronos_lab.experiments.testament.mechanism import (
@@ -298,6 +299,8 @@ def variants(name: str, record: Mapping) -> dict[str, tuple[str, dict]]:
     if name in AUTHORS:
         his = arms.tuned()[name]
         out = {arm: (arm, his[arm]) for arm in ARMS if arm != "blending"}
+        found = json.loads(arms.TUNING_FILE.read_text("utf-8"))[name]["testament"]["chosen"]
+        out["testament at tuned odds"] = ("testament", found)  # added after the first scores
         out["testament told rank 8"] = ("testament", {**his["testament"], "rank": 8})
     else:
         out = {arm: (arm, record[arm]["chosen"]) for arm in ARMS if arm != "blending"}
@@ -326,7 +329,32 @@ def _saved() -> dict:
     return json.loads(RECORD.read_text("utf-8")) if RECORD.exists() else {}
 
 
+def gain(food: Mapping, arm: str, other: str, part=slice(None)) -> tuple[float, float, float]:
+    """Mean paired gain of ``arm`` over ``other`` and its 95% interval, over seeds."""
+    values = {a: np.array(food[a])[:, part].mean(1) for a in (arm, other)}
+    verdict = judge(Claim("", "", arm, other, 0.0), values)
+    return verdict.gain, verdict.ci_low, verdict.ci_high
+
+
+def table() -> None:
+    for name, record in _saved().items():
+        food = record.get("food", {})
+        print(name, {a: round(float(np.mean(f)), 4) for a, f in food.items()})
+        for arm, other in (("testament", "library"), ("blending", "library"),
+                           ("blending", "testament"),
+                           ("blending at even odds", "testament at even odds"),
+                           ("blending at even odds", "testament"),
+                           ("blending", "testament at tuned odds"),
+                           ("testament told rank 8", "testament")):
+            if arm in food and other in food:
+                print("   {} - {}: {:+.4f} [{:+.4f}, {:+.4f}]".format(
+                    arm, other, *gain(food, arm, other)))
+
+
 def main(command: str, names: list[str]) -> None:
+    if command == "table":
+        table()
+        return
     for name in names or WORLDS:
         record, place = _saved().get(name, {}), WORLDS[name]
         source = _saved()[place.like] if place.like else record
