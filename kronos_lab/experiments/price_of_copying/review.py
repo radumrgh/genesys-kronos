@@ -1,14 +1,16 @@
 """Independent review of the price of copying. Shares no code with the author's modules.
 
     python -m kronos_lab.experiments.price_of_copying.review run FOLDER WORLD FIRST LAST
-    python -m kronos_lab.experiments.price_of_copying.review table FOLDER > review.json
+    python -m kronos_lab.experiments.price_of_copying.review gather FOLDER
+    python -m kronos_lab.experiments.price_of_copying.review table > review.json
     python -m kronos_lab.experiments.price_of_copying.review garden
     python -m kronos_lab.experiments.price_of_copying.review rivals
 
 The frozen prototype is copied to a temporary folder and loaded from there, so that its number
 of treatments can be changed. Villages, controls, instruments and the exam are written anew.
 
-Fixed before any fresh valley was run (tuning valleys: ``FIRST_TUNING`` and up, fresh ones: ``FIRST_FRESH`` and up):
+Fixed before any fresh valley was run (tuning valleys from 700,
+fresh ones from 3000):
 
 - Sets of pots are compared only inside a valley, with a 95% interval over valleys, and
   against the author's own line of 0.05.
@@ -16,8 +18,21 @@ Fixed before any fresh valley was run (tuning valleys: ``FIRST_TUNING`` and up, 
   does it stay close to what the village cooks? ``village``, ``far_repeated``, ``near_once``
   and ``far_once`` are the four corners. If repeating is what costs knowledge, ``far_repeated``
   is as poor as the village and ``near_once`` as rich as ``far_once``.
-- "All copy" is a weak dose in the prototype: a tenth of the decisions. ``heavy`` watches at
-  half of them, ``rich`` is the prototype's own copier of the richest person.
+- "All copy" is a weak dose in the prototype. Its people look at a neighbour in a tenth of
+  their decisions and go on trying things as before: on tuning valleys the copiers' 1,500 pots
+  hold as many distinct ones as the loners'. ``rich`` is the prototype's other copier: it cooks
+  what the richest person cooked last. That halves the distinct pots. Loners and ``rich`` are
+  compared on pits and quotas of their own. If they differ by 0.05, "copying costs no
+  knowledge" holds for looking at neighbours and not for imitation.
+- Equal time (all pots of the run) is measured again for loners, watchers and ``rich``.
+- 300 pots per set as well, for loners, watchers and the two ``far`` sets.
+- Changed worlds: the first 12 fresh valleys, the arms that carry the author's claims.
+- Expected after nine tuning valleys (700 to 707 and 720): the search used here finds accounts
+  as good as the truth from 1,500 pots of any set, so most of the author's cost of sameness
+  should be gone.
+
+The last five points were left out of the first commit by a failed edit. They were added
+minutes after the fresh run had started and before any of its output was opened.
 """
 
 from __future__ import annotations
@@ -41,7 +56,7 @@ from village_sim.rng import stable_seed
 
 PROTOTYPE = Path(__file__).resolve().parents[3] / "docs" / "world" / "prototype"
 TICKS, EQUAL, FEW, UNSEEN, EXAM = 3000, 1500, 300, 9000, 20
-FIRST_TUNING, FIRST_FRESH = 700, 3000
+FIRST_FRESH = 3000
 
 # name of a world: what differs from Craft
 WORLDS: dict[str, dict] = {
