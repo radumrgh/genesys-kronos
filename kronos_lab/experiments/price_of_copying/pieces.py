@@ -71,8 +71,8 @@ def craft_piece(seed: int) -> dict[str, dict]:
     for arm in ("copiers_0", "copiers_100", "random", "narrow_random", "varied_good"):
         rough = ordinary.descent(main[arm], looks, number)
         piece[arm]["descent"] = score.opening(rough, np.repeat(rough[None], 32, 0), test)["free"]
-    for arm, run in runs.items():  # equal time: everything the village ate in the run
-        whole = study(number, run.pots, looks, test, floor=ROUNDING)
+    for arm in SHARES:  # equal time: everything the village ate in the run
+        whole = study(number, runs[arm].pots, looks, test, floor=ROUNDING)
         piece[arm] |= {f"whole_{k}": whole[k] for k in KEPT}
     few = sets.quotas([village], SMALL_POTS)
     for arm in ("copiers_0", "copiers_100", "random"):
@@ -145,8 +145,8 @@ def garden_piece(seed: int) -> dict[str, dict]:
     piece = {arm: garden_study(valley, pots) for arm, pots in main.items()}
     for arm, run in runs.items():
         piece[arm]["food"] = run.share
-    for arm, run in runs.items():
-        piece[arm] |= {f"whole_{k}": v for k, v in garden_study(valley, run).items()}
+    for arm in SHARES:
+        piece[arm] |= {f"whole_{k}": v for k, v in garden_study(valley, runs[arm]).items()}
     few = sets.quotas([village], SMALL_POTS)
     for arm in ("copiers_0", "copiers_100", "random"):
         short = garden_study(valley, sets.matched(main[arm], few, rng))

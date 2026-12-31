@@ -27,6 +27,7 @@ PRIOR_SD = np.concatenate([np.full(3 * K * H, SETTINGS.phys * 0.7), np.full(K, S
 DOSE = world.DOSE.astype(float)
 NARROW = 1 / (1 / SETTINGS.spread**2 + 1 / SETTINGS.see**2)
 ROOT_SD = np.array([NARROW**0.5] * 2 + [SETTINGS.spread] * 2)
+HOPELESS = 15  # misfit above the best at which a hop is given up after five steps
 # eight points that carry the mean and spread of the batch noise
 CORNERS = np.concatenate([np.eye(H), -np.eye(H)]) * SETTINGS.batch * H**0.5
 
@@ -217,10 +218,13 @@ class Fitter:
         trial = point.copy()
         trial[forget] = self.mean[forget] + self.sd[forget] * rng.standard_normal(len(forget))
         trial, _ = self.descend(trial, 8, heat=0.1)
+        trial, reached = self.descend(trial, 5)
+        if reached > value + HOPELESS:
+            return point, value
         trial, reached = self.descend(trial, 40)
         return (trial, reached) if reached < value else (point, value)
 
-    def fit(self, seed: int, starts: int = 10, hops: int = 8, draws: int = 32) -> Fit:
+    def fit(self, seed: int, starts: int = 6, hops: int = 20, draws: int = 32) -> Fit:
         """The best of several random starts, then a few attempts to leave its hollow."""
         rng = np.random.default_rng([seed, 31])
         found = []
