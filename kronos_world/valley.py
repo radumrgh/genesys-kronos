@@ -14,7 +14,8 @@ import numpy as np
 
 from kronos_world.physics import CODES, CONDITIONS, MAX_STEPS, NOTHING, STRENGTHS, Config, Physics
 
-REST, GATHER, WORK, FINISH, WATCH, WRITE, READ = range(7)
+ACTIONS = range(7)
+REST, GATHER, WORK, FINISH, WATCH, WRITE, READ = ACTIONS
 WORN = -2  # a mark on a tablet that weather has wiped
 ATE, SAW, HAS_READ = "ate", "saw", "read"
 
@@ -180,6 +181,8 @@ class Valley:
         return news, born
 
     def _check(self, free: np.ndarray, kind: np.ndarray, arg: np.ndarray) -> None:
+        if not ((kind >= ACTIONS.start) & (kind < ACTIONS.stop) | ~free).all():
+            raise ValueError(f"an action is a number from 0 to {ACTIONS.stop - 1}")
         limits = (
             (GATHER, self.config.open_pits),
             (WORK, CODES),
@@ -260,7 +263,13 @@ class Valley:
             look, pit, recipe, food = note[person]
             if len(recipe) != MAX_STEPS or not np.isin(recipe, range(NOTHING, CODES)).all():
                 raise ValueError(f"a tablet holds {MAX_STEPS} steps of a recipe, not {recipe}")
+            with np.errstate(over="ignore"):  # too large becomes infinite, and is refused
+                look = np.array(look, self.tablet_look.dtype)
+            if not (np.isfinite(look).all() and np.isfinite(food)):
+                raise ValueError("a tablet holds only finite numbers")
             self.busy[person] = self.config.write_ticks - 1
+            if not self.config.tablet_places:
+                continue
             empty = np.flatnonzero(~self.tablet_stands)
             if len(empty):
                 place = empty[0]

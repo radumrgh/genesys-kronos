@@ -128,6 +128,33 @@ def test_the_opening_score_counts_only_pits_opened_late():
     assert opening == pytest.approx(1, abs=0.05) and later == pytest.approx(1, abs=0.05)
 
 
+def test_the_result_says_how_many_new_pits_the_opening_score_leaves_out():
+    going = Run("oracle", 5).advance(4500)
+    result = going.result()
+    assert result["new_pits"] == going.valley.pits_opened - going.record.pits_before
+    assert 0 < result["opening_pits"] < result["new_pits"]
+    assert Run("rule", 5, warmup=10).advance(50).result()["new_pits"] == 0
+
+
+def test_what_was_not_measured_is_null_in_files_and_nan_in_python(capsys, tmp_path):
+    def refuse(constant):
+        raise AssertionError(f"{constant} is not JSON")
+
+    store = tmp_path / "runs"
+    for _ in range(2):  # the second time from the file
+        results = run_many(["rule"], [3], store=store, **SHORT)
+        assert np.isnan(results["rule"][3]["opening"])
+    assert json.loads(store.read_text(), parse_constant=refuse)["opening"] is None
+    cli.main(["run", "rule", "--ticks", "60", "--warmup", "20", "--no-score"])
+    assert json.loads(capsys.readouterr().out, parse_constant=refuse)["opening"] is None
+
+
+def test_one_seed_gives_no_verdict():
+    assert judge(interval([0.9]), 0.15) == judge(interval([]), 0.15) == "too few seeds"
+    results = run_many(["random", "oracle", "rule"], [3], **SHORT)
+    assert {g.key: g.verdict for g in gates(results)}["G1"] == "too few seeds"
+
+
 def test_the_interval_is_the_t_interval():
     found = interval([1.0, 2.0, 3.0, 4.0])
     assert found.mean == 2.5

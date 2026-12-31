@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import importlib
-import json
 import sys
 from pathlib import Path
 
@@ -24,7 +23,7 @@ from kronos_world.gates import (
     table,
 )
 from kronos_world.minds import Arm, Mind, PersonalMind
-from kronos_world.run import ARMS, TICKS, WARMUP, Run, interval, scale_ends, score
+from kronos_world.run import ARMS, TICKS, WARMUP, Run, as_json, interval, scale_ends, score
 
 STRONGEST_LEGAL = "watch"
 STRONGEST_SHARED = "net2"
@@ -122,7 +121,7 @@ def _run(args: argparse.Namespace) -> None:
     if not args.no_score:
         ends = scale_ends(going.seed, args.ticks, args.warmup)
         result = {"score": score(result["food"], ends), **result}
-    print(json.dumps(result, indent=2))
+    print(as_json(result, indent=2))
 
 
 def _many(args: argparse.Namespace, arms: list[str | Arm]) -> dict:

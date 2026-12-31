@@ -54,6 +54,11 @@ class Config:
     longest_life: int = 1400
     migrant_chance: float = 0.004
 
+    def __post_init__(self) -> None:
+        for name, least in (("people", 1), ("open_pits", 1), ("tablet_places", 0)):
+            if getattr(self, name) < least:
+                raise ValueError(f"{name} must be at least {least}")
+
 
 def _unit(rows: np.ndarray) -> np.ndarray:
     return rows / np.linalg.norm(rows, axis=-1, keepdims=True)

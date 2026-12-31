@@ -139,6 +139,25 @@ def test_orders_outside_the_valley_are_refused():
             valley.step(*orders(p0=(action, value)))
 
 
+def test_an_unknown_action_is_refused():
+    for action in (-1, 7):
+        with pytest.raises(ValueError, match="action"):
+            Valley(3).step(*orders(p0=(action, 0)))
+
+
+def test_a_valley_needs_people_and_pits():
+    for wrong in ({"people": 0}, {"open_pits": 0}, {"tablet_places": -1}):
+        with pytest.raises(ValueError, match=next(iter(wrong))):
+            Config(**wrong)
+
+
+def test_where_no_tablet_can_stand_writing_only_costs_time():
+    valley = Valley(3, Config(tablet_places=0))
+    note = {0: Inscription(np.zeros(2), 0, np.array([3, -1, -1, -1, -1]), 1.0)}
+    news, _ = valley.step(*orders(p0=(WRITE, 0)), note)
+    assert news == [] and valley.busy[0] == 5
+
+
 def test_the_nth_pit_is_the_same_whatever_people_do():
     """Paired runs may only differ by behaviour."""
     idle, busy = Valley(4), Valley(4, Config(pit_stock=40.0))

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import multiprocessing
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from concurrent.futures import ProcessPoolExecutor
@@ -13,7 +12,18 @@ import numpy as np
 
 from kronos_world import checkpoint
 from kronos_world.minds import Arm, Mind, Plan, rest
-from kronos_world.run import ARMS, TICKS, WARMUP, Interval, Run, find_arm, interval, run
+from kronos_world.run import (
+    ARMS,
+    TICKS,
+    WARMUP,
+    Interval,
+    Run,
+    as_json,
+    find_arm,
+    from_json,
+    interval,
+    run,
+)
 
 ENDS = ("random", "oracle")
 CHEAP = ("rule", "alone", "watch", "hermits", "tablets", "both", "imitator", "copy_rich")
@@ -42,8 +52,8 @@ def run_many(
 ) -> Results:
     """Every arm on every seed. With ``store``, finished runs are kept there and reused.
 
-    A stored run is only reused if the settings of the arm and the code of the world and
-    of the mind are unchanged. Modules that the mind imports are not looked at.
+    A stored run is only reused if the settings of the arm and the code are unchanged; see
+    ``checkpoint.code_version`` for what counts as the code.
     """
     chosen: dict[str, Arm] = {}
     for arm in map(find_arm, arms):
@@ -51,10 +61,10 @@ def run_many(
             raise ValueError(f"there are two arms called {arm.name!r}")
         chosen.setdefault(arm.name, arm)
     found: dict[str, dict[int, Result]] = {name: {} for name in chosen}
-    codes = {name: _version(arm) for name, arm in chosen.items()}
+    codes = {name: _version(arm) for name, arm in chosen.items()} if store is not None else {}
     if store is not None and store.exists():
         for line in _whole_lines(store):
-            old = json.loads(line)
+            old = from_json(line)
             wanted = (codes.get(old["arm"]), ticks, warmup)
             if (old["code"], old["ticks"], old["warmup"]) == wanted and old["seed"] in seeds:
                 found[old["arm"]][old["seed"]] = old
@@ -69,7 +79,7 @@ def run_many(
         found[result["arm"]][result["seed"]] = result
         if store is not None:
             with store.open("a", encoding="utf-8") as file:
-                file.write(json.dumps({**result, "code": codes[result["arm"]]}) + "\n")
+                file.write(as_json({**result, "code": codes[result["arm"]]}) + "\n")
         tell(f"{result['arm']} {result['seed']}: {result['cpu_seconds']:.0f} CPU s")
     return found
 
@@ -90,7 +100,8 @@ def _whole_lines(store: Path) -> list[str]:
 
 def _version(arm: Arm) -> str:
     settings = checkpoint.settings_key(arm.settings)
-    return f"{checkpoint.code_version(arm.mind)} {arm.mind.__qualname__} {settings}"
+    code = checkpoint.code_version(arm.mind, arm.settings)
+    return f"{code} {arm.mind.__qualname__} {settings}"
 
 
 def _results(jobs: list, workers: int) -> Iterable[Result]:
@@ -121,11 +132,13 @@ class Gate:
     key: str
     requirement: str
     measured: str
-    verdict: str  # pass (firm), pass, FAIL (firm), FAIL, or not measured
+    verdict: str  # pass (firm), pass, FAIL (firm), FAIL, too few seeds, or not measured
 
 
 def judge(measured: Interval, line: float, at_most: bool = False) -> str:
     """The mean decides; it is firm when the whole interval is on one side of the line."""
+    if measured.count < 2:
+        return "too few seeds"
     if at_most:
         passed, firm = measured.mean <= line, measured.high <= line or measured.low > line
     else:
@@ -252,6 +265,7 @@ def format_scores(results: Results) -> str:
         }
         opening = values(results, name, "opening")
         opening = opening[~np.isnan(opening)]
+        counted, new = (values(results, name, key).sum() for key in ("opening_pits", "new_pits"))
         first = next(iter(by_seed.values()))
         passed = [
             f"{values(results, name, key).mean():.0f} {what}"
@@ -263,6 +277,7 @@ def format_scores(results: Results) -> str:
                 name,
                 str(interval(scores(results, name))),
                 f"{opening.mean():.3f} (n={len(opening)})" if len(opening) else "-",
+                f"{counted:.0f} of {new:.0f}",
                 f"{mean['population']:.0f}",
                 f"{mean['waste']:.0%}",
                 f"{mean['hunger_deaths']:.0%}",
@@ -275,6 +290,7 @@ def format_scores(results: Results) -> str:
         "arm",
         "score",
         "opening score",
+        "new pits counted in it",
         "people",
         "waste",
         "deaths from hunger",

@@ -113,3 +113,15 @@ def test_a_plan_is_carried_out_one_action_per_free_tick():
     going = Run(Arm("planner", Planner), 2).advance(17)
     assert [tick for me, tick in calls if me == 0] == [0, 8, 16]
     assert going.valley.pots == 2
+
+
+def test_a_plan_that_cannot_be_carried_out_is_refused():
+    class Idle(PersonalMind):
+        def decide(self):
+            return []
+
+    with pytest.raises(ValueError, match="empty plan"):
+        Run(Arm("idle", Idle), 1).advance(1)
+    with pytest.raises(ValueError, match="at most 5"):
+        cook(0, [1, 2, 3, 4, 5, 6])
+    assert len(cook(0, [1, -1, 3, -1, -1, -1])) == 4  # unused steps do not count

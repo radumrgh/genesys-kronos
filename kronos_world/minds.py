@@ -17,6 +17,7 @@ from typing import NamedTuple
 import numpy as np
 
 from kronos_world.eyes import Eyes, visible_part
+from kronos_world.physics import MAX_STEPS
 from kronos_world.valley import (
     FINISH,
     GATHER,
@@ -54,6 +55,8 @@ def rest(ticks: int = 1) -> Plan:
 def cook(place: int, recipe: Sequence[int]) -> Plan:
     """Dig at the pit in this place, treat the root, eat."""
     steps = [Action(WORK, int(code)) for code in recipe if code >= 0]
+    if len(steps) > MAX_STEPS:
+        raise ValueError(f"a recipe of {len(steps)} steps, but a root takes at most {MAX_STEPS}")
     return [Action(GATHER, int(place)), *steps, Action(FINISH)]
 
 
@@ -79,11 +82,20 @@ def _apply_settings(mind: object, settings: Mapping[str, object]) -> None:
         setattr(mind, name, deepcopy(value))  # or it would be a memory shared by all
 
 
+def _village_stream(seed: int) -> np.random.Generator:
+    """The stream of the prototype, which would carry the seed for everybody to read."""
+    bits = np.random.PCG64(stable_seed("kronos_world", seed, "village"))
+    bits.state = np.random.PCG64([seed, 9]).state
+    return np.random.Generator(bits)
+
+
 class Mind:
     """One object that decides for the whole village.
 
     ``eyes[i]`` is the view of person i and ``seen`` the same view for nobody in
-    particular. Settings are class attributes that an arm may change.
+    particular. Settings are class attributes that an arm may change. Chance comes from
+    ``random``. Only a mind that breaks the physics also gets ``seed``: all hidden state
+    can be computed from it.
     """
 
     breaks_physics = ""  # what this mind does that no village could; printed in reports
@@ -95,8 +107,9 @@ class Mind:
         _apply_settings(self, settings)
         if self.needs_valley:
             self.valley = valley
-        self.seed = seed
-        self.random = np.random.default_rng([seed, 9])
+        if self.breaks_physics:
+            self.seed = seed
+        self.random = _village_stream(seed)
         public = visible_part(valley)
         self.seen = Eyes(public)
         self.people = valley.config.people
@@ -122,6 +135,8 @@ class Mind:
         for person in np.flatnonzero(self.seen.alive & (self.seen.busy == 0)):
             if not self.plans[person]:
                 self.plans[person] = list(self.decide(person))
+                if not self.plans[person]:
+                    raise ValueError("decide gave an empty plan; rest() lets a tick pass")
             action = self.plans[person].pop(0)
             kind[person], argument[person] = action.kind, action.argument
             if action.kind == WRITE:
@@ -198,6 +213,7 @@ class PersonalVillage(Mind):
         self, valley: Valley, seed: int, person: type[PersonalMind], **settings: object
     ) -> None:
         self.person_class = person
+        self._seed = seed
         self.settings = dict(settings)
         self.estate: Estate = valley.estate
         self.arrivals = 0  # everybody who ever lived here, in order
@@ -213,7 +229,7 @@ class PersonalVillage(Mind):
     def _arrive(self, person: int) -> PersonalMind:
         number = self.arrivals
         self.arrivals += 1
-        random = np.random.default_rng(stable_seed("kronos_world", self.seed, "person", number))
+        random = np.random.default_rng(stable_seed("kronos_world", self._seed, "person", number))
         self.number[person] = number
         self.minds[person] = self.person_class(self.eyes[person], random, **self.settings)
         return self.minds[person]

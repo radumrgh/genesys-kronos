@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import os
 import time
@@ -92,10 +93,14 @@ class Record:
                 if len(rates) < LATER_POTS.stop:
                     rates.append(item.food / (ticks + count_steps(item.recipe)))
 
+    def new_pits(self, valley: Valley) -> int:
+        """How many pits the opening score could have counted."""
+        return 0 if self.pits_before is None else valley.pits_opened - self.pits_before
+
     def opening(self, valley: Valley) -> tuple[float, float, int]:
         """Food at new pits as a share of the oracle's: first pots, later pots, pits.
 
-        NaN when no pit was both new and used enough.
+        New pits that have not given enough pots yet are left out. NaN when none has.
         """
         shares = []
         for pit, rates in self.pit_rates.items():
@@ -169,6 +174,7 @@ class Run:
             "opening": opening,
             "opening_later": later,
             "opening_pits": pits,
+            "new_pits": record.new_pits(valley),
             "age_food": record.age_food.tolist(),
             "age_ticks": record.age_ticks.tolist(),
             "gift_numbers": estate.numbers_given,
@@ -201,7 +207,7 @@ class Run:
     def save(self, path: str | Path) -> None:
         """Write the run to a file. A crash while writing leaves an older file intact."""
         header = {
-            "code": checkpoint.code_version(self.arm.mind),
+            "code": checkpoint.code_version(self.arm.mind, self.arm.settings),
             "arm": self.arm.name,
             "settings": checkpoint.settings_key(self.arm.settings),
             "settings_shown": repr(self.arm.settings),
@@ -230,7 +236,7 @@ class Run:
         key = checkpoint.settings_key(arm.settings)
         if (arm.name, key) != (header["arm"], header["settings"]):
             raise ResumeError(f"this is a run of {header['arm']!r} {header['settings_shown']}")
-        if checkpoint.code_version(arm.mind) != header["code"]:
+        if checkpoint.code_version(arm.mind, arm.settings) != header["code"]:
             raise ResumeError("the code has changed since this run was saved")
         run = cls.__new__(cls)
         run.arm = arm
@@ -249,6 +255,17 @@ def _links(valley: Valley, seen: Mapping[str, object] | None) -> dict[str, objec
         "estate": valley.estate,
         "seen": visible_part(valley) if seen is None else seen,
     }
+
+
+def as_json(result: Mapping[str, object], **layout: object) -> str:
+    """NaN is not JSON; what was not measured is written as null."""
+    unknown = {key: None for key, value in result.items() if value != value}
+    return json.dumps({**result, **unknown}, allow_nan=False, **layout)
+
+
+def from_json(line: str) -> dict[str, object]:
+    result = json.loads(line)
+    return {key: math.nan if value is None else value for key, value in result.items()}
 
 
 def _mean(values: Sequence[float]) -> float:
@@ -300,6 +317,6 @@ def interval(values: Iterable[float]) -> Interval:
     """Mean and 95% t interval."""
     values = np.asarray(list(values), float)
     if len(values) < 2:
-        return Interval(float(values.mean()), -math.inf, math.inf, len(values))
+        return Interval(_mean(values), -math.inf, math.inf, len(values))
     half = student_t.ppf(0.975, len(values) - 1) * values.std(ddof=1) / len(values) ** 0.5
     return Interval(values.mean(), values.mean() - half, values.mean() + half, len(values))
