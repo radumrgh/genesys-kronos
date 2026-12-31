@@ -14,12 +14,14 @@ python -m kronos_world gates --seeds 100-107 --workers 2           # G1 to G8; -
 ```
 
 `compare` always adds `watch`, the strongest rival that respects the physics. `--out runs.jsonl` keeps finished runs, so
-that a long job can be stopped and repeated. A run is reused only if this package, the files of the mind's class and its
-parents, and the settings have not changed. Other modules that a mind imports are not looked at: after changing one, use a
-new file.
+that a long job can be stopped and repeated. A run is reused only if nothing it depends on has changed: this package, numpy
+and torch, the settings, and every file that the mind, its parents or the classes of its settings import, directly or not.
+Two things are not seen: files that a mind reads as data, and modules it imports by a computed name. Give data as a setting,
+or use a new file after changing it.
 
 A score is `(food - random) / (oracle - random)` in the same valley, over ticks 4,000 to 10,000. Next to it stand the
-opening score, the share of food that no body could hold, deaths from hunger, people and children. Intervals are 95% t
+opening score and how many of the new pits it counts, the share of food that no body could hold, deaths from hunger, people
+and children. Intervals are 95% t
 intervals, paired by seed. Valleys differ a lot: plan for 48 seeds. Tuning seeds are 100-107; never report on them.
 
 ## Write a mind
@@ -101,12 +103,12 @@ The stated sizes are 0 unless the class says otherwise, and more is refused. The
 `testament_places` testaments in `Valley.estate`. Reports show how many numbers passed. The hooks take nobody's time:
 that is an addition to the physics, and a claim made with them has to say so.
 
-Python cannot stop two minds from sharing a global or a class attribute, nor a `Mind` from rebuilding the whole valley from
-its `seed`. Do not do it; a reviewer will look for it.
+Python cannot stop two minds from sharing a global or a class attribute, nor a mind from reaching the world through private
+names or the call stack. Do not do it; a reviewer will look for it.
 
 **A mind for the whole village** (`Mind`) decides for everybody from one object. The ported rivals need it because their
 people share one random stream. A class that shares memory or looks at hidden state must say so in `breaks_physics`, which
-every report prints.
+every report prints. Only such a class gets `self.seed`, because all hidden physics can be computed from it.
 
 ## Make it an experiment
 

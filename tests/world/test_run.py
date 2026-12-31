@@ -132,7 +132,11 @@ def test_the_result_says_how_many_new_pits_the_opening_score_leaves_out():
     going = Run("oracle", 5).advance(4500)
     result = going.result()
     assert result["new_pits"] == going.valley.pits_opened - going.record.pits_before
-    assert 0 < result["opening_pits"] < result["new_pits"]
+    assert 0 < result["opening_pits"] < result["opening_any_pits"] <= result["new_pits"]
+    rates = [r for p, r in going.record.pit_rates.items()
+             if p >= going.record.pits_before and len(r) >= 100]
+    assert result["opening_any_pits"] == len(rates)
+    assert result["opening_any"] == pytest.approx(1, abs=0.05)
     assert Run("rule", 5, warmup=10).advance(50).result()["new_pits"] == 0
 
 

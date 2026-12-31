@@ -92,7 +92,7 @@ def craft_experiment(
         result = run(chosen[arm], valley, ticks=length[0], warmup=length[1])
         names = ["food", "population", "waste", "hunger_deaths", "children"]
         names += ["gift_numbers", "testament_numbers"]
-        names += ["opening", "opening_later"] if full else []
+        names += ["opening", "opening_later", "opening_any"] if full else []
         return {
             "score": score(result["food"], scale_ends(valley, *length)),
             **{name: float(result[name]) for name in names},

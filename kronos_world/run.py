@@ -102,18 +102,24 @@ class Record:
 
         New pits that have not given enough pots yet are left out. NaN when none has.
         """
-        shares = []
-        for pit, rates in self.pit_rates.items():
-            new = self.pits_before is not None and pit >= self.pits_before
-            if new and len(rates) == LATER_POTS.stop:
-                best = best_at_pit(valley.seed, valley.config, pit)[1]
-                shares.append(
-                    (np.mean(rates[:OPENING_POTS]) / best, np.mean(rates[LATER_POTS]) / best)
-                )
-        if not shares:
-            return math.nan, math.nan, 0
-        first, later = np.mean(shares, 0)
-        return float(first), float(later), len(shares)
+        first = self._shares(valley, slice(OPENING_POTS), LATER_POTS.stop)
+        later = self._shares(valley, LATER_POTS, LATER_POTS.stop)
+        return _mean(first), _mean(later), len(first)
+
+    def opening_any(self, valley: Valley) -> tuple[float, int]:
+        """The first pots again, at every new pit that gave as many as that. People come
+        back to pits where they cook well, so ``opening`` can flatter a village.
+        """
+        first = self._shares(valley, slice(OPENING_POTS), OPENING_POTS)
+        return _mean(first), len(first)
+
+    def _shares(self, valley: Valley, pots: slice, least: int) -> list[float]:
+        """For each new pit with at least ``least`` pots: these pots against the oracle's."""
+        return [
+            np.mean(rates[pots]) / best_at_pit(valley.seed, valley.config, pit)[1]
+            for pit, rates in self.pit_rates.items()
+            if self.pits_before is not None and pit >= self.pits_before and len(rates) >= least
+        ]
 
 
 class Run:
@@ -155,6 +161,7 @@ class Run:
         if not len(scored):
             raise ValueError("the run has not passed its warm-up")
         opening, later, pits = record.opening(valley)
+        opening_any, any_pits = record.opening_any(valley)
         return {
             "arm": self.arm.name,
             "seed": self.seed,
@@ -174,6 +181,8 @@ class Run:
             "opening": opening,
             "opening_later": later,
             "opening_pits": pits,
+            "opening_any": opening_any,
+            "opening_any_pits": any_pits,
             "new_pits": record.new_pits(valley),
             "age_food": record.age_food.tolist(),
             "age_ticks": record.age_ticks.tolist(),
