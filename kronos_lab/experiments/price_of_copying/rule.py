@@ -25,6 +25,19 @@ the pots teach, at pits the village never saw, seeing nothing but the look of th
 6. Main comparison: 1,500 pots per village, the same pits, the same pots at each pit.
    Other sizes are reported and carry no claim.
 7. Tuning valleys are lab seeds below 1000, the full run starts at lab seed 1000.
+
+Added after twelve tuning valleys of a first design, before the claims were frozen:
+
+8. In those valleys copying cost 0.044 +- 0.086 of knowledge at equal pots. A tolerance of
+   half of that cannot be decided (point 4 would ask for several hundred valleys). A set as
+   successful as the copiers' and from the same pits, but without their repeats, did better
+   by 0.109 +- 0.077. So the forecast is tested on that difference, the price of sameness.
+   The forecast for the copiers against the village without copiers is reported without a
+   claim. The claim that copying itself costs 0.05 stays, although it now looks doubtful.
+9. The spread came mostly from the draw of pots and from the search. Arms that carry claims
+   are therefore drawn four times in each valley and averaged.
+10. The other questions of the brief are ``checks.py``. They use the same thresholds, are
+    frozen in ``checks.json`` with the claims and cannot rescue or kill the experiment.
 """
 
 from __future__ import annotations
