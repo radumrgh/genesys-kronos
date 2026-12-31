@@ -11,6 +11,7 @@ from arms import *          # the prototype: world, learners, settings
 
 T0 = 6                      # ticks for digging and eating; each treatment adds one
 PRIOR = np.array([1.3, -1.1, .9, -.8])
+BOOKS = {}
 
 
 def unit(a):
@@ -59,7 +60,7 @@ class Layers(Learner):
     search = 'book'                        # var: variations of known recipes; book: recipes good for usual roots; all: also a full search at this pit
     judge = False                          # perfect: of memory's offer, the head's offer and their mix, the truly best is cooked
     corr = 3.                              # the fixed mix: a promise of the head counts as this many tasted pots
-    M = 300
+    M = 200
 
     def setup(s):
         super().setup()
@@ -68,6 +69,8 @@ class Layers(Learner):
         s.slot = [None] * s.S
         s.gl = {}                          # memory object id -> village-wide numbers of its recipes
         s.hw = [{} for _ in range(s.w.c.N)]
+        s.kept = [{} for _ in range(s.w.c.N)]
+        s.door = np.zeros(s.w.c.N)         # true worth per tick of the pot at each door
         s.tg = np.random.default_rng([s.seed, 71])      # its own stream, so that switches do not disturb the watcher's
         s.z = s.w.c.batch * np.random.default_rng(0).normal(size=(24, DIM)).astype('f4')
         if s.kernel:
@@ -79,9 +82,13 @@ class Layers(Learner):
             s.head = bent(s.w.ph, s.head, s.seed, s.w.c)
         s.nb = 0
         if s.head is not None and s.search != 'var':
-            for x in PRIOR * s.w.c.raw + s.w.c.spread * s.tg.normal(size=(60, DIM)):
-                for r in best_recipe(s.head, x.astype('f4'), top=20, draws=8, ranked=True)[:3]:
-                    s.num(r)
+            key = s.head.B.tobytes() + s.head.G.tobytes()
+            if key not in BOOKS:           # recipes good for sixty usual roots, by the principles held; shared between arms of one seed
+                len(BOOKS) > 8 and BOOKS.clear()
+                BOOKS[key] = [r for x in PRIOR * s.w.c.raw + s.w.c.spread * np.random.default_rng([s.seed, 72]).normal(size=(60, DIM))
+                              for r in best_recipe(s.head, x.astype('f4'), top=20, draws=8, ranked=True)[:3]]
+            for r in BOOKS[key]:
+                s.num(r)
             s.nb = len(s.recs)
         s.book = np.arange(s.nb)
 
@@ -111,8 +118,9 @@ class Layers(Learner):
         gs = np.asarray(gs)
         if len(s.recs) > len(o.true):
             o.true = np.r_[o.true, np.full(len(s.ns) - len(o.true), np.nan)]
-        g = np.unique(gs[np.isnan(o.true[gs])])
+        g = gs[np.isnan(o.true[gs])]
         if len(g):
+            g = np.unique(g)
             R = np.array([s.recs[k] for k in g])
             o.true[g] = s.w.ph.cook(np.repeat((s.w.pit_x[q] + s.z)[:, None], len(g), 1), np.repeat(R[None], 24, 0)).mean(0)
         return o.true[gs]
@@ -132,25 +140,41 @@ class Layers(Learner):
         o = s.at(q)
         if o.F is None:
             c, lk = s.w.c, s.w.look[q]
-            if s.pit == 'true':
+            if s.pit == 'true' and s.head is s.w.ph:
                 x = s.w.pit_x[q] + s.z
             else:
                 v = 1 / (1 / c.spread**2 + 1 / c.see**2)
                 m0 = PRIOR * c.raw
                 x = s.tg.normal(size=(s.M, DIM)) * c.spread + m0
                 x[:, :2] = (m0[:2] / c.spread**2 + lk / c.see**2) * v + np.sqrt(v) * s.tg.normal(size=(s.M, 2))
+                if s.pit == 'true':
+                    x = s.best_picture(q, x)
                 x = x + c.batch * s.tg.normal(size=x.shape)
             o.x = x.astype('f4')
             o.n = len(x)
+            o.mu = np.full(256, np.nan)
             o.F = np.zeros((o.n, 256), 'f4')
             o.own = s.book
             if s.search == 'all':
-                L_ = [s.w.pit_x[q]] if s.pit == 'true' else [o.x.mean(0)] + list(o.x[:16])
+                L_ = [o.x.mean(0)] + ([] if s.pit == 'true' else list(o.x[:16]))
                 k = 20 if s.pit == 'true' else 6
                 o.own = np.unique(np.r_[s.book, [s.num(r) for x0 in L_ for r in best_recipe(s.head, x0, top=40, draws=16, ranked=True)[:k]]]).astype(int)
             o.B = s.col(o, o.own)
             o.lookB = o.B.mean(0)
         return o
+
+    def best_picture(s, q, x):
+        """Perfect pit sense under principles that are not quite true: the 24 imagined roots, of thousands, that best explain the
+        true food of 150 recipes at this pit. (The true condition itself would be read wrongly by wrong principles.)"""
+        g = np.arange(s.nb) if s.nb else np.array([s.num(tidy(s.tg.integers(0, NA, s.tg.integers(1, L + 1)))) for _ in range(150)])
+        g = s.tg.choice(g, min(150, len(g)), replace=False)
+        y, R_ = np.log(s.true(q, g)), np.array([s.recs[k] for k in g])
+        for wide in (.5, .2, .1):
+            f = s.head.cook(np.repeat(x.astype('f4')[:, None], len(g), 1), np.repeat(R_[None], len(x), 0))
+            best = np.argsort(((np.log(f) - y)**2).sum(1))[:24]
+            x = np.concatenate([x[best], np.repeat(x[best], 24, 0) + wide * s.tg.normal(size=(576, DIM))])
+        f = s.head.cook(np.repeat(x.astype('f4')[:, None], len(g), 1), np.repeat(R_[None], len(x), 0))
+        return x[np.argsort(((np.log(f) - y)**2).sum(1))[:24]]
 
     def col(s, o, gs):                     # imagined food, one column per recipe
         gs = np.asarray(gs, int)
@@ -159,12 +183,21 @@ class Layers(Learner):
             o.F = np.c_[o.F, np.zeros((o.n, k), 'f4')]
         if len(o.have) < o.F.shape[1]:
             o.have = np.r_[o.have, np.zeros(o.F.shape[1] - len(o.have), bool)]
-        g = np.unique(gs[~o.have[gs]])
+        g = gs[~o.have[gs]]
         if len(g):
+            g = np.unique(g)
             R = np.array([s.recs[k] for k in g])
             o.F[:, g] = s.head.cook(np.repeat(o.x[:, None], len(g), 1), np.repeat(R[None], o.n, 0))
             o.have[g] = True
         return o.F[:, gs]
+
+    def mean(s, o, gs):                    # the same, averaged over roots that are all believed alike
+        if len(o.mu) < len(s.ns):
+            o.mu = np.r_[o.mu, np.full(len(s.ns) - len(o.mu), np.nan)]
+        new = np.unique(gs[np.isnan(o.mu[gs])])
+        if len(new):
+            o.mu[new] = s.col(o, new).mean(0)
+        return o.mu[gs]
 
     def weights(s, i, q):                  # how much each imagined root is believed
         h = s.hw[i].get(int(s.w.pit_id[q])) if s.pit == 'own' else None
@@ -188,45 +221,51 @@ class Layers(Learner):
         h[1] = None
 
     def offers(s, i):
-        """The mix of memory and head: best recipe at each open pit, best pit first; and the head's own best."""
+        """The mix of memory and head: best recipe at each open pit, best pit first; and the head's own best.
+        A pit is thought over again when something was eaten or seen there, when it is new, and otherwise one time in five."""
         w, m = s.w, s.m[i]
         V, recs = s.value(i)
         gm = s.nums(m) if len(recs) else np.zeros(0, int)
-        mixed, pure = [], (-1, 0, None)
+        mixed, pure, kept = [], (-1, 0, None), s.kept[i]
         if len(recs):
             Q = V / (T0 + m.len[:len(recs)])
-            top = np.argsort(-Q, axis=1)[:, :5]
+            top = gm[np.argpartition(-Q, 4, axis=1)[:, :5]] if len(recs) > 5 else np.repeat(gm[None], s.S, 0)
+            row = np.full(len(s.ns), -1)
+            row[gm] = np.arange(len(gm))
+        if s.search == 'var':              # a few variations of the best known recipe, at one pit per decision
+            vq = int(Q.max(1).argmax()) if len(recs) and s.tg.random() < .7 else int(s.tg.integers(s.S))
+            base = recs[int(Q[vq].argmax())] if len(recs) else inst3(w.look[vq])[0]
+            var = [s.num(mutate(base, s.tg)) for _ in range(16)]
+        again = s.tg.random(s.S) < .2
         for q in range(s.S):
             o = s.cloud(q)
+            if o.pit in kept and not again[q] and not (s.search == 'var' and q == vq):
+                a, b = kept[o.pit]
+                mixed.append((a[0], q, a[1]))
+                if b[0] > pure[0]: pure = (b[0], q, b[1])
+                continue
             u, pb = s.weights(i, q)
-            if pb is None:
-                pb = o.lookB
             g = [s.num(inst3(w.look[q])[0])]
-            if len(recs):
-                g = g + list(gm[top[q]])
-            if s.search == 'var' and s.tg.random() < .5:
-                base = recs[top[q][0]] if len(recs) else inst3(w.look[q])[0]
-                g = g + [s.num(mutate(base, s.tg)) for _ in range(8)]
-            g = np.array(g)
-            C = s.col(o, g)
-            pg = C.mean(0) if u is None else u @ C
-            r0 = pb / (T0 + s.ns[o.own]) if len(o.own) else np.zeros(0)
-            gs, pr = np.r_[o.own, g], np.r_[pb, pg]
-            if len(r0) and r0.max() > pure[0]:
-                k = int(r0.argmax()); pure = (float(r0[k]), q, s.recs[o.own[k]])
-            r1 = pg / (T0 + s.ns[g])
-            if r1.max() > pure[0]:
-                k = int(r1.argmax()); pure = (float(r1[k]), q, s.recs[g[k]])
-            if len(recs):                  # tasted food, from this pit and a little from pits that look alike
-                n, y = np.zeros(len(gs)), np.zeros(len(gs))
-                ix = s.inv[i]
-                for a, r in enumerate(gs):
-                    j = ix.get(r)
-                    if j is not None:
-                        n[a], y[a] = s.W[q, j], s.Y[q, j]
-                pr = (s.corr * pr + y) / (s.corr + n)
-            v = pr / (T0 + s.ns[gs])
+            g = np.concatenate([g, top[q]]) if len(recs) else np.array(g)
+            if s.search == 'var' and q == vq:
+                g = np.concatenate([g, var])
+            pg = s.mean(o, g) if u is None else u @ s.col(o, g)
+            gs, pr = np.concatenate([o.own, g]), np.concatenate([o.lookB if pb is None else pb, pg])
+            t = T0 + s.ns[gs]
+            v = pr / t
             k = int(v.argmax())
+            b = (float(v[k]), s.recs[gs[k]])
+            if b[0] > pure[0]:
+                pure = (b[0], q, b[1])
+            if len(recs):                  # tasted food, from this pit and a little from pits that look alike
+                if len(row) < len(s.ns):
+                    row = np.r_[row, np.full(len(s.ns) - len(row), -1)]
+                j = row[gs]
+                has = np.flatnonzero(j >= 0)
+                pr[has] = (s.corr * pr[has] + s.Y[q, j[has]]) / (s.corr + s.W[q, j[has]])
+                v = pr / t
+                k = int(v.argmax())
+            kept[o.pit] = ((float(v[k]), s.recs[gs[k]]), b)
             mixed.append((float(v[k]), q, s.recs[gs[k]]))
         mixed.sort(key=lambda z: -z[0])
         return mixed, pure
@@ -234,7 +273,7 @@ class Layers(Learner):
     # ---- the watcher's own methods, opened up for the perfect layers
     def born(s, i, p):
         super().born(i, p)
-        s.hw[i] = {}
+        s.hw[i], s.kept[i] = {}, {}
         if s.kernel:
             s.m[i].look = np.zeros((64, DIM))
         s.fresh_mem(i)
@@ -255,21 +294,13 @@ class Layers(Learner):
 
     def fresh_mem(s, i):
         s.gl.pop(id(s.m[i]), None)
-        if not hasattr(s, 'inv'):
-            s.inv = [{} for _ in range(s.w.c.N)]
-        s.inv[i] = {}
-        s.note(i)
-
-    def note(s, i):                        # recipe number -> row in this person's list
-        g = s.gl.setdefault(id(s.m[i]), [])
-        k = len(g)
-        s.nums(s.m[i])
-        for j in range(k, len(g)):
-            s.inv[i][g[j]] = j
 
     def learn(s, ev):
         i, how, j, look, p, rec, y = ev
         p, wt, rec = int(p), None, tidy(rec)
+        s.kept[i].pop(p, None)
+        if how == 'ate' and (s.who or s.sight):
+            s.door[i] = s.truerate(s.where(p), rec) if s.where(p) >= 0 else 0
         if s.legacy and how == 'ate':
             s.all.add(look, p, rec, y, 1.)
             if s.head is not None and s.pit == 'own':
@@ -284,9 +315,6 @@ class Layers(Learner):
         if s.kernel:
             look = s.w.ph.pit(p)[0]
         s.m[i].add(look, p, rec, y, wt or (1. if how == 'ate' else s.wsaw))
-        if not hasattr(s, 'inv'):
-            s.inv = [{} for _ in range(s.w.c.N)]
-        s.note(i)
         if s.head is not None and s.pit == 'own':
             s.evidence(s.hw[i], how, p, rec, y)
 
@@ -326,7 +354,7 @@ class Layers(Learner):
                 if s.who or s.sight:
                     J = [j for j in c if w.last_src[j] in w.pit_id]
                     if J:
-                        return [(WATCH, int(max(J, key=lambda j: s.truerate(s.where(w.last_src[j]), tidy(w.last_rec[j])))))]
+                        return [(WATCH, int(max(J, key=lambda j: s.door[j])))]
                 return [(WATCH, int(z[w.e[z].argmax()]))]
         if s.head is None:
             best = s.pick(i)

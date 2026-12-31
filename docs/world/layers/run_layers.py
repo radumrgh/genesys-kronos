@@ -31,7 +31,7 @@ def principles(src, sd):
 def make(name, sd, extra=None):
     if name == 'random': return lambda w, s: Random(w, s)
     if name == 'oracle': return lambda w, s: Oracle(w, s)
-    kw = {**(SET if 'head' in ALL[name] and name not in A else {}), **ALL[name], **(extra or {})}
+    kw = {**(SET if 'head' in ALL[name] else {}), **ALL[name], **(extra or {})}
     if isinstance(kw.get('head'), str): kw['head'] = principles(kw['head'], sd)
     return lambda w, s: Layers(w, s, **kw)
 

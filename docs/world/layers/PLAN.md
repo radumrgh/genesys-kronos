@@ -65,3 +65,18 @@ If the upper end of the interval is also below 0.03, that is firm; otherwise it 
 | experiment for the village | needs a model | 0.03 from free pots |
 
 Most likely to die: legacy of recipes, attention, perfect memory. Most likely to matter: principles with their passing on, and pit sense.
+
+## Changes made on tuning seeds, before any report seed was run
+
+1. **Perfect pit sense under fitted principles.** The fitted numbers predict food fairly well but are far from the true numbers
+   (seed 100: as far as plain instinct is), so the true hidden condition would be read wrongly. Perfect pit sense is therefore the imagined
+   roots that best explain the true food of 150 recipes at that pit, under the principles held. With true principles it stays the true condition.
+2. **Trials.** With a head, separate random trials do not pay, so the ordinary stack has none (setting `tr`; see `tuning.jsonl`). The perfect trial
+   chooser therefore gets its own rate, the watcher's. In E the arm "trials" is the ordinary stack with random trials at a third of that rate.
+3. **Speed.** A person thinks a pit over again when something was eaten or seen there, when it is new, and otherwise one time in five.
+4. The two "principles alone" arms use the tuned settings of the head too.
+5. `kernel` and `O_recall` are weaker forms of `transfer`. If time runs short they are dropped first, then B goes from 24 to 12 seeds. Machines are shared; the seed order
+   is fixed (14000 upward), and all arms of a seed are finished before the next seed starts, so stopping early cannot favour an arm.
+
+**Settings frozen:** trust 3 pots, no separate random trials (7 tuning seeds, 100-106; 5 for the other values. Tuning was cut short: trust makes no
+visible difference between 1 and 10 pots, and no trials beat a third of the watcher's rate by 0.036). An earlier smoke run used seed 100.
