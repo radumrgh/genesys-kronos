@@ -1,0 +1,83 @@
+{
+ "base": [
+  {
+   "stranger": 0.03,
+   "food": 0.3361,
+   "false_object_against_alone": -0.0143
+  },
+  {
+   "stranger": 0.1,
+   "food": 0.3354,
+   "false_object_against_alone": -0.01
+  },
+  {
+   "stranger": 0.35,
+   "food": 0.3347,
+   "false_object_against_alone": -0.0052
+  },
+  {
+   "stranger": 0.5,
+   "food": 0.333,
+   "false_object_against_alone": -0.0031
+  },
+  {
+   "stranger": 0.7,
+   "food": 0.3288,
+   "false_object_against_alone": -0.002
+  }
+ ],
+ "expiry": [
+  {
+   "stranger": 0.03,
+   "food": 0.2573,
+   "false_object_against_alone": -0.0167
+  },
+  {
+   "stranger": 0.1,
+   "food": 0.2562,
+   "false_object_against_alone": -0.0123
+  },
+  {
+   "stranger": 0.35,
+   "food": 0.256,
+   "false_object_against_alone": -0.0083
+  },
+  {
+   "stranger": 0.5,
+   "food": 0.2542,
+   "false_object_against_alone": -0.0072
+  },
+  {
+   "stranger": 0.7,
+   "food": 0.2496,
+   "false_object_against_alone": -0.0064
+  }
+ ],
+ "colour": [
+  {
+   "stranger": 0.03,
+   "food": 0.3137,
+   "false_object_against_alone": -0.0185
+  },
+  {
+   "stranger": 0.1,
+   "food": 0.3139,
+   "false_object_against_alone": -0.0128
+  },
+  {
+   "stranger": 0.35,
+   "food": 0.3132,
+   "false_object_against_alone": -0.0066
+  },
+  {
+   "stranger": 0.5,
+   "food": 0.3116,
+   "false_object_against_alone": -0.0045
+  },
+  {
+   "stranger": 0.7,
+   "food": 0.308,
+   "false_object_against_alone": -0.0017
+  }
+ ]
+}

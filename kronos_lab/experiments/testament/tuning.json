@@ -1,0 +1,7658 @@
+{
+ "base": {
+  "testament": {
+   "chosen": {
+    "bonus": 0.19572,
+    "caution": 0.22155,
+    "candour": 0.61068,
+    "stranger": 0.02527,
+    "inertia": 0.02923,
+    "doubt": 0.74207
+   },
+   "score": 0.336,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 317.2,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417
+     },
+     "score": 0.32096
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419
+     },
+     "score": 0.32101
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823
+     },
+     "score": 0.32179
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872
+     },
+     "score": 0.29258
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833
+     },
+     "score": 0.33016
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153
+     },
+     "score": 0.32412
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959
+     },
+     "score": 0.32792
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706
+     },
+     "score": 0.32377
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569
+     },
+     "score": 0.33322
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169
+     },
+     "score": 0.30965
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951
+     },
+     "score": 0.33247
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374
+     },
+     "score": 0.29869
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626
+     },
+     "score": 0.33387
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102
+     },
+     "score": 0.31169
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365
+     },
+     "score": 0.32325
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486
+     },
+     "score": 0.33292
+    },
+    {
+     "settings": {
+      "bonus": 0.13901,
+      "caution": 0.42376,
+      "candour": 0.13429,
+      "stranger": 0.12553,
+      "inertia": 0.03941,
+      "doubt": 0.17795
+     },
+     "score": 0.33189
+    },
+    {
+     "settings": {
+      "bonus": 0.05146,
+      "caution": 0.28443,
+      "candour": 0.20003,
+      "stranger": 0.07631,
+      "inertia": 0.03961,
+      "doubt": 0.56167
+     },
+     "score": 0.33395
+    },
+    {
+     "settings": {
+      "bonus": 0.06019,
+      "caution": 0.26376,
+      "candour": 0.31675,
+      "stranger": 0.04269,
+      "inertia": 0.02778,
+      "doubt": 0.58244
+     },
+     "score": 0.33452
+    },
+    {
+     "settings": {
+      "bonus": 0.05933,
+      "caution": 0.22348,
+      "candour": 0.45009,
+      "stranger": 0.03892,
+      "inertia": 0.01868,
+      "doubt": 0.53376
+     },
+     "score": 0.33447
+    },
+    {
+     "settings": {
+      "bonus": 0.10604,
+      "caution": 0.37207,
+      "candour": 0.32774,
+      "stranger": 0.03537,
+      "inertia": 0.02763,
+      "doubt": 0.62376
+     },
+     "score": 0.33496
+    },
+    {
+     "settings": {
+      "bonus": 0.07764,
+      "caution": 0.4718,
+      "candour": 0.22841,
+      "stranger": 0.06282,
+      "inertia": 0.03722,
+      "doubt": 1.0
+     },
+     "score": 0.33412
+    },
+    {
+     "settings": {
+      "bonus": 0.08546,
+      "caution": 0.35137,
+      "candour": 0.2326,
+      "stranger": 0.04739,
+      "inertia": 0.02217,
+      "doubt": 0.66975
+     },
+     "score": 0.33403
+    },
+    {
+     "settings": {
+      "bonus": 0.10431,
+      "caution": 0.29735,
+      "candour": 0.69032,
+      "stranger": 0.03118,
+      "inertia": 0.0318,
+      "doubt": 0.67679
+     },
+     "score": 0.33555
+    },
+    {
+     "settings": {
+      "bonus": 0.19572,
+      "caution": 0.22155,
+      "candour": 0.61068,
+      "stranger": 0.02527,
+      "inertia": 0.02923,
+      "doubt": 0.74207
+     },
+     "score": 0.336
+    },
+    {
+     "settings": {
+      "bonus": 0.18773,
+      "caution": 0.2225,
+      "candour": 0.46677,
+      "stranger": 0.05863,
+      "inertia": 0.04792,
+      "doubt": 0.63714
+     },
+     "score": 0.33529
+    },
+    {
+     "settings": {
+      "bonus": 0.17577,
+      "caution": 0.19909,
+      "candour": 0.42004,
+      "stranger": 0.02459,
+      "inertia": 0.05775,
+      "doubt": 1.0
+     },
+     "score": 0.33514
+    },
+    {
+     "settings": {
+      "bonus": 0.17543,
+      "caution": 0.11593,
+      "candour": 0.53949,
+      "stranger": 0.02816,
+      "inertia": 0.02383,
+      "doubt": 0.96199
+     },
+     "score": 0.33459
+    },
+    {
+     "settings": {
+      "bonus": 0.15152,
+      "caution": 0.21463,
+      "candour": 0.34266,
+      "stranger": 0.02988,
+      "inertia": 0.07005,
+      "doubt": 0.56445
+     },
+     "score": 0.33529
+    },
+    {
+     "settings": {
+      "bonus": 0.18946,
+      "caution": 0.26325,
+      "candour": 0.36661,
+      "stranger": 0.02,
+      "inertia": 0.02793,
+      "doubt": 1.0
+     },
+     "score": 0.33524
+    },
+    {
+     "settings": {
+      "bonus": 0.21818,
+      "caution": 0.24656,
+      "candour": 0.50509,
+      "stranger": 0.04252,
+      "inertia": 0.02116,
+      "doubt": 0.60813
+     },
+     "score": 0.33587
+    },
+    {
+     "settings": {
+      "bonus": 0.17762,
+      "caution": 0.34203,
+      "candour": 0.49697,
+      "stranger": 0.02486,
+      "inertia": 0.03459,
+      "doubt": 0.481
+     },
+     "score": 0.33559
+    }
+   ]
+  },
+  "testament_pooled": {
+   "chosen": {
+    "bonus": 0.21329,
+    "caution": 0.27159,
+    "candour": 0.72914,
+    "stranger": 0.06276,
+    "inertia": 0.03703,
+    "doubt": 0.107
+   },
+   "score": 0.3356,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 194.2,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417
+     },
+     "score": 0.33126
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419
+     },
+     "score": 0.32857
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823
+     },
+     "score": 0.33152
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872
+     },
+     "score": 0.31056
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833
+     },
+     "score": 0.33458
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153
+     },
+     "score": 0.32849
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959
+     },
+     "score": 0.33215
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706
+     },
+     "score": 0.3333
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569
+     },
+     "score": 0.33351
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169
+     },
+     "score": 0.32098
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951
+     },
+     "score": 0.33487
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374
+     },
+     "score": 0.32667
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626
+     },
+     "score": 0.33432
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102
+     },
+     "score": 0.3254
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365
+     },
+     "score": 0.32336
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486
+     },
+     "score": 0.33385
+    },
+    {
+     "settings": {
+      "bonus": 0.22554,
+      "caution": 0.45772,
+      "candour": 0.14698,
+      "stranger": 0.17089,
+      "inertia": 0.04838,
+      "doubt": 0.03879
+     },
+     "score": 0.33245
+    },
+    {
+     "settings": {
+      "bonus": 0.08349,
+      "caution": 0.30722,
+      "candour": 0.21894,
+      "stranger": 0.10388,
+      "inertia": 0.04862,
+      "doubt": 0.12244
+     },
+     "score": 0.33429
+    },
+    {
+     "settings": {
+      "bonus": 0.21682,
+      "caution": 0.33984,
+      "candour": 0.34617,
+      "stranger": 0.0712,
+      "inertia": 0.03217,
+      "doubt": 0.09862
+     },
+     "score": 0.33536
+    },
+    {
+     "settings": {
+      "bonus": 0.21371,
+      "caution": 0.28794,
+      "candour": 0.4919,
+      "stranger": 0.06491,
+      "inertia": 0.02163,
+      "doubt": 0.09038
+     },
+     "score": 0.33534
+    },
+    {
+     "settings": {
+      "bonus": 0.38199,
+      "caution": 0.4794,
+      "candour": 0.35818,
+      "stranger": 0.05898,
+      "inertia": 0.03199,
+      "doubt": 0.10562
+     },
+     "score": 0.33425
+    },
+    {
+     "settings": {
+      "bonus": 0.15875,
+      "caution": 0.43093,
+      "candour": 0.24126,
+      "stranger": 0.12645,
+      "inertia": 0.04334,
+      "doubt": 0.18802
+     },
+     "score": 0.33504
+    },
+    {
+     "settings": {
+      "bonus": 0.17474,
+      "caution": 0.32093,
+      "candour": 0.24568,
+      "stranger": 0.0954,
+      "inertia": 0.02582,
+      "doubt": 0.10589
+     },
+     "score": 0.33437
+    },
+    {
+     "settings": {
+      "bonus": 0.21329,
+      "caution": 0.27159,
+      "candour": 0.72914,
+      "stranger": 0.06276,
+      "inertia": 0.03703,
+      "doubt": 0.107
+     },
+     "score": 0.3356
+    }
+   ]
+  },
+  "delay_only": {
+   "chosen": {
+    "bonus": 0.24236,
+    "stranger": 0.09652,
+    "inertia": 0.03024
+   },
+   "score": 0.15132,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 262.5,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "stranger": 0.37954,
+      "inertia": 0.0857
+     },
+     "score": 0.1485
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "stranger": 0.09652,
+      "inertia": 0.03024
+     },
+     "score": 0.15132
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "stranger": 0.25133,
+      "inertia": 0.00613
+     },
+     "score": 0.1481
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "stranger": 0.37252,
+      "inertia": 0.04254
+     },
+     "score": 0.12628
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "stranger": 0.0767,
+      "inertia": 0.01468
+     },
+     "score": 0.15091
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "stranger": 0.21257,
+      "inertia": 0.08055
+     },
+     "score": 0.15004
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "stranger": 0.03947,
+      "inertia": 0.00541
+     },
+     "score": 0.15065
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "stranger": 0.24628,
+      "inertia": 0.01979
+     },
+     "score": 0.14672
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "stranger": 0.08345,
+      "inertia": 0.05457
+     },
+     "score": 0.14937
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "stranger": 0.34194,
+      "inertia": 0.06549
+     },
+     "score": 0.13292
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "stranger": 0.04958,
+      "inertia": 0.01687
+     },
+     "score": 0.1512
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "stranger": 0.2092,
+      "inertia": 0.00416
+     },
+     "score": 0.14602
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "stranger": 0.04698,
+      "inertia": 0.01518
+     },
+     "score": 0.15083
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "stranger": 0.36947,
+      "inertia": 0.00632
+     },
+     "score": 0.13831
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "stranger": 0.03812,
+      "inertia": 0.01991
+     },
+     "score": 0.12852
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "stranger": 0.07645,
+      "inertia": 0.01611
+     },
+     "score": 0.14955
+    },
+    {
+     "settings": {
+      "bonus": 0.29489,
+      "stranger": 0.12055,
+      "inertia": 0.02033
+     },
+     "score": 0.14969
+    },
+    {
+     "settings": {
+      "bonus": 0.10916,
+      "stranger": 0.08091,
+      "inertia": 0.03029
+     },
+     "score": 0.15058
+    },
+    {
+     "settings": {
+      "bonus": 0.28349,
+      "stranger": 0.0895,
+      "inertia": 0.04789
+     },
+     "score": 0.15047
+    },
+    {
+     "settings": {
+      "bonus": 0.23888,
+      "stranger": 0.08178,
+      "inertia": 0.04297
+     },
+     "score": 0.15132
+    },
+    {
+     "settings": {
+      "bonus": 0.42699,
+      "stranger": 0.13616,
+      "inertia": 0.03129
+     },
+     "score": 0.14534
+    },
+    {
+     "settings": {
+      "bonus": 0.17744,
+      "stranger": 0.12239,
+      "inertia": 0.02108
+     },
+     "score": 0.15091
+    },
+    {
+     "settings": {
+      "bonus": 0.19532,
+      "stranger": 0.09115,
+      "inertia": 0.02146
+     },
+     "score": 0.15107
+    },
+    {
+     "settings": {
+      "bonus": 0.23841,
+      "stranger": 0.07714,
+      "inertia": 0.06369
+     },
+     "score": 0.15132
+    }
+   ]
+  },
+  "library": {
+   "chosen": {
+    "spread": 0.12514,
+    "candour": 0.35132,
+    "stranger": 0.07995,
+    "bonus": 0.48779,
+    "memory": 2
+   },
+   "score": 0.32374,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 398.7,
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.07048,
+      "candour": 0.82105,
+      "stranger": 0.43394,
+      "bonus": 0.08792,
+      "memory": 2
+     },
+     "score": 0.31665
+    },
+    {
+     "settings": {
+      "spread": 0.19032,
+      "candour": 0.30831,
+      "stranger": 0.16679,
+      "bonus": 0.28223,
+      "memory": 2
+     },
+     "score": 0.32262
+    },
+    {
+     "settings": {
+      "spread": 0.061,
+      "candour": 0.61138,
+      "stranger": 0.03851,
+      "bonus": 0.88238,
+      "memory": 1
+     },
+     "score": 0.31607
+    },
+    {
+     "settings": {
+      "spread": 0.76575,
+      "candour": 0.81016,
+      "stranger": 0.22817,
+      "bonus": 0.80059,
+      "memory": 3
+     },
+     "score": 0.28759
+    },
+    {
+     "settings": {
+      "spread": 0.11106,
+      "candour": 0.26157,
+      "stranger": 0.0859,
+      "bonus": 0.17875,
+      "memory": 3
+     },
+     "score": 0.31771
+    },
+    {
+     "settings": {
+      "spread": 0.18909,
+      "candour": 0.54234,
+      "stranger": 0.40996,
+      "bonus": 0.37076,
+      "memory": 3
+     },
+     "score": 0.32211
+    },
+    {
+     "settings": {
+      "spread": 0.11799,
+      "candour": 0.16263,
+      "stranger": 0.03437,
+      "bonus": 0.22536,
+      "memory": 1
+     },
+     "score": 0.31327
+    },
+    {
+     "settings": {
+      "spread": 0.03406,
+      "candour": 0.60256,
+      "stranger": 0.11299,
+      "bonus": 0.2037,
+      "memory": 3
+     },
+     "score": 0.31904
+    },
+    {
+     "settings": {
+      "spread": 0.05839,
+      "candour": 0.27784,
+      "stranger": 0.28677,
+      "bonus": 0.05984,
+      "memory": 1
+     },
+     "score": 0.30779
+    },
+    {
+     "settings": {
+      "spread": 0.61307,
+      "candour": 0.762,
+      "stranger": 0.33904,
+      "bonus": 0.2375,
+      "memory": 1
+     },
+     "score": 0.31085
+    },
+    {
+     "settings": {
+      "spread": 0.13906,
+      "candour": 0.19144,
+      "stranger": 0.0976,
+      "bonus": 0.27989,
+      "memory": 2
+     },
+     "score": 0.32092
+    },
+    {
+     "settings": {
+      "spread": 0.03549,
+      "candour": 0.53619,
+      "stranger": 0.02701,
+      "bonus": 0.28423,
+      "memory": 2
+     },
+     "score": 0.31667
+    },
+    {
+     "settings": {
+      "spread": 0.07892,
+      "candour": 0.1842,
+      "stranger": 0.08857,
+      "bonus": 0.21006,
+      "memory": 2
+     },
+     "score": 0.31791
+    },
+    {
+     "settings": {
+      "spread": 0.42679,
+      "candour": 0.8054,
+      "stranger": 0.03966,
+      "bonus": 0.43477,
+      "memory": 2
+     },
+     "score": 0.31771
+    },
+    {
+     "settings": {
+      "spread": 0.84789,
+      "candour": 0.15862,
+      "stranger": 0.11364,
+      "bonus": 0.56059,
+      "memory": 2
+     },
+     "score": 0.30242
+    },
+    {
+     "settings": {
+      "spread": 0.05879,
+      "candour": 0.26096,
+      "stranger": 0.09359,
+      "bonus": 0.0505,
+      "memory": 1
+     },
+     "score": 0.30612
+    },
+    {
+     "settings": {
+      "spread": 0.23157,
+      "candour": 0.38507,
+      "stranger": 0.11214,
+      "bonus": 0.37892,
+      "memory": 2
+     },
+     "score": 0.32241
+    },
+    {
+     "settings": {
+      "spread": 0.08572,
+      "candour": 0.25846,
+      "stranger": 0.16704,
+      "bonus": 0.23035,
+      "memory": 1
+     },
+     "score": 0.31539
+    },
+    {
+     "settings": {
+      "spread": 0.22262,
+      "candour": 0.2859,
+      "stranger": 0.26412,
+      "bonus": 0.15787,
+      "memory": 2
+     },
+     "score": 0.32038
+    },
+    {
+     "settings": {
+      "spread": 0.18759,
+      "candour": 0.26122,
+      "stranger": 0.237,
+      "bonus": 0.25731,
+      "memory": 1
+     },
+     "score": 0.31833
+    },
+    {
+     "settings": {
+      "spread": 0.33531,
+      "candour": 0.43492,
+      "stranger": 0.17258,
+      "bonus": 0.23381,
+      "memory": 2
+     },
+     "score": 0.32072
+    },
+    {
+     "settings": {
+      "spread": 0.13934,
+      "candour": 0.39095,
+      "stranger": 0.11624,
+      "bonus": 0.50124,
+      "memory": 2
+     },
+     "score": 0.32354
+    },
+    {
+     "settings": {
+      "spread": 0.11229,
+      "candour": 0.3692,
+      "stranger": 0.0825,
+      "bonus": 0.6716,
+      "memory": 2
+     },
+     "score": 0.3234
+    },
+    {
+     "settings": {
+      "spread": 0.13707,
+      "candour": 0.31244,
+      "stranger": 0.24484,
+      "bonus": 0.44186,
+      "memory": 2
+     },
+     "score": 0.32302
+    },
+    {
+     "settings": {
+      "spread": 0.26144,
+      "candour": 0.29129,
+      "stranger": 0.10283,
+      "bonus": 0.40622,
+      "memory": 2
+     },
+     "score": 0.32214
+    },
+    {
+     "settings": {
+      "spread": 0.13365,
+      "candour": 0.39263,
+      "stranger": 0.08885,
+      "bonus": 1.16299,
+      "memory": 2
+     },
+     "score": 0.31581
+    },
+    {
+     "settings": {
+      "spread": 0.12514,
+      "candour": 0.35132,
+      "stranger": 0.07995,
+      "bonus": 0.48779,
+      "memory": 2
+     },
+     "score": 0.32374
+    },
+    {
+     "settings": {
+      "spread": 0.11217,
+      "candour": 0.18384,
+      "stranger": 0.07063,
+      "bonus": 0.54352,
+      "memory": 2
+     },
+     "score": 0.32303
+    },
+    {
+     "settings": {
+      "spread": 0.09688,
+      "candour": 0.34034,
+      "stranger": 0.04486,
+      "bonus": 0.57681,
+      "memory": 2
+     },
+     "score": 0.32348
+    },
+    {
+     "settings": {
+      "spread": 0.12113,
+      "candour": 0.41745,
+      "stranger": 0.048,
+      "bonus": 0.38482,
+      "memory": 2
+     },
+     "score": 0.32227
+    },
+    {
+     "settings": {
+      "spread": 0.1395,
+      "candour": 0.39098,
+      "stranger": 0.06613,
+      "bonus": 0.82069,
+      "memory": 2
+     },
+     "score": 0.3214
+    },
+    {
+     "settings": {
+      "spread": 0.11357,
+      "candour": 0.54237,
+      "stranger": 0.06506,
+      "bonus": 0.47982,
+      "memory": 2
+     },
+     "score": 0.32287
+    }
+   ]
+  },
+  "library_two": {
+   "chosen": {
+    "spread": 0.08378,
+    "candour": 0.36334,
+    "stranger": 0.5,
+    "bonus": 0.26675
+   },
+   "score": 0.16078,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 150.6,
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.07048,
+      "candour": 0.82105,
+      "stranger": 0.43394,
+      "bonus": 0.08792
+     },
+     "score": 0.15477
+    },
+    {
+     "settings": {
+      "spread": 0.19032,
+      "candour": 0.30831,
+      "stranger": 0.16679,
+      "bonus": 0.28223
+     },
+     "score": 0.15522
+    },
+    {
+     "settings": {
+      "spread": 0.061,
+      "candour": 0.61138,
+      "stranger": 0.03851,
+      "bonus": 0.88238
+     },
+     "score": 0.14452
+    },
+    {
+     "settings": {
+      "spread": 0.76575,
+      "candour": 0.81016,
+      "stranger": 0.22817,
+      "bonus": 0.80059
+     },
+     "score": 0.15163
+    },
+    {
+     "settings": {
+      "spread": 0.11106,
+      "candour": 0.26157,
+      "stranger": 0.0859,
+      "bonus": 0.17875
+     },
+     "score": 0.15294
+    },
+    {
+     "settings": {
+      "spread": 0.18909,
+      "candour": 0.54234,
+      "stranger": 0.40996,
+      "bonus": 0.37076
+     },
+     "score": 0.15981
+    },
+    {
+     "settings": {
+      "spread": 0.11799,
+      "candour": 0.16263,
+      "stranger": 0.03437,
+      "bonus": 0.22536
+     },
+     "score": 0.14728
+    },
+    {
+     "settings": {
+      "spread": 0.03406,
+      "candour": 0.60256,
+      "stranger": 0.11299,
+      "bonus": 0.2037
+     },
+     "score": 0.15253
+    },
+    {
+     "settings": {
+      "spread": 0.05839,
+      "candour": 0.27784,
+      "stranger": 0.28677,
+      "bonus": 0.05984
+     },
+     "score": 0.14997
+    },
+    {
+     "settings": {
+      "spread": 0.61307,
+      "candour": 0.762,
+      "stranger": 0.33904,
+      "bonus": 0.2375
+     },
+     "score": 0.15302
+    },
+    {
+     "settings": {
+      "spread": 0.13906,
+      "candour": 0.19144,
+      "stranger": 0.0976,
+      "bonus": 0.27989
+     },
+     "score": 0.15136
+    },
+    {
+     "settings": {
+      "spread": 0.03549,
+      "candour": 0.53619,
+      "stranger": 0.02701,
+      "bonus": 0.28423
+     },
+     "score": 0.14745
+    },
+    {
+     "settings": {
+      "spread": 0.07892,
+      "candour": 0.1842,
+      "stranger": 0.08857,
+      "bonus": 0.21006
+     },
+     "score": 0.1502
+    },
+    {
+     "settings": {
+      "spread": 0.42679,
+      "candour": 0.8054,
+      "stranger": 0.03966,
+      "bonus": 0.43477
+     },
+     "score": 0.14168
+    },
+    {
+     "settings": {
+      "spread": 0.84789,
+      "candour": 0.15862,
+      "stranger": 0.11364,
+      "bonus": 0.56059
+     },
+     "score": 0.14482
+    },
+    {
+     "settings": {
+      "spread": 0.05879,
+      "candour": 0.26096,
+      "stranger": 0.09359,
+      "bonus": 0.0505
+     },
+     "score": 0.14791
+    },
+    {
+     "settings": {
+      "spread": 0.23007,
+      "candour": 0.67736,
+      "stranger": 0.27563,
+      "bonus": 0.49778
+     },
+     "score": 0.15837
+    },
+    {
+     "settings": {
+      "spread": 0.08517,
+      "candour": 0.45464,
+      "stranger": 0.41058,
+      "bonus": 0.3026
+     },
+     "score": 0.16073
+    },
+    {
+     "settings": {
+      "spread": 0.09963,
+      "candour": 0.42159,
+      "stranger": 0.5,
+      "bonus": 0.16927
+     },
+     "score": 0.15953
+    },
+    {
+     "settings": {
+      "spread": 0.08395,
+      "candour": 0.3852,
+      "stranger": 0.5,
+      "bonus": 0.27588
+     },
+     "score": 0.15965
+    },
+    {
+     "settings": {
+      "spread": 0.15005,
+      "candour": 0.64134,
+      "stranger": 0.42482,
+      "bonus": 0.25068
+     },
+     "score": 0.15487
+    },
+    {
+     "settings": {
+      "spread": 0.06236,
+      "candour": 0.5765,
+      "stranger": 0.28615,
+      "bonus": 0.53742
+     },
+     "score": 0.15514
+    },
+    {
+     "settings": {
+      "spread": 0.06864,
+      "candour": 0.42935,
+      "stranger": 0.2914,
+      "bonus": 0.40545
+     },
+     "score": 0.15734
+    },
+    {
+     "settings": {
+      "spread": 0.08378,
+      "candour": 0.36334,
+      "stranger": 0.5,
+      "bonus": 0.26675
+     },
+     "score": 0.16078
+    }
+   ]
+  },
+  "statistician": {
+   "chosen": {
+    "bonus": 0.19423,
+    "heresy": 0.08333,
+    "candour": 0.58998,
+    "stranger": 0.2307,
+    "window": 3
+   },
+   "score": 0.33181,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 387.3,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "heresy": 0.20224,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "window": 2
+     },
+     "score": 0.32825
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "heresy": 0.02852,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "window": 2
+     },
+     "score": 0.32935
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "heresy": 0.11214,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "window": 1
+     },
+     "score": 0.32022
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "heresy": 0.19691,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "window": 3
+     },
+     "score": 0.30786
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "heresy": 0.02053,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "window": 3
+     },
+     "score": 0.3287
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "heresy": 0.08824,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "window": 3
+     },
+     "score": 0.33156
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "heresy": 0.00793,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "window": 1
+     },
+     "score": 0.31877
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "heresy": 0.10892,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "window": 3
+     },
+     "score": 0.32939
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "heresy": 0.02316,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "window": 1
+     },
+     "score": 0.32428
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "heresy": 0.17419,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "window": 1
+     },
+     "score": 0.31285
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "heresy": 0.01099,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "window": 2
+     },
+     "score": 0.32746
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "heresy": 0.08625,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "window": 2
+     },
+     "score": 0.32158
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "heresy": 0.01018,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "window": 2
+     },
+     "score": 0.32756
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "heresy": 0.1946,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "window": 2
+     },
+     "score": 0.31578
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "heresy": 0.00755,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "window": 2
+     },
+     "score": 0.31674
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "heresy": 0.02043,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "window": 1
+     },
+     "score": 0.32281
+    },
+    {
+     "settings": {
+      "bonus": 0.29325,
+      "heresy": 0.11021,
+      "candour": 0.55891,
+      "stranger": 0.23117,
+      "window": 3
+     },
+     "score": 0.32959
+    },
+    {
+     "settings": {
+      "bonus": 0.10856,
+      "heresy": 0.07397,
+      "candour": 0.83254,
+      "stranger": 0.14053,
+      "window": 1
+     },
+     "score": 0.3232
+    },
+    {
+     "settings": {
+      "bonus": 0.28191,
+      "heresy": 0.08183,
+      "candour": 1.0,
+      "stranger": 0.09631,
+      "window": 3
+     },
+     "score": 0.3279
+    },
+    {
+     "settings": {
+      "bonus": 0.23755,
+      "heresy": 0.07476,
+      "candour": 1.0,
+      "stranger": 0.15697,
+      "window": 1
+     },
+     "score": 0.31185
+    },
+    {
+     "settings": {
+      "bonus": 0.42461,
+      "heresy": 0.12448,
+      "candour": 0.86012,
+      "stranger": 0.14264,
+      "window": 3
+     },
+     "score": 0.32729
+    },
+    {
+     "settings": {
+      "bonus": 0.17646,
+      "heresy": 0.11189,
+      "candour": 0.57934,
+      "stranger": 0.30579,
+      "window": 3
+     },
+     "score": 0.33098
+    },
+    {
+     "settings": {
+      "bonus": 0.19423,
+      "heresy": 0.08333,
+      "candour": 0.58998,
+      "stranger": 0.2307,
+      "window": 3
+     },
+     "score": 0.33181
+    },
+    {
+     "settings": {
+      "bonus": 0.19106,
+      "heresy": 0.0666,
+      "candour": 1.0,
+      "stranger": 0.20337,
+      "window": 3
+     },
+     "score": 0.32819
+    },
+    {
+     "settings": {
+      "bonus": 0.36443,
+      "heresy": 0.06209,
+      "candour": 0.52191,
+      "stranger": 0.18697,
+      "window": 3
+     },
+     "score": 0.32971
+    },
+    {
+     "settings": {
+      "bonus": 0.1863,
+      "heresy": 0.08369,
+      "candour": 0.45095,
+      "stranger": 0.5,
+      "window": 3
+     },
+     "score": 0.32934
+    },
+    {
+     "settings": {
+      "bonus": 0.17443,
+      "heresy": 0.07488,
+      "candour": 0.4058,
+      "stranger": 0.22451,
+      "window": 3
+     },
+     "score": 0.33119
+    },
+    {
+     "settings": {
+      "bonus": 0.17409,
+      "heresy": 0.04361,
+      "candour": 0.52121,
+      "stranger": 0.25706,
+      "window": 3
+     },
+     "score": 0.33175
+    },
+    {
+     "settings": {
+      "bonus": 0.15037,
+      "heresy": 0.08073,
+      "candour": 0.33105,
+      "stranger": 0.2728,
+      "window": 3
+     },
+     "score": 0.3305
+    },
+    {
+     "settings": {
+      "bonus": 0.18801,
+      "heresy": 0.09902,
+      "candour": 0.35418,
+      "stranger": 0.182,
+      "window": 3
+     },
+     "score": 0.33052
+    },
+    {
+     "settings": {
+      "bonus": 0.21652,
+      "heresy": 0.09274,
+      "candour": 0.48797,
+      "stranger": 0.38814,
+      "window": 3
+     },
+     "score": 0.33008
+    },
+    {
+     "settings": {
+      "bonus": 0.17627,
+      "heresy": 0.12864,
+      "candour": 0.48013,
+      "stranger": 0.22693,
+      "window": 3
+     },
+     "score": 0.33071
+    }
+   ]
+  },
+  "loom": {
+   "chosen": {
+    "writing": 0.5,
+    "heresy": 0.02469,
+    "step": 0.56157
+   },
+   "score": 0.24977,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 15.9,
+   "trials": [
+    {
+     "settings": {
+      "writing": 0.05953,
+      "heresy": 0.2242,
+      "step": 1.83976
+     },
+     "score": 0.12883
+    },
+    {
+     "settings": {
+      "writing": 0.1321,
+      "heresy": 0.05276,
+      "step": 1.04718
+     },
+     "score": 0.22069
+    },
+    {
+     "settings": {
+      "writing": 0.05302,
+      "heresy": 0.14504,
+      "step": 0.44142
+     },
+     "score": 0.15239
+    },
+    {
+     "settings": {
+      "writing": 0.40362,
+      "heresy": 0.21982,
+      "step": 1.25958
+     },
+     "score": 0.20047
+    },
+    {
+     "settings": {
+      "writing": 0.08574,
+      "heresy": 0.04138,
+      "step": 0.70823
+     },
+     "score": 0.20303
+    },
+    {
+     "settings": {
+      "writing": 0.13141,
+      "heresy": 0.12151,
+      "step": 1.77914
+     },
+     "score": 0.19162
+    },
+    {
+     "settings": {
+      "writing": 0.09001,
+      "heresy": 0.02051,
+      "step": 0.41277
+     },
+     "score": 0.20227
+    },
+    {
+     "settings": {
+      "writing": 0.03322,
+      "heresy": 0.14196,
+      "step": 0.83242
+     },
+     "score": 0.12727
+    },
+    {
+     "settings": {
+      "writing": 0.05119,
+      "heresy": 0.04524,
+      "step": 1.44123
+     },
+     "score": 0.14015
+    },
+    {
+     "settings": {
+      "writing": 0.33766,
+      "heresy": 0.2008,
+      "step": 1.5907
+     },
+     "score": 0.19186
+    },
+    {
+     "settings": {
+      "writing": 0.10269,
+      "heresy": 0.0261,
+      "step": 0.76359
+     },
+     "score": 0.21217
+    },
+    {
+     "settings": {
+      "writing": 0.03433,
+      "heresy": 0.11948,
+      "step": 0.35813
+     },
+     "score": 0.12601
+    },
+    {
+     "settings": {
+      "writing": 0.06519,
+      "heresy": 0.02465,
+      "step": 0.72114
+     },
+     "score": 0.17923
+    },
+    {
+     "settings": {
+      "writing": 0.25251,
+      "heresy": 0.21792,
+      "step": 0.44913
+     },
+     "score": 0.20727
+    },
+    {
+     "settings": {
+      "writing": 0.438,
+      "heresy": 0.01977,
+      "step": 0.83524
+     },
+     "score": 0.24566
+    },
+    {
+     "settings": {
+      "writing": 0.05147,
+      "heresy": 0.04124,
+      "step": 0.74495
+     },
+     "score": 0.15223
+    },
+    {
+     "settings": {
+      "writing": 0.5,
+      "heresy": 0.02469,
+      "step": 0.56157
+     },
+     "score": 0.24977
+    },
+    {
+     "settings": {
+      "writing": 0.22521,
+      "heresy": 0.0207,
+      "step": 0.56242
+     },
+     "score": 0.24744
+    },
+    {
+     "settings": {
+      "writing": 0.5,
+      "heresy": 0.0229,
+      "step": 0.88926
+     },
+     "score": 0.24121
+    },
+    {
+     "settings": {
+      "writing": 0.49283,
+      "heresy": 0.02092,
+      "step": 0.79797
+     },
+     "score": 0.24516
+    },
+    {
+     "settings": {
+      "writing": 0.5,
+      "heresy": 0.03483,
+      "step": 0.58105
+     },
+     "score": 0.24869
+    },
+    {
+     "settings": {
+      "writing": 0.36608,
+      "heresy": 0.03131,
+      "step": 0.39138
+     },
+     "score": 0.24928
+    },
+    {
+     "settings": {
+      "writing": 0.40295,
+      "heresy": 0.02332,
+      "step": 0.39856
+     },
+     "score": 0.24927
+    },
+    {
+     "settings": {
+      "writing": 0.49185,
+      "heresy": 0.01973,
+      "step": 1.18283
+     },
+     "score": 0.23242
+    }
+   ]
+  },
+  "loom_bayes": {
+   "chosen": {
+    "bonus": 0.07322,
+    "writing": 0.34858,
+    "heresy": 0.24712
+   },
+   "score": 0.29934,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 133.2,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.13555,
+      "writing": 0.39295,
+      "heresy": 0.25828
+     },
+     "score": 0.29697
+    },
+    {
+     "settings": {
+      "bonus": 0.43235,
+      "writing": 0.11874,
+      "heresy": 0.09404
+     },
+     "score": 0.27614
+    },
+    {
+     "settings": {
+      "bonus": 0.11451,
+      "writing": 0.27408,
+      "heresy": 0.01999
+     },
+     "score": 0.2945
+    },
+    {
+     "settings": {
+      "bonus": 2.19674,
+      "writing": 0.38659,
+      "heresy": 0.13095
+     },
+     "score": 0.25071
+    },
+    {
+     "settings": {
+      "bonus": 0.23052,
+      "writing": 0.09713,
+      "heresy": 0.04665
+     },
+     "score": 0.26058
+    },
+    {
+     "settings": {
+      "bonus": 0.42908,
+      "writing": 0.23675,
+      "heresy": 0.24323
+     },
+     "score": 0.29322
+    },
+    {
+     "settings": {
+      "bonus": 0.24739,
+      "writing": 0.05435,
+      "heresy": 0.01772
+     },
+     "score": 0.18301
+    },
+    {
+     "settings": {
+      "bonus": 0.05799,
+      "writing": 0.26926,
+      "heresy": 0.06232
+     },
+     "score": 0.29595
+    },
+    {
+     "settings": {
+      "bonus": 0.10882,
+      "writing": 0.10456,
+      "heresy": 0.16673
+     },
+     "score": 0.26905
+    },
+    {
+     "settings": {
+      "bonus": 1.69438,
+      "writing": 0.3587,
+      "heresy": 0.19899
+     },
+     "score": 0.25672
+    },
+    {
+     "settings": {
+      "bonus": 0.29972,
+      "writing": 0.06633,
+      "heresy": 0.05338
+     },
+     "score": 0.22584
+    },
+    {
+     "settings": {
+      "bonus": 0.06084,
+      "writing": 0.23347,
+      "heresy": 0.01374
+     },
+     "score": 0.28975
+    },
+    {
+     "settings": {
+      "bonus": 0.15469,
+      "writing": 0.06328,
+      "heresy": 0.04818
+     },
+     "score": 0.22001
+    },
+    {
+     "settings": {
+      "bonus": 1.11006,
+      "writing": 0.38382,
+      "heresy": 0.02062
+     },
+     "score": 0.28848
+    },
+    {
+     "settings": {
+      "bonus": 2.47428,
+      "writing": 0.05271,
+      "heresy": 0.0627
+     },
+     "score": 0.1583
+    },
+    {
+     "settings": {
+      "bonus": 0.10969,
+      "writing": 0.09685,
+      "heresy": 0.05107
+     },
+     "score": 0.26128
+    },
+    {
+     "settings": {
+      "bonus": 0.16493,
+      "writing": 0.49078,
+      "heresy": 0.17365
+     },
+     "score": 0.29746
+    },
+    {
+     "settings": {
+      "bonus": 0.07429,
+      "writing": 0.41142,
+      "heresy": 0.17391
+     },
+     "score": 0.29884
+    },
+    {
+     "settings": {
+      "bonus": 0.0869,
+      "writing": 0.38152,
+      "heresy": 0.27539
+     },
+     "score": 0.29819
+    },
+    {
+     "settings": {
+      "bonus": 0.07322,
+      "writing": 0.34858,
+      "heresy": 0.24712
+     },
+     "score": 0.29934
+    },
+    {
+     "settings": {
+      "bonus": 0.129,
+      "writing": 0.49173,
+      "heresy": 0.25569
+     },
+     "score": 0.29624
+    },
+    {
+     "settings": {
+      "bonus": 0.05361,
+      "writing": 0.44201,
+      "heresy": 0.17223
+     },
+     "score": 0.29664
+    },
+    {
+     "settings": {
+      "bonus": 0.05901,
+      "writing": 0.32919,
+      "heresy": 0.17539
+     },
+     "score": 0.29886
+    },
+    {
+     "settings": {
+      "bonus": 0.07203,
+      "writing": 0.27858,
+      "heresy": 0.3
+     },
+     "score": 0.296
+    }
+   ]
+  },
+  "bayes": {
+   "chosen": {
+    "bonus": 0.10223
+   },
+   "score": 0.13035,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 106.3,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372
+     },
+     "score": 0.13034
+    },
+    {
+     "settings": {
+      "bonus": 0.24236
+     },
+     "score": 0.12794
+    },
+    {
+     "settings": {
+      "bonus": 0.09168
+     },
+     "score": 0.12996
+    },
+    {
+     "settings": {
+      "bonus": 0.79611
+     },
+     "score": 0.1082
+    },
+    {
+     "settings": {
+      "bonus": 0.15297
+     },
+     "score": 0.12988
+    },
+    {
+     "settings": {
+      "bonus": 0.24101
+     },
+     "score": 0.12793
+    },
+    {
+     "settings": {
+      "bonus": 0.16108
+     },
+     "score": 0.13017
+    },
+    {
+     "settings": {
+      "bonus": 0.05573
+     },
+     "score": 0.12909
+    },
+    {
+     "settings": {
+      "bonus": 0.08832
+     },
+     "score": 0.12989
+    },
+    {
+     "settings": {
+      "bonus": 0.65836
+     },
+     "score": 0.11339
+    },
+    {
+     "settings": {
+      "bonus": 0.18536
+     },
+     "score": 0.12952
+    },
+    {
+     "settings": {
+      "bonus": 0.05772
+     },
+     "score": 0.12918
+    },
+    {
+     "settings": {
+      "bonus": 0.11425
+     },
+     "score": 0.13027
+    },
+    {
+     "settings": {
+      "bonus": 0.48315
+     },
+     "score": 0.11889
+    },
+    {
+     "settings": {
+      "bonus": 0.86852
+     },
+     "score": 0.10612
+    },
+    {
+     "settings": {
+      "bonus": 0.08884
+     },
+     "score": 0.12993
+    },
+    {
+     "settings": {
+      "bonus": 0.1262
+     },
+     "score": 0.13006
+    },
+    {
+     "settings": {
+      "bonus": 0.05
+     },
+     "score": 0.12894
+    },
+    {
+     "settings": {
+      "bonus": 0.12132
+     },
+     "score": 0.13007
+    },
+    {
+     "settings": {
+      "bonus": 0.10223
+     },
+     "score": 0.13035
+    },
+    {
+     "settings": {
+      "bonus": 0.18011
+     },
+     "score": 0.12954
+    },
+    {
+     "settings": {
+      "bonus": 0.07485
+     },
+     "score": 0.12991
+    },
+    {
+     "settings": {
+      "bonus": 0.08239
+     },
+     "score": 0.12983
+    },
+    {
+     "settings": {
+      "bonus": 0.10056
+     },
+     "score": 0.1302
+    }
+   ]
+  },
+  "oracle": {
+   "chosen": {
+    "bonus": 0.13364
+   },
+   "score": 0.34731,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 33.6,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372
+     },
+     "score": 0.34724
+    },
+    {
+     "settings": {
+      "bonus": 0.24236
+     },
+     "score": 0.34717
+    },
+    {
+     "settings": {
+      "bonus": 0.09168
+     },
+     "score": 0.34714
+    },
+    {
+     "settings": {
+      "bonus": 0.79611
+     },
+     "score": 0.34353
+    },
+    {
+     "settings": {
+      "bonus": 0.15297
+     },
+     "score": 0.3472
+    },
+    {
+     "settings": {
+      "bonus": 0.24101
+     },
+     "score": 0.34719
+    },
+    {
+     "settings": {
+      "bonus": 0.16108
+     },
+     "score": 0.34715
+    },
+    {
+     "settings": {
+      "bonus": 0.05573
+     },
+     "score": 0.347
+    },
+    {
+     "settings": {
+      "bonus": 0.08832
+     },
+     "score": 0.34714
+    },
+    {
+     "settings": {
+      "bonus": 0.65836
+     },
+     "score": 0.34487
+    },
+    {
+     "settings": {
+      "bonus": 0.18536
+     },
+     "score": 0.34718
+    },
+    {
+     "settings": {
+      "bonus": 0.05772
+     },
+     "score": 0.34701
+    },
+    {
+     "settings": {
+      "bonus": 0.11425
+     },
+     "score": 0.34728
+    },
+    {
+     "settings": {
+      "bonus": 0.48315
+     },
+     "score": 0.34614
+    },
+    {
+     "settings": {
+      "bonus": 0.86852
+     },
+     "score": 0.34275
+    },
+    {
+     "settings": {
+      "bonus": 0.08884
+     },
+     "score": 0.34713
+    },
+    {
+     "settings": {
+      "bonus": 0.13901
+     },
+     "score": 0.34726
+    },
+    {
+     "settings": {
+      "bonus": 0.05146
+     },
+     "score": 0.34702
+    },
+    {
+     "settings": {
+      "bonus": 0.13364
+     },
+     "score": 0.34731
+    },
+    {
+     "settings": {
+      "bonus": 0.13172
+     },
+     "score": 0.34728
+    },
+    {
+     "settings": {
+      "bonus": 0.23545
+     },
+     "score": 0.34717
+    },
+    {
+     "settings": {
+      "bonus": 0.09784
+     },
+     "score": 0.34722
+    },
+    {
+     "settings": {
+      "bonus": 0.1077
+     },
+     "score": 0.34724
+    },
+    {
+     "settings": {
+      "bonus": 0.13146
+     },
+     "score": 0.34728
+    }
+   ]
+  },
+  "testament_no_doubt": {
+   "chosen": {
+    "bonus": 0.1335,
+    "caution": 0.37138,
+    "candour": 0.32092,
+    "stranger": 0.19927,
+    "inertia": 0.07111
+   },
+   "score": 0.33038,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 209.9,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011
+     },
+     "score": 0.30454
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879
+     },
+     "score": 0.28248
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429
+     },
+     "score": 0.31744
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359
+     },
+     "score": 0.29196
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083
+     },
+     "score": 0.3254
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129
+     },
+     "score": 0.30617
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781
+     },
+     "score": 0.3239
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241
+     },
+     "score": 0.30797
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483
+     },
+     "score": 0.24076
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776
+     },
+     "score": 0.30803
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586
+     },
+     "score": 0.32602
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415
+     },
+     "score": 0.26515
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736
+     },
+     "score": 0.32221
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621
+     },
+     "score": 0.28403
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293
+     },
+     "score": 0.31604
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093
+     },
+     "score": 0.31719
+    },
+    {
+     "settings": {
+      "bonus": 0.22554,
+      "caution": 0.45772,
+      "candour": 0.14698,
+      "stranger": 0.17089,
+      "inertia": 0.04838
+     },
+     "score": 0.32464
+    },
+    {
+     "settings": {
+      "bonus": 0.08349,
+      "caution": 0.30722,
+      "candour": 0.21894,
+      "stranger": 0.10388,
+      "inertia": 0.04862
+     },
+     "score": 0.32533
+    },
+    {
+     "settings": {
+      "bonus": 0.21682,
+      "caution": 0.33984,
+      "candour": 0.34617,
+      "stranger": 0.0712,
+      "inertia": 0.03217
+     },
+     "score": 0.32343
+    },
+    {
+     "settings": {
+      "bonus": 0.1827,
+      "caution": 0.31051,
+      "candour": 0.31064,
+      "stranger": 0.11604,
+      "inertia": 0.03083
+     },
+     "score": 0.32198
+    },
+    {
+     "settings": {
+      "bonus": 0.32657,
+      "caution": 0.51698,
+      "candour": 0.22619,
+      "stranger": 0.10544,
+      "inertia": 0.04561
+     },
+     "score": 0.32556
+    },
+    {
+     "settings": {
+      "bonus": 0.13571,
+      "caution": 0.46471,
+      "candour": 0.15236,
+      "stranger": 0.22605,
+      "inertia": 0.06178
+     },
+     "score": 0.3271
+    },
+    {
+     "settings": {
+      "bonus": 0.10937,
+      "caution": 0.43886,
+      "candour": 0.10813,
+      "stranger": 0.30288,
+      "inertia": 0.04958
+     },
+     "score": 0.32325
+    },
+    {
+     "settings": {
+      "bonus": 0.1335,
+      "caution": 0.37138,
+      "candour": 0.32092,
+      "stranger": 0.19927,
+      "inertia": 0.07111
+     },
+     "score": 0.33038
+    }
+   ]
+  },
+  "testament_no_reread": {
+   "chosen": {
+    "bonus": 0.18234,
+    "caution": 0.29288,
+    "candour": 0.46046,
+    "stranger": 0.1122,
+    "inertia": 0.05278,
+    "doubt": 0.10318
+   },
+   "score": 0.33121,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 202.9,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417
+     },
+     "score": 0.32093
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419
+     },
+     "score": 0.3179
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823
+     },
+     "score": 0.32081
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872
+     },
+     "score": 0.29048
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833
+     },
+     "score": 0.32762
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153
+     },
+     "score": 0.32224
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959
+     },
+     "score": 0.32343
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706
+     },
+     "score": 0.32033
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569
+     },
+     "score": 0.32068
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169
+     },
+     "score": 0.30823
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951
+     },
+     "score": 0.32968
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374
+     },
+     "score": 0.30296
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626
+     },
+     "score": 0.31764
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102
+     },
+     "score": 0.29922
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365
+     },
+     "score": 0.31408
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486
+     },
+     "score": 0.31814
+    },
+    {
+     "settings": {
+      "bonus": 0.22554,
+      "caution": 0.45772,
+      "candour": 0.14698,
+      "stranger": 0.17089,
+      "inertia": 0.04838,
+      "doubt": 0.03879
+     },
+     "score": 0.32446
+    },
+    {
+     "settings": {
+      "bonus": 0.08349,
+      "caution": 0.30722,
+      "candour": 0.21894,
+      "stranger": 0.10388,
+      "inertia": 0.04862,
+      "doubt": 0.12244
+     },
+     "score": 0.32745
+    },
+    {
+     "settings": {
+      "bonus": 0.21682,
+      "caution": 0.33984,
+      "candour": 0.34617,
+      "stranger": 0.0712,
+      "inertia": 0.03217,
+      "doubt": 0.09862
+     },
+     "score": 0.32935
+    },
+    {
+     "settings": {
+      "bonus": 0.1827,
+      "caution": 0.31051,
+      "candour": 0.31064,
+      "stranger": 0.11604,
+      "inertia": 0.03083,
+      "doubt": 0.08715
+     },
+     "score": 0.32789
+    },
+    {
+     "settings": {
+      "bonus": 0.32657,
+      "caution": 0.51698,
+      "candour": 0.22619,
+      "stranger": 0.10544,
+      "inertia": 0.04561,
+      "doubt": 0.10185
+     },
+     "score": 0.32874
+    },
+    {
+     "settings": {
+      "bonus": 0.13571,
+      "caution": 0.46471,
+      "candour": 0.15236,
+      "stranger": 0.22605,
+      "inertia": 0.06178,
+      "doubt": 0.18131
+     },
+     "score": 0.32235
+    },
+    {
+     "settings": {
+      "bonus": 0.14938,
+      "caution": 0.34609,
+      "candour": 0.15515,
+      "stranger": 0.17054,
+      "inertia": 0.0368,
+      "doubt": 0.10211
+     },
+     "score": 0.32617
+    },
+    {
+     "settings": {
+      "bonus": 0.18234,
+      "caution": 0.29288,
+      "candour": 0.46046,
+      "stranger": 0.1122,
+      "inertia": 0.05278,
+      "doubt": 0.10318
+     },
+     "score": 0.33121
+    }
+   ]
+  },
+  "testament_means": {
+   "chosen": {
+    "bonus": 0.16713,
+    "caution": 0.38108,
+    "candour": 0.68261,
+    "stranger": 0.06184,
+    "inertia": 0.02715,
+    "doubt": 0.91843
+   },
+   "score": 0.33582,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 242.4,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417
+     },
+     "score": 0.32374
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419
+     },
+     "score": 0.32271
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823
+     },
+     "score": 0.3232
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872
+     },
+     "score": 0.29095
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833
+     },
+     "score": 0.33107
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153
+     },
+     "score": 0.32572
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959
+     },
+     "score": 0.32854
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706
+     },
+     "score": 0.32623
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569
+     },
+     "score": 0.33406
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169
+     },
+     "score": 0.30828
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951
+     },
+     "score": 0.33279
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374
+     },
+     "score": 0.30013
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626
+     },
+     "score": 0.3342
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102
+     },
+     "score": 0.31258
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365
+     },
+     "score": 0.32333
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486
+     },
+     "score": 0.33336
+    },
+    {
+     "settings": {
+      "bonus": 0.13901,
+      "caution": 0.42376,
+      "candour": 0.13429,
+      "stranger": 0.12553,
+      "inertia": 0.03941,
+      "doubt": 0.17795
+     },
+     "score": 0.33231
+    },
+    {
+     "settings": {
+      "bonus": 0.05146,
+      "caution": 0.28443,
+      "candour": 0.20003,
+      "stranger": 0.07631,
+      "inertia": 0.03961,
+      "doubt": 0.56167
+     },
+     "score": 0.33398
+    },
+    {
+     "settings": {
+      "bonus": 0.13364,
+      "caution": 0.31463,
+      "candour": 0.31628,
+      "stranger": 0.0523,
+      "inertia": 0.0262,
+      "doubt": 0.45239
+     },
+     "score": 0.33505
+    },
+    {
+     "settings": {
+      "bonus": 0.13172,
+      "caution": 0.26658,
+      "candour": 0.44942,
+      "stranger": 0.04768,
+      "inertia": 0.01761,
+      "doubt": 0.41458
+     },
+     "score": 0.33515
+    },
+    {
+     "settings": {
+      "bonus": 0.23206,
+      "caution": 0.37605,
+      "candour": 0.46501,
+      "stranger": 0.0395,
+      "inertia": 0.01751,
+      "doubt": 0.44399
+     },
+     "score": 0.33552
+    },
+    {
+     "settings": {
+      "bonus": 0.1699,
+      "caution": 0.47684,
+      "candour": 0.32408,
+      "stranger": 0.07015,
+      "inertia": 0.02359,
+      "doubt": 0.84647
+     },
+     "score": 0.33554
+    },
+    {
+     "settings": {
+      "bonus": 0.13692,
+      "caution": 0.45031,
+      "candour": 0.23001,
+      "stranger": 0.09399,
+      "inertia": 0.01893,
+      "doubt": 0.90888
+     },
+     "score": 0.3344
+    },
+    {
+     "settings": {
+      "bonus": 0.16713,
+      "caution": 0.38108,
+      "candour": 0.68261,
+      "stranger": 0.06184,
+      "inertia": 0.02715,
+      "doubt": 0.91843
+     },
+     "score": 0.33582
+    }
+   ]
+  }
+ },
+ "expiry": {
+  "testament": {
+   "chosen": {
+    "bonus": 0.23319,
+    "caution": 0.15941,
+    "candour": 0.64007,
+    "stranger": 0.07903,
+    "inertia": 0.03054,
+    "doubt": 0.42347,
+    "hazard": 0.23272
+   },
+   "score": 0.25723,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 670.4,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417,
+      "hazard": 0.01151
+     },
+     "score": 0.21921
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419,
+      "hazard": 0.25225
+     },
+     "score": 0.18309
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823,
+      "hazard": 0.0323
+     },
+     "score": 0.21876
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872,
+      "hazard": 0.01015
+     },
+     "score": 0.18715
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833,
+      "hazard": 0.1538
+     },
+     "score": 0.23464
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153,
+      "hazard": 0.07394
+     },
+     "score": 0.2348
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959,
+      "hazard": 0.01415
+     },
+     "score": 0.23539
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706,
+      "hazard": 0.09227
+     },
+     "score": 0.22233
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569,
+      "hazard": 0.02
+     },
+     "score": 0.24506
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169,
+      "hazard": 0.11525
+     },
+     "score": 0.22015
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951,
+      "hazard": 0.1379
+     },
+     "score": 0.2474
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374,
+      "hazard": 0.19279
+     },
+     "score": 0.14507
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626,
+      "hazard": 0.04061
+     },
+     "score": 0.24856
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102,
+      "hazard": 0.03378
+     },
+     "score": 0.20869
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365,
+      "hazard": 0.01018
+     },
+     "score": 0.23151
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486,
+      "hazard": 0.01098
+     },
+     "score": 0.24172
+    },
+    {
+     "settings": {
+      "bonus": 0.13901,
+      "caution": 0.42376,
+      "candour": 0.13429,
+      "stranger": 0.12553,
+      "inertia": 0.03941,
+      "doubt": 0.17795,
+      "hazard": 0.03551
+     },
+     "score": 0.24271
+    },
+    {
+     "settings": {
+      "bonus": 0.05146,
+      "caution": 0.28443,
+      "candour": 0.20003,
+      "stranger": 0.07631,
+      "inertia": 0.03961,
+      "doubt": 0.56167,
+      "hazard": 0.038
+     },
+     "score": 0.24359
+    },
+    {
+     "settings": {
+      "bonus": 0.13364,
+      "caution": 0.31463,
+      "candour": 0.31628,
+      "stranger": 0.0523,
+      "inertia": 0.0262,
+      "doubt": 0.45239,
+      "hazard": 0.09043
+     },
+     "score": 0.25185
+    },
+    {
+     "settings": {
+      "bonus": 0.13172,
+      "caution": 0.26658,
+      "candour": 0.44942,
+      "stranger": 0.04768,
+      "inertia": 0.01761,
+      "doubt": 0.41458,
+      "hazard": 0.07783
+     },
+     "score": 0.25286
+    },
+    {
+     "settings": {
+      "bonus": 0.23206,
+      "caution": 0.37605,
+      "candour": 0.46501,
+      "stranger": 0.0395,
+      "inertia": 0.01751,
+      "doubt": 0.44399,
+      "hazard": 0.07079
+     },
+     "score": 0.25266
+    },
+    {
+     "settings": {
+      "bonus": 0.09644,
+      "caution": 0.33803,
+      "candour": 0.31321,
+      "stranger": 0.08468,
+      "inertia": 0.02372,
+      "doubt": 0.7904,
+      "hazard": 0.06175
+     },
+     "score": 0.24869
+    },
+    {
+     "settings": {
+      "bonus": 0.10615,
+      "caution": 0.25175,
+      "candour": 0.31896,
+      "stranger": 0.06389,
+      "inertia": 0.01413,
+      "doubt": 0.44515,
+      "hazard": 0.13588
+     },
+     "score": 0.24921
+    },
+    {
+     "settings": {
+      "bonus": 0.12957,
+      "caution": 0.21304,
+      "candour": 0.94661,
+      "stranger": 0.04203,
+      "inertia": 0.02027,
+      "doubt": 0.44982,
+      "hazard": 0.14152
+     },
+     "score": 0.25327
+    },
+    {
+     "settings": {
+      "bonus": 0.24311,
+      "caution": 0.15873,
+      "candour": 0.8374,
+      "stranger": 0.03406,
+      "inertia": 0.01863,
+      "doubt": 0.49321,
+      "hazard": 0.16213
+     },
+     "score": 0.25663
+    },
+    {
+     "settings": {
+      "bonus": 0.23319,
+      "caution": 0.15941,
+      "candour": 0.64007,
+      "stranger": 0.07903,
+      "inertia": 0.03054,
+      "doubt": 0.42347,
+      "hazard": 0.23272
+     },
+     "score": 0.25723
+    },
+    {
+     "settings": {
+      "bonus": 0.20942,
+      "caution": 0.14325,
+      "candour": 0.44026,
+      "stranger": 0.07691,
+      "inertia": 0.06034,
+      "doubt": 0.9466,
+      "hazard": 0.27142
+     },
+     "score": 0.25285
+    },
+    {
+     "settings": {
+      "bonus": 0.20901,
+      "caution": 0.1,
+      "candour": 0.56546,
+      "stranger": 0.08806,
+      "inertia": 0.0249,
+      "doubt": 0.54897,
+      "hazard": 0.3
+     },
+     "score": 0.25298
+    },
+    {
+     "settings": {
+      "bonus": 0.18053,
+      "caution": 0.15443,
+      "candour": 0.35915,
+      "stranger": 0.09345,
+      "inertia": 0.07319,
+      "doubt": 0.32211,
+      "hazard": 0.18058
+     },
+     "score": 0.25717
+    },
+    {
+     "settings": {
+      "bonus": 0.22573,
+      "caution": 0.18942,
+      "candour": 0.38425,
+      "stranger": 0.06235,
+      "inertia": 0.02918,
+      "doubt": 0.63591,
+      "hazard": 0.20583
+     },
+     "score": 0.25553
+    },
+    {
+     "settings": {
+      "bonus": 0.25995,
+      "caution": 0.1774,
+      "candour": 0.5294,
+      "stranger": 0.13296,
+      "inertia": 0.02211,
+      "doubt": 0.34704,
+      "hazard": 0.14299
+     },
+     "score": 0.25586
+    },
+    {
+     "settings": {
+      "bonus": 0.21163,
+      "caution": 0.2461,
+      "candour": 0.52089,
+      "stranger": 0.07774,
+      "inertia": 0.03614,
+      "doubt": 0.27449,
+      "hazard": 0.23973
+     },
+     "score": 0.25237
+    }
+   ]
+  },
+  "testament_pooled": {
+   "chosen": {
+    "bonus": 0.32125,
+    "caution": 0.41316,
+    "candour": 0.47642,
+    "stranger": 0.09295,
+    "inertia": 0.0525,
+    "doubt": 0.11051,
+    "hazard": 0.22808
+   },
+   "score": 0.25057,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 521.7,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417,
+      "hazard": 0.01151
+     },
+     "score": 0.22507
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419,
+      "hazard": 0.25225
+     },
+     "score": 0.18528
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823,
+      "hazard": 0.0323
+     },
+     "score": 0.2358
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872,
+      "hazard": 0.01015
+     },
+     "score": 0.2144
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833,
+      "hazard": 0.1538
+     },
+     "score": 0.24323
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153,
+      "hazard": 0.07394
+     },
+     "score": 0.23495
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959,
+      "hazard": 0.01415
+     },
+     "score": 0.23359
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706,
+      "hazard": 0.09227
+     },
+     "score": 0.24332
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569,
+      "hazard": 0.02
+     },
+     "score": 0.24215
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169,
+      "hazard": 0.11525
+     },
+     "score": 0.23667
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951,
+      "hazard": 0.1379
+     },
+     "score": 0.24655
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374,
+      "hazard": 0.19279
+     },
+     "score": 0.1823
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626,
+      "hazard": 0.04061
+     },
+     "score": 0.24487
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102,
+      "hazard": 0.03378
+     },
+     "score": 0.23013
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365,
+      "hazard": 0.01018
+     },
+     "score": 0.23319
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486,
+      "hazard": 0.01098
+     },
+     "score": 0.23936
+    },
+    {
+     "settings": {
+      "bonus": 0.22554,
+      "caution": 0.45772,
+      "candour": 0.14698,
+      "stranger": 0.17089,
+      "inertia": 0.04838,
+      "doubt": 0.03879,
+      "hazard": 0.12057
+     },
+     "score": 0.23514
+    },
+    {
+     "settings": {
+      "bonus": 0.08349,
+      "caution": 0.30722,
+      "candour": 0.21894,
+      "stranger": 0.10388,
+      "inertia": 0.04862,
+      "doubt": 0.12244,
+      "hazard": 0.12905
+     },
+     "score": 0.24503
+    },
+    {
+     "settings": {
+      "bonus": 0.21682,
+      "caution": 0.33984,
+      "candour": 0.34617,
+      "stranger": 0.0712,
+      "inertia": 0.03217,
+      "doubt": 0.09862,
+      "hazard": 0.3
+     },
+     "score": 0.17583
+    },
+    {
+     "settings": {
+      "bonus": 0.1827,
+      "caution": 0.31051,
+      "candour": 0.31064,
+      "stranger": 0.11604,
+      "inertia": 0.03083,
+      "doubt": 0.08715,
+      "hazard": 0.11869
+     },
+     "score": 0.24495
+    },
+    {
+     "settings": {
+      "bonus": 0.32657,
+      "caution": 0.51698,
+      "candour": 0.22619,
+      "stranger": 0.10544,
+      "inertia": 0.04561,
+      "doubt": 0.10185,
+      "hazard": 0.12543
+     },
+     "score": 0.24768
+    },
+    {
+     "settings": {
+      "bonus": 0.2391,
+      "caution": 0.65555,
+      "candour": 0.15764,
+      "stranger": 0.18726,
+      "inertia": 0.06145,
+      "doubt": 0.19418,
+      "hazard": 0.09952
+     },
+     "score": 0.24757
+    },
+    {
+     "settings": {
+      "bonus": 0.26318,
+      "caution": 0.48822,
+      "candour": 0.16053,
+      "stranger": 0.14128,
+      "inertia": 0.0366,
+      "doubt": 0.10936,
+      "hazard": 0.21898
+     },
+     "score": 0.23148
+    },
+    {
+     "settings": {
+      "bonus": 0.32125,
+      "caution": 0.41316,
+      "candour": 0.47642,
+      "stranger": 0.09295,
+      "inertia": 0.0525,
+      "doubt": 0.11051,
+      "hazard": 0.22808
+     },
+     "score": 0.25057
+    }
+   ]
+  },
+  "library": {
+   "chosen": {
+    "spread": 0.04398,
+    "candour": 0.6196,
+    "stranger": 0.03216,
+    "bonus": 1.44333,
+    "memory": 1,
+    "hazard": 0.10082
+   },
+   "score": 0.24322,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 1117.9,
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.07048,
+      "candour": 0.82105,
+      "stranger": 0.43394,
+      "bonus": 0.08792,
+      "memory": 2,
+      "hazard": 0.02406
+     },
+     "score": 0.22747
+    },
+    {
+     "settings": {
+      "spread": 0.19032,
+      "candour": 0.30831,
+      "stranger": 0.16679,
+      "bonus": 0.28223,
+      "memory": 2,
+      "hazard": 0.02091
+     },
+     "score": 0.23041
+    },
+    {
+     "settings": {
+      "spread": 0.061,
+      "candour": 0.61138,
+      "stranger": 0.03851,
+      "bonus": 0.88238,
+      "memory": 1,
+      "hazard": 0.02661
+     },
+     "score": 0.23945
+    },
+    {
+     "settings": {
+      "spread": 0.76575,
+      "candour": 0.81016,
+      "stranger": 0.22817,
+      "bonus": 0.80059,
+      "memory": 3,
+      "hazard": 0.02234
+     },
+     "score": 0.18481
+    },
+    {
+     "settings": {
+      "spread": 0.11106,
+      "candour": 0.26157,
+      "stranger": 0.0859,
+      "bonus": 0.17875,
+      "memory": 3,
+      "hazard": 0.01906
+     },
+     "score": 0.22013
+    },
+    {
+     "settings": {
+      "spread": 0.18909,
+      "candour": 0.54234,
+      "stranger": 0.40996,
+      "bonus": 0.37076,
+      "memory": 3,
+      "hazard": 0.01371
+     },
+     "score": 0.22615
+    },
+    {
+     "settings": {
+      "spread": 0.11799,
+      "candour": 0.16263,
+      "stranger": 0.03437,
+      "bonus": 0.22536,
+      "memory": 1,
+      "hazard": 0.01628
+     },
+     "score": 0.22253
+    },
+    {
+     "settings": {
+      "spread": 0.03406,
+      "candour": 0.60256,
+      "stranger": 0.11299,
+      "bonus": 0.2037,
+      "memory": 3,
+      "hazard": 0.06207
+     },
+     "score": 0.22773
+    },
+    {
+     "settings": {
+      "spread": 0.05839,
+      "candour": 0.27784,
+      "stranger": 0.28677,
+      "bonus": 0.05984,
+      "memory": 1,
+      "hazard": 0.19332
+     },
+     "score": 0.21052
+    },
+    {
+     "settings": {
+      "spread": 0.61307,
+      "candour": 0.762,
+      "stranger": 0.33904,
+      "bonus": 0.2375,
+      "memory": 1,
+      "hazard": 0.03889
+     },
+     "score": 0.21721
+    },
+    {
+     "settings": {
+      "spread": 0.13906,
+      "candour": 0.19144,
+      "stranger": 0.0976,
+      "bonus": 0.27989,
+      "memory": 2,
+      "hazard": 0.03062
+     },
+     "score": 0.22841
+    },
+    {
+     "settings": {
+      "spread": 0.03549,
+      "candour": 0.53619,
+      "stranger": 0.02701,
+      "bonus": 0.28423,
+      "memory": 2,
+      "hazard": 0.05494
+     },
+     "score": 0.22992
+    },
+    {
+     "settings": {
+      "spread": 0.07892,
+      "candour": 0.1842,
+      "stranger": 0.08857,
+      "bonus": 0.21006,
+      "memory": 2,
+      "hazard": 0.13418
+     },
+     "score": 0.21938
+    },
+    {
+     "settings": {
+      "spread": 0.42679,
+      "candour": 0.8054,
+      "stranger": 0.03966,
+      "bonus": 0.43477,
+      "memory": 2,
+      "hazard": 0.14156
+     },
+     "score": 0.23421
+    },
+    {
+     "settings": {
+      "spread": 0.84789,
+      "candour": 0.15862,
+      "stranger": 0.11364,
+      "bonus": 0.56059,
+      "memory": 2,
+      "hazard": 0.10946
+     },
+     "score": 0.21034
+    },
+    {
+     "settings": {
+      "spread": 0.05879,
+      "candour": 0.26096,
+      "stranger": 0.09359,
+      "bonus": 0.0505,
+      "memory": 1,
+      "hazard": 0.1546
+     },
+     "score": 0.21316
+    },
+    {
+     "settings": {
+      "spread": 0.07422,
+      "candour": 0.76359,
+      "stranger": 0.02589,
+      "bonus": 1.0,
+      "memory": 1,
+      "hazard": 0.01085
+     },
+     "score": 0.23374
+    },
+    {
+     "settings": {
+      "spread": 0.03,
+      "candour": 0.51252,
+      "stranger": 0.03857,
+      "bonus": 0.72017,
+      "memory": 1,
+      "hazard": 0.0249
+     },
+     "score": 0.23813
+    },
+    {
+     "settings": {
+      "spread": 0.07135,
+      "candour": 0.56694,
+      "stranger": 0.06098,
+      "bonus": 0.49359,
+      "memory": 1,
+      "hazard": 0.02759
+     },
+     "score": 0.23576
+    },
+    {
+     "settings": {
+      "spread": 0.06013,
+      "candour": 0.518,
+      "stranger": 0.05472,
+      "bonus": 0.80445,
+      "memory": 1,
+      "hazard": 0.0229
+     },
+     "score": 0.23821
+    },
+    {
+     "settings": {
+      "spread": 0.10747,
+      "candour": 0.86245,
+      "stranger": 0.03985,
+      "bonus": 0.73099,
+      "memory": 1,
+      "hazard": 0.0285
+     },
+     "score": 0.23695
+    },
+    {
+     "settings": {
+      "spread": 0.04466,
+      "candour": 0.77525,
+      "stranger": 0.02684,
+      "bonus": 1.0,
+      "memory": 1,
+      "hazard": 0.05073
+     },
+     "score": 0.24129
+    },
+    {
+     "settings": {
+      "spread": 0.03599,
+      "candour": 0.73212,
+      "stranger": 0.02,
+      "bonus": 1.0,
+      "memory": 1,
+      "hazard": 0.05447
+     },
+     "score": 0.24119
+    },
+    {
+     "settings": {
+      "spread": 0.04393,
+      "candour": 0.61956,
+      "stranger": 0.05653,
+      "bonus": 0.88153,
+      "memory": 1,
+      "hazard": 0.05504
+     },
+     "score": 0.24195
+    },
+    {
+     "settings": {
+      "spread": 0.08243,
+      "candour": 0.46163,
+      "stranger": 0.05001,
+      "bonus": 0.71442,
+      "memory": 1,
+      "hazard": 0.06035
+     },
+     "score": 0.24183
+    },
+    {
+     "settings": {
+      "spread": 0.04214,
+      "candour": 0.62222,
+      "stranger": 0.04321,
+      "bonus": 2.0,
+      "memory": 1,
+      "hazard": 0.04726
+     },
+     "score": 0.23799
+    },
+    {
+     "settings": {
+      "spread": 0.03945,
+      "candour": 0.55675,
+      "stranger": 0.03888,
+      "bonus": 0.85787,
+      "memory": 1,
+      "hazard": 0.12303
+     },
+     "score": 0.24234
+    },
+    {
+     "settings": {
+      "spread": 0.03536,
+      "candour": 0.29134,
+      "stranger": 0.03435,
+      "bonus": 0.95588,
+      "memory": 1,
+      "hazard": 0.15949
+     },
+     "score": 0.23902
+    },
+    {
+     "settings": {
+      "spread": 0.03054,
+      "candour": 0.53936,
+      "stranger": 0.02182,
+      "bonus": 1.01442,
+      "memory": 1,
+      "hazard": 0.09358
+     },
+     "score": 0.24173
+    },
+    {
+     "settings": {
+      "spread": 0.03819,
+      "candour": 0.66155,
+      "stranger": 0.02334,
+      "bonus": 0.67679,
+      "memory": 1,
+      "hazard": 0.18475
+     },
+     "score": 0.23063
+    },
+    {
+     "settings": {
+      "spread": 0.04398,
+      "candour": 0.6196,
+      "stranger": 0.03216,
+      "bonus": 1.44333,
+      "memory": 1,
+      "hazard": 0.10082
+     },
+     "score": 0.24322
+    },
+    {
+     "settings": {
+      "spread": 0.03991,
+      "candour": 0.95654,
+      "stranger": 0.02617,
+      "bonus": 1.41974,
+      "memory": 1,
+      "hazard": 0.06535
+     },
+     "score": 0.24066
+    }
+   ]
+  },
+  "statistician": {
+   "chosen": {
+    "bonus": 0.194,
+    "heresy": 0.04149,
+    "candour": 0.50513,
+    "stranger": 0.1867,
+    "window": 3,
+    "hazard": 0.03973
+   },
+   "score": 0.24336,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 915.1,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "heresy": 0.20224,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "window": 2,
+      "hazard": 0.02406
+     },
+     "score": 0.23327
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "heresy": 0.02852,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "window": 2,
+      "hazard": 0.02091
+     },
+     "score": 0.23747
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "heresy": 0.11214,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "window": 1,
+      "hazard": 0.02661
+     },
+     "score": 0.2242
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "heresy": 0.19691,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "window": 3,
+      "hazard": 0.02234
+     },
+     "score": 0.21515
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "heresy": 0.02053,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "window": 3,
+      "hazard": 0.01906
+     },
+     "score": 0.23448
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "heresy": 0.08824,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "window": 3,
+      "hazard": 0.01371
+     },
+     "score": 0.23914
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "heresy": 0.00793,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "window": 1,
+      "hazard": 0.01628
+     },
+     "score": 0.2239
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "heresy": 0.10892,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "window": 3,
+      "hazard": 0.06207
+     },
+     "score": 0.2385
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "heresy": 0.02316,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "window": 1,
+      "hazard": 0.19332
+     },
+     "score": 0.23719
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "heresy": 0.17419,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "window": 1,
+      "hazard": 0.03889
+     },
+     "score": 0.22342
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "heresy": 0.01099,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "window": 2,
+      "hazard": 0.03062
+     },
+     "score": 0.23612
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "heresy": 0.08625,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "window": 2,
+      "hazard": 0.05494
+     },
+     "score": 0.22983
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "heresy": 0.01018,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "window": 2,
+      "hazard": 0.13418
+     },
+     "score": 0.23823
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "heresy": 0.1946,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "window": 2,
+      "hazard": 0.14156
+     },
+     "score": 0.22905
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "heresy": 0.00755,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "window": 2,
+      "hazard": 0.10946
+     },
+     "score": 0.22975
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "heresy": 0.02043,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "window": 1,
+      "hazard": 0.1546
+     },
+     "score": 0.23454
+    },
+    {
+     "settings": {
+      "bonus": 0.29325,
+      "heresy": 0.11021,
+      "candour": 0.55891,
+      "stranger": 0.23117,
+      "window": 3,
+      "hazard": 0.01
+     },
+     "score": 0.2334
+    },
+    {
+     "settings": {
+      "bonus": 0.10856,
+      "heresy": 0.07397,
+      "candour": 0.83254,
+      "stranger": 0.14053,
+      "window": 1,
+      "hazard": 0.01283
+     },
+     "score": 0.22825
+    },
+    {
+     "settings": {
+      "bonus": 0.28191,
+      "heresy": 0.08183,
+      "candour": 1.0,
+      "stranger": 0.09631,
+      "window": 3,
+      "hazard": 0.01422
+     },
+     "score": 0.2373
+    },
+    {
+     "settings": {
+      "bonus": 0.23755,
+      "heresy": 0.07476,
+      "candour": 1.0,
+      "stranger": 0.15697,
+      "window": 1,
+      "hazard": 0.0118
+     },
+     "score": 0.21451
+    },
+    {
+     "settings": {
+      "bonus": 0.42461,
+      "heresy": 0.12448,
+      "candour": 0.86012,
+      "stranger": 0.14264,
+      "window": 3,
+      "hazard": 0.01468
+     },
+     "score": 0.23483
+    },
+    {
+     "settings": {
+      "bonus": 0.17646,
+      "heresy": 0.11189,
+      "candour": 0.57934,
+      "stranger": 0.30579,
+      "window": 3,
+      "hazard": 0.02614
+     },
+     "score": 0.23851
+    },
+    {
+     "settings": {
+      "bonus": 0.19423,
+      "heresy": 0.08333,
+      "candour": 0.58998,
+      "stranger": 0.2307,
+      "window": 3,
+      "hazard": 0.01472
+     },
+     "score": 0.23769
+    },
+    {
+     "settings": {
+      "bonus": 0.23708,
+      "heresy": 0.07052,
+      "candour": 1.0,
+      "stranger": 0.15178,
+      "window": 3,
+      "hazard": 0.01488
+     },
+     "score": 0.23819
+    },
+    {
+     "settings": {
+      "bonus": 0.45221,
+      "heresy": 0.06575,
+      "candour": 0.73537,
+      "stranger": 0.13954,
+      "window": 3,
+      "hazard": 0.01503
+     },
+     "score": 0.23876
+    },
+    {
+     "settings": {
+      "bonus": 0.23117,
+      "heresy": 0.08862,
+      "candour": 0.63539,
+      "stranger": 0.3995,
+      "window": 3,
+      "hazard": 0.01177
+     },
+     "score": 0.23457
+    },
+    {
+     "settings": {
+      "bonus": 0.21644,
+      "heresy": 0.07929,
+      "candour": 0.57178,
+      "stranger": 0.16756,
+      "window": 3,
+      "hazard": 0.03065
+     },
+     "score": 0.24142
+    },
+    {
+     "settings": {
+      "bonus": 0.194,
+      "heresy": 0.04149,
+      "candour": 0.50513,
+      "stranger": 0.1867,
+      "window": 3,
+      "hazard": 0.03973
+     },
+     "score": 0.24336
+    },
+    {
+     "settings": {
+      "bonus": 0.15019,
+      "heresy": 0.04019,
+      "candour": 0.28344,
+      "stranger": 0.22077,
+      "window": 3,
+      "hazard": 0.03022
+     },
+     "score": 0.23842
+    },
+    {
+     "settings": {
+      "bonus": 0.18779,
+      "heresy": 0.0493,
+      "candour": 0.30325,
+      "stranger": 0.14729,
+      "window": 3,
+      "hazard": 0.05966
+     },
+     "score": 0.24214
+    },
+    {
+     "settings": {
+      "bonus": 0.21627,
+      "heresy": 0.04617,
+      "candour": 0.41779,
+      "stranger": 0.31412,
+      "window": 3,
+      "hazard": 0.03256
+     },
+     "score": 0.24031
+    },
+    {
+     "settings": {
+      "bonus": 0.17606,
+      "heresy": 0.06405,
+      "candour": 0.41108,
+      "stranger": 0.18365,
+      "window": 3,
+      "hazard": 0.02575
+     },
+     "score": 0.23988
+    }
+   ]
+  },
+  "loom": {
+   "chosen": {
+    "writing": 0.438,
+    "heresy": 0.01977,
+    "step": 0.83524
+   },
+   "score": 0.13666,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 30.9,
+   "trials": [
+    {
+     "settings": {
+      "writing": 0.05953,
+      "heresy": 0.2242,
+      "step": 1.83976
+     },
+     "score": 0.04039
+    },
+    {
+     "settings": {
+      "writing": 0.1321,
+      "heresy": 0.05276,
+      "step": 1.04718
+     },
+     "score": 0.09792
+    },
+    {
+     "settings": {
+      "writing": 0.05302,
+      "heresy": 0.14504,
+      "step": 0.44142
+     },
+     "score": 0.04871
+    },
+    {
+     "settings": {
+      "writing": 0.40362,
+      "heresy": 0.21982,
+      "step": 1.25958
+     },
+     "score": 0.09191
+    },
+    {
+     "settings": {
+      "writing": 0.08574,
+      "heresy": 0.04138,
+      "step": 0.70823
+     },
+     "score": 0.07947
+    },
+    {
+     "settings": {
+      "writing": 0.13141,
+      "heresy": 0.12151,
+      "step": 1.77914
+     },
+     "score": 0.07862
+    },
+    {
+     "settings": {
+      "writing": 0.09001,
+      "heresy": 0.02051,
+      "step": 0.41277
+     },
+     "score": 0.08151
+    },
+    {
+     "settings": {
+      "writing": 0.03322,
+      "heresy": 0.14196,
+      "step": 0.83242
+     },
+     "score": 0.03767
+    },
+    {
+     "settings": {
+      "writing": 0.05119,
+      "heresy": 0.04524,
+      "step": 1.44123
+     },
+     "score": 0.0477
+    },
+    {
+     "settings": {
+      "writing": 0.33766,
+      "heresy": 0.2008,
+      "step": 1.5907
+     },
+     "score": 0.08736
+    },
+    {
+     "settings": {
+      "writing": 0.10269,
+      "heresy": 0.0261,
+      "step": 0.76359
+     },
+     "score": 0.09649
+    },
+    {
+     "settings": {
+      "writing": 0.03433,
+      "heresy": 0.11948,
+      "step": 0.35813
+     },
+     "score": 0.03618
+    },
+    {
+     "settings": {
+      "writing": 0.06519,
+      "heresy": 0.02465,
+      "step": 0.72114
+     },
+     "score": 0.06915
+    },
+    {
+     "settings": {
+      "writing": 0.25251,
+      "heresy": 0.21792,
+      "step": 0.44913
+     },
+     "score": 0.08569
+    },
+    {
+     "settings": {
+      "writing": 0.438,
+      "heresy": 0.01977,
+      "step": 0.83524
+     },
+     "score": 0.13666
+    },
+    {
+     "settings": {
+      "writing": 0.05147,
+      "heresy": 0.04124,
+      "step": 0.74495
+     },
+     "score": 0.05288
+    },
+    {
+     "settings": {
+      "writing": 0.5,
+      "heresy": 0.02469,
+      "step": 0.56157
+     },
+     "score": 0.13503
+    },
+    {
+     "settings": {
+      "writing": 0.19728,
+      "heresy": 0.01657,
+      "step": 0.83651
+     },
+     "score": 0.13172
+    },
+    {
+     "settings": {
+      "writing": 0.5,
+      "heresy": 0.01833,
+      "step": 1.32262
+     },
+     "score": 0.13096
+    },
+    {
+     "settings": {
+      "writing": 0.43172,
+      "heresy": 0.01675,
+      "step": 1.18685
+     },
+     "score": 0.13555
+    },
+    {
+     "settings": {
+      "writing": 0.5,
+      "heresy": 0.02789,
+      "step": 0.86422
+     },
+     "score": 0.13577
+    },
+    {
+     "settings": {
+      "writing": 0.32068,
+      "heresy": 0.02507,
+      "step": 0.5821
+     },
+     "score": 0.13422
+    },
+    {
+     "settings": {
+      "writing": 0.35298,
+      "heresy": 0.01867,
+      "step": 0.59279
+     },
+     "score": 0.132
+    },
+    {
+     "settings": {
+      "writing": 0.43086,
+      "heresy": 0.0158,
+      "step": 1.75927
+     },
+     "score": 0.12195
+    }
+   ]
+  },
+  "loom_bayes": {
+   "chosen": {
+    "bonus": 0.12228,
+    "writing": 0.37913,
+    "heresy": 0.09131,
+    "fade": 0.95
+   },
+   "score": 0.19279,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 146.3,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.13555,
+      "writing": 0.39295,
+      "heresy": 0.25828,
+      "fade": 0.98
+     },
+     "score": 0.17324
+    },
+    {
+     "settings": {
+      "bonus": 0.43235,
+      "writing": 0.11874,
+      "heresy": 0.09404,
+      "fade": 1.0
+     },
+     "score": 0.10026
+    },
+    {
+     "settings": {
+      "bonus": 0.11451,
+      "writing": 0.27408,
+      "heresy": 0.01999,
+      "fade": 0.9
+     },
+     "score": 0.18205
+    },
+    {
+     "settings": {
+      "bonus": 2.19674,
+      "writing": 0.38659,
+      "heresy": 0.13095,
+      "fade": 0.9
+     },
+     "score": 0.07433
+    },
+    {
+     "settings": {
+      "bonus": 0.23052,
+      "writing": 0.09713,
+      "heresy": 0.04665,
+      "fade": 1.0
+     },
+     "score": 0.08911
+    },
+    {
+     "settings": {
+      "bonus": 0.42908,
+      "writing": 0.23675,
+      "heresy": 0.24323,
+      "fade": 0.9
+     },
+     "score": 0.15672
+    },
+    {
+     "settings": {
+      "bonus": 0.24739,
+      "writing": 0.05435,
+      "heresy": 0.01772,
+      "fade": 1.0
+     },
+     "score": 0.05242
+    },
+    {
+     "settings": {
+      "bonus": 0.05799,
+      "writing": 0.26926,
+      "heresy": 0.06232,
+      "fade": 0.98
+     },
+     "score": 0.18217
+    },
+    {
+     "settings": {
+      "bonus": 0.10882,
+      "writing": 0.10456,
+      "heresy": 0.16673,
+      "fade": 0.98
+     },
+     "score": 0.12563
+    },
+    {
+     "settings": {
+      "bonus": 1.69438,
+      "writing": 0.3587,
+      "heresy": 0.19899,
+      "fade": 1.0
+     },
+     "score": 0.10085
+    },
+    {
+     "settings": {
+      "bonus": 0.29972,
+      "writing": 0.06633,
+      "heresy": 0.05338,
+      "fade": 0.98
+     },
+     "score": 0.08686
+    },
+    {
+     "settings": {
+      "bonus": 0.06084,
+      "writing": 0.23347,
+      "heresy": 0.01374,
+      "fade": 1.0
+     },
+     "score": 0.13097
+    },
+    {
+     "settings": {
+      "bonus": 0.15469,
+      "writing": 0.06328,
+      "heresy": 0.04818,
+      "fade": 0.95
+     },
+     "score": 0.0785
+    },
+    {
+     "settings": {
+      "bonus": 1.11006,
+      "writing": 0.38382,
+      "heresy": 0.02062,
+      "fade": 0.9
+     },
+     "score": 0.13109
+    },
+    {
+     "settings": {
+      "bonus": 2.47428,
+      "writing": 0.05271,
+      "heresy": 0.0627,
+      "fade": 0.95
+     },
+     "score": 0.0282
+    },
+    {
+     "settings": {
+      "bonus": 0.10969,
+      "writing": 0.09685,
+      "heresy": 0.05107,
+      "fade": 1.0
+     },
+     "score": 0.09049
+    },
+    {
+     "settings": {
+      "bonus": 0.07056,
+      "writing": 0.3363,
+      "heresy": 0.0419,
+      "fade": 0.98
+     },
+     "score": 0.1836
+    },
+    {
+     "settings": {
+      "bonus": 0.05,
+      "writing": 0.28192,
+      "heresy": 0.04196,
+      "fade": 0.98
+     },
+     "score": 0.18262
+    },
+    {
+     "settings": {
+      "bonus": 0.08254,
+      "writing": 0.31186,
+      "heresy": 0.06635,
+      "fade": 0.98
+     },
+     "score": 0.17938
+    },
+    {
+     "settings": {
+      "bonus": 0.06955,
+      "writing": 0.28494,
+      "heresy": 0.05954,
+      "fade": 0.98
+     },
+     "score": 0.18232
+    },
+    {
+     "settings": {
+      "bonus": 0.12431,
+      "writing": 0.4744,
+      "heresy": 0.04335,
+      "fade": 0.98
+     },
+     "score": 0.18572
+    },
+    {
+     "settings": {
+      "bonus": 0.09101,
+      "writing": 0.5,
+      "heresy": 0.03021,
+      "fade": 0.98
+     },
+     "score": 0.18194
+    },
+    {
+     "settings": {
+      "bonus": 0.10018,
+      "writing": 0.44801,
+      "heresy": 0.03077,
+      "fade": 0.98
+     },
+     "score": 0.18335
+    },
+    {
+     "settings": {
+      "bonus": 0.12228,
+      "writing": 0.37913,
+      "heresy": 0.09131,
+      "fade": 0.95
+     },
+     "score": 0.19279
+    }
+   ]
+  },
+  "bayes": {
+   "chosen": {
+    "bonus": 0.0612,
+    "hazard": 0.26847
+   },
+   "score": 0.0682,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 578.2,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "hazard": 0.2242
+     },
+     "score": 0.06718
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "hazard": 0.05276
+     },
+     "score": 0.05754
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "hazard": 0.14504
+     },
+     "score": 0.06628
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "hazard": 0.21982
+     },
+     "score": 0.04169
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "hazard": 0.04138
+     },
+     "score": 0.06087
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "hazard": 0.12151
+     },
+     "score": 0.06041
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "hazard": 0.02051
+     },
+     "score": 0.05916
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "hazard": 0.14196
+     },
+     "score": 0.06645
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "hazard": 0.04524
+     },
+     "score": 0.06197
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "hazard": 0.2008
+     },
+     "score": 0.04547
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "hazard": 0.0261
+     },
+     "score": 0.05859
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "hazard": 0.11948
+     },
+     "score": 0.06598
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "hazard": 0.02465
+     },
+     "score": 0.05977
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "hazard": 0.21792
+     },
+     "score": 0.05019
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "hazard": 0.01977
+     },
+     "score": 0.03981
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "hazard": 0.04124
+     },
+     "score": 0.0614
+    },
+    {
+     "settings": {
+      "bonus": 0.1262,
+      "hazard": 0.28002
+     },
+     "score": 0.06593
+    },
+    {
+     "settings": {
+      "bonus": 0.05,
+      "hazard": 0.18795
+     },
+     "score": 0.06717
+    },
+    {
+     "settings": {
+      "bonus": 0.12132,
+      "hazard": 0.2079
+     },
+     "score": 0.06666
+    },
+    {
+     "settings": {
+      "bonus": 0.10223,
+      "hazard": 0.18996
+     },
+     "score": 0.06646
+    },
+    {
+     "settings": {
+      "bonus": 0.18273,
+      "hazard": 0.3
+     },
+     "score": 0.06398
+    },
+    {
+     "settings": {
+      "bonus": 0.07594,
+      "hazard": 0.28429
+     },
+     "score": 0.06783
+    },
+    {
+     "settings": {
+      "bonus": 0.0612,
+      "hazard": 0.26847
+     },
+     "score": 0.0682
+    },
+    {
+     "settings": {
+      "bonus": 0.0602,
+      "hazard": 0.21455
+     },
+     "score": 0.06782
+    }
+   ]
+  },
+  "oracle": {
+   "chosen": {
+    "bonus": 0.14762,
+    "hazard": 0.25967
+   },
+   "score": 0.27175,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 129.3,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "hazard": 0.2242
+     },
+     "score": 0.27147
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "hazard": 0.05276
+     },
+     "score": 0.2684
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "hazard": 0.14504
+     },
+     "score": 0.27097
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "hazard": 0.21982
+     },
+     "score": 0.26554
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "hazard": 0.04138
+     },
+     "score": 0.26737
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "hazard": 0.12151
+     },
+     "score": 0.27115
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "hazard": 0.02051
+     },
+     "score": 0.26489
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "hazard": 0.14196
+     },
+     "score": 0.27064
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "hazard": 0.04524
+     },
+     "score": 0.26749
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "hazard": 0.2008
+     },
+     "score": 0.26872
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "hazard": 0.0261
+     },
+     "score": 0.26584
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "hazard": 0.11948
+     },
+     "score": 0.27022
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "hazard": 0.02465
+     },
+     "score": 0.26554
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "hazard": 0.21792
+     },
+     "score": 0.27049
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "hazard": 0.01977
+     },
+     "score": 0.2611
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "hazard": 0.04124
+     },
+     "score": 0.26715
+    },
+    {
+     "settings": {
+      "bonus": 0.1262,
+      "hazard": 0.28002
+     },
+     "score": 0.27149
+    },
+    {
+     "settings": {
+      "bonus": 0.05684,
+      "hazard": 0.23474
+     },
+     "score": 0.2712
+    },
+    {
+     "settings": {
+      "bonus": 0.14762,
+      "hazard": 0.25967
+     },
+     "score": 0.27175
+    },
+    {
+     "settings": {
+      "bonus": 0.1455,
+      "hazard": 0.22001
+     },
+     "score": 0.27167
+    },
+    {
+     "settings": {
+      "bonus": 0.26008,
+      "hazard": 0.3
+     },
+     "score": 0.27154
+    },
+    {
+     "settings": {
+      "bonus": 0.10808,
+      "hazard": 0.3
+     },
+     "score": 0.27148
+    },
+    {
+     "settings": {
+      "bonus": 0.11897,
+      "hazard": 0.24522
+     },
+     "score": 0.27172
+    },
+    {
+     "settings": {
+      "bonus": 0.14521,
+      "hazard": 0.20752
+     },
+     "score": 0.2715
+    }
+   ]
+  }
+ },
+ "colour": {
+  "testament": {
+   "chosen": {
+    "bonus": 0.09625,
+    "caution": 0.31884,
+    "candour": 0.46429,
+    "stranger": 0.08188,
+    "inertia": 0.04063,
+    "doubt": 0.93581
+   },
+   "score": 0.31405,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 332.2,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417
+     },
+     "score": 0.29511
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419
+     },
+     "score": 0.29849
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823
+     },
+     "score": 0.29675
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872
+     },
+     "score": 0.27405
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833
+     },
+     "score": 0.30845
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153
+     },
+     "score": 0.29907
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959
+     },
+     "score": 0.30491
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706
+     },
+     "score": 0.30106
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569
+     },
+     "score": 0.30746
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169
+     },
+     "score": 0.28834
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951
+     },
+     "score": 0.31015
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374
+     },
+     "score": 0.27696
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626
+     },
+     "score": 0.31156
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102
+     },
+     "score": 0.28444
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365
+     },
+     "score": 0.30217
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486
+     },
+     "score": 0.3093
+    },
+    {
+     "settings": {
+      "bonus": 0.13901,
+      "caution": 0.42376,
+      "candour": 0.13429,
+      "stranger": 0.12553,
+      "inertia": 0.03941,
+      "doubt": 0.17795
+     },
+     "score": 0.30706
+    },
+    {
+     "settings": {
+      "bonus": 0.05146,
+      "caution": 0.28443,
+      "candour": 0.20003,
+      "stranger": 0.07631,
+      "inertia": 0.03961,
+      "doubt": 0.56167
+     },
+     "score": 0.31129
+    },
+    {
+     "settings": {
+      "bonus": 0.13364,
+      "caution": 0.31463,
+      "candour": 0.31628,
+      "stranger": 0.0523,
+      "inertia": 0.0262,
+      "doubt": 0.45239
+     },
+     "score": 0.31185
+    },
+    {
+     "settings": {
+      "bonus": 0.13172,
+      "caution": 0.26658,
+      "candour": 0.44942,
+      "stranger": 0.04768,
+      "inertia": 0.01761,
+      "doubt": 0.41458
+     },
+     "score": 0.31145
+    },
+    {
+     "settings": {
+      "bonus": 0.23545,
+      "caution": 0.44383,
+      "candour": 0.32725,
+      "stranger": 0.04333,
+      "inertia": 0.02606,
+      "doubt": 0.48449
+     },
+     "score": 0.31178
+    },
+    {
+     "settings": {
+      "bonus": 0.09784,
+      "caution": 0.39896,
+      "candour": 0.22043,
+      "stranger": 0.09288,
+      "inertia": 0.0353,
+      "doubt": 0.86249
+     },
+     "score": 0.31252
+    },
+    {
+     "settings": {
+      "bonus": 0.07885,
+      "caution": 0.37676,
+      "candour": 0.15644,
+      "stranger": 0.12445,
+      "inertia": 0.02833,
+      "doubt": 0.92608
+     },
+     "score": 0.31035
+    },
+    {
+     "settings": {
+      "bonus": 0.09625,
+      "caution": 0.31884,
+      "candour": 0.46429,
+      "stranger": 0.08188,
+      "inertia": 0.04063,
+      "doubt": 0.93581
+     },
+     "score": 0.31405
+    },
+    {
+     "settings": {
+      "bonus": 0.18059,
+      "caution": 0.23756,
+      "candour": 0.41072,
+      "stranger": 0.06636,
+      "inertia": 0.03735,
+      "doubt": 1.0
+     },
+     "score": 0.31358
+    },
+    {
+     "settings": {
+      "bonus": 0.09232,
+      "caution": 0.32021,
+      "candour": 0.35488,
+      "stranger": 0.18998,
+      "inertia": 0.06661,
+      "doubt": 0.80348
+     },
+     "score": 0.3139
+    },
+    {
+     "settings": {
+      "bonus": 0.08644,
+      "caution": 0.28652,
+      "candour": 0.31935,
+      "stranger": 0.07968,
+      "inertia": 0.08027,
+      "doubt": 1.0
+     },
+     "score": 0.31383
+    },
+    {
+     "settings": {
+      "bonus": 0.08627,
+      "caution": 0.16684,
+      "candour": 0.41017,
+      "stranger": 0.09123,
+      "inertia": 0.03313,
+      "doubt": 1.0
+     },
+     "score": 0.31347
+    },
+    {
+     "settings": {
+      "bonus": 0.07451,
+      "caution": 0.30888,
+      "candour": 0.26052,
+      "stranger": 0.09682,
+      "inertia": 0.09738,
+      "doubt": 0.71182
+     },
+     "score": 0.31366
+    },
+    {
+     "settings": {
+      "bonus": 0.09317,
+      "caution": 0.37886,
+      "candour": 0.27873,
+      "stranger": 0.0646,
+      "inertia": 0.03883,
+      "doubt": 1.0
+     },
+     "score": 0.31352
+    },
+    {
+     "settings": {
+      "bonus": 0.1073,
+      "caution": 0.35483,
+      "candour": 0.38401,
+      "stranger": 0.13776,
+      "inertia": 0.02942,
+      "doubt": 0.7669
+     },
+     "score": 0.31337
+    },
+    {
+     "settings": {
+      "bonus": 0.08735,
+      "caution": 0.49222,
+      "candour": 0.37784,
+      "stranger": 0.08054,
+      "inertia": 0.04809,
+      "doubt": 0.60658
+     },
+     "score": 0.31368
+    }
+   ]
+  },
+  "testament_pooled": {
+   "chosen": {
+    "bonus": 0.21682,
+    "caution": 0.33984,
+    "candour": 0.34617,
+    "stranger": 0.0712,
+    "inertia": 0.03217,
+    "doubt": 0.09862
+   },
+   "score": 0.31083,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 226.9,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "caution": 6.7412,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "inertia": 0.011,
+      "doubt": 0.07417
+     },
+     "score": 0.29817
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "caution": 0.95053,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "inertia": 0.00879,
+      "doubt": 0.06419
+     },
+     "score": 0.30008
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "caution": 3.73786,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "inertia": 0.05429,
+      "doubt": 0.0823
+     },
+     "score": 0.30265
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "caution": 6.56353,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "inertia": 0.08359,
+      "doubt": 0.06872
+     },
+     "score": 0.28893
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "caution": 0.68417,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "inertia": 0.05083,
+      "doubt": 0.05833
+     },
+     "score": 0.30978
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "caution": 2.94128,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "inertia": 0.01129,
+      "doubt": 0.04153
+     },
+     "score": 0.29925
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "caution": 0.26448,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "inertia": 0.05781,
+      "doubt": 0.04959
+     },
+     "score": 0.30523
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "caution": 3.63082,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "inertia": 0.02241,
+      "doubt": 0.19706
+     },
+     "score": 0.30725
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "caution": 0.77195,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "inertia": 0.00483,
+      "doubt": 0.63569
+     },
+     "score": 0.30593
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "caution": 5.80645,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "inertia": 0.05776,
+      "doubt": 0.12169
+     },
+     "score": 0.2971
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "caution": 0.36648,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "inertia": 0.04586,
+      "doubt": 0.0951
+     },
+     "score": 0.30998
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "caution": 2.87497,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "inertia": 0.01415,
+      "doubt": 0.17374
+     },
+     "score": 0.29524
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "caution": 0.33929,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "inertia": 0.03736,
+      "doubt": 0.43626
+     },
+     "score": 0.30914
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "caution": 6.48667,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "inertia": 0.01621,
+      "doubt": 0.46102
+     },
+     "score": 0.29687
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "caution": 0.25159,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "inertia": 0.04293,
+      "doubt": 0.35365
+     },
+     "score": 0.3003
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "caution": 0.68099,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "inertia": 0.03093,
+      "doubt": 0.50486
+     },
+     "score": 0.30851
+    },
+    {
+     "settings": {
+      "bonus": 0.22554,
+      "caution": 0.45772,
+      "candour": 0.14698,
+      "stranger": 0.17089,
+      "inertia": 0.04838,
+      "doubt": 0.03879
+     },
+     "score": 0.30703
+    },
+    {
+     "settings": {
+      "bonus": 0.08349,
+      "caution": 0.30722,
+      "candour": 0.21894,
+      "stranger": 0.10388,
+      "inertia": 0.04862,
+      "doubt": 0.12244
+     },
+     "score": 0.30935
+    },
+    {
+     "settings": {
+      "bonus": 0.21682,
+      "caution": 0.33984,
+      "candour": 0.34617,
+      "stranger": 0.0712,
+      "inertia": 0.03217,
+      "doubt": 0.09862
+     },
+     "score": 0.31083
+    },
+    {
+     "settings": {
+      "bonus": 0.21371,
+      "caution": 0.28794,
+      "candour": 0.4919,
+      "stranger": 0.06491,
+      "inertia": 0.02163,
+      "doubt": 0.09038
+     },
+     "score": 0.3103
+    },
+    {
+     "settings": {
+      "bonus": 0.38199,
+      "caution": 0.4794,
+      "candour": 0.35818,
+      "stranger": 0.05898,
+      "inertia": 0.03199,
+      "doubt": 0.10562
+     },
+     "score": 0.31066
+    },
+    {
+     "settings": {
+      "bonus": 0.15875,
+      "caution": 0.43093,
+      "candour": 0.24126,
+      "stranger": 0.12645,
+      "inertia": 0.04334,
+      "doubt": 0.18802
+     },
+     "score": 0.31018
+    },
+    {
+     "settings": {
+      "bonus": 0.17474,
+      "caution": 0.32093,
+      "candour": 0.24568,
+      "stranger": 0.0954,
+      "inertia": 0.02582,
+      "doubt": 0.10589
+     },
+     "score": 0.30905
+    },
+    {
+     "settings": {
+      "bonus": 0.21329,
+      "caution": 0.27159,
+      "candour": 0.72914,
+      "stranger": 0.06276,
+      "inertia": 0.03703,
+      "doubt": 0.107
+     },
+     "score": 0.30952
+    }
+   ]
+  },
+  "library": {
+   "chosen": {
+    "spread": 0.15226,
+    "candour": 0.43878,
+    "stranger": 0.05375,
+    "bonus": 0.6549,
+    "memory": 2
+   },
+   "score": 0.30204,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 373.0,
+   "trials": [
+    {
+     "settings": {
+      "spread": 0.07048,
+      "candour": 0.82105,
+      "stranger": 0.43394,
+      "bonus": 0.08792,
+      "memory": 2
+     },
+     "score": 0.29448
+    },
+    {
+     "settings": {
+      "spread": 0.19032,
+      "candour": 0.30831,
+      "stranger": 0.16679,
+      "bonus": 0.28223,
+      "memory": 2
+     },
+     "score": 0.30027
+    },
+    {
+     "settings": {
+      "spread": 0.061,
+      "candour": 0.61138,
+      "stranger": 0.03851,
+      "bonus": 0.88238,
+      "memory": 1
+     },
+     "score": 0.29704
+    },
+    {
+     "settings": {
+      "spread": 0.76575,
+      "candour": 0.81016,
+      "stranger": 0.22817,
+      "bonus": 0.80059,
+      "memory": 3
+     },
+     "score": 0.2729
+    },
+    {
+     "settings": {
+      "spread": 0.11106,
+      "candour": 0.26157,
+      "stranger": 0.0859,
+      "bonus": 0.17875,
+      "memory": 3
+     },
+     "score": 0.29425
+    },
+    {
+     "settings": {
+      "spread": 0.18909,
+      "candour": 0.54234,
+      "stranger": 0.40996,
+      "bonus": 0.37076,
+      "memory": 3
+     },
+     "score": 0.29988
+    },
+    {
+     "settings": {
+      "spread": 0.11799,
+      "candour": 0.16263,
+      "stranger": 0.03437,
+      "bonus": 0.22536,
+      "memory": 1
+     },
+     "score": 0.29242
+    },
+    {
+     "settings": {
+      "spread": 0.03406,
+      "candour": 0.60256,
+      "stranger": 0.11299,
+      "bonus": 0.2037,
+      "memory": 3
+     },
+     "score": 0.2974
+    },
+    {
+     "settings": {
+      "spread": 0.05839,
+      "candour": 0.27784,
+      "stranger": 0.28677,
+      "bonus": 0.05984,
+      "memory": 1
+     },
+     "score": 0.2864
+    },
+    {
+     "settings": {
+      "spread": 0.61307,
+      "candour": 0.762,
+      "stranger": 0.33904,
+      "bonus": 0.2375,
+      "memory": 1
+     },
+     "score": 0.2898
+    },
+    {
+     "settings": {
+      "spread": 0.13906,
+      "candour": 0.19144,
+      "stranger": 0.0976,
+      "bonus": 0.27989,
+      "memory": 2
+     },
+     "score": 0.2972
+    },
+    {
+     "settings": {
+      "spread": 0.03549,
+      "candour": 0.53619,
+      "stranger": 0.02701,
+      "bonus": 0.28423,
+      "memory": 2
+     },
+     "score": 0.29586
+    },
+    {
+     "settings": {
+      "spread": 0.07892,
+      "candour": 0.1842,
+      "stranger": 0.08857,
+      "bonus": 0.21006,
+      "memory": 2
+     },
+     "score": 0.29485
+    },
+    {
+     "settings": {
+      "spread": 0.42679,
+      "candour": 0.8054,
+      "stranger": 0.03966,
+      "bonus": 0.43477,
+      "memory": 2
+     },
+     "score": 0.29684
+    },
+    {
+     "settings": {
+      "spread": 0.84789,
+      "candour": 0.15862,
+      "stranger": 0.11364,
+      "bonus": 0.56059,
+      "memory": 2
+     },
+     "score": 0.28295
+    },
+    {
+     "settings": {
+      "spread": 0.05879,
+      "candour": 0.26096,
+      "stranger": 0.09359,
+      "bonus": 0.0505,
+      "memory": 1
+     },
+     "score": 0.28624
+    },
+    {
+     "settings": {
+      "spread": 0.23157,
+      "candour": 0.38507,
+      "stranger": 0.11214,
+      "bonus": 0.37892,
+      "memory": 2
+     },
+     "score": 0.30084
+    },
+    {
+     "settings": {
+      "spread": 0.1043,
+      "candour": 0.3228,
+      "stranger": 0.11231,
+      "bonus": 0.30926,
+      "memory": 1
+     },
+     "score": 0.29595
+    },
+    {
+     "settings": {
+      "spread": 0.27087,
+      "candour": 0.35708,
+      "stranger": 0.17758,
+      "bonus": 0.21196,
+      "memory": 2
+     },
+     "score": 0.29878
+    },
+    {
+     "settings": {
+      "spread": 0.22825,
+      "candour": 0.32626,
+      "stranger": 0.15935,
+      "bonus": 0.34546,
+      "memory": 1
+     },
+     "score": 0.29757
+    },
+    {
+     "settings": {
+      "spread": 0.40798,
+      "candour": 0.5432,
+      "stranger": 0.11603,
+      "bonus": 0.31391,
+      "memory": 2
+     },
+     "score": 0.29876
+    },
+    {
+     "settings": {
+      "spread": 0.16954,
+      "candour": 0.48828,
+      "stranger": 0.07815,
+      "bonus": 0.67296,
+      "memory": 2
+     },
+     "score": 0.30143
+    },
+    {
+     "settings": {
+      "spread": 0.13663,
+      "candour": 0.46111,
+      "stranger": 0.05546,
+      "bonus": 0.90169,
+      "memory": 2
+     },
+     "score": 0.30021
+    },
+    {
+     "settings": {
+      "spread": 0.16678,
+      "candour": 0.39022,
+      "stranger": 0.16461,
+      "bonus": 0.59323,
+      "memory": 2
+     },
+     "score": 0.30112
+    },
+    {
+     "settings": {
+      "spread": 0.31811,
+      "candour": 0.36381,
+      "stranger": 0.06913,
+      "bonus": 0.54539,
+      "memory": 2
+     },
+     "score": 0.2987
+    },
+    {
+     "settings": {
+      "spread": 0.16262,
+      "candour": 0.49038,
+      "stranger": 0.05973,
+      "bonus": 1.56141,
+      "memory": 2
+     },
+     "score": 0.28774
+    },
+    {
+     "settings": {
+      "spread": 0.15226,
+      "candour": 0.43878,
+      "stranger": 0.05375,
+      "bonus": 0.6549,
+      "memory": 2
+     },
+     "score": 0.30204
+    },
+    {
+     "settings": {
+      "spread": 0.13647,
+      "candour": 0.22961,
+      "stranger": 0.04748,
+      "bonus": 0.72972,
+      "memory": 2
+     },
+     "score": 0.30061
+    },
+    {
+     "settings": {
+      "spread": 0.11787,
+      "candour": 0.42507,
+      "stranger": 0.03016,
+      "bonus": 0.77441,
+      "memory": 2
+     },
+     "score": 0.30203
+    },
+    {
+     "settings": {
+      "spread": 0.14739,
+      "candour": 0.52137,
+      "stranger": 0.03227,
+      "bonus": 0.51666,
+      "memory": 2
+     },
+     "score": 0.3019
+    },
+    {
+     "settings": {
+      "spread": 0.16974,
+      "candour": 0.48831,
+      "stranger": 0.04446,
+      "bonus": 1.10184,
+      "memory": 2
+     },
+     "score": 0.29628
+    },
+    {
+     "settings": {
+      "spread": 0.13818,
+      "candour": 0.67739,
+      "stranger": 0.04374,
+      "bonus": 0.6442,
+      "memory": 2
+     },
+     "score": 0.30167
+    }
+   ]
+  },
+  "statistician": {
+   "chosen": {
+    "bonus": 0.28349,
+    "heresy": 0.02645,
+    "candour": 0.57002,
+    "stranger": 0.07184,
+    "window": 2
+   },
+   "score": 0.30486,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 396.1,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372,
+      "heresy": 0.20224,
+      "candour": 0.87645,
+      "stranger": 0.03668,
+      "window": 2
+     },
+     "score": 0.29833
+    },
+    {
+     "settings": {
+      "bonus": 0.24236,
+      "heresy": 0.02852,
+      "candour": 0.35997,
+      "stranger": 0.12842,
+      "window": 2
+     },
+     "score": 0.30335
+    },
+    {
+     "settings": {
+      "bonus": 0.09168,
+      "heresy": 0.11214,
+      "candour": 0.09201,
+      "stranger": 0.4371,
+      "window": 1
+     },
+     "score": 0.28878
+    },
+    {
+     "settings": {
+      "bonus": 0.79611,
+      "heresy": 0.19691,
+      "candour": 0.48185,
+      "stranger": 0.39372,
+      "window": 3
+     },
+     "score": 0.28595
+    },
+    {
+     "settings": {
+      "bonus": 0.15297,
+      "heresy": 0.02053,
+      "candour": 0.19411,
+      "stranger": 0.07862,
+      "window": 3
+     },
+     "score": 0.30099
+    },
+    {
+     "settings": {
+      "bonus": 0.24101,
+      "heresy": 0.08824,
+      "candour": 0.83128,
+      "stranger": 0.17218,
+      "window": 3
+     },
+     "score": 0.30333
+    },
+    {
+     "settings": {
+      "bonus": 0.16108,
+      "heresy": 0.00793,
+      "candour": 0.08276,
+      "stranger": 0.10084,
+      "window": 1
+     },
+     "score": 0.28902
+    },
+    {
+     "settings": {
+      "bonus": 0.05573,
+      "heresy": 0.10892,
+      "candour": 0.25053,
+      "stranger": 0.09047,
+      "window": 3
+     },
+     "score": 0.30154
+    },
+    {
+     "settings": {
+      "bonus": 0.08832,
+      "heresy": 0.02316,
+      "candour": 0.59607,
+      "stranger": 0.02426,
+      "window": 1
+     },
+     "score": 0.30009
+    },
+    {
+     "settings": {
+      "bonus": 0.65836,
+      "heresy": 0.17419,
+      "candour": 0.69658,
+      "stranger": 0.10669,
+      "window": 1
+     },
+     "score": 0.29088
+    },
+    {
+     "settings": {
+      "bonus": 0.18536,
+      "heresy": 0.01099,
+      "candour": 0.21861,
+      "stranger": 0.12728,
+      "window": 2
+     },
+     "score": 0.30056
+    },
+    {
+     "settings": {
+      "bonus": 0.05772,
+      "heresy": 0.08625,
+      "candour": 0.06613,
+      "stranger": 0.12941,
+      "window": 2
+     },
+     "score": 0.28962
+    },
+    {
+     "settings": {
+      "bonus": 0.11425,
+      "heresy": 0.01018,
+      "candour": 0.19973,
+      "stranger": 0.0935,
+      "window": 2
+     },
+     "score": 0.29944
+    },
+    {
+     "settings": {
+      "bonus": 0.48315,
+      "heresy": 0.1946,
+      "candour": 0.09456,
+      "stranger": 0.20431,
+      "window": 2
+     },
+     "score": 0.28915
+    },
+    {
+     "settings": {
+      "bonus": 0.86852,
+      "heresy": 0.00755,
+      "candour": 0.25187,
+      "stranger": 0.26847,
+      "window": 2
+     },
+     "score": 0.29183
+    },
+    {
+     "settings": {
+      "bonus": 0.08884,
+      "heresy": 0.02043,
+      "candour": 0.21024,
+      "stranger": 0.02022,
+      "window": 1
+     },
+     "score": 0.29622
+    },
+    {
+     "settings": {
+      "bonus": 0.29489,
+      "heresy": 0.03562,
+      "candour": 0.24202,
+      "stranger": 0.17242,
+      "window": 2
+     },
+     "score": 0.3009
+    },
+    {
+     "settings": {
+      "bonus": 0.10916,
+      "heresy": 0.02391,
+      "candour": 0.36052,
+      "stranger": 0.10481,
+      "window": 1
+     },
+     "score": 0.299
+    },
+    {
+     "settings": {
+      "bonus": 0.28349,
+      "heresy": 0.02645,
+      "candour": 0.57002,
+      "stranger": 0.07184,
+      "window": 2
+     },
+     "score": 0.30486
+    },
+    {
+     "settings": {
+      "bonus": 0.27943,
+      "heresy": 0.02241,
+      "candour": 0.80998,
+      "stranger": 0.0655,
+      "window": 1
+     },
+     "score": 0.29763
+    },
+    {
+     "settings": {
+      "bonus": 0.49945,
+      "heresy": 0.03731,
+      "candour": 0.5898,
+      "stranger": 0.05951,
+      "window": 2
+     },
+     "score": 0.30369
+    },
+    {
+     "settings": {
+      "bonus": 0.20756,
+      "heresy": 0.03354,
+      "candour": 0.39726,
+      "stranger": 0.12759,
+      "window": 2
+     },
+     "score": 0.30389
+    },
+    {
+     "settings": {
+      "bonus": 0.22846,
+      "heresy": 0.02498,
+      "candour": 0.40455,
+      "stranger": 0.09626,
+      "window": 2
+     },
+     "score": 0.30419
+    },
+    {
+     "settings": {
+      "bonus": 0.27887,
+      "heresy": 0.02114,
+      "candour": 1.0,
+      "stranger": 0.06333,
+      "window": 2
+     },
+     "score": 0.27596
+    },
+    {
+     "settings": {
+      "bonus": 0.53191,
+      "heresy": 0.01971,
+      "candour": 0.50425,
+      "stranger": 0.05822,
+      "window": 2
+     },
+     "score": 0.30342
+    },
+    {
+     "settings": {
+      "bonus": 0.27192,
+      "heresy": 0.02656,
+      "candour": 0.43569,
+      "stranger": 0.16668,
+      "window": 2
+     },
+     "score": 0.30387
+    },
+    {
+     "settings": {
+      "bonus": 0.25459,
+      "heresy": 0.02377,
+      "candour": 0.39207,
+      "stranger": 0.06991,
+      "window": 2
+     },
+     "score": 0.30409
+    },
+    {
+     "settings": {
+      "bonus": 0.2541,
+      "heresy": 0.01384,
+      "candour": 0.50357,
+      "stranger": 0.08005,
+      "window": 2
+     },
+     "score": 0.30475
+    },
+    {
+     "settings": {
+      "bonus": 0.21947,
+      "heresy": 0.02562,
+      "candour": 0.31985,
+      "stranger": 0.08495,
+      "window": 2
+     },
+     "score": 0.30326
+    },
+    {
+     "settings": {
+      "bonus": 0.27442,
+      "heresy": 0.03143,
+      "candour": 0.3422,
+      "stranger": 0.05668,
+      "window": 2
+     },
+     "score": 0.30374
+    },
+    {
+     "settings": {
+      "bonus": 0.31603,
+      "heresy": 0.02944,
+      "candour": 0.47146,
+      "stranger": 0.12087,
+      "window": 2
+     },
+     "score": 0.30423
+    },
+    {
+     "settings": {
+      "bonus": 0.25728,
+      "heresy": 0.04083,
+      "candour": 0.46389,
+      "stranger": 0.07067,
+      "window": 2
+     },
+     "score": 0.30474
+    }
+   ]
+  },
+  "loom": {
+   "chosen": {
+    "writing": 0.13839,
+    "heresy": 0.22816,
+    "step": 0.30243
+   },
+   "score": 0.13811,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 27.9,
+   "trials": [
+    {
+     "settings": {
+      "writing": 0.05953,
+      "heresy": 0.2242,
+      "step": 1.83976
+     },
+     "score": 0.08089
+    },
+    {
+     "settings": {
+      "writing": 0.1321,
+      "heresy": 0.05276,
+      "step": 1.04718
+     },
+     "score": 0.09807
+    },
+    {
+     "settings": {
+      "writing": 0.05302,
+      "heresy": 0.14504,
+      "step": 0.44142
+     },
+     "score": 0.13031
+    },
+    {
+     "settings": {
+      "writing": 0.40362,
+      "heresy": 0.21982,
+      "step": 1.25958
+     },
+     "score": 0.10355
+    },
+    {
+     "settings": {
+      "writing": 0.08574,
+      "heresy": 0.04138,
+      "step": 0.70823
+     },
+     "score": 0.10853
+    },
+    {
+     "settings": {
+      "writing": 0.13141,
+      "heresy": 0.12151,
+      "step": 1.77914
+     },
+     "score": 0.07861
+    },
+    {
+     "settings": {
+      "writing": 0.09001,
+      "heresy": 0.02051,
+      "step": 0.41277
+     },
+     "score": 0.11827
+    },
+    {
+     "settings": {
+      "writing": 0.03322,
+      "heresy": 0.14196,
+      "step": 0.83242
+     },
+     "score": 0.11404
+    },
+    {
+     "settings": {
+      "writing": 0.05119,
+      "heresy": 0.04524,
+      "step": 1.44123
+     },
+     "score": 0.07922
+    },
+    {
+     "settings": {
+      "writing": 0.33766,
+      "heresy": 0.2008,
+      "step": 1.5907
+     },
+     "score": 0.09074
+    },
+    {
+     "settings": {
+      "writing": 0.10269,
+      "heresy": 0.0261,
+      "step": 0.76359
+     },
+     "score": 0.10169
+    },
+    {
+     "settings": {
+      "writing": 0.03433,
+      "heresy": 0.11948,
+      "step": 0.35813
+     },
+     "score": 0.1299
+    },
+    {
+     "settings": {
+      "writing": 0.06519,
+      "heresy": 0.02465,
+      "step": 0.72114
+     },
+     "score": 0.10222
+    },
+    {
+     "settings": {
+      "writing": 0.25251,
+      "heresy": 0.21792,
+      "step": 0.44913
+     },
+     "score": 0.13532
+    },
+    {
+     "settings": {
+      "writing": 0.438,
+      "heresy": 0.01977,
+      "step": 0.83524
+     },
+     "score": 0.09609
+    },
+    {
+     "settings": {
+      "writing": 0.05147,
+      "heresy": 0.04124,
+      "step": 0.74495
+     },
+     "score": 0.10432
+    },
+    {
+     "settings": {
+      "writing": 0.30724,
+      "heresy": 0.27217,
+      "step": 0.30197
+     },
+     "score": 0.13706
+    },
+    {
+     "settings": {
+      "writing": 0.13839,
+      "heresy": 0.22816,
+      "step": 0.30243
+     },
+     "score": 0.13811
+    },
+    {
+     "settings": {
+      "writing": 0.16188,
+      "heresy": 0.21158,
+      "step": 0.4789
+     },
+     "score": 0.13403
+    },
+    {
+     "settings": {
+      "writing": 0.13641,
+      "heresy": 0.19331,
+      "step": 0.42974
+     },
+     "score": 0.13571
+    },
+    {
+     "settings": {
+      "writing": 0.24382,
+      "heresy": 0.3,
+      "step": 0.31292
+     },
+     "score": 0.13616
+    },
+    {
+     "settings": {
+      "writing": 0.10132,
+      "heresy": 0.28931,
+      "step": 0.3
+     },
+     "score": 0.13695
+    },
+    {
+     "settings": {
+      "writing": 0.11153,
+      "heresy": 0.21547,
+      "step": 0.3
+     },
+     "score": 0.13802
+    },
+    {
+     "settings": {
+      "writing": 0.13613,
+      "heresy": 0.18234,
+      "step": 0.63701
+     },
+     "score": 0.12605
+    }
+   ]
+  },
+  "loom_bayes": {
+   "chosen": {
+    "bonus": 0.4947,
+    "writing": 0.18601,
+    "heresy": 0.3
+   },
+   "score": 0.20607,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 128.8,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.13555,
+      "writing": 0.39295,
+      "heresy": 0.25828
+     },
+     "score": 0.20317
+    },
+    {
+     "settings": {
+      "bonus": 0.43235,
+      "writing": 0.11874,
+      "heresy": 0.09404
+     },
+     "score": 0.19448
+    },
+    {
+     "settings": {
+      "bonus": 0.11451,
+      "writing": 0.27408,
+      "heresy": 0.01999
+     },
+     "score": 0.17989
+    },
+    {
+     "settings": {
+      "bonus": 2.19674,
+      "writing": 0.38659,
+      "heresy": 0.13095
+     },
+     "score": 0.18134
+    },
+    {
+     "settings": {
+      "bonus": 0.23052,
+      "writing": 0.09713,
+      "heresy": 0.04665
+     },
+     "score": 0.18644
+    },
+    {
+     "settings": {
+      "bonus": 0.42908,
+      "writing": 0.23675,
+      "heresy": 0.24323
+     },
+     "score": 0.20504
+    },
+    {
+     "settings": {
+      "bonus": 0.24739,
+      "writing": 0.05435,
+      "heresy": 0.01772
+     },
+     "score": 0.17684
+    },
+    {
+     "settings": {
+      "bonus": 0.05799,
+      "writing": 0.26926,
+      "heresy": 0.06232
+     },
+     "score": 0.18794
+    },
+    {
+     "settings": {
+      "bonus": 0.10882,
+      "writing": 0.10456,
+      "heresy": 0.16673
+     },
+     "score": 0.19981
+    },
+    {
+     "settings": {
+      "bonus": 1.69438,
+      "writing": 0.3587,
+      "heresy": 0.19899
+     },
+     "score": 0.18824
+    },
+    {
+     "settings": {
+      "bonus": 0.29972,
+      "writing": 0.06633,
+      "heresy": 0.05338
+     },
+     "score": 0.18625
+    },
+    {
+     "settings": {
+      "bonus": 0.06084,
+      "writing": 0.23347,
+      "heresy": 0.01374
+     },
+     "score": 0.17728
+    },
+    {
+     "settings": {
+      "bonus": 0.15469,
+      "writing": 0.06328,
+      "heresy": 0.04818
+     },
+     "score": 0.18466
+    },
+    {
+     "settings": {
+      "bonus": 1.11006,
+      "writing": 0.38382,
+      "heresy": 0.02062
+     },
+     "score": 0.18076
+    },
+    {
+     "settings": {
+      "bonus": 2.47428,
+      "writing": 0.05271,
+      "heresy": 0.0627
+     },
+     "score": 0.17255
+    },
+    {
+     "settings": {
+      "bonus": 0.10969,
+      "writing": 0.09685,
+      "heresy": 0.05107
+     },
+     "score": 0.18658
+    },
+    {
+     "settings": {
+      "bonus": 0.52208,
+      "writing": 0.29569,
+      "heresy": 0.16353
+     },
+     "score": 0.20135
+    },
+    {
+     "settings": {
+      "bonus": 0.19327,
+      "writing": 0.19847,
+      "heresy": 0.2436
+     },
+     "score": 0.20418
+    },
+    {
+     "settings": {
+      "bonus": 0.5019,
+      "writing": 0.21954,
+      "heresy": 0.3
+     },
+     "score": 0.20577
+    },
+    {
+     "settings": {
+      "bonus": 0.4947,
+      "writing": 0.18601,
+      "heresy": 0.3
+     },
+     "score": 0.20607
+    },
+    {
+     "settings": {
+      "bonus": 0.87156,
+      "writing": 0.2624,
+      "heresy": 0.3
+     },
+     "score": 0.20155
+    },
+    {
+     "settings": {
+      "bonus": 0.3622,
+      "writing": 0.23587,
+      "heresy": 0.20908
+     },
+     "score": 0.20383
+    },
+    {
+     "settings": {
+      "bonus": 0.39868,
+      "writing": 0.17566,
+      "heresy": 0.21292
+     },
+     "score": 0.20392
+    },
+    {
+     "settings": {
+      "bonus": 0.48664,
+      "writing": 0.14865,
+      "heresy": 0.3
+     },
+     "score": 0.20587
+    }
+   ]
+  },
+  "bayes": {
+   "chosen": {
+    "bonus": 0.15877
+   },
+   "score": 0.16596,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 112.4,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372
+     },
+     "score": 0.16536
+    },
+    {
+     "settings": {
+      "bonus": 0.24236
+     },
+     "score": 0.16441
+    },
+    {
+     "settings": {
+      "bonus": 0.09168
+     },
+     "score": 0.16515
+    },
+    {
+     "settings": {
+      "bonus": 0.79611
+     },
+     "score": 0.14955
+    },
+    {
+     "settings": {
+      "bonus": 0.15297
+     },
+     "score": 0.16569
+    },
+    {
+     "settings": {
+      "bonus": 0.24101
+     },
+     "score": 0.1645
+    },
+    {
+     "settings": {
+      "bonus": 0.16108
+     },
+     "score": 0.16588
+    },
+    {
+     "settings": {
+      "bonus": 0.05573
+     },
+     "score": 0.16434
+    },
+    {
+     "settings": {
+      "bonus": 0.08832
+     },
+     "score": 0.16516
+    },
+    {
+     "settings": {
+      "bonus": 0.65836
+     },
+     "score": 0.15372
+    },
+    {
+     "settings": {
+      "bonus": 0.18536
+     },
+     "score": 0.16555
+    },
+    {
+     "settings": {
+      "bonus": 0.05772
+     },
+     "score": 0.16443
+    },
+    {
+     "settings": {
+      "bonus": 0.11425
+     },
+     "score": 0.1654
+    },
+    {
+     "settings": {
+      "bonus": 0.48315
+     },
+     "score": 0.15873
+    },
+    {
+     "settings": {
+      "bonus": 0.86852
+     },
+     "score": 0.14757
+    },
+    {
+     "settings": {
+      "bonus": 0.08884
+     },
+     "score": 0.16519
+    },
+    {
+     "settings": {
+      "bonus": 0.19599
+     },
+     "score": 0.16523
+    },
+    {
+     "settings": {
+      "bonus": 0.07255
+     },
+     "score": 0.16534
+    },
+    {
+     "settings": {
+      "bonus": 0.18842
+     },
+     "score": 0.1654
+    },
+    {
+     "settings": {
+      "bonus": 0.15877
+     },
+     "score": 0.16596
+    },
+    {
+     "settings": {
+      "bonus": 0.27972
+     },
+     "score": 0.1633
+    },
+    {
+     "settings": {
+      "bonus": 0.11624
+     },
+     "score": 0.16522
+    },
+    {
+     "settings": {
+      "bonus": 0.12795
+     },
+     "score": 0.16557
+    },
+    {
+     "settings": {
+      "bonus": 0.15618
+     },
+     "score": 0.16572
+    }
+   ]
+  },
+  "oracle": {
+   "chosen": {
+    "bonus": 0.17744
+   },
+   "score": 0.32678,
+   "seeds": [
+    0,
+    1,
+    2
+   ],
+   "cpu_seconds": 31.9,
+   "trials": [
+    {
+     "settings": {
+      "bonus": 0.10372
+     },
+     "score": 0.3266
+    },
+    {
+     "settings": {
+      "bonus": 0.24236
+     },
+     "score": 0.32677
+    },
+    {
+     "settings": {
+      "bonus": 0.09168
+     },
+     "score": 0.32657
+    },
+    {
+     "settings": {
+      "bonus": 0.79611
+     },
+     "score": 0.3228
+    },
+    {
+     "settings": {
+      "bonus": 0.15297
+     },
+     "score": 0.32677
+    },
+    {
+     "settings": {
+      "bonus": 0.24101
+     },
+     "score": 0.32676
+    },
+    {
+     "settings": {
+      "bonus": 0.16108
+     },
+     "score": 0.32674
+    },
+    {
+     "settings": {
+      "bonus": 0.05573
+     },
+     "score": 0.32639
+    },
+    {
+     "settings": {
+      "bonus": 0.08832
+     },
+     "score": 0.3266
+    },
+    {
+     "settings": {
+      "bonus": 0.65836
+     },
+     "score": 0.32408
+    },
+    {
+     "settings": {
+      "bonus": 0.18536
+     },
+     "score": 0.32673
+    },
+    {
+     "settings": {
+      "bonus": 0.05772
+     },
+     "score": 0.32642
+    },
+    {
+     "settings": {
+      "bonus": 0.11425
+     },
+     "score": 0.32663
+    },
+    {
+     "settings": {
+      "bonus": 0.48315
+     },
+     "score": 0.32559
+    },
+    {
+     "settings": {
+      "bonus": 0.86852
+     },
+     "score": 0.32192
+    },
+    {
+     "settings": {
+      "bonus": 0.08884
+     },
+     "score": 0.32659
+    },
+    {
+     "settings": {
+      "bonus": 0.29489
+     },
+     "score": 0.32665
+    },
+    {
+     "settings": {
+      "bonus": 0.10916
+     },
+     "score": 0.32662
+    },
+    {
+     "settings": {
+      "bonus": 0.28349
+     },
+     "score": 0.32674
+    },
+    {
+     "settings": {
+      "bonus": 0.23888
+     },
+     "score": 0.32677
+    },
+    {
+     "settings": {
+      "bonus": 0.42699
+     },
+     "score": 0.32599
+    },
+    {
+     "settings": {
+      "bonus": 0.17744
+     },
+     "score": 0.32678
+    },
+    {
+     "settings": {
+      "bonus": 0.143
+     },
+     "score": 0.32674
+    },
+    {
+     "settings": {
+      "bonus": 0.17455
+     },
+     "score": 0.32675
+    }
+   ]
+  }
+ }
+}

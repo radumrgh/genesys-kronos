@@ -1,0 +1,70 @@
+{
+  "key": "testament",
+  "full_seeds": 16,
+  "claims": [
+    {
+      "name": "facts expire in mid-life: beats the library",
+      "metric": "expiry_food",
+      "contender": "testament",
+      "opponent": "library",
+      "min_gain": 0.008,
+      "higher_is_better": true
+    },
+    {
+      "name": "base world: not worse than the library, at a thirtieth of its memory",
+      "metric": "food",
+      "contender": "testament",
+      "opponent": "library",
+      "min_gain": -0.004,
+      "higher_is_better": true
+    },
+    {
+      "name": "base world: beats a library of the same memory",
+      "metric": "food",
+      "contender": "testament",
+      "opponent": "library_two",
+      "min_gain": 0.047,
+      "higher_is_better": true
+    },
+    {
+      "name": "coloured cues: beats learning alone",
+      "metric": "colour_food",
+      "contender": "testament",
+      "opponent": "bayes",
+      "min_gain": 0.037,
+      "higher_is_better": true
+    },
+    {
+      "name": "coloured cues: not worse than the library",
+      "metric": "colour_food",
+      "contender": "testament",
+      "opponent": "library",
+      "min_gain": -0.004,
+      "higher_is_better": true
+    },
+    {
+      "name": "newborns at the moment of a revolution: a dead truth costs little",
+      "metric": "at_revolution",
+      "contender": "testament",
+      "opponent": "bayes",
+      "min_gain": -0.01,
+      "higher_is_better": true
+    },
+    {
+      "name": "an object from another world costs little",
+      "metric": "food",
+      "contender": "testament_foreign",
+      "opponent": "bayes",
+      "min_gain": -0.01,
+      "higher_is_better": true
+    },
+    {
+      "name": "food is back at 90% within ten generations of a revolution",
+      "metric": "back",
+      "contender": "testament",
+      "opponent": null,
+      "min_gain": 0.9,
+      "higher_is_better": true
+    }
+  ]
+}
