@@ -1,8 +1,8 @@
-# The lab: eight architectures, eight kills
+# The lab: eight architectures, eight kills, one follow-up that survived
 
 Each experiment froze its claims in git before its one full run on unseen seeds. The verdict is computed
 by code, and one refuted claim kills the idea. A second party then reproduced each result on fresh seeds,
-built a stronger control and changed the world. All eight reviews upheld the verdict.
+built a stronger control and changed the world. All reviews upheld the verdict.
 
 | Experiment | What killed it | What is worth keeping |
 |---|---|---|
@@ -12,13 +12,27 @@ built a stronger control and changed the world. All eight reviews upheld the ver
 | [Shared-Fate Mind](shared_fate.md) | Messages eat the gain (about 0.02-0.03, 0.05 needed); copying wins when several die together | A count of who is lost together, as a hint for whom to teach |
 | [The Known Lie](known_lie.md) | Worlds not built for it leave too little to gain | |
 | [Thick Present](thick_present.md) | Training adds nothing; a simple planner is better | A running trace of recent events at a place |
-| [Zestrea](zestrea.md) | A library of elders' beliefs is better (0.31 to 0.24) | Elders leaving beliefs, not raw evidence (found after the result; needs its own frozen test) |
+| [Zestrea](zestrea.md) | A library of elders' beliefs is better (0.31 to 0.24) | Elders leaving beliefs, not raw evidence (found after the result; tested on its own as Testament, below) |
 | [Mythos](mythos.md) | Dreams beat random strings by 0.05, 0.15 needed | Telling only what is surprising, and re-encoding it when the shared model is retrained |
+
+## The follow-up: Testament
+
+[Testament](testament.md) gave the lead from Zestrea its own frozen test. All eight claims were supported,
+and again on the reviewer's fresh seeds. What that means is narrower than it sounds:
+
+- **What holds:** 104 numbers, written one death at a time, serve newborns better than a library of about
+  3100 numbers from which each newborn must pick one elder (by 0.009 to 0.011 food).
+- **What explains it:** the way of reading, not the object. A library whose newborns blend several elders
+  does about as well. The method is online empirical Bayes, which is already known.
+- **Where it fails:** it loses to the library by 0.021 when gardens are partly common to all, and one loud
+  liar in 32 deaths ruins it unless each belief is capped.
+- **Default for the village:** a library read by blending. The small object is for when memory is scarce
+  or deaths are few, with a cap and a stored mean (the mean is untested).
 
 ## What the kills have in common
 
 - The rival that won was nearly always simple: a count, an archive, a copy, a robust regression, a planner.
   Run that rival before building anything.
 - Several gains were real but came from a plainer part of the design than the one the idea was named after.
-- "Worth keeping" means a candidate for a new frozen test. None of these parts has been tested in the
-  Kronos village.
+- "Worth keeping" means a candidate for a new frozen test. None of these parts, Testament
+  included, has been tested in the Kronos village.
