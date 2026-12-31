@@ -80,3 +80,12 @@ Most likely to die: legacy of recipes, attention, perfect memory. Most likely to
 
 **Settings frozen:** trust 3 pots, no separate random trials (7 tuning seeds, 100-106; 5 for the other values. Tuning was cut short: trust makes no
 visible difference between 1 and 10 pots, and no trials beat a third of the watcher's rate by 0.036). An earlier smoke run used seed 100.
+
+## Change of engine, made after one report seed of the Python mind had been seen (14000)
+
+The Python runs would have needed about 8 hours next to the other work on this machine. World and mind were therefore compiled (`fast.c`). The rules are
+the same, valley facts come from the prototype's own code, only the random numbers of daily life differ. On the recorded seeds 6000-6023 it
+gives the prototype's scores: watcher 0.579 against 0.584 (difference -0.004 [-0.021, 0.013]), alone 0.329 against 0.329. Arms with a head are compared
+with the Python mind in `check_fast.py`. The compiled mind thinks about every pit before every pot, so change 3 above no longer applies.
+What this allows, fixed before the full run: **all arms on all 24 seeds 14000-14023, two runs per seed averaged.** Arms, settings and the rule stay as they were.
+If a verdict hangs on an interval that crosses 0.03, the arms concerned may be extended to seeds 14024-14047; this will be said in the table.
