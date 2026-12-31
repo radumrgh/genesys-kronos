@@ -306,9 +306,14 @@ def new_ground(make: Callable, seed: int) -> float:
     return made / (ticks - valley.SCORED_FROM) / proto.config.N
 
 
-def elsewhere(make: Callable, seed: int) -> float:
-    low, high = valley.cached(f"review-elsewhere-{seed}", lambda: tuple(
+@lru_cache(maxsize=64)
+def scale_elsewhere(seed: int) -> tuple[float, float]:
+    return valley.cached(f"review-elsewhere-{seed}", lambda: tuple(
         new_ground(valley._named(arm), seed) for arm in ("random", "oracle")))
+
+
+def elsewhere(make: Callable, seed: int) -> float:
+    low, high = scale_elsewhere(seed)
     return (new_ground(make, seed) - low) / (high - low)
 
 
@@ -336,13 +341,33 @@ def live(arm: str, seed: int) -> dict[str, float]:
 # --- the search, by the author's rules -------------------------------------------
 
 
+def forecast_elsewhere(plan: Plan, seed: int) -> float:
+    """``valley.forecast`` at pits that no lesson mentions."""
+    truth = valley.physics(seed)
+
+    class Moved(type(truth)):
+        def __init__(self):
+            vars(self).update(vars(truth))
+
+        def pit(self, name):
+            return super().pit(name + NEW_GROUND)
+
+    moved, scale, usual = Moved(), scale_elsewhere(seed), (valley.physics, valley._scale)
+    try:
+        valley.physics, valley._scale = lambda _: moved, lambda *_: scale
+        return valley.forecast(plan, seed)
+    finally:
+        valley.physics, valley._scale = usual
+
+
 def trial(kind: str, settings: Mapping, world: str, seed: int) -> dict[str, float]:
     heap = valley.heap(lesson(seed, world))
+    forecast = valley.forecast if world == arms.LESSON else forecast_elsewhere
     if kind == "recipes":
-        return {"none": valley.forecast(controls.recipe_book(heap, settings), seed)}
+        return {"none": forecast(controls.recipe_book(heap, settings), seed)}
     mind, rows = MINDS[kind](heap, seed, settings), planner.candidates(heap, 0)
     book = controls.Book(heap, chosen("recipes", world)[0])
-    return {f"{caution},0{name}": valley.forecast(plan, seed)
+    return {f"{caution},0{name}": forecast(plan, seed)
             for name, whole in (("", mind), (",book", controls.WithBook(mind, book)))
             for (caution, _), plan in planner.planners(
                 whole, heap, [(c, 0) for c in tune.CAUTIONS], rows).items()}
@@ -364,8 +389,9 @@ def search(kind: str, world: str, seeds: range, first: Mapping | None, stream: i
 
 
 def tune_all(world: str, kinds: Sequence[str]) -> None:
-    """The contender's budget for ``stored`` on the author's lesson. In the other worlds every kind starts from
-    its settings for that lesson and gets 12 trials on seeds 0 to 15."""
+    """The contender's budget for ``stored`` on the author's lesson. In other worlds every kind starts
+    from its settings for that lesson and gets 12 trials on seeds 0 to 15, scored at pits outside the
+    lesson: 30,000 pots last so long that they come from the very pits that ``score`` counts."""
     for kind in kinds:
         if world == arms.LESSON:
             one = search(kind, world, range(8), None, 94)

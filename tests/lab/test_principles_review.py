@@ -93,3 +93,18 @@ def test_a_learner_and_its_planner_work_with_the_truth_locked_away(kind, monkeyp
     recipe, food = arms.plan_of(kind, given, 0, "smoke")(look)
     assert np.isfinite(food)
     assert recipes.number(recipe)[0] in planner.candidates(valley.heap(given), 0)
+
+
+def test_the_quick_stand_in_moves_to_new_pits_and_comes_back():
+    asked = []
+
+    def plan(look):
+        asked.append(tuple(np.asarray(look).tolist()))
+        return np.full(5, -1), 0.1
+
+    review.forecast_elsewhere(plan, 0)
+    truth, usual = valley.physics(0), valley.forecast
+    assert asked[0] == tuple(truth.pit(review.NEW_GROUND)[1].tolist())
+    asked.clear()
+    usual(plan, 0)
+    assert asked[0] == tuple(truth.pit(0)[1].tolist())
