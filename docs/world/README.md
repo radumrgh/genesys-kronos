@@ -154,8 +154,9 @@ G8 holds: a resting village makes no food. The room above the strongest rival, `
 ## Things to know
 
 - **How well fed somebody is can be seen exactly,** so the exact food of a neighbour's pot can be worked out, unless it
-  filled them up. Section 5 of the design says that it cannot be seen. It is worth nothing to a watcher: -0.018
-  [-0.042, 0.007] in score (seeds 100-105, 5,000 ticks).
+  filled them up. How often that works depends on the valley: for 2% to 4% of watched pots in most, 8% and 22% in two, and
+  for about 90% where people are seldom full (seeds 6 and 16). A watcher gains nothing by it: 0.006 [-0.024, 0.036] in
+  score (seeds 5-16, 5,000 ticks), and -0.018 [-0.042, 0.007] on seeds 100-105.
 - **The opening score leaves out nearly half of the new pits:** those that have not given 1,200 pots. That flatters watching
   a little. `opening_any` counts every new pit that gave 100 pots; section 6 of the design has both, and the older,
   slightly different numbers. All 60 of those were reproduced, up to rounding in the last digit.
