@@ -1,0 +1,46 @@
+{
+  "key": "price_of_copying",
+  "full_seeds": 216,
+  "claims": [
+    {
+      "name": "copying buys food",
+      "metric": "food",
+      "contender": "copiers_100",
+      "opponent": "copiers_0",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "copying costs knowledge at equal pots, pits and pots per pit",
+      "metric": "knowledge",
+      "contender": "copiers_0",
+      "opponent": "copiers_100",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "sameness costs knowledge at equal success",
+      "metric": "knowledge",
+      "contender": "varied_good",
+      "opponent": "copiers_100",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    },
+    {
+      "name": "coverage predicts that cost: it is not larger than forecast",
+      "metric": "beyond_coverage",
+      "contender": "copiers_100",
+      "opponent": "varied_good",
+      "min_gain": -0.032,
+      "higher_is_better": true
+    },
+    {
+      "name": "coverage predicts that cost: it is not smaller than forecast",
+      "metric": "beyond_coverage",
+      "contender": "varied_good",
+      "opponent": "copiers_100",
+      "min_gain": -0.032,
+      "higher_is_better": true
+    }
+  ]
+}
