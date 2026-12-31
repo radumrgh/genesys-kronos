@@ -20,7 +20,15 @@ Written and committed before any run of the review. Settings of the frozen desig
    on 13000-13003.
 6. One repair of F3, on tuning seeds 100-107: a body burns a quarter less, and the land and the pits are a quarter smaller
    (burn=.0075, feeds=4.5, stock=3375). Lone learners get a third more life out of a root, while crowding still takes the
-   surplus of a village that shares. It goes on to seeds 13000-13011 only if it passes G1-G3, F1, F2b, F3 and F4 on the mean."""
+   surplus of a village that shares. It goes on to seeds 13000-13011 only if it passes G1-G3, F1, F2b, F3 and F4 on the mean.
+
+Added after seeds 12000-12023 and 13000-13011 were seen, and before any run on 13012-13023:
+7. Poor valleys. Where the oracle makes less than about 2 food per tick, lone learners live on migrants, in the poorest even
+   the oracle does, and `raw` scores up to 1.07 there. So: a valley counts only if its oracle makes at least 2.0 per tick,
+   which depends on the valley and not on the mind under test. Prediction for the valleys of 13012-13023 that count: G1, G2
+   and G3 pass, at least 90% of the lone village's newcomers are children, and `raw` scores at most 0.1.
+8. The score as one ratio of sums over valleys (food above random, over the oracle's food above random) instead of a mean
+   of ratios. Prediction for all of 13012-13023: G1, G2 and G3 pass."""
 import numpy as np
 
 import minds
@@ -129,6 +137,8 @@ for name in ("alone", "watch", "net", "net2"):
 minds.MINDS["tidy_rule"] = (TidyRule, {})
 minds.MINDS["raw"] = (Raw, {})
 minds.MINDS["slots"] = (Slots, {})
+# Added after the copycats were found to have three times the children of the rest: a village of nothing but copycats.
+minds.MINDS["all_copycats"] = (minds.MINDS["watch"][0], dict(minds.MINDS["watch"][1], eps=0.0, e0=0.0))
 minds.MINDS["idlers"] = one_in_eight(idle)
 minds.MINDS["copycats"] = one_in_eight(copycat)
 for pw in (0.05, 0.15, 0.3):
