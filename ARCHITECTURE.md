@@ -41,6 +41,7 @@ web server   TUI   CLI   your script
 | `village_sim/tui_app.py`, `village_sim/cli_app.py` | Terminal interfaces |
 | `village_sim/interrupt.py` | Ctrl+C that waits for the end of the tick |
 | `kronos_lab/` | Experiments that do not use the village; results in `docs/lab/` |
+| `kronos_world/` | The valley of Craft, a separate world; see below |
 
 ## A tick
 
@@ -116,6 +117,33 @@ The same settings, seed and code give the same run in any process;
 stream in `village_sim/rng.py`, so that adding or removing a component does not
 change the numbers that others draw. Older code still shares the single stream
 `engine.rng`, so removing such a component does reshuffle the rest.
+
+## The valley of Craft
+
+`kronos_world/` shares only `village_sim/rng.py` with the village above, and nothing
+of its cognition. It is specified in `docs/world/DESIGN.md`.
+
+| Path | Contents |
+|------|----------|
+| `kronos_world/physics.py` | `Config`, the hidden `Physics` of a valley, the search for the best recipe |
+| `kronos_world/valley.py` | `Valley.step`: one tick for everybody, and the only place that adds or removes people |
+| `kronos_world/eyes.py` | `Eyes`: read-only views of what a person can see; anything else raises |
+| `kronos_world/recipes.py` | Handling recipes, and the instinct that learners are born with |
+| `kronos_world/minds.py` | `PersonalMind`, one object per person; `Mind`, one for the village; `Arm`, a mind with settings |
+| `kronos_world/rivals.py`, `kronos_world/reference.py` | The simple rivals, and the ends of the scale |
+| `kronos_world/run.py` | `Run`: advance, measure, save, resume, fingerprint |
+| `kronos_world/checkpoint.py` | A run as bytes; only known classes are loaded |
+| `kronos_world/gates.py` | Many runs in parallel, paired comparisons, the requirements G1 to G8 |
+| `kronos_lab/craft.py` | Lab experiments on fresh valleys, with every rival added |
+
+A mind gives each free person an action, `Valley.step` carries them out and returns
+news and births, and each mind learns from the news of its own person. `Eyes` hold no
+reference to the valley, so a mind cannot reach hidden state by accident. An arm that
+does what no village could, such as sharing one memory, says so in `breaks_physics`.
+
+The random draws keep the order of the frozen prototype in `docs/world/prototype/`, so
+that its recorded results stay valid. Do not reorder them. New minds do not share
+these streams: each person gets one of their own.
 
 ## Known limits
 

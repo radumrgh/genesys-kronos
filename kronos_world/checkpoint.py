@@ -16,6 +16,8 @@ from pathlib import Path
 
 import numpy as np
 
+from village_sim import rng
+
 _CLASS_PACKAGES = ("kronos_world.", "kronos_lab.", "torch.nn.modules.", "torch.optim.")
 _OTHER_NAMES = {
     "builtins.bytearray",
@@ -124,14 +126,16 @@ def load(
 
 
 def code_version(*classes: type) -> str:
-    """Identifies the code that wrote a state: this package, numpy, and the given classes.
+    """Identifies the code that wrote a state: this package, numpy, and the given classes
+    with everything they inherit from.
 
     Old objects inside new code could behave in a way that neither version would.
     """
     digest = hashlib.blake2b(np.__version__.encode(), digest_size=16)
     package = Path(__file__).resolve().parent
-    paths = {*package.glob("*.py"), package / "instinct.npz"}
-    paths |= {Path(inspect.getfile(cls)).resolve() for cls in classes}
+    paths = {*package.glob("*.py"), package / "instinct.npz", Path(rng.__file__).resolve()}
+    parents = {parent for cls in classes for parent in cls.__mro__} - {object}
+    paths |= {Path(inspect.getfile(parent)).resolve() for parent in parents}
     for path in sorted(paths, key=lambda path: (path.parent != package, path.name)):
         digest.update(path.name.encode() + b"\0")
         digest.update(path.read_bytes())

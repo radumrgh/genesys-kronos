@@ -1,5 +1,6 @@
 """Measuring, saving, going on, and the command line."""
 
+import importlib
 import json
 import pickle
 import subprocess
@@ -162,6 +163,28 @@ def test_finished_runs_are_kept_and_reused(tmp_path):
             assert again[arm][seed]["fingerprint"] == result["fingerprint"]
     run_many(["rule"], [3], store=store, tell=told.append, ticks=700, warmup=200)
     assert len(told) == 9  # another length is another run
+
+
+def test_a_retuned_mind_does_not_get_its_old_runs_back(tmp_path):
+    store, told = tmp_path / "runs.jsonl", []
+    for chance in (0.0, 0.4, 0.4):
+        arm = Arm("mine", Heir, {"watch_chance": chance})
+        run_many([arm], [3], store=store, tell=told.append, **SHORT)
+    assert len(told) == 2
+
+
+def test_the_code_version_covers_the_parents_of_a_mind(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(tmp_path)
+    (tmp_path / "parent_mind.py").write_text(
+        "from kronos_world.minds import PersonalMind\nclass Parent(PersonalMind): x = 1\n"
+    )
+    (tmp_path / "child_mind.py").write_text(
+        "from parent_mind import Parent\nclass Child(Parent): pass\n"
+    )
+    child = importlib.import_module("child_mind").Child
+    before = checkpoint.code_version(child)
+    (tmp_path / "parent_mind.py").write_text("changed")
+    assert checkpoint.code_version(child) != before
 
 
 def test_gates_say_what_was_not_measured():

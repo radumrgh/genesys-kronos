@@ -42,11 +42,12 @@ def run_many(
 ) -> Results:
     """Every arm on every seed. With ``store``, finished runs are kept there and reused.
 
-    A stored run is only reused if the code of the world and of the mind is unchanged.
+    A stored run is only reused if the settings of the arm and the code of the world and
+    of the mind are unchanged.
     """
     chosen = {arm.name: arm for arm in map(find_arm, arms)}
     found: dict[str, dict[int, Result]] = {name: {} for name in chosen}
-    codes = {name: checkpoint.code_version(arm.mind) for name, arm in chosen.items()}
+    codes = {name: _version(arm) for name, arm in chosen.items()}
     if store is not None and store.exists():
         for line in store.read_text(encoding="utf-8").splitlines():
             old = json.loads(line)
@@ -67,6 +68,11 @@ def run_many(
                 file.write(json.dumps({**result, "code": codes[result["arm"]]}) + "\n")
         tell(f"{result['arm']} {result['seed']}: {result['cpu_seconds']:.0f} CPU s")
     return found
+
+
+def _version(arm: Arm) -> str:
+    settings = repr(sorted(arm.settings.items()))
+    return f"{checkpoint.code_version(arm.mind)} {arm.mind.__qualname__} {settings}"
 
 
 def _results(jobs: list, workers: int) -> Iterable[Result]:
