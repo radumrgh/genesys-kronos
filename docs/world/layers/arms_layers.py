@@ -45,5 +45,8 @@ G = dict(trial_when=dict(trial=1., when=True), R2_all=R2, R2_transfer=but(R2, tr
          legacy_cap=dict(legacy=2), O_legacy_cap=but(ORD, legacy=2), O_legacy_pits=but(ORD, legacy=3),
          X_true_pit=but(TRUE, pit='true'), X_life_pit=but(ORD, head='life', pit='true'), X_life_look=but(ORD, head='life', pit='look'))
 
-GROUPS = dict(A=A, B=B, C=C, D=D, E=E, F=F, G=G)
+# H: added after A-F were complete. How many village pots must the principles rest on? And can perfect self-doubt save principles drawn from one life?
+H = dict(P500=but(ORD, head='v500'), P1500=but(ORD, head='v1500'), P5000=but(ORD, head='v5000'), P_life_judge=but(ORD, head='life', judge=True))
+
+GROUPS = dict(A=A, B=B, C=C, D=D, E=E, F=F, G=G, H=H)
 ALL = {k: v for g in GROUPS.values() for k, v in g.items()}

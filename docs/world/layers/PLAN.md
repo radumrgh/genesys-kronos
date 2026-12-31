@@ -103,3 +103,8 @@ which no inherited recipe counts for more than ten pots, and two arms pass on on
 
 **Third addition to G, after one test run on seed 14000.** With perfect copying and trials that are cooked only when better, the whole village can settle on one local best; the same stack without watching did far
 better (0.97 against 0.69). `R3_...` therefore removes one layer at a time from the stack without watching as well.
+
+## Group H, added after A-F were complete on all 24 seeds
+
+The gap between principles from one life and from a whole village is the largest effect in the study. Three arms ask how many pots the principles must rest on (the first 500, 1,500 and 5,000
+of the village), one whether perfect self-doubt saves principles drawn from one life. Expected: 1,500 pots about level with the watcher, 5,000 clearly above it.

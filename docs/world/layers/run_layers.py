@@ -12,6 +12,14 @@ SET = json.load(open(S_)) if os.path.exists(S_) else {}
 def principles(src, sd):
     """Principles fitted by someone told their form. village: the first 15,000 pots of a watching village. free: the same and 2,000 pots of
     random recipes that cost nobody anything. life: what one person of that village ate in one life."""
+    if src[1:].isdigit():                  # v1500: the first 1,500 pots of the same village
+        f = f'{HERE}/cache/fit_{sd}_{src}.npz'
+        if not os.path.exists(f):
+            V, lk = pots('watch', sd, CF, 1300); assert len(V) >= int(src[1:])
+            p, _ = fit(V[:int(src[1:])], lk, CF, seed=sd); np.savez(f, B=p.B, B2=p.B2, G=p.G, H=p.H)
+        d = np.load(f); ph = Physics(sd, CF)
+        for k in ('B', 'B2', 'G', 'H'): setattr(ph, k, d[k].astype('f4'))
+        return ph
     f = f'{HERE}/cache/fit_{sd}.npz'
     if not os.path.exists(f):
         V, lk = pots('watch', sd, CF, 3300)

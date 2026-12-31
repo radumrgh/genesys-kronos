@@ -45,6 +45,7 @@ show('F1. Ordinary stack with true principles; one replaced', 'O_principles', 'w
 show('F2. Quality of the principles, against the watcher', 'watch', 'O_principles F15 F30 F60 O E_passing'.split())
 show('F3. Perfect self-doubt, 30% wrong', 'F30', ['F30_judge'])
 show('F4. Perfect self-doubt, 60% wrong', 'F60', ['F60_judge'])
+show('H. How many pots the principles rest on, against the watcher', 'watch', 'E_passing P_life_judge P500 P1500 P5000 O'.split())
 show('X. Principles and pit sense together, against the watcher', 'watch', 'X_life_look E_passing X_life_pit E_pit O O_pit T_pit O_principles X_true_pit'.split())
 print('\nShare of trials better than the present best:', {a: round(np.mean([D[a, s]['better'] / max(D[a, s]['trials'], 1) for s in seeds if (a, s) in D]), 3) for a in ('watch', 'trial25', 'trial50', 'trial', 'E_trials') if any((a, s) in D for s in seeds)})
 print('\nCPU seconds per run:', {a: round(np.mean([D[a, s]['cpu'] for s in seeds if (a, s) in D]), 1) for a in dict.fromkeys(a for a, _ in D)})
