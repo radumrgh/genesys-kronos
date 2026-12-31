@@ -29,6 +29,17 @@ and again on the reviewer's fresh seeds. What that means is narrower than it sou
 - **Default for the village:** a library read by blending. The small object is for when memory is scarce
   or deaths are few, with a cap and a stored mean (the mean is untested).
 
+## On the new world: Principles
+
+[Principles](principles.md) is the first experiment on Craft. Learners that are not told the form of the
+hidden process reach 0.577 from a village's pots, against 0.516 for a book of the best average
+recipes. The verdict is **undecided**: the gain over the book is real but may be under the 0.05 that was
+asked. No learner profits from cooking a recipe that nobody ate.
+
+The review keeps the verdict and closes the question in substance: a book that also counts at how many pits a
+recipe did well scores 0.535 on fresh valleys, against 0.548 for the learner. What was learned is mostly
+good recipes; nothing shows that a learner holds principles.
+
 ## What the kills have in common
 
 - The rival that won was nearly always simple: a count, an archive, a copy, a robust regression, a planner.

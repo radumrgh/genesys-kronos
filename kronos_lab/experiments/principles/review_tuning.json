@@ -1,0 +1,1735 @@
+{
+ "stored@village15000": {
+  "settings": {
+   "scale": "log",
+   "sight": 0.99447,
+   "apart": 0.0694,
+   "level": 0.01216,
+   "low": 1.43848,
+   "doubt": 0.05884
+  },
+  "guard": "2.0,0",
+  "score": 0.5453,
+  "seeds": 32,
+  "trials": [
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.31322,
+     "apart": 0.10813,
+     "level": 1.67229,
+     "low": 0.07185,
+     "doubt": 0.10215
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4545,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.39028,
+     "apart": 0.10215,
+     "level": 0.10425,
+     "low": 0.95544,
+     "doubt": 0.34021
+    },
+    "guard": "0.0,0,book",
+    "score": 0.483,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.42443,
+     "apart": 0.04266,
+     "level": 2.94928,
+     "low": 0.06081,
+     "doubt": 0.14832
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4619,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.21571,
+     "apart": 0.06029,
+     "level": 0.09214,
+     "low": 0.05902,
+     "doubt": 0.0353
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4314,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 3.84865,
+     "apart": 0.88329,
+     "level": 0.07017,
+     "low": 0.25734,
+     "doubt": 0.03657
+    },
+    "guard": "1.0,0",
+    "score": 0.4339,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.23913,
+     "apart": 0.04413,
+     "level": 0.0516,
+     "low": 0.84325,
+     "doubt": 0.0486
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4253,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.92123,
+     "apart": 0.48808,
+     "level": 0.07235,
+     "low": 0.75534,
+     "doubt": 0.15059
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4665,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.12153,
+     "apart": 0.15594,
+     "level": 0.03298,
+     "low": 0.49484,
+     "doubt": 0.15936
+    },
+    "guard": "0.5,0,book",
+    "score": 0.435,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 3.6647,
+     "apart": 0.22111,
+     "level": 2.15252,
+     "low": 0.07498,
+     "doubt": 0.0801
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4771,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 2.38978,
+     "apart": 0.03811,
+     "level": 0.31048,
+     "low": 0.13287,
+     "doubt": 0.20664
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4968,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 3.01362,
+     "apart": 0.05218,
+     "level": 0.1359,
+     "low": 2.06257,
+     "doubt": 0.03363
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4487,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 2.76779,
+     "apart": 0.09706,
+     "level": 0.02405,
+     "low": 0.06701,
+     "doubt": 0.0701
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4503,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.13748,
+     "apart": 0.08929,
+     "level": 0.13302,
+     "low": 0.1708,
+     "doubt": 0.22724
+    },
+    "guard": "1.0,0,book",
+    "score": 0.419,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.13686,
+     "apart": 0.79072,
+     "level": 0.65285,
+     "low": 1.98441,
+     "doubt": 0.07056
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4388,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.35686,
+     "apart": 0.80432,
+     "level": 0.0973,
+     "low": 0.59307,
+     "doubt": 0.04619
+    },
+    "guard": "1.0,0",
+    "score": 0.4557,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 3.39657,
+     "apart": 0.82683,
+     "level": 0.03329,
+     "low": 0.71455,
+     "doubt": 0.07293
+    },
+    "guard": "0.5,0",
+    "score": 0.4278,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 2.55587,
+     "apart": 0.03,
+     "level": 0.20223,
+     "low": 0.05884,
+     "doubt": 0.23456
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4845,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.68709,
+     "apart": 0.04148,
+     "level": 0.43762,
+     "low": 0.17914,
+     "doubt": 0.17663
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5012,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.93499,
+     "apart": 0.03,
+     "level": 0.33263,
+     "low": 0.07694,
+     "doubt": 0.11336
+    },
+    "guard": "1.0,0,book",
+    "score": 0.5028,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.53222,
+     "apart": 0.03,
+     "level": 0.34517,
+     "low": 0.05445,
+     "doubt": 0.09232
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4979,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 3.37545,
+     "apart": 0.04628,
+     "level": 0.51765,
+     "low": 0.12147,
+     "doubt": 0.12807
+    },
+    "guard": "2.0,0,book",
+    "score": 0.4734,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 3.94555,
+     "apart": 0.05187,
+     "level": 0.58182,
+     "low": 0.07383,
+     "doubt": 0.15309
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4561,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.30214,
+     "apart": 0.03,
+     "level": 0.46514,
+     "low": 0.05367,
+     "doubt": 0.08599
+    },
+    "guard": "0.5,0,book",
+    "score": 0.5022,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 3.4492,
+     "apart": 0.03,
+     "level": 0.35321,
+     "low": 0.05003,
+     "doubt": 0.10946
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4801,
+    "seeds": 8
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.93499,
+     "apart": 0.03,
+     "level": 0.33263,
+     "low": 0.07694,
+     "doubt": 0.11336
+    },
+    "guard": "4.0,0,book",
+    "score": 0.5419,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.14461,
+     "apart": 0.05422,
+     "level": 1.13189,
+     "low": 0.94731,
+     "doubt": 0.41352
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5201,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.30058,
+     "apart": 0.03516,
+     "level": 0.07477,
+     "low": 0.09701,
+     "doubt": 0.58208
+    },
+    "guard": "1.0,0,book",
+    "score": 0.5171,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.12722,
+     "apart": 0.11541,
+     "level": 0.01034,
+     "low": 0.0704,
+     "doubt": 0.4328
+    },
+    "guard": "0.5,0,book",
+    "score": 0.5207,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.31397,
+     "apart": 0.24489,
+     "level": 0.54717,
+     "low": 0.4754,
+     "doubt": 0.15452
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5191,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.61495,
+     "apart": 0.85238,
+     "level": 0.26568,
+     "low": 0.65297,
+     "doubt": 0.12132
+    },
+    "guard": "0.5,0,book",
+    "score": 0.5278,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.4545,
+     "apart": 0.20151,
+     "level": 0.13743,
+     "low": 0.05077,
+     "doubt": 0.59006
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5325,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.81775,
+     "apart": 0.1106,
+     "level": 0.01013,
+     "low": 1.4898,
+     "doubt": 0.08514
+    },
+    "guard": "2.0,0",
+    "score": 0.5441,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.99083,
+     "apart": 0.7656,
+     "level": 0.91449,
+     "low": 1.1922,
+     "doubt": 0.16516
+    },
+    "guard": "0.0,0",
+    "score": 0.5228,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.07345,
+     "apart": 0.03518,
+     "level": 0.98778,
+     "low": 1.81498,
+     "doubt": 0.13215
+    },
+    "guard": "2.0,0",
+    "score": 0.5344,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.18236,
+     "apart": 0.33748,
+     "level": 0.33988,
+     "low": 0.45388,
+     "doubt": 0.05654
+    },
+    "guard": "2.0,0,book",
+    "score": 0.5229,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.29898,
+     "apart": 0.04545,
+     "level": 0.02936,
+     "low": 0.11161,
+     "doubt": 0.0742
+    },
+    "guard": "2.0,0,book",
+    "score": 0.5356,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.25286,
+     "apart": 0.42896,
+     "level": 0.04085,
+     "low": 0.48903,
+     "doubt": 0.28691
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5224,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.42774,
+     "apart": 0.53837,
+     "level": 2.51109,
+     "low": 0.75489,
+     "doubt": 0.18321
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5392,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 1.48016,
+     "apart": 0.14732,
+     "level": 0.01806,
+     "low": 0.2839,
+     "doubt": 0.18722
+    },
+    "guard": "2.0,0",
+    "score": 0.539,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.64647,
+     "apart": 0.45353,
+     "level": 2.11297,
+     "low": 0.46067,
+     "doubt": 0.03129
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5381,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.99447,
+     "apart": 0.0694,
+     "level": 0.01216,
+     "low": 1.43848,
+     "doubt": 0.05884
+    },
+    "guard": "2.0,0",
+    "score": 0.5453,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.94729,
+     "apart": 0.05684,
+     "level": 0.0141,
+     "low": 1.78875,
+     "doubt": 0.04397
+    },
+    "guard": "2.0,0",
+    "score": 0.5367,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 1.50256,
+     "apart": 0.03448,
+     "level": 0.01265,
+     "low": 1.59223,
+     "doubt": 0.04259
+    },
+    "guard": "1.0,0",
+    "score": 0.5247,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.58224,
+     "apart": 0.08467,
+     "level": 0.01,
+     "low": 1.15726,
+     "doubt": 0.10043
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5185,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.03506,
+     "apart": 0.06875,
+     "level": 0.01157,
+     "low": 0.97988,
+     "doubt": 0.06728
+    },
+    "guard": "2.0,0",
+    "score": 0.5413,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.34467,
+     "apart": 0.08348,
+     "level": 0.02942,
+     "low": 1.51629,
+     "doubt": 0.03
+    },
+    "guard": "2.0,0",
+    "score": 0.5415,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.37262,
+     "apart": 0.09071,
+     "level": 0.01137,
+     "low": 1.17827,
+     "doubt": 0.05167
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5186,
+    "seeds": 32
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.5549,
+     "apart": 0.06943,
+     "level": 0.0134,
+     "low": 1.90645,
+     "doubt": 0.06793
+    },
+    "guard": "1.0,0,book",
+    "score": 0.5217,
+    "seeds": 32
+   }
+  ]
+ },
+ "recipes@village30000": {
+  "settings": {
+   "sight": 0.21037,
+   "prior": 13.14147
+  },
+  "guard": "none",
+  "score": 0.4971,
+  "seeds": 16,
+  "trials": [
+   {
+    "settings": {
+     "sight": 0.24696,
+     "prior": 10.61243
+    },
+    "guard": "none",
+    "score": 0.4903,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.03878,
+     "prior": 31.09143
+    },
+    "guard": "none",
+    "score": 0.4582,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 1.38164,
+     "prior": 11.73951
+    },
+    "guard": "none",
+    "score": 0.452,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.08236,
+     "prior": 32.3397
+    },
+    "guard": "none",
+    "score": 0.4737,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.05547,
+     "prior": 3.00916
+    },
+    "guard": "none",
+    "score": 0.4883,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.07081,
+     "prior": 3.81576
+    },
+    "guard": "none",
+    "score": 0.475,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.05217,
+     "prior": 0.30281
+    },
+    "guard": "none",
+    "score": 0.4769,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.15403,
+     "prior": 22.17378
+    },
+    "guard": "none",
+    "score": 0.461,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.21037,
+     "prior": 13.14147
+    },
+    "guard": "none",
+    "score": 0.4971,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.2863,
+     "prior": 10.27051
+    },
+    "guard": "none",
+    "score": 0.4942,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.18894,
+     "prior": 14.43744
+    },
+    "guard": "none",
+    "score": 0.4949,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.12376,
+     "prior": 15.13592
+    },
+    "guard": "none",
+    "score": 0.4606,
+    "seeds": 16
+   }
+  ]
+ },
+ "neighbours@village30000": {
+  "settings": {
+   "scale": "log",
+   "near": 1.08887,
+   "order": 0.45441,
+   "amount": 0.35154,
+   "sight": 0.80554,
+   "apart": 0.50256,
+   "doubt": 0.09383
+  },
+  "guard": "1.0,0",
+  "score": 0.5573,
+  "seeds": 16,
+  "trials": [
+   {
+    "settings": {
+     "scale": "log",
+     "near": 2.43156,
+     "order": 0.28215,
+     "amount": 1.95548,
+     "sight": 1.87668,
+     "apart": 0.50561,
+     "doubt": 0.07129
+    },
+    "guard": "0.5,0",
+    "score": 0.5428,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.81404,
+     "order": 0.31246,
+     "amount": 0.53139,
+     "sight": 0.65719,
+     "apart": 0.41581,
+     "doubt": 0.10314
+    },
+    "guard": "1.0,0",
+    "score": 0.5329,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 2.09892,
+     "order": 1.86089,
+     "amount": 0.7075,
+     "sight": 0.61023,
+     "apart": 0.04325,
+     "doubt": 0.41415
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4939,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.84758,
+     "order": 0.89972,
+     "amount": 0.62965,
+     "sight": 0.25681,
+     "apart": 0.49249,
+     "doubt": 0.06735
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4968,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 1.39324,
+     "order": 0.51733,
+     "amount": 0.60183,
+     "sight": 0.72902,
+     "apart": 0.42182,
+     "doubt": 0.18203
+    },
+    "guard": "1.0,0",
+    "score": 0.5436,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 1.49649,
+     "order": 0.65225,
+     "amount": 2.43749,
+     "sight": 0.22152,
+     "apart": 0.0433,
+     "doubt": 0.20965
+    },
+    "guard": "1.0,0,book",
+    "score": 0.489,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 0.69794,
+     "order": 1.99359,
+     "amount": 0.23085,
+     "sight": 0.30076,
+     "apart": 0.15929,
+     "doubt": 0.20959
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4967,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.54178,
+     "order": 0.51663,
+     "amount": 1.02147,
+     "sight": 1.41271,
+     "apart": 0.13583,
+     "doubt": 0.43238
+    },
+    "guard": "0.5,0",
+    "score": 0.5372,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 1.72526,
+     "order": 0.37224,
+     "amount": 0.88707,
+     "sight": 0.54261,
+     "apart": 0.6,
+     "doubt": 0.32674
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4949,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 1.08887,
+     "order": 0.45441,
+     "amount": 0.35154,
+     "sight": 0.80554,
+     "apart": 0.50256,
+     "doubt": 0.09383
+    },
+    "guard": "1.0,0",
+    "score": 0.5573,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 0.84916,
+     "order": 1.10243,
+     "amount": 0.25298,
+     "sight": 0.58793,
+     "apart": 0.6,
+     "doubt": 0.1147
+    },
+    "guard": "2.0,0,book",
+    "score": 0.5046,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.0183,
+     "order": 0.69635,
+     "amount": 0.38461,
+     "sight": 0.99772,
+     "apart": 0.35523,
+     "doubt": 0.09171
+    },
+    "guard": "1.0,0",
+    "score": 0.5366,
+    "seeds": 16
+   }
+  ]
+ },
+ "stored@village30000": {
+  "settings": {
+   "scale": "sqrt",
+   "sight": 2.58012,
+   "apart": 0.05799,
+   "level": 0.06427,
+   "low": 0.30208,
+   "doubt": 0.41581
+  },
+  "guard": "2.0,0",
+  "score": 0.5254,
+  "seeds": 16,
+  "trials": [
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.99447,
+     "apart": 0.0694,
+     "level": 0.01216,
+     "low": 1.43848,
+     "doubt": 0.05884
+    },
+    "guard": "2.0,0,book",
+    "score": 0.5088,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.58012,
+     "apart": 0.05799,
+     "level": 0.06427,
+     "low": 0.30208,
+     "doubt": 0.41581
+    },
+    "guard": "2.0,0",
+    "score": 0.5254,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.48625,
+     "apart": 0.80909,
+     "level": 0.11084,
+     "low": 0.27004,
+     "doubt": 0.04325
+    },
+    "guard": "0.0,0",
+    "score": 0.5218,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.63829,
+     "apart": 0.27656,
+     "level": 0.08878,
+     "low": 0.07297,
+     "doubt": 0.49249
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5155,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.68751,
+     "apart": 0.12212,
+     "level": 0.08146,
+     "low": 0.35337,
+     "doubt": 0.42182
+    },
+    "guard": "1.0,0",
+    "score": 0.5206,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.78648,
+     "apart": 0.17197,
+     "level": 1.16828,
+     "low": 0.05835,
+     "doubt": 0.0433
+    },
+    "guard": "4.0,0,book",
+    "score": 0.5097,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.18728,
+     "apart": 0.89574,
+     "level": 0.01314,
+     "low": 0.09266,
+     "doubt": 0.15929
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4962,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.13061,
+     "apart": 0.12188,
+     "level": 0.22304,
+     "low": 0.96077,
+     "doubt": 0.13583
+    },
+    "guard": "4.0,0,book",
+    "score": 0.5126,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 3.19499,
+     "apart": 0.04173,
+     "level": 0.09473,
+     "low": 0.22484,
+     "doubt": 0.6
+    },
+    "guard": "2.0,0",
+    "score": 0.5173,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.01645,
+     "apart": 0.05094,
+     "level": 0.03754,
+     "low": 0.33379,
+     "doubt": 0.4954
+    },
+    "guard": "2.0,0",
+    "score": 0.5239,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.01213,
+     "apart": 0.14069,
+     "level": 0.04625,
+     "low": 0.22048,
+     "doubt": 0.6
+    },
+    "guard": "2.0,0",
+    "score": 0.5201,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 4.78244,
+     "apart": 0.08887,
+     "level": 0.07032,
+     "low": 0.37415,
+     "doubt": 0.29391
+    },
+    "guard": "1.0,0,book",
+    "score": 0.5117,
+    "seeds": 16
+   }
+  ]
+ },
+ "recipes@varied15000": {
+  "settings": {
+   "sight": 0.04166,
+   "prior": 4.39487
+  },
+  "guard": "none",
+  "score": 0.473,
+  "seeds": 16,
+  "trials": [
+   {
+    "settings": {
+     "sight": 0.24696,
+     "prior": 10.61243
+    },
+    "guard": "none",
+    "score": 0.4635,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.03878,
+     "prior": 31.09143
+    },
+    "guard": "none",
+    "score": 0.4565,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 1.38164,
+     "prior": 11.73951
+    },
+    "guard": "none",
+    "score": 0.4353,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.08236,
+     "prior": 32.3397
+    },
+    "guard": "none",
+    "score": 0.4598,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.05547,
+     "prior": 3.00916
+    },
+    "guard": "none",
+    "score": 0.4617,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.07081,
+     "prior": 3.81576
+    },
+    "guard": "none",
+    "score": 0.4646,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.05217,
+     "prior": 0.30281
+    },
+    "guard": "none",
+    "score": 0.4613,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.15403,
+     "prior": 22.17378
+    },
+    "guard": "none",
+    "score": 0.4516,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.06032,
+     "prior": 4.72509
+    },
+    "guard": "none",
+    "score": 0.4645,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.09637,
+     "prior": 2.98215
+    },
+    "guard": "none",
+    "score": 0.4595,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.0636,
+     "prior": 4.19206
+    },
+    "guard": "none",
+    "score": 0.4643,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "sight": 0.04166,
+     "prior": 4.39487
+    },
+    "guard": "none",
+    "score": 0.473,
+    "seeds": 16
+   }
+  ]
+ },
+ "neighbours@varied15000": {
+  "settings": {
+   "scale": "sqrt",
+   "near": 2.54178,
+   "order": 0.51663,
+   "amount": 1.02147,
+   "sight": 1.41271,
+   "apart": 0.13583,
+   "doubt": 0.43238
+  },
+  "guard": "2.0,0",
+  "score": 0.5423,
+  "seeds": 16,
+  "trials": [
+   {
+    "settings": {
+     "scale": "log",
+     "near": 2.43156,
+     "order": 0.28215,
+     "amount": 1.95548,
+     "sight": 1.87668,
+     "apart": 0.50561,
+     "doubt": 0.07129
+    },
+    "guard": "1.0,0",
+    "score": 0.5382,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.81404,
+     "order": 0.31246,
+     "amount": 0.53139,
+     "sight": 0.65719,
+     "apart": 0.41581,
+     "doubt": 0.10314
+    },
+    "guard": "0.5,0",
+    "score": 0.4901,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 2.09892,
+     "order": 1.86089,
+     "amount": 0.7075,
+     "sight": 0.61023,
+     "apart": 0.04325,
+     "doubt": 0.41415
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4689,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.84758,
+     "order": 0.89972,
+     "amount": 0.62965,
+     "sight": 0.25681,
+     "apart": 0.49249,
+     "doubt": 0.06735
+    },
+    "guard": "2.0,0,book",
+    "score": 0.4669,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 1.39324,
+     "order": 0.51733,
+     "amount": 0.60183,
+     "sight": 0.72902,
+     "apart": 0.42182,
+     "doubt": 0.18203
+    },
+    "guard": "0.5,0",
+    "score": 0.5088,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 1.49649,
+     "order": 0.65225,
+     "amount": 2.43749,
+     "sight": 0.22152,
+     "apart": 0.0433,
+     "doubt": 0.20965
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4514,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 0.69794,
+     "order": 1.99359,
+     "amount": 0.23085,
+     "sight": 0.30076,
+     "apart": 0.15929,
+     "doubt": 0.20959
+    },
+    "guard": "0.5,0,book",
+    "score": 0.4512,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 2.54178,
+     "order": 0.51663,
+     "amount": 1.02147,
+     "sight": 1.41271,
+     "apart": 0.13583,
+     "doubt": 0.43238
+    },
+    "guard": "2.0,0",
+    "score": 0.5423,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 3.14751,
+     "order": 0.37173,
+     "amount": 1.50561,
+     "sight": 1.05147,
+     "apart": 0.25475,
+     "doubt": 0.6
+    },
+    "guard": "0.5,0",
+    "score": 0.5336,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 1.98649,
+     "order": 0.45379,
+     "amount": 0.59666,
+     "sight": 1.56099,
+     "apart": 0.16183,
+     "doubt": 0.22288
+    },
+    "guard": "1.0,0",
+    "score": 0.531,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 1.98223,
+     "order": 1.25338,
+     "amount": 0.7351,
+     "sight": 1.03108,
+     "apart": 0.20386,
+     "doubt": 0.52857
+    },
+    "guard": "1.0,0",
+    "score": 0.5195,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "near": 4.0,
+     "order": 0.7917,
+     "amount": 1.11755,
+     "sight": 1.74975,
+     "apart": 0.09601,
+     "doubt": 0.42261
+    },
+    "guard": "2.0,0",
+    "score": 0.518,
+    "seeds": 16
+   }
+  ]
+ },
+ "stored@varied15000": {
+  "settings": {
+   "scale": "sqrt",
+   "sight": 1.57254,
+   "apart": 0.12358,
+   "level": 0.02702,
+   "low": 0.24362,
+   "doubt": 0.6
+  },
+  "guard": "1.0,0",
+  "score": 0.543,
+  "seeds": 16,
+  "trials": [
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.99447,
+     "apart": 0.0694,
+     "level": 0.01216,
+     "low": 1.43848,
+     "doubt": 0.05884
+    },
+    "guard": "2.0,0,book",
+    "score": 0.4746,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.58012,
+     "apart": 0.05799,
+     "level": 0.06427,
+     "low": 0.30208,
+     "doubt": 0.41581
+    },
+    "guard": "2.0,0",
+    "score": 0.5219,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 1.48625,
+     "apart": 0.80909,
+     "level": 0.11084,
+     "low": 0.27004,
+     "doubt": 0.04325
+    },
+    "guard": "0.0,0",
+    "score": 0.5006,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.63829,
+     "apart": 0.27656,
+     "level": 0.08878,
+     "low": 0.07297,
+     "doubt": 0.49249
+    },
+    "guard": "2.0,0,book",
+    "score": 0.5016,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.68751,
+     "apart": 0.12212,
+     "level": 0.08146,
+     "low": 0.35337,
+     "doubt": 0.42182
+    },
+    "guard": "1.0,0,book",
+    "score": 0.4704,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 0.78648,
+     "apart": 0.17197,
+     "level": 1.16828,
+     "low": 0.05835,
+     "doubt": 0.0433
+    },
+    "guard": "0.0,0,book",
+    "score": 0.4714,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "sight": 0.18728,
+     "apart": 0.89574,
+     "level": 0.01314,
+     "low": 0.09266,
+     "doubt": 0.15929
+    },
+    "guard": "2.0,0,book",
+    "score": 0.4686,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.13061,
+     "apart": 0.12188,
+     "level": 0.22304,
+     "low": 0.96077,
+     "doubt": 0.13583
+    },
+    "guard": "1.0,0",
+    "score": 0.5077,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 3.19499,
+     "apart": 0.04173,
+     "level": 0.09473,
+     "low": 0.22484,
+     "doubt": 0.6
+    },
+    "guard": "2.0,0",
+    "score": 0.5189,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.01645,
+     "apart": 0.05094,
+     "level": 0.03754,
+     "low": 0.33379,
+     "doubt": 0.4954
+    },
+    "guard": "1.0,0",
+    "score": 0.5331,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 1.57254,
+     "apart": 0.12358,
+     "level": 0.02702,
+     "low": 0.24362,
+     "doubt": 0.6
+    },
+    "guard": "1.0,0",
+    "score": 0.543,
+    "seeds": 16
+   },
+   {
+    "settings": {
+     "scale": "sqrt",
+     "sight": 2.91482,
+     "apart": 0.18938,
+     "level": 0.02956,
+     "low": 0.30174,
+     "doubt": 0.42411
+    },
+    "guard": "2.0,0",
+    "score": 0.522,
+    "seeds": 16
+   }
+  ]
+ },
+ "fitted@village15000": {
+  "settings": {
+   "scale": "log",
+   "near": 2.43156,
+   "order": 0.28215,
+   "amount": 1.95548,
+   "sight": 1.87668,
+   "apart": 0.50561,
+   "doubt": 0.07129,
+   "loose": 0.3
+  },
+  "guard": "1.0,0",
+  "score": 0.5531,
+  "rows": [
+   0.4745,
+   0.4895,
+   0.529,
+   0.3582,
+   0.4783,
+   0.5578,
+   0.6049,
+   0.4703,
+   0.3419,
+   0.6525,
+   0.8795,
+   0.4125,
+   0.4538,
+   0.1916,
+   0.3528,
+   0.7,
+   0.6089,
+   0.5224,
+   0.547,
+   0.2317,
+   0.6146,
+   0.8114,
+   0.6771,
+   0.4987,
+   0.9629,
+   0.6076,
+   0.5874,
+   0.718,
+   0.4394,
+   0.7987,
+   0.6603,
+   0.4653
+  ],
+  "trials": [
+   {
+    "settings": {
+     "scale": "log",
+     "near": 2.43156,
+     "order": 0.28215,
+     "amount": 1.95548,
+     "sight": 1.87668,
+     "apart": 0.50561,
+     "doubt": 0.07129,
+     "loose": 0.3
+    },
+    "guard": "1.0,0",
+    "score": 0.5531,
+    "rows": [
+     0.4745,
+     0.4895,
+     0.529,
+     0.3582,
+     0.4783,
+     0.5578,
+     0.6049,
+     0.4703,
+     0.3419,
+     0.6525,
+     0.8795,
+     0.4125,
+     0.4538,
+     0.1916,
+     0.3528,
+     0.7,
+     0.6089,
+     0.5224,
+     0.547,
+     0.2317,
+     0.6146,
+     0.8114,
+     0.6771,
+     0.4987,
+     0.9629,
+     0.6076,
+     0.5874,
+     0.718,
+     0.4394,
+     0.7987,
+     0.6603,
+     0.4653
+    ]
+   },
+   {
+    "settings": {
+     "scale": "log",
+     "near": 2.43156,
+     "order": 0.28215,
+     "amount": 1.95548,
+     "sight": 1.87668,
+     "apart": 0.50561,
+     "doubt": 0.07129,
+     "loose": 1.0
+    },
+    "guard": "0.0,0,book",
+    "score": 0.5467,
+    "rows": [
+     0.5475,
+     0.3846,
+     0.7173,
+     0.2711,
+     0.4696,
+     0.5968,
+     0.2595,
+     0.4063,
+     0.5288,
+     0.6756,
+     0.7909,
+     0.2768,
+     0.4538,
+     0.5235,
+     0.4008,
+     0.5511,
+     0.5576,
+     0.5089,
+     0.5257,
+     0.2335,
+     0.4371,
+     0.7868,
+     0.641,
+     0.4414,
+     0.9774,
+     0.631,
+     0.8899,
+     0.7206,
+     0.4446,
+     0.6707,
+     0.7612,
+     0.4143
+    ]
+   }
+  ]
+ }
+}
