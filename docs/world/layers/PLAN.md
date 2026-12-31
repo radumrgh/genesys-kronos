@@ -1,0 +1,67 @@
+# Plan of the ceiling study, written before any arm was run
+
+Question: how much food could each proposed layer be worth, if it were perfect? A perfect layer reads things no person can see.
+Its gain is an upper limit, not a result. World: frozen prototype, stage `base`, 10,000 ticks, scored over ticks 4,000-10,000,
+0 = random, 1 = oracle. Everything is added to the frozen watcher; with all switches off the mind equals it bit for bit (`check.py`).
+
+## The proposals merged
+
+Three designs, 22 layers. They are these ten things:
+
+| Layer | In the proposals | Simple rival | Perfect version |
+|---|---|---|---|
+| 1 Memory of recipes | Recipe memory; Episodes | the watcher's averages | a tasted recipe has its true worth at that pit (`recall`) |
+| 2 Pit sense | Pit picture; Pit sense; Pit sense | look of the pit | the hidden condition is known (`pit=true`). Without principles: every remembered recipe has its true worth at every open pit (`transfer`); a weaker form compares pits by their hidden condition (`kernel`) |
+| 3 Principles (with sleep) | Principles; Sleep; Principles | none; or what is common to all valleys | the truth (`princ`, look only, ordinary search) |
+| 4 Imagination (search) | Imagination, three times | the same model ranks variations of known recipes | full search over all recipes, for this pit |
+| 5 Trial chooser | Trial chooser; blind variation | random small variation at a fixed rate | the truly best of 20 variations (`trial`); the truth speaks in half or a quarter of trials; or only the moment is perfect (`when`) |
+| 6 Attention to others | Attention; Reading others | best fed of six | the truly best pot in the village (`who`); the same read without error and with its true worth (`sight`) |
+| 7 Self-doubt | Self-doubt; Judge; Doubt | fixed mix of promise and taste | of memory's offer, the head's offer and the mix, the truly best is cooked |
+| 8a Legacy of recipes | none proposes it as main, all as rival | newborn knows nothing | newborn knows every pot the village ate that can still help |
+| 8b Legacy of principles | Legacy; Ancestry; Testament | principles from one life's pots | principles fitted to all of a village's pots |
+| 9 Experiment for the village | Curiosity; Experiment | the village's normal diet | cannot be made perfect cheaply. Bracket: 2,000 random pots free of charge, and the true principles |
+
+Layers 4 and 7 mean nothing without a model of recipes, so they have no "alone" number. Neither has 9.
+
+## Arms
+
+A, 24 seeds. The watcher plus one perfect layer: recall, transfer, kernel, who, sight, trial, trial50, trial25, when, legacy, princ, princ_search.
+
+B, 24 seeds. If principles cannot be had. All perfect layers that need none (transfer, sight, trial, legacy), then one removed at a time;
+the same once more without the perfect trial, because knowing which trial is good is already most of what principles would tell.
+
+C, 12 seeds. Everything perfect except that the principles are fitted, by a fitter told their form, to a village's first 15,000 pots.
+One removed at a time. With true principles and the true pit the mind is the oracle by definition, and all else is worth nothing.
+
+D, 12 seeds. An ordinary stack somebody could build (fitted principles, a guess about the pit from own news, a book of about 150 recipes,
+fixed trust, the watcher's watching and trials), then one layer made perfect at a time.
+
+E, 12 seeds. The ordinary stack with one layer replaced by its simple rival. These are not upper limits. They say whether the ordinary form of a layer earns anything.
+
+F, 12 seeds. The ordinary stack with principles 0%, 15%, 30% and 60% wrong; perfect self-doubt at 30% and 60%; and, with true principles, one ordinary layer removed at a time.
+
+Seeds: tuning 100-107. Report 14000-14023, or the first 12 of them. Tuned before the report, on tuning seeds only: the fixed trust
+(1, 3, 10 pots) and the trial rate (1, 1/3, 0 of the watcher's) of the ordinary stack.
+
+## Rule
+
+A layer is **not worth building now** if its perfect version adds less than 0.03 on the mean both alone and in a stack (B, C or D).
+If the upper end of the interval is also below 0.03, that is firm; otherwise it is only likely. Arms are many, so a single interval just clear of 0 is weak.
+
+## What I expect
+
+| Layer | Alone | In a stack |
+|---|---|---|
+| recall | 0.00 to 0.03 | 0.00 |
+| transfer / kernel | 0.15 / 0.03 | 0.05 in B |
+| who / sight | 0.02 / 0.05 | 0.01 |
+| trial / 50% / 25% / when | 0.20 / 0.15 / 0.10 / 0.08 | 0.10 in B, 0.02 in C and D |
+| legacy of recipes | 0.02 | 0.00 |
+| principles | 0.12, with full search 0.18 | 0.10 over B; 0.15 in D |
+| pit condition | needs a model | 0.10 |
+| search | needs a model | 0.03 |
+| self-doubt | needs a model | 0.05 in D, 0.15 with principles 60% wrong |
+| legacy of principles | needs a model | 0.20 (E: one life against a village) |
+| experiment for the village | needs a model | 0.03 from free pots |
+
+Most likely to die: legacy of recipes, attention, perfect memory. Most likely to matter: principles with their passing on, and pit sense.
