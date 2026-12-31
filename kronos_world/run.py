@@ -107,8 +107,8 @@ class Record:
         return _mean(first), _mean(later), len(first)
 
     def opening_any(self, valley: Valley) -> tuple[float, int]:
-        """The first pots again, at every new pit that gave as many as that. People come
-        back to pits where they cook well, so ``opening`` can flatter a village.
+        """The first pots again, at every new pit that gave as many as that. ``opening``
+        is a little higher for villages that watch or share.
         """
         first = self._shares(valley, slice(OPENING_POTS), OPENING_POTS)
         return _mean(first), len(first)

@@ -156,20 +156,11 @@ G8 holds: a resting village makes no food. The room above the strongest rival, `
 - **How well fed somebody is can be seen exactly,** so the exact food of a neighbour's pot can be worked out, unless it
   filled them up. Section 5 of the design says that it cannot be seen. It is worth nothing to a watcher: -0.018
   [-0.042, 0.007] in score (seeds 100-105, 5,000 ticks).
-- **The opening score differs from section 6 of the design.** That section says that it counts pits a village has never
-  seen. The script behind its table also counted pits dug before tick 2,000, if they had given 1,200 pots by then: mostly
-  the first pits, opened by people who knew nothing. Here only pits opened after tick 2,000 count. On the same 12 seeds
-  (6000-6011), first 100 pots, with the recorded value reproduced exactly in all 60 runs:
-
-  | | Section 6 | Only new pits |
-  |---|---|---|
-  | Fixed rule | 0.18 [0.14, 0.22] | 0.182 [0.141, 0.224] |
-  | Alone | 0.31 [0.26, 0.35] | 0.316 [0.273, 0.358] |
-  | Watching | 0.52 [0.45, 0.59] | 0.566 [0.485, 0.648] |
-  | *Free shared table* | 0.48 [0.40, 0.55] | 0.484 [0.408, 0.559] |
-  | *Told the principles, no memory* | 0.76 [0.70, 0.82] | 0.767 [0.706, 0.827] |
-
-  Its conclusion stands and is clearer: a shared table opens a new pit worse than watching does, by 0.082 [0.039, 0.126].
+- **The opening score leaves out nearly half of the new pits:** those that have not given 1,200 pots. That flatters watching
+  a little. `opening_any` counts every new pit that gave 100 pots; section 6 of the design has both, and the older,
+  slightly different numbers. All 60 of those were reproduced, up to rounding in the last digit.
+- **A tablet can still carry free numbers:** its look, pit and claimed food may be anything finite. The recipe may not.
+  Decide what a tablet may carry before any claim about writing.
 - **A watcher can see an old pot with a new look.** The look that goes with a pot by the door is that of the last root its
   cook dug. While the cook is busy with a root from another pit, the pot's pit number is right and its look is not. This
   is how the prototype works, and every recorded number contains it.
