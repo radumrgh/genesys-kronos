@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir ".[dev]"
 
 COPY tests/ ./tests/
 COPY kronos_lab/ ./kronos_lab/
+COPY kronos_world/ ./kronos_world/
 COPY docs/ ./docs/
 COPY *.py *.md LICENSE Dockerfile ./
 

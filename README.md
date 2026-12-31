@@ -135,6 +135,21 @@ Each condition runs on the same seeds, so every seed gives a paired difference.
 and tick, with the dead as 0. `kronos_lab/` holds separate experiments, each with
 a test that can refute its idea; `python -m kronos_lab list` names them.
 
+## The valley of Craft
+
+`kronos_world/` is a second, harder world, built to ask one question: can a society
+of learners come to hold principles, or only recipes? Fifty people cook a root that
+is worthless raw, and nobody can see why a pot turned out well. It measures what
+people know, not whether knowing keeps them alive: food is too plentiful for that.
+
+```bash
+python -m kronos_world list                                           # the simple rivals a new mind must beat
+python -m kronos_world compare imitator --seeds 100-107 --workers 2   # paired by seed, against the best legal one
+```
+
+[docs/world/README.md](docs/world/README.md) says how to write a mind for it, and
+[docs/world/DESIGN.md](docs/world/DESIGN.md) what was measured and what is not proven.
+
 ## Tests
 
 ```bash

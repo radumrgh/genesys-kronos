@@ -130,6 +130,8 @@ Always visible: who is alive, busy, how old and how well fed; the open pits and 
 
 Never visible: x, G, H, B, B2, the stock of a pit, the true quality of another's pot. In the prototype controllers get an `Eyes` object that raises an error for anything not on a list. All rivals except "Copy the richest" run through it, so none of them can read a hidden quantity; the watching village gives the same result to the last digit with and without it. This matters: the rival world "Society" returned everybody's exact complaint by mistake, and that alone was worth 0.07.
 
+One thing leaks by the rules themselves: how well fed people are is visible exactly, so whoever compares two ticks can work out the food of a neighbour's pot, unless it filled them up. It is worth nothing to a watcher ([README.md](README.md)), and rounding it would change every recorded number.
+
 `Eyes` filters by kind of fact. The production version should also hand each person only their own memory.
 
 ## 6. The score
@@ -141,17 +143,23 @@ This is work done, not mood. Resting makes nothing. Food is counted whether or n
 
 **1 is not the ceiling.** The oracle knows every pit and pays nothing for finding out, but it plans no further than the best pit now. Villagers told the principles even beat it in single valleys. For a mind that must find out about each pit, the practical ceiling is `told_pooled`, 0.935 [0.920, 0.950]. So the scale is honest nearly to its top, and the gap above the best simple rival (0.193 [0.150, 0.236]) can be closed.
 
-**Opening score**, a second measure made for principles: food in the first 100 pots at a pit the village has never seen, as a share of the oracle's recipe there (`opening.py`, 12 seeds). Old recipes help there only as far as the new pit resembles an old one; principles help at any pit.
+**Opening score**, a second measure made for principles: food in the first 100 pots at a pit the village has never seen, as a share of the oracle's recipe there. Old recipes help there only as far as the new pit resembles an old one; principles help at any pit.
 
-| | First 100 pots | Pots 1,001-1,200 |
-|---|---|---|
-| Fixed rule | 0.18 [0.14, 0.22] | 0.18 [0.14, 0.22] |
-| Alone | 0.31 [0.26, 0.35] | 0.41 [0.36, 0.46] |
-| Watching | 0.52 [0.45, 0.59] | 0.65 [0.59, 0.71] |
-| *Free shared table* | 0.48 [0.40, 0.55] | 0.73 [0.67, 0.79] |
-| *Told the principles, no memory* | 0.76 [0.70, 0.82] | 0.76 [0.70, 0.82] |
+It counts pits opened after tick 2,000 that gave at least 1,200 pots. This is what `kronos_world` reports as `opening`, and every threshold on the opening score in section 12 means this number. Seeds 6000-6011 (`opening-6000-6011.jsonl`, next to this document):
 
-A perfect memory of every recipe opens a new pit no better than watching does. This is the clearest sign of principles in a village, and it needs no look inside anyone's head.
+| | First 100 pots | Pots 1,001-1,200 | First 100, every new pit that gave 100 | First 100, as first published |
+|---|---|---|---|---|
+| Fixed rule | 0.182 [0.141, 0.224] | 0.182 [0.140, 0.223] | 0.181 [0.140, 0.222] | 0.18 [0.14, 0.22] |
+| Alone | 0.316 [0.273, 0.358] | 0.422 [0.371, 0.473] | 0.307 [0.262, 0.352] | 0.31 [0.26, 0.35] |
+| Watching | 0.566 [0.485, 0.648] | 0.686 [0.625, 0.747] | 0.538 [0.462, 0.613] | 0.52 [0.45, 0.59] |
+| *Free shared table* | 0.484 [0.408, 0.559] | 0.719 [0.654, 0.784] | 0.462 [0.394, 0.530] | 0.48 [0.40, 0.55] |
+| *Told the principles, no memory* | 0.767 [0.706, 0.827] | 0.768 [0.708, 0.828] | 0.769 [0.708, 0.830] | 0.76 [0.70, 0.82] |
+
+*Corrected on 2026-12-31.* The last column is what this section said before. Its script (`opening.py`) also counted pits dug before tick 2,000 if they had given 1,200 pots by then, mostly the first pits, opened by people who knew nothing. The correction came before any experiment used the score.
+
+A perfect memory of every recipe opens a new pit worse than watching does, by 0.082 [0.039, 0.126]. This is the clearest sign of principles in a village, and it needs no look inside anyone's head.
+
+*A weakness.* Nearly half of the new pits (410 of 911 in these 60 runs) do not give 1,200 pots before the run ends or they close. Counting every new pit that gave 100 pots lowers watching by 0.028 [0.001, 0.055] and the shared table by 0.022 [0.001, 0.043]; the others hardly move. So report `opening_any`, the third column, next to the score. A claim that holds for only one of the two is not safe.
 
 ## 7. Records, teaching, reproduction
 
@@ -277,7 +285,7 @@ Thresholds are proposals. Freeze them in `claims.json` before the full run.
 
 **2. Do a village's elders pass on principles better than recipes?** The Testament survived in its own world. It hands on what the dead's beliefs have in common. This is its test in a world not built for it.
 - *Arms:* the dying leave a belief about treatments; the dying leave their best recipes, in the same count of numbers; the same with shuffled authors; the rivals.
-- *Kill:* killed if beliefs do not beat recipes by 0.05 in score, or do not beat watching by 0.05, or if the opening score does not rise by 0.10 over watching. The library's readers must be allowed to blend elders: that is the control that came closest last time.
+- *Kill:* killed if beliefs do not beat recipes by 0.05 in score, or do not beat watching by 0.05, or if the opening score (`opening`, section 6) does not rise by 0.10 over watching. The library's readers must be allowed to blend elders: that is the control that came closest last time.
 
 **3. What survives a disaster?** At tick 5,000 a plague leaves 5 of 50 people, or all six pits close at once, or both.
 - *Arms:* watching; watching and tablets; tablets only; the winner of experiment 2 if there is one.

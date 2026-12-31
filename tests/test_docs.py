@@ -14,7 +14,7 @@ def python_examples(name: str) -> str:
     return "\n".join(re.findall(r"```python\n(.*?)```", text, re.DOTALL))
 
 
-@pytest.mark.parametrize("name", ["README.md", "AGENTS.md"])
+@pytest.mark.parametrize("name", ["README.md", "AGENTS.md", "docs/world/README.md"])
 def test_python_examples_run(name):
     # In document order in one namespace, as a reader would type them.
     namespace: dict = {}

@@ -29,10 +29,11 @@ genesys-kronos-tui = "village_sim.tui_app:main"
 genesys-kronos-web = "village_sim.web.server:main"
 
 [tool.setuptools.packages.find]
-include = ["village_sim*", "kronos_lab*"]
+include = ["village_sim*", "kronos_lab*", "kronos_world*"]
 
 [tool.setuptools.package-data]
 "village_sim.web" = ["static/**/*"]
+"kronos_world" = ["instinct.npz"]
 
 [tool.pytest.ini_options]
 markers = [
