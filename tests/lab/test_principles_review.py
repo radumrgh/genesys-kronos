@@ -108,3 +108,15 @@ def test_the_quick_stand_in_moves_to_new_pits_and_comes_back():
     asked.clear()
     usual(plan, 0)
     assert asked[0] == tuple(truth.pit(0)[1].tolist())
+
+
+def test_a_fitted_likeness_finds_the_treatment_that_matters():
+    rng = np.random.default_rng(0)
+    recipe = rng.integers(0, recipes.MOVES, (150, recipes.STEPS))
+    food = np.where((recipe // 2 == 4).any(1), 0.6, 0.1) * np.exp(0.05 * rng.normal(size=150))
+    pit = rng.integers(0, 4, 150)
+    seen = valley.Heap(rng.normal(size=(4, 2))[pit], pit, recipe, np.full(150, 20), food, np.log(food))
+    settings = arms.chosen("neighbours")[0]
+    mind = review.Fitted(seen, 0, {**settings, "loose": 1.0})
+    by_treatment = mind.size[-14:-8]
+    assert by_treatment.argmax() == 4

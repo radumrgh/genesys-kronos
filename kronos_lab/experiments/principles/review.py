@@ -85,7 +85,61 @@ class Stored(learners.Neighbours):
         return (a[:, None] == b[None]).astype(np.float64)
 
 
-MINDS = {**learners.LEARNERS, "stored": Stored}
+class Fitted(learners.Neighbours):
+    """A try at a better learner: ``neighbours`` that finds out in each valley what makes recipes alike.
+
+    The author's scales are the same everywhere. Here each treatment and each place in a recipe gets its own
+    weight, and they, the reach of a look and the two errors are fitted to the lesson by the probability
+    of what was eaten. ``loose`` is how far they may stray from the author's values, in logarithms.
+    It is told no more than ``neighbours``.
+    """
+
+    ROUNDS, PACE = 40, 0.15
+
+    def __init__(self, heap: Heap, seed: int, settings: Mapping):
+        plain = learners.counts()[recipes.number(heap.recipe)].double()
+        scale = learners.Scale(heap, settings["scale"])
+        target, look = torch.tensor(scale.target), torch.tensor(heap.look)
+        luck = torch.tensor(np.broadcast_to(scale.noise**2 / heap.count, len(target)).copy())
+        same = torch.tensor(heap.pit[:, None] == heap.pit[None]).double()
+        far = torch.cdist(look, look) ** 2
+        share = settings["apart"] / (1 - settings["apart"])
+        middle = torch.tensor(np.log([settings["order"], settings["amount"], settings["sight"], share,
+                                      settings["doubt"], *[1 / settings["near"]] * 6, *[1.0] * 5]))
+        moved = torch.zeros_like(middle, requires_grad=True)
+        optimiser = torch.optim.Adam([moved], lr=self.PACE)
+        for _ in range(self.ROUNDS):
+            known = (middle + moved).exp()
+            gap = torch.cdist(*[plain * self.sizes(known)] * 2, compute_mode="use_mm_for_euclid_dist")
+            apart = known[3] / (1 + known[3])
+            sight = (1 - apart) * torch.exp(-far / (2 * known[2] ** 2)) + apart * same
+            whole = torch.exp(-(gap**2) / 2) * sight + torch.diag(luck + known[4] ** 2 + 1e-6)
+            root = torch.linalg.cholesky(whole)
+            answer = torch.linalg.solve_triangular(root, target[:, None], upper=False)
+            loss = (answer**2).sum() / 2 + root.diagonal().log().sum()
+            optimiser.zero_grad()
+            (loss + (moved**2).sum() / (2 * settings["loose"] ** 2)).backward()
+            optimiser.step()
+        known = (middle + moved).exp().detach()
+        self.size = self.sizes(known).numpy().astype(np.float32)
+        super().__init__(heap, seed, {
+            **settings, "near": 1.0, "sight": float(known[2]), "apart": float(known[3] / (1 + known[3])),
+            "doubt": float((known[4] ** 2 + 1e-6) ** 0.5)})
+
+    @staticmethod
+    def sizes(known: torch.Tensor) -> torch.Tensor:
+        """One size for each count: places, orders, amounts and their squares, the total, the constant."""
+        order, amount, treatment, place = known[0], known[1], known[5:11], known[11:]
+        return torch.cat([
+            (place[:, None] * treatment.repeat_interleave(2)).flatten(),
+            order * (treatment[:, None] * treatment).sqrt().flatten(),
+            amount * treatment, amount * treatment, amount * treatment.mean()[None], known.new_zeros(1)])
+
+    def _recipe_features(self, rows):
+        return learners.counts()[rows].numpy() * self.size
+
+
+MINDS = {**learners.LEARNERS, "stored": Stored, "fitted": Fitted}
 SPACES = {**tune.SPACES, "stored": {
     "scale": ["sqrt", "log"], "sight": (0.1, 5.0), "apart": (0.03, 0.9), "level": (0.01, 3.0),
     "low": (0.05, 3.0), "doubt": (0.03, 0.6)}}
@@ -250,7 +304,7 @@ def chosen(kind: str, world: str) -> tuple[dict, tuple | None]:
     """Settings and guard: from the search of this review if there was one, else the author's."""
     found = json.loads(SETTINGS.read_text("utf-8")) if SETTINGS.exists() else {}
     entry = found.get(f"{kind}@{world}") or (found.get(f"{kind}@{arms.LESSON}")
-                                             if kind == "stored" else None)
+                                             if kind in ("stored", "fitted") else None)
     if entry:
         return entry["settings"], arms.read_guard(entry["guard"])
     return arms.chosen(kind)
@@ -403,6 +457,22 @@ def tune_all(world: str, kinds: Sequence[str]) -> None:
         SETTINGS.write_text(json.dumps(found, indent=1) + "\n", "utf-8")
 
 
+def rescue() -> None:
+    """The better learner on the author's tuning seeds, with two amounts of freedom."""
+    settings = arms.chosen("neighbours")[0]
+    done = []
+    for loose in (0.3, 1.0):
+        rows = [trial("fitted", {**settings, "loose": loose}, arms.LESSON, seed)
+                for seed in tune.SECOND_SEEDS]
+        guard, score = tune.best_guard(rows)
+        done.append({"settings": {**settings, "loose": loose}, "guard": guard, "score": round(score, 4),
+                     "rows": [round(float(row[guard]), 4) for row in rows]})
+        print(loose, guard, round(score, 4), flush=True)
+    found = json.loads(SETTINGS.read_text("utf-8"))
+    found[f"fitted@{arms.LESSON}"] = {**max(done, key=lambda t: t["score"]), "trials": done}
+    SETTINGS.write_text(json.dumps(found, indent=1) + "\n", "utf-8")
+
+
 # --- records ---------------------------------------------------------------------
 
 
@@ -459,6 +529,8 @@ if __name__ == "__main__":
     what, *rest = sys.argv[1:]
     if what == "tune":
         tune_all(rest[0], rest[1:])
+    elif what == "rescue":
+        rescue()
     elif what == "score":
         score(Path(rest[0]), list(eval(rest[1])), rest[2:])
     elif what == "collect":
