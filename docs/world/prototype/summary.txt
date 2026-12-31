@@ -1,0 +1,102 @@
+
+== base seeds 6000-6023 (24)
+alone          n=24 0.329 [0.277, 0.381]  min 0.12 max 0.65 pop 47 pots 59381 cpu/1000 0.6 max 0.7  thirds [0.312, 0.354, 0.323] worn 0.00 write-read time 0.000
+both           n=24 0.568 [0.512, 0.624]  min 0.16 max 0.71 pop 48 pots 51905 cpu/1000 0.7 max 0.9  thirds [0.561, 0.587, 0.556] worn 0.57 write-read time 0.019
+copy_rich      n=24 0.511 [0.421, 0.600]  min 0.05 max 0.74 pop 46 pots 48141 cpu/1000 0.3 max 0.4  thirds [0.472, 0.581, 0.494] worn 0.00 write-read time 0.000
+hermits        n=24 0.544 [0.486, 0.602]  min 0.18 max 0.78 pop 48 pots 54655 cpu/1000 0.7 max 0.8  thirds [0.55, 0.553, 0.531] worn 0.00 write-read time 0.000
+imitator       n=24 0.518 [0.462, 0.573]  min 0.16 max 0.78 pop 48 pots 53677 cpu/1000 0.3 max 0.4  thirds [0.496, 0.519, 0.552] worn 0.00 write-read time 0.000
+life150        n=12 0.206 [0.096, 0.315]  min -0.06 max 0.49 pop 41 pots 47120 cpu/1000 0.0 max 0.0  thirds [0.21, 0.178, 0.231] worn 0.00 write-read time 0.000
+net            n=24 0.722 [0.655, 0.788]  min 0.15 max 0.87 pop 49 pots 52688 cpu/1000 5.7 max 6.7  thirds [0.726, 0.718, 0.728] worn 0.00 write-read time 0.000
+net2           n=24 0.742 [0.687, 0.797]  min 0.29 max 0.88 pop 49 pots 50162 cpu/1000 10.0 max 11.5  thirds [0.74, 0.769, 0.719] worn 0.00 write-read time 0.000
+oracle         n=24 1.000 [1.000, 1.000]  min 1.00 max 1.00 pop 50 pots 52063 cpu/1000 0.3 max 0.3  thirds [1.0, 1.0, 1.0] worn 0.00 write-read time 0.000
+random         n=24 0.000 [0.000, 0.000]  min 0.00 max 0.00 pop 31 pots 36050 cpu/1000 0.2 max 0.3  thirds [0.0, 0.0, 0.0] worn 0.00 write-read time 0.000
+random1500     n=12 0.413 [0.237, 0.590]  min -0.06 max 0.91 pop 45 pots 46741 cpu/1000 0.0 max 0.0  thirds [0.463, 0.366, 0.408] worn 0.00 write-read time 0.000
+random15000    n=12 0.626 [0.498, 0.753]  min 0.17 max 0.92 pop 48 pots 50462 cpu/1000 0.0 max 0.0  thirds [0.709, 0.6, 0.561] worn 0.00 write-read time 0.000
+rule           n=24 0.061 [0.020, 0.103]  min -0.13 max 0.28 pop 34 pots 42630 cpu/1000 0.3 max 0.3  thirds [0.029, 0.095, 0.066] worn 0.00 write-read time 0.000
+table          n=24 0.663 [0.598, 0.727]  min 0.18 max 0.80 pop 49 pots 51998 cpu/1000 3.4 max 4.1  thirds [0.664, 0.668, 0.663] worn 0.00 write-read time 0.000
+tablets        n=24 0.547 [0.489, 0.605]  min 0.15 max 0.73 pop 48 pots 49580 cpu/1000 0.7 max 0.8  thirds [0.55, 0.559, 0.533] worn 0.26 write-read time 0.068
+told_pooled    n=24 0.935 [0.920, 0.950]  min 0.84 max 0.98 pop 50 pots 50723 cpu/1000 11.6 max 17.4  thirds [0.932, 0.945, 0.935] worn 0.00 write-read time 0.000
+told_prior     n=24 0.722 [0.651, 0.794]  min 0.17 max 1.02 pop 48 pots 51791 cpu/1000 0.4 max 0.4  thirds [0.716, 0.729, 0.733] worn 0.00 write-read time 0.000
+village1500    n=12 0.255 [0.116, 0.395]  min -0.07 max 0.59 pop 42 pots 45637 cpu/1000 0.0 max 0.0  thirds [0.22, 0.266, 0.28] worn 0.00 write-read time 0.000
+village15000   n=12 0.547 [0.373, 0.720]  min 0.05 max 0.91 pop 47 pots 48085 cpu/1000 0.0 max 0.0  thirds [0.53, 0.579, 0.536] worn 0.00 write-read time 0.000
+watch          n=24 0.584 [0.525, 0.643]  min 0.19 max 0.80 pop 48 pots 52712 cpu/1000 0.7 max 0.8  thirds [0.56, 0.6, 0.59] worn 0.00 write-read time 0.000
+alone-rule n=24 0.268 [0.225, 0.311] sd 0.102
+watch-alone n=24 0.254 [0.196, 0.313] sd 0.138
+imitator-alone n=24 0.189 [0.135, 0.243] sd 0.128
+watch-imitator n=24 0.066 [0.020, 0.111] sd 0.108
+tablets-alone n=24 0.218 [0.158, 0.278] sd 0.142
+both-watch n=24 -0.016 [-0.034, 0.002] sd 0.043
+table-watch n=24 0.079 [0.035, 0.123] sd 0.105
+table-tablets n=24 0.116 [0.073, 0.159] sd 0.102
+net-watch n=24 0.138 [0.090, 0.186] sd 0.114
+net-table n=24 0.059 [0.036, 0.082] sd 0.055
+net2-net n=24 0.021 [-0.040, 0.081] sd 0.143
+told_prior-table n=24 0.060 [-0.011, 0.131] sd 0.168
+told_prior-watch n=24 0.139 [0.058, 0.220] sd 0.191
+told_prior-net n=24 0.001 [-0.078, 0.080] sd 0.187
+told_pooled-net2 n=24 0.193 [0.150, 0.236] sd 0.101
+told_pooled-net n=24 0.213 [0.151, 0.276] sd 0.149
+told_pooled-told_prior n=24 0.213 [0.147, 0.279] sd 0.156
+village15000-told_prior n=12 -0.143 [-0.282, -0.005] sd 0.218
+random15000-village15000 n=12 0.079 [-0.033, 0.191] sd 0.177
+village15000-watch n=12 -0.063 [-0.180, 0.055] sd 0.185
+life150-rule n=12 0.135 [0.047, 0.223] sd 0.138
+hermits by age band (200 ticks) [0.197 0.346 0.407 0.438 0.454 0.473 0.463] person-ticks [199813. 166157. 152520. 148483. 147179. 113025.  38965.]
+neighbours by age           [0.437 0.633 0.67  0.675 0.67  0.666 0.659]
+best hermit band 5 village (all ages) minus hermits at best band 0.143 [0.069, 0.217] same age 0.194 [0.127, 0.261] n 24
+
+== store seeds 7000-7023 (24)
+alone          n=24 0.345 [0.278, 0.411]  min 0.05 max 0.61 pop 41 pots 51260 cpu/1000 0.6 max 0.7  thirds [0.375, 0.316, 0.351] worn 0.00 write-read time 0.000
+both           n=24 0.534 [0.457, 0.610]  min 0.14 max 0.79 pop 44 pots 47984 cpu/1000 0.7 max 0.8  thirds [0.549, 0.535, 0.519] worn 0.60 write-read time 0.020
+copy_rich      n=24 0.364 [0.269, 0.460]  min 0.00 max 0.74 pop 38 pots 45501 cpu/1000 0.3 max 0.4  thirds [0.351, 0.33, 0.396] worn 0.00 write-read time 0.000
+hermits        n=24 0.549 [0.479, 0.619]  min 0.18 max 0.76 pop 44 pots 49903 cpu/1000 0.7 max 0.8  thirds [0.575, 0.549, 0.523] worn 0.00 write-read time 0.000
+imitator       n=24 0.530 [0.482, 0.578]  min 0.19 max 0.75 pop 44 pots 50423 cpu/1000 0.3 max 0.4  thirds [0.553, 0.569, 0.51] worn 0.00 write-read time 0.000
+oracle         n=24 1.000 [1.000, 1.000]  min 1.00 max 1.00 pop 48 pots 52811 cpu/1000 0.3 max 0.4  thirds [1.0, 1.0, 1.0] worn 0.00 write-read time 0.000
+random         n=24 0.000 [0.000, 0.000]  min 0.00 max 0.00 pop 22 pots 25925 cpu/1000 0.3 max 0.3  thirds [0.0, 0.0, 0.0] worn 0.00 write-read time 0.000
+rule           n=24 0.072 [0.040, 0.105]  min -0.04 max 0.23 pop 29 pots 37431 cpu/1000 0.3 max 0.3  thirds [0.06, 0.061, 0.091] worn 0.00 write-read time 0.000
+table          n=13 0.701 [0.640, 0.762]  min 0.44 max 0.85 pop 47 pots 52360 cpu/1000 3.2 max 4.0  thirds [0.721, 0.758, 0.667] worn 0.00 write-read time 0.000
+tablets        n=24 0.520 [0.436, 0.604]  min 0.03 max 0.81 pop 43 pots 45824 cpu/1000 0.7 max 0.7  thirds [0.523, 0.533, 0.511] worn 0.33 write-read time 0.073
+told_prior     n=24 0.732 [0.662, 0.802]  min 0.29 max 1.04 pop 46 pots 51144 cpu/1000 0.4 max 0.4  thirds [0.804, 0.69, 0.717] worn 0.00 write-read time 0.000
+watch          n=24 0.573 [0.493, 0.653]  min 0.15 max 0.81 pop 44 pots 49059 cpu/1000 0.7 max 0.8  thirds [0.595, 0.579, 0.546] worn 0.00 write-read time 0.000
+alone-rule n=24 0.272 [0.217, 0.327] sd 0.131
+watch-alone n=24 0.228 [0.168, 0.289] sd 0.143
+imitator-alone n=24 0.186 [0.126, 0.245] sd 0.140
+watch-imitator n=24 0.043 [-0.032, 0.118] sd 0.177
+tablets-alone n=24 0.175 [0.098, 0.253] sd 0.183
+both-watch n=24 -0.039 [-0.056, -0.023] sd 0.039
+table-watch n=13 0.144 [0.039, 0.250] sd 0.175
+table-tablets n=13 0.188 [0.066, 0.309] sd 0.201
+told_prior-table n=13 0.008 [-0.064, 0.080] sd 0.119
+told_prior-watch n=24 0.159 [0.072, 0.246] sd 0.206
+hermits by age band (200 ticks) [0.29  0.573 0.629 0.654 0.644 0.604 0.464] person-ticks [249856. 139474. 124501. 120623. 118623.  90088.  30444.]
+neighbours by age           [0.486 0.809 0.856 0.86  0.826 0.779 0.764]
+best hermit band 3 village (all ages) minus hermits at best band 0.048 [-0.087, 0.182] same age 0.206 [0.128, 0.283] n 24
+
+== far seeds 6000-6023 (24)
+alone          n=24 0.264 [0.197, 0.331]  min 0.02 max 0.57 pop 42 pots 44001 cpu/1000 0.6 max 0.7  thirds [0.269, 0.26, 0.257] worn 0.00 write-read time 0.000
+both           n=24 0.516 [0.426, 0.606]  min 0.02 max 0.73 pop 44 pots 42984 cpu/1000 0.7 max 0.8  thirds [0.519, 0.525, 0.498] worn 0.56 write-read time 0.018
+oracle         n=24 1.000 [1.000, 1.000]  min 1.00 max 1.00 pop 50 pots 50658 cpu/1000 0.4 max 0.5  thirds [1.0, 1.0, 1.0] worn 0.00 write-read time 0.000
+random         n=24 0.000 [0.000, 0.000]  min 0.00 max 0.00 pop 18 pots 7604 cpu/1000 0.2 max 0.2  thirds [0.0, 0.0, 0.0] worn 0.00 write-read time 0.000
+rule           n=24 0.139 [0.094, 0.184]  min 0.01 max 0.45 pop 35 pots 42174 cpu/1000 0.4 max 0.4  thirds [0.101, 0.164, 0.156] worn 0.00 write-read time 0.000
+watch          n=24 0.516 [0.423, 0.608]  min 0.02 max 0.73 pop 44 pots 44303 cpu/1000 0.7 max 0.9  thirds [0.521, 0.516, 0.5] worn 0.00 write-read time 0.000
+alone-rule n=24 0.125 [0.069, 0.181] sd 0.132
+watch-alone n=24 0.252 [0.182, 0.322] sd 0.166
+both-watch n=24 0.000 [-0.020, 0.021] sd 0.049
+
+== kin seeds 6000-6023 (24)
+alone          n=24 0.382 [0.309, 0.455]  min 0.13 max 0.99 pop 49 pots 62347 cpu/1000 0.7 max 0.7  thirds [0.38, 0.394, 0.38] worn 0.00 write-read time 0.000
+oracle         n=24 1.000 [1.000, 1.000]  min 1.00 max 1.00 pop 50 pots 51758 cpu/1000 0.4 max 0.5  thirds [1.0, 1.0, 1.0] worn 0.00 write-read time 0.000
+random         n=24 0.000 [0.000, 0.000]  min 0.00 max 0.00 pop 32 pots 37690 cpu/1000 0.2 max 0.3  thirds [0.0, 0.0, 0.0] worn 0.00 write-read time 0.000
+rule           n=24 0.109 [0.058, 0.160]  min -0.02 max 0.47 pop 39 pots 51310 cpu/1000 0.3 max 0.3  thirds [0.096, 0.143, 0.089] worn 0.00 write-read time 0.000
+watch          n=24 0.568 [0.513, 0.622]  min 0.21 max 0.90 pop 49 pots 55010 cpu/1000 0.7 max 0.8  thirds [0.564, 0.582, 0.568] worn 0.00 write-read time 0.000
+watch_told     n=24 0.583 [0.528, 0.638]  min 0.22 max 0.87 pop 48 pots 54574 cpu/1000 0.7 max 0.8  thirds [0.576, 0.607, 0.575] worn 0.00 write-read time 0.000
+alone-rule n=24 0.274 [0.215, 0.332] sd 0.138
+watch-alone n=24 0.185 [0.126, 0.245] sd 0.141
+watch_told-watch n=24 0.015 [-0.004, 0.034] sd 0.045
+
+== fixed_pits=True,width=2.34 6 {'watch': '0.692 [0.668, 0.715]', 'table': '0.716 [0.645, 0.787]', 'net': '0.814 [0.754, 0.874]'}
+   G2  G3 
+
+== 20,000 ticks 6
+watch 0.522 [0.316, 0.727] [0.14 0.67 0.52 0.54 0.66 0.6 ]
+net2 0.652 [0.388, 0.916] [0.16 0.81 0.74 0.71 0.84 0.67]

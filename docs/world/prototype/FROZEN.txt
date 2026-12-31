@@ -1,0 +1,18 @@
+Frozen before any seed from 6000 was run. World: stage "base" = CRAFT v3 + fixed_pits. Arms and settings: arms.py. Seeds 6000-6023.
+G1 rule <= 0.4. G2 alone-rule >= 0.15. G3 watch-alone >= 0.15. G4 every learner in the shared-memory class (table, net, net2) <= 0.8.
+G5 hermits: people who cannot watch, living in a watching village and digging the same pits, eat less per head than their neighbours at the hermits' best 200-tick age band; paired interval above 0.
+G6 tablets-alone > 0 and tablets < table; both-watch reported whatever it is. G7 CPU per 1000 ticks <= 30. G8 by construction.
+Pass = mean clears the line; firm = whole 95% t interval clears it.
+Ceiling: told_pooled (told the physics, must find each pit) is reported as the practical ceiling, not as a rival.
+Parts: "far" and "kin" are re-measured on seeds 6000-6023 with rule, alone, watch (+both for far, +watch_told for kin). A part is adopted only if G1-G3 hold and it has its intended effect:
+ far: both-watch > 0. kin: watch_told-watch > 0.05.
+
+VERSION 4, frozen before any seed from 7000 was run. World: stage "store" = base + spoil=.005 (no hard cap on what a person owns; 0.5% of it rots per tick;
+the parent of a child is drawn in proportion to what it owns). Reason, stated before the change was tried: with the cap 68% of a watching village's food fed
+nobody, so food did not bind, the fault of the old village. Tuning seeds 100-107, one value tried (.005: food keeps about 200 ticks). No controller was retuned.
+Gates as above, seeds 7000-7023 (net2 and told_pooled: 7000-7011; principles and opening score 7000-7011; 20,000 ticks 7100-7105; constants moved by 30%: 7200-7205).
+
+VERSION 4 WITHDRAWN after its cheap arms were seen (seeds 7000-7023) and before its shared nets were run. It kept G1-G3 but failed its purpose: on equal seeds
+(6000-6007) a watching village still wasted 61% of its food (68% before) and the skilled left no more children. Raising the cost of living makes food bind but
+breaks G2 (tuning seeds: gain of the lone learner .127 at burn .015, .054 at burn .02). The world is stage "base", with the gates and seeds 6000-6023 frozen first.
+Seeds of net2 and told_pooled extended from 12 to 24 after seeing net2 = .756 [.651,.862] on 12, because the interval crossed .8.
