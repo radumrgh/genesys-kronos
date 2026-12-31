@@ -12,6 +12,9 @@ said next to that:
 - **The advantage over the library is small**: 0.011 food where facts expire, not the 0.030
   of the lead. Most of that lead came from a library that could not change elder in mid-life.
 
+The independent review below upholds the verdict and narrows its meaning: a library whose
+readers may blend elders does as well, and the testament loses where facts are partly common.
+
 ## The idea
 
 Each elder dies with a belief about its own garden. The belief is useless to others, but the
@@ -268,6 +271,119 @@ many bandit tasks (Jiang and Zhu, arXiv 2510.26284); sequences of linear bandits
 subspace (Duong, Wang and Zhang, 2501.13390, and 2612.02637, which reduces it to online principal
 components); Bayesian change-point detection (Adams and MacKay, 0710.3742). The arXiv entries on
 bandits are taken from Zestrea's review, the others from memory. The mathematics is not new.
+
+## Independent review
+
+Written by someone who did not build the experiment. **The verdict "survived" is right. The
+small object is not what beats the library: the way newborns and the dying read is.** A library
+with the same memories and that way of reading does as well. What is left for the testament is
+its size, 104 numbers instead of about 3600.
+
+**History.** The threshold rule was committed before tuning (6020642), `claims.json` alone in
+a1aea15, the result in f82dbf2; nothing else changed between those two. All recorded tuning,
+power and later seeds are below 1000. `claims.json` was committed once.
+
+**Reproduction.** Through `run()` on seeds 7000 to 7009, all arms: all eight claims are supported
+again (`review_reproduction.json`). Expiry against the library +0.0108 [0.0095, 0.0121], base
++0.0103 [0.0097, 0.0109], colour +0.0093 [0.0084, 0.0101].
+
+### Claims that tested little
+
+`who_else_passes` puts every other arm in the contender's place, on the numbers of the full run.
+
+- **The recovery claim could not fail.** All 13 other arms pass it, also solitary Bayes, which
+  inherits nothing. Each arm is compared with its own settled food. The evidence for fast
+  recovery is the table "How fast it recovers", which was not a claim.
+- "Beats a library of the same memory" is passed by the old loom, which Zestrea killed.
+- "Beats learning alone" with coloured cues was known from the lead (0.307 against 0.183).
+- The real test is the expiry claim: only the oracle passes it too. The two claims "not worse than
+  the library" and the two about false objects could also have failed.
+
+### Leaks
+
+- **The rank is told** to the testament, the statistician and the oracle, not to the library. It
+  does not matter if the object is large enough: told 8 where 2 is true, the testament changes by
+  -0.0005 (base), +0.0011 (expiry) and -0.0022 (colour), and still beats the library.
+- **When a garden can expire** is on a grid of every fourth meal, and the true moment, meal 20, lies
+  on it. All Bayesian arms share the grid. With three gardens, expiring off it (meals 14 and 27) and
+  nothing tuned again, the testament still leads the library, by 0.022 [0.021, 0.023].
+- Noise level and number of delays are told to every Bayesian arm. We found no other leak and no
+  bug that changes a number.
+
+### Stronger control: a library whose readers may blend
+
+`BlendingLibrary` in `review.py` keeps whole memories, like the library. A newborn may expect a
+garden near one elder's, or anywhere the elders' gardens spread together. The dying may take
+doubted elders off the shelf. It is **never told how many directions matter**. It had the
+testament's budget (32 trials, seeds 0 to 2) and was committed before any fresh seed (d9ddd2b);
+the rule was: it explains the lead away if it is not worse than the testament by more than 0.004.
+Food on seeds 7000 to 7009, 60 generations:
+
+| | base | expiry | colour |
+|---|---|---|---|
+| everything known | 0.339 | 0.259 | 0.341 |
+| testament, as frozen (even odds) | 0.3257 | 0.2412 | 0.3278 |
+| testament, odds as tuned | 0.3284 | 0.2437 | 0.3295 |
+| **blending library, odds as tuned** | 0.3268 | 0.2433 | 0.3266 |
+| blending library, even odds | 0.3246 | 0.2386 | 0.3231 |
+| library | 0.3156 | 0.2303 | 0.3185 |
+| blending against library | +0.011 [0.011, 0.012] | +0.013 [0.012, 0.014] | +0.008 [0.007, 0.009] |
+| blending against testament as frozen | +0.0012 [0.0007, 0.0016] | +0.0021 [0.0006, 0.0036] | -0.0012 [-0.0018, -0.0005] |
+
+- By the rule, the lead is explained away in all three worlds.
+- With equal odds on both sides the testament is slightly ahead: by 0.0005 to 0.003 as tuned (the
+  expiry interval includes zero), by 0.001 to 0.005 at even odds. At even odds the rule holds only
+  in the base world. The row "odds as tuned" for the testament was added after the first scores.
+- So 104 numbers lose nothing against whole memories here. That is a result about compression.
+  "Beliefs about how to learn beat facts" is not: the same facts, read together, do as well.
+
+### Worlds the author did not try, every arm tuned again
+
+24 trials for every arm in every world, settings committed before scoring. The testament could
+choose its odds, and rank 2 or 4 in the first two worlds.
+
+| World | testament | library | blending | solitary | told | testament against library |
+|---|---|---|---|---|---|---|
+| a quarter of the dead tell the same lie | 0.315 | 0.304 | 0.313 | 0.125 | 0.339 | +0.011 [0.010, 0.012] |
+| two peoples, each with its own plane | 0.302 | 0.295 | **0.306** | 0.126 | 0.340 | +0.007 [0.006, 0.007] |
+| **half of every garden common to all** | **0.327** | 0.349 | **0.353** | 0.126 | 0.340 | **-0.021 [-0.026, -0.017]** |
+| 8 relevant directions | 0.257 | 0.194 | 0.258 | 0.123 | 0.284 | +0.063 [0.061, 0.065] |
+| 2 deaths between births | **0.310** | 0.271 | 0.307 | 0.127 | 0.339 | +0.039 [0.036, 0.041] |
+
+"Told" knows directions and delay but not what gardens have in common, so it is no upper bound in
+the third world.
+
+- **Where facts are partly worth passing on, the testament loses.** It keeps a second moment and no
+  mean, so it cannot say "this is good", only "this matters". Both libraries can. A mean would
+  cost 48 more numbers; that is not tested.
+- **The defeat with 8 directions, reported above, was a matter of settings.** Tuned again, the
+  testament beats the library by the widest margin of all.
+- Few deaths suit it best, as its author claimed.
+- The blending library is never more than 0.003 behind the testament, and ahead where the world is
+  not one plane around zero.
+
+### A hole: one loud liar
+
+Both libraries cut each memory to length one. The testament adds whatever a dying elder writes. If
+one death in 32 claims ten times the certainty anyone can have (nothing tuned again), it falls to
+0.259, **below the library's 0.315**. `CappedTestament` counts a belief as one garden at most: 0.325
+in that world, and no change in the honest one (+0.0000 [-0.0001, 0.0001]). The frozen mechanism
+was left as it is. A next version needs this line.
+
+### Closest work
+
+From search summaries only; arXiv could not be opened from here. The nearest is missing above:
+Bilaj, Dhouib and Maghsudi, *Meta Learning in Bandits within Shared Affine Subspaces* (AISTATS 2024,
+https://proceedings.mlr.press/v238/bilaj24a.html): tasks near a shared low-dimensional subspace,
+learned by online principal components from task to task and used by Thompson sampling. "Affine"
+means that it also has the mean that the testament lacks. Next: Jiang and Zhu (2510.26284), a prior
+covariance shared by bandits, by empirical Bayes; Meta-Thompson sampling (2102.06129), learning
+an unknown prior from task to task. We found nothing with an ownerless object that the dying write.
+The learning is not new.
+
+    python -m kronos_lab.experiments.testament.review tune     # skips what review.json holds
+    python -m kronos_lab.experiments.testament.review score
+    python -m kronos_lab.experiments.testament.review table
 
 ## Reproduce
 

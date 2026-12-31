@@ -135,6 +135,15 @@ class BlendingLibrary:
             setattr(self, name, getattr(self, name)[chosen])
 
 
+class CappedTestament(Testament):
+    """A testament that no death can shout down: a belief counts for one garden at most."""
+
+    __test__ = False
+
+    def write(self, belief: np.ndarray, delay: np.ndarray, *doubts: float) -> None:
+        super().write(belief / max(1.0, float(np.linalg.norm(belief))), delay, *doubts)
+
+
 # --- worlds the author did not try, or tried without tuning again ----------------
 
 
@@ -145,6 +154,7 @@ class Place:
     ecology: Ecology
     peoples: int = 1
     liars: float = 0.0
+    loud: float = 1.0  # length of a liar's belief; both libraries cut every memory to 1
     memory: tuple[int, ...] = (1, 2, 3)  # generations a library may keep, for its tuning
     ranks: tuple[int, ...] = ()  # sizes the testament may choose from, if not just one
     like: str = ""  # not tuned: every arm keeps its settings of this world
@@ -167,6 +177,8 @@ WORLDS = {
     # the body looks for a new garden at every fourth meal, and the author's garden expires
     # at the 20th; here it expires at the 14th and the 27th
     "off the grid": Place(replace(BASE, gardens=3), like="expiry"),
+    # one death in 32 is a liar who claims ten times the certainty anyone can have
+    "loud liar": Place(BASE, liars=1 / 32, loud=10.0, like="base"),
 }
 AUTHORS = ("base", "expiry", "colour")
 
@@ -197,7 +209,7 @@ def lie(world: World, generation: int, share: float) -> tuple[np.ndarray, np.nda
     return liars, garden, int(world.truth(generation)[1] + rng.integers(1, eco.delays)) % eco.delays
 
 
-def corrupt(culture, world: World, share: float) -> None:
+def corrupt(culture, world: World, share: float, loud: float = 1.0) -> None:
     """Liars live honestly and lie once, at death, each in the form its culture asks for."""
     honest = "_last_words" if isinstance(culture, controls.Library) else "last_words"
     speak, culture.now_lying = getattr(culture, honest), 0
@@ -211,7 +223,7 @@ def corrupt(culture, world: World, share: float) -> None:
         delay = np.eye(world.ecology.delays)[lag]
         if isinstance(culture, controls.Library):
             return garden, delay
-        return (garden.T if isinstance(culture, Testament) else garden), delay, 0.0
+        return (loud * garden.T if isinstance(culture, Testament) else garden), delay, 0.0
 
     setattr(culture, honest, last_words)
 
@@ -231,7 +243,8 @@ def oracle(place: Place, world: World, settings: Mapping):
     return eat
 
 
-CULTURES = {"testament": Testament, "library": controls.Library, "blending": BlendingLibrary}
+CULTURES = {"testament": Testament, "library": controls.Library, "blending": BlendingLibrary,
+            "capped": CappedTestament}
 FIXED = {"library": {"reread": True}}
 
 
@@ -241,7 +254,7 @@ def curve(arm: str, place: Place, seed: int, settings: Mapping) -> np.ndarray:
     if arm in CULTURES:
         culture = CULTURES[arm](eco, **{**FIXED.get(arm, {}), **settings})
         if place.liars:
-            corrupt(culture, world, place.liars)
+            corrupt(culture, world, place.liars, place.loud)
 
         def eat(_, season):
             return culture.generation(season).eaten
@@ -301,6 +314,8 @@ def variants(name: str, record: Mapping) -> dict[str, tuple[str, dict]]:
         out = {arm: (arm, his[arm]) for arm in ARMS if arm != "blending"}
         found = json.loads(arms.TUNING_FILE.read_text("utf-8"))[name]["testament"]["chosen"]
         out["testament at tuned odds"] = ("testament", found)  # added after the first scores
+        if name == "base":
+            out["testament with a cap"] = ("capped", his["testament"])  # added last
         out["testament told rank 8"] = ("testament", {**his["testament"], "rank": 8})
     else:
         out = {arm: (arm, record[arm]["chosen"]) for arm in ARMS if arm != "blending"}
@@ -345,6 +360,8 @@ def table() -> None:
                            ("blending at even odds", "testament at even odds"),
                            ("blending at even odds", "testament"),
                            ("blending", "testament at tuned odds"),
+                           ("testament with a cap", "testament"),
+                           ("testament with a cap", "library"),
                            ("testament told rank 8", "testament")):
             if arm in food and other in food:
                 print("   {} - {}: {:+.4f} [{:+.4f}, {:+.4f}]".format(

@@ -73,7 +73,8 @@ def test_two_peoples_use_their_own_plane_and_share_everything_else():
 def test_the_same_dead_tell_the_same_lie_in_every_culture(arm):
     world = World(SMALL, 0)
     settings = READER if arm == "blending" else {
-        **review.FIXED.get(arm, {}), **review.arms.first_settings(arm, "base")}
+        **review.FIXED.get(arm, {}),
+        **review.arms.first_settings("testament" if arm == "capped" else arm, "base")}
     culture = review.CULTURES[arm](SMALL, **settings)
     told, name = [], "_last_words" if arm == "library" else "last_words"
     corrupt(culture, world, 0.5)
@@ -89,6 +90,19 @@ def test_the_same_dead_tell_the_same_lie_in_every_culture(arm):
             same = belief.size == garden.size and np.allclose(belief.ravel(), garden.ravel())
             assert same == lies
             assert (vote[delay] == 1) or not lies
+
+
+def test_one_loud_belief_takes_over_the_object_unless_its_length_is_capped():
+    settings = review.arms.first_settings("testament", "base")
+    lied = np.eye(SMALL.cues)[:1]
+    share = []
+    for kind in (review.Testament, review.CappedTestament):
+        will, world = kind(SMALL, **settings), World(SMALL, 0)
+        for g in range(6):
+            will.generation(world.season(g, era=0))
+        will.write(10 * lied.T, np.eye(SMALL.delays)[0], 0.0)
+        share.append(float(((lied @ will.where) ** 2).sum() / (will.where**2).sum()))
+    assert share[0] > 0.5 > 0.2 > share[1]
 
 
 def test_the_reviewed_curve_of_the_authors_arms_is_his_curve():
