@@ -105,6 +105,29 @@ assert Run.resume("half.run").advance(100).fingerprint() == going.advance(100).f
 
 A saved run loads only known classes, and only under the code that wrote it.
 
+## The requirements, measured with this package
+
+Seeds 11000-11011, which nobody had looked at before; 12 seeds, 10,000 ticks. "Firm" means that the whole interval clears
+the line. The runs are in `gates-11000-11011.jsonl`. Do not use these seeds as fresh ones again.
+
+| | | Section 8 (24 seeds) | Section 16 (12 seeds) | Here (12 seeds) | |
+|---|---|---|---|---|---|
+| G1 | rule, at most 0.4 | 0.061 [0.020, 0.103] | 0.123 [0.051, 0.194] | 0.158 [0.027, 0.288] | pass, firm |
+| G2 | alone - rule, at least 0.15 | 0.268 [0.225, 0.311] | 0.280 [0.182, 0.377] | 0.216 [0.153, 0.279] | pass, firm |
+| G3 | watch - alone, at least 0.15 | 0.254 [0.196, 0.313] | 0.227 [0.152, 0.302] | 0.223 [0.138, 0.307] | pass, not firm |
+| G4 | net2, at most 0.8 | 0.742 [0.687, 0.797] | 0.796 [0.755, 0.837] | 0.726 [0.664, 0.788] | pass, firm |
+| G5 | neighbours - hermits of one age | 0.194 [0.127, 0.261] | | 0.212 [0.133, 0.290] | pass, firm |
+| G6 | tablets - alone | 0.218 [0.158, 0.278] | | 0.197 [0.109, 0.285] | pass, firm |
+| G6 | both - watch, no line | -0.016 [-0.034, 0.002] | | -0.012 [-0.044, 0.021] | |
+| G7 | CPU seconds per 1,000 ticks, at most 30 | 17.4 | | 21.3, on a busy machine | pass |
+| | watch | 0.584 [0.525, 0.643] | 0.629 [0.581, 0.677] | 0.596 [0.549, 0.643] | |
+| | told the principles, no memory | 0.722 [0.651, 0.794] | 0.749 [0.682, 0.816] | 0.637 [0.532, 0.743] | |
+| | practical ceiling, `told_pooled` | 0.935 [0.920, 0.950] | 0.944 [0.924, 0.963] | 0.918 [0.902, 0.934] | |
+
+G8 holds: a resting village makes no food. The room above the strongest rival, `told_pooled` - `net2`, is
+0.192 [0.132, 0.251]. Told the principles but without memory, people did not clearly beat watching here:
+0.041 [-0.060, 0.142] in score. In the opening score they did, by 0.188 [0.117, 0.260].
+
 ## Things to know
 
 - **The opening score differs from section 6 of the design.** That section says that it counts pits a village has never
