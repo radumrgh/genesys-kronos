@@ -1,0 +1,76 @@
+
+=== old
+arm          score                            people lived                     people hunger wasted infant migrants ground  cpu/1000 mean max
+random       0.000 [0.000, 0.000] n=24        0.000 [0.000, 0.000] n=24           31   0.86   0.01   0.07    0.88    1.00      0.3   0.4
+oracle       1.000 [1.000, 1.000] n=24        1.000 [1.000, 1.000] n=24           50   0.00   0.75   0.00    0.00    1.00      0.4   0.5
+rule         0.104 [0.056, 0.152] n=24        -199.127 [-611.903, 213.649] n=24    37   0.59   0.20   0.21    0.64    1.00      0.4   0.5
+alone        0.345 [0.287, 0.403] n=24        0.918 [0.858, 0.978] n=24           48   0.20   0.39   0.03    0.13    1.00      1.0   1.3
+watch        0.583 [0.544, 0.623] n=24        1.042 [0.906, 1.178] n=24           49   0.03   0.60   0.00    0.05    1.00      1.2   1.4
+hermits      0.540 [0.500, 0.581] n=24        1.027 [0.909, 1.144] n=24           49   0.06   0.58   0.01    0.06    1.00      1.0   1.4
+G1 rule <= 0.4                               0.104 [0.056, 0.152] n=24          firm
+G2 alone - rule >= 0.15                      0.241 [0.186, 0.296] n=24          firm
+G3 watch - alone >= 0.15                     0.238 [0.179, 0.297] n=24          firm
+F1 deaths from hunger >= 1/3                 0.026 [-0.022, 0.074] n=24         FAIL
+F1 (or) food wasted <= 1/3                   0.602 [0.515, 0.688] n=24          FAIL
+F2b better half / worse half >= 1.25         1.05 [0.96, 1.14] n=24             FAIL
+   rank correlation 0.022 [-0.013, 0.058] n=24
+F2a can watch / cannot watch >= 1.25         2.01 [1.51, 2.68] n=24             firm
+F3 lone village, people >= 20                48.134 [46.576, 49.693] n=24       firm
+F3 newcomers who are children >= 0.9         0.873 [0.770, 0.976] n=24          FAIL
+F4 swing 0.3 [-0.1, 0.8] n=24 against half the gap 0.6; villages that fell below a quarter: 0.00  pass
+
+=== crowded
+arm          score                            people lived                     people hunger wasted infant migrants ground  cpu/1000 mean max
+random       0.000 [0.000, 0.000] n=24        0.000 [0.000, 0.000] n=24           31   0.88   0.00   0.07    0.90    0.98      0.6   0.8
+oracle       1.000 [1.000, 1.000] n=24        1.000 [1.000, 1.000] n=24          286   0.15   0.04   0.00    0.05    0.47      0.9   1.7
+steward      1.195 [1.102, 1.288] n=24        1.213 [1.108, 1.319] n=24          310   0.16   0.04   0.00    0.04    0.42      0.9   1.5
+rule         0.068 [0.031, 0.105] n=24        0.062 [0.027, 0.097] n=24           51   0.60   0.00   0.17    0.67    0.82      0.6   0.7
+alone        0.310 [0.251, 0.369] n=24        0.300 [0.237, 0.363] n=24          107   0.68   0.00   0.21    0.18    0.61      2.0   4.3
+watch        0.653 [0.568, 0.739] n=24        0.660 [0.573, 0.747] n=24          190   0.22   0.00   0.04    0.08    0.45      3.4   6.7
+net2         0.793 [0.644, 0.942] n=12        0.828 [0.667, 0.990] n=12          213   0.26   0.00   0.00    0.14    0.47     17.2  27.2
+hermits      0.618 [0.528, 0.708] n=24        0.626 [0.533, 0.718] n=24          179   0.39   0.00   0.18    0.08    0.45      3.2   6.4
+imitator     0.150 [0.101, 0.199] n=24        0.147 [0.097, 0.197] n=24           82   0.63   0.00   0.17    0.45    0.75      0.8   1.3
+net          0.747 [0.613, 0.880] n=12        0.780 [0.637, 0.922] n=12          203   0.26   0.00   0.00    0.15    0.48      9.7  17.6
+told_pooled  0.999 [0.934, 1.063] n=12        1.032 [0.964, 1.101] n=12          269   0.14   0.01   0.00    0.10    0.42     19.1  26.7
+G1 rule <= 0.4                               0.068 [0.031, 0.105] n=24          firm
+G2 alone - rule >= 0.15                      0.242 [0.173, 0.311] n=24          firm
+G3 watch - alone >= 0.15                     0.343 [0.264, 0.422] n=24          firm
+G4 net <= 0.8                                0.747 [0.613, 0.880] n=12          pass
+G4 net2 <= 0.8                               0.793 [0.644, 0.942] n=12          pass
+   watch - imitator: 0.503 [0.415, 0.591] n=24
+   net2 - watch: 0.147 [-0.050, 0.344] n=12
+   told_pooled - net2: 0.205 [0.090, 0.321] n=12
+   secondary scale, 1 = steward:
+      rule         0.061 [0.030, 0.093] n=24
+      alone        0.263 [0.216, 0.310] n=24
+      imitator     0.135 [0.089, 0.182] n=24
+      watch        0.548 [0.492, 0.603] n=24
+      net          0.631 [0.541, 0.720] n=12
+      net2         0.668 [0.575, 0.761] n=12
+      told_pooled  0.852 [0.793, 0.911] n=12
+      oracle       0.861 [0.803, 0.919] n=24
+F1 deaths from hunger >= 1/3                 0.224 [0.152, 0.297] n=24          FAIL
+F1 (or) food wasted <= 1/3                   0.000 [-0.000, 0.000] n=24         firm
+F2b better half / worse half >= 1.25         1.51 [1.42, 1.60] n=23             firm
+   rank correlation 0.260 [0.228, 0.292] n=23
+F2a can watch / cannot watch >= 1.25         26.84 [11.51, 62.56] n=24          firm
+F3 lone village, people >= 20                106.799 [75.913, 137.686] n=24     firm
+F3 newcomers who are children >= 0.9         0.815 [0.684, 0.946] n=24          FAIL
+F4 swing 30.0 [25.0, 34.9] n=24 against half the gap 41.5; villages that fell below a quarter: 0.00  pass
+old random       swing/mean 0.10 [0.09, 0.12] n=24  lowest/mean 0.77 [0.74, 0.80] n=24 worst 0.63  highest/mean 1.23 [1.19, 1.27] n=24
+old oracle       swing/mean 0.00 [-0.00, 0.01] n=24  lowest/mean 0.99 [0.98, 1.00] n=24 worst 0.88  highest/mean 1.00 [1.00, 1.00] n=24
+old rule         swing/mean 0.19 [0.13, 0.25] n=24  lowest/mean 0.67 [0.58, 0.75] n=24 worst 0.40  highest/mean 1.35 [1.22, 1.47] n=24
+old alone        swing/mean 0.05 [0.02, 0.07] n=24  lowest/mean 0.88 [0.81, 0.95] n=24 worst 0.54  highest/mean 1.04 [1.01, 1.06] n=24
+old watch        swing/mean 0.01 [-0.00, 0.02] n=24  lowest/mean 0.98 [0.96, 1.01] n=24 worst 0.79  highest/mean 1.01 [0.99, 1.03] n=24
+old hermits      swing/mean 0.01 [-0.00, 0.03] n=24  lowest/mean 0.96 [0.92, 1.00] n=24 worst 0.64  highest/mean 1.02 [0.99, 1.04] n=24
+crowded random       swing/mean 0.11 [0.10, 0.11] n=24  lowest/mean 0.76 [0.73, 0.78] n=24 worst 0.59  highest/mean 1.25 [1.21, 1.28] n=24
+crowded oracle       swing/mean 0.14 [0.09, 0.19] n=24  lowest/mean 0.71 [0.61, 0.81] n=24 worst 0.30  highest/mean 1.30 [1.19, 1.40] n=24
+crowded steward      swing/mean 0.13 [0.08, 0.17] n=24  lowest/mean 0.71 [0.62, 0.81] n=24 worst 0.34  highest/mean 1.23 [1.14, 1.31] n=24
+crowded rule         swing/mean 0.21 [0.17, 0.25] n=24  lowest/mean 0.62 [0.55, 0.69] n=24 worst 0.22  highest/mean 1.49 [1.39, 1.59] n=24
+crowded alone        swing/mean 0.14 [0.12, 0.17] n=24  lowest/mean 0.74 [0.71, 0.77] n=24 worst 0.58  highest/mean 1.30 [1.25, 1.35] n=24
+crowded watch        swing/mean 0.18 [0.15, 0.22] n=24  lowest/mean 0.65 [0.60, 0.70] n=24 worst 0.34  highest/mean 1.36 [1.29, 1.44] n=24
+crowded net2         swing/mean 0.19 [0.13, 0.24] n=12  lowest/mean 0.61 [0.51, 0.70] n=12 worst 0.31  highest/mean 1.36 [1.24, 1.48] n=12
+crowded hermits      swing/mean 0.16 [0.13, 0.19] n=24  lowest/mean 0.70 [0.66, 0.74] n=24 worst 0.45  highest/mean 1.31 [1.25, 1.38] n=24
+crowded imitator     swing/mean 0.24 [0.21, 0.28] n=24  lowest/mean 0.55 [0.50, 0.60] n=24 worst 0.31  highest/mean 1.49 [1.41, 1.58] n=24
+crowded net          swing/mean 0.19 [0.15, 0.24] n=12  lowest/mean 0.62 [0.53, 0.71] n=12 worst 0.37  highest/mean 1.39 [1.27, 1.50] n=12
+crowded told_pooled  swing/mean 0.15 [0.06, 0.25] n=12  lowest/mean 0.70 [0.55, 0.85] n=12 worst 0.33  highest/mean 1.31 [1.12, 1.50] n=12
