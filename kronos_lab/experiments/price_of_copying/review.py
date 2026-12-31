@@ -31,8 +31,15 @@ fresh ones from 3000):
   as good as the truth from 1,500 pots of any set, so most of the author's cost of sameness
   should be gone.
 
-The last five points were left out of the first commit by a failed edit. They were added
-minutes after the fresh run had started and before any of its output was opened.
+Added after 20 fresh valleys had been looked at. There ``rich`` cost 0.058 [-0.021, 0.137] of
+knowledge at equal pots, which decides nothing. So this one question gets valleys of its own
+(world ``long``, valleys 4000 to 4159, all run whatever they show): **does imitation cost at
+least 0.05 of knowledge at equal pots and pits (``loners_beside_rich`` minus ``rich``, reader
+told the form)?** The spread of 0.17 seen so far gives an interval of about 0.027 each way. The
+author's copying and sameness contrasts are repeated on the same valleys.
+
+The last five points of the list were left out of the first commit by a failed edit. They were
+added minutes after the fresh run had started and before any of its output was opened.
 """
 
 from __future__ import annotations
@@ -61,6 +68,7 @@ FIRST_FRESH = 3000
 # name of a world: what differs from Craft
 WORLDS: dict[str, dict] = {
     "craft": {},
+    "long": {},  # Craft again, more valleys and fewer sets
     "null": {},
     "soft": {"beta": 1.0},
     "sharp": {"beta": 12.0},
@@ -611,23 +619,24 @@ def study(valley: Valley, pots: Pots, seed: int, menus=None, truth: bool = True)
 
 def one_valley(name: str, seed: int) -> dict[str, dict]:
     valley, rng = Valley(name, seed), np.random.default_rng([seed, 91])
-    main = name == "craft"
+    main, long = name == "craft", name == "long"
     runs, facts = {}, {}
-    for habit in ("loners", "watchers", *(("rich",) if main else ())):
+    for habit in ("loners", "watchers", *(("rich",) if main or long else ())):
         runs[habit], facts[habit] = live(valley, habit)
     share = equal_shares([runs["loners"], runs["watchers"]], EQUAL)
     sets = {habit: draw(runs[habit], share, rng) for habit in ("loners", "watchers")}
     corners = replaced(valley, sets["watchers"], rng)
-    sets |= corners if main else {k: corners[k] for k in ("far_repeated", "far_once")}
+    sets |= corners if main else {k: corners[k] for k in ("far_repeated", "far_once")[long:]}
     if main or valley.null:
         sets["random"] = random_set(valley, sets["watchers"], rng)
     blank = Reader(valley, seed)
     imagined = blank.mean + blank.sd * rng.standard_normal((32, blank.size))
     menus = None
-    if main:
+    if main or long:
         share = equal_shares([runs["loners"], runs["rich"]], EQUAL)
         sets |= {f"{habit}_beside_rich" if habit == "loners" else habit: draw(runs[habit], share, rng)
                  for habit in ("loners", "rich")}
+    if main:
         menus = []
         for pit in range(UNSEEN, UNSEEN + EXAM):  # recipes that are good in some imagined valley
             guess = blank.guess(valley.look(pit)).astype("f4")
