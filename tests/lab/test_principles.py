@@ -237,3 +237,12 @@ def test_the_control_was_searched_as_hard_as_the_learners():
     assert {trials(name) for name in ("features", "regimes", "neighbours")} == {24}
     second = json.loads((arms.FOLDER / "tuning" / "second.json").read_text("utf-8"))
     assert len(second["recipes"]["trials"]) == len(second["neighbours"]["trials"]) == 24
+
+
+def test_the_saved_result_is_one_full_run_of_the_frozen_claims_on_unseen_valleys():
+    result = json.loads((arms.FOLDER / "result.json").read_text("utf-8"))
+    frozen = json.loads((arms.FOLDER / "claims.json").read_text("utf-8"))
+    assert [c["name"] for c in result["claims"]] == [c["name"] for c in frozen["claims"]]
+    assert result["seeds"] == list(range(1000, 1000 + EXPERIMENT.full_seeds))
+    assert set(result["arms"]) == set(EXPERIMENT.arms)
+    assert all(len(series["score"]) == 48 for series in result["arms"].values())
