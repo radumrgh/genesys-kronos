@@ -222,3 +222,12 @@ def test_the_commands_run(capsys, tmp_path):
     out = capsys.readouterr().out
     assert "| Heir - watch |" in out and "net2, was not run" in out
     assert "sees the richest person's pot exactly" in out
+
+
+def test_going_on_takes_seed_and_warm_up_from_the_file(capsys, tmp_path):
+    file = str(tmp_path / "r")
+    cli.main(["run", "rule", "--seed", "3", "--ticks", "60", "--warmup", "20", "--save", file])
+    cli.main(["run", "rule", "--resume", file, "--ticks", "80", "--no-score"])
+    assert '"warmup": 20' in capsys.readouterr().out
+    with pytest.raises(SystemExit, match="holds seed 3"):
+        cli.main(["run", "rule", "--resume", file, "--seed", "4", "--ticks", "80"])

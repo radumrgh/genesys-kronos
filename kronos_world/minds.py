@@ -9,6 +9,7 @@ people, and it must then say so in ``breaks_physics``.
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import NamedTuple
@@ -75,7 +76,7 @@ def _apply_settings(mind: object, settings: Mapping[str, object]) -> None:
             raise TypeError(f"{type(mind).__name__} has no setting {name!r}")
         if name in ("breaks_physics", "needs_valley"):
             raise TypeError(f"{name} belongs to the class, so that no arm can hide it")
-        setattr(mind, name, value)
+        setattr(mind, name, deepcopy(value))  # or it would be a memory shared by all
 
 
 class Mind:
@@ -186,8 +187,8 @@ def _numbers(values: Sequence[float], limit: int, what: str) -> np.ndarray:
         raise ValueError(f"a {what} of {len(numbers)} numbers, but only {limit} are stated")
     if not np.isfinite(numbers).all():
         raise ValueError(f"a {what} must hold finite numbers")
-    numbers.flags.writeable = False
-    return numbers
+    # Backed by bytes, so that no reader can make it writable again.
+    return np.frombuffer(numbers.tobytes()) if len(numbers) else NO_NUMBERS
 
 
 class PersonalVillage(Mind):

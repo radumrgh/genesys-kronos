@@ -14,7 +14,9 @@ python -m kronos_world gates --seeds 100-107 --workers 2           # G1 to G8; -
 ```
 
 `compare` always adds `watch`, the strongest rival that respects the physics. `--out runs.jsonl` keeps finished runs, so
-that a long job can be stopped and repeated; a run is reused only if the code has not changed.
+that a long job can be stopped and repeated. A run is reused only if this package, the files of the mind's class and its
+parents, and the settings have not changed. Other modules that a mind imports are not looked at: after changing one, use a
+new file.
 
 A score is `(food - random) / (oracle - random)` in the same valley, over ticks 4,000 to 10,000. Next to it stand the
 opening score, the share of food that no body could hold, deaths from hunger, people and children. Intervals are 95% t
@@ -65,7 +67,25 @@ and compare it from the command line: `python -m kronos_world compare my_module:
 
 **What it can see.** `self.eyes` answers only for what section 5 of the design calls visible: who is alive, busy, how old
 and how well fed; the open pits, their number and look; which pit each person's last pot came from; which tablets stand;
-and the durations and needs that everybody knows. Anything else raises `HiddenError`.
+and the durations and needs that everybody knows. Anything else raises `HiddenError`. What it returns is a copy: it stays
+as it was seen.
+
+| `self.eyes.` | |
+|---|---|
+| `alive`, `busy`, `age`, `energy`, `last_pit` | one value per person; `busy` is ticks until free, `last_pit` is -1 without a pot |
+| `pit_number`, `pit_look` | one per open pit, by its place 0 to 5. The number stays with a pit for ever; the place is reused |
+| `tablet_stands` | one per tablet place |
+| `me`, `my_age`, `my_energy`, `tick` | |
+| `open_place(number)`, `neighbours_with_a_pot()` | the place of a pit or None; the people who can be watched |
+| `gather_ticks`, `living_cost`, `energy_cap`, ... | the known rules, listed in `eyes.py` |
+
+**What it can do.** `decide` returns a plan, a list with at least one action: `cook(place, recipe)`, `watch(person)`,
+`read(tablet)`, `write(Inscription(look, pit, recipe, food))` or `rest(ticks)`. A plan is not interrupted, so a mind that
+wants to look around on every free tick returns one action at a time. A recipe is five numbers: treatment (0 to 5) times 2
+plus strength (0 or 1), and -1 for an unused step.
+
+**What it learns.** `news.how` is `"ate"`, `"saw"` or `"read"`; `news.source` is the person watched or the tablet; then
+`look`, `pit`, `recipe` and `food`. A worn mark of a tablet is -2.
 
 **Chance** comes from `self.random`, a stream of this person's own. With any other source, runs cannot be repeated.
 
@@ -81,7 +101,8 @@ The stated sizes are 0 unless the class says otherwise, and more is refused. The
 `testament_places` testaments in `Valley.estate`. Reports show how many numbers passed. The hooks take nobody's time:
 that is an addition to the physics, and a claim made with them has to say so.
 
-Python cannot stop two minds from sharing a global or a class attribute. Do not do it; a reviewer will look for it.
+Python cannot stop two minds from sharing a global or a class attribute, nor a `Mind` from rebuilding the whole valley from
+its `seed`. Do not do it; a reviewer will look for it.
 
 **A mind for the whole village** (`Mind`) decides for everybody from one object. The ported rivals need it because their
 people share one random stream. A class that shares memory or looks at hidden state must say so in `breaks_physics`, which
@@ -130,6 +151,9 @@ G8 holds: a resting village makes no food. The room above the strongest rival, `
 
 ## Things to know
 
+- **How well fed somebody is can be seen exactly,** so the exact food of a neighbour's pot can be worked out, unless it
+  filled them up. Section 5 of the design says that it cannot be seen. It is worth nothing to a watcher: -0.018
+  [-0.042, 0.007] in score (seeds 100-105, 5,000 ticks).
 - **The opening score differs from section 6 of the design.** That section says that it counts pits a village has never
   seen. The script behind its table also counted pits dug before tick 2,000, if they had given 1,200 pots by then: mostly
   the first pits, opened by people who knew nothing. Here only pits opened after tick 2,000 count. On the same 12 seeds

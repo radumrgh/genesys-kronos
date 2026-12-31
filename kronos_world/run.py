@@ -137,8 +137,8 @@ class Run:
             kind, argument, notes = mind.act()
             age = valley.age.copy()
             news, born = valley.step(kind, argument, notes)
+            self.record.add(valley, age, kind, news)  # before a mind can change the news
             mind.after(news, born, valley.died)
-            self.record.add(valley, age, kind, news)
         self.cpu_seconds += time.process_time() - started
         return self
 
@@ -203,7 +203,8 @@ class Run:
         header = {
             "code": checkpoint.code_version(self.arm.mind),
             "arm": self.arm.name,
-            "settings": dict(self.arm.settings),
+            "settings": checkpoint.settings_key(self.arm.settings),
+            "settings_shown": repr(self.arm.settings),
             "seed": self.seed,
             "cpu_seconds": self.cpu_seconds,
         }
@@ -226,8 +227,9 @@ class Run:
         arm = arm or ARMS.get(header["arm"])
         if arm is None:
             raise ResumeError(f"give the arm {header['arm']!r} to resume it")
-        if (arm.name, dict(arm.settings)) != (header["arm"], header["settings"]):
-            raise ResumeError(f"this is a run of {header['arm']!r} {header['settings']}")
+        key = checkpoint.settings_key(arm.settings)
+        if (arm.name, key) != (header["arm"], header["settings"]):
+            raise ResumeError(f"this is a run of {header['arm']!r} {header['settings_shown']}")
         if checkpoint.code_version(arm.mind) != header["code"]:
             raise ResumeError("the code has changed since this run was saved")
         run = cls.__new__(cls)

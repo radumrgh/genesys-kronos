@@ -125,6 +125,13 @@ def load(
     return _Unpickler(io.BytesIO(blob), outside or {}, extra).load()
 
 
+def settings_key(settings: Mapping[str, object]) -> str:
+    """Identifies the settings of an arm by content; ``repr`` shortens arrays and shows
+    the address of an object, which the next object may get.
+    """
+    return hashlib.blake2b(dump(sorted(settings.items())), digest_size=16).hexdigest()
+
+
 def code_version(*classes: type) -> str:
     """Identifies the code that wrote a state: this package, numpy, and the given classes
     with everything they inherit from.

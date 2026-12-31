@@ -74,7 +74,7 @@ def _parser() -> argparse.ArgumentParser:
 
     one = commands.add_parser("run", parents=[length], help="one arm in one valley")
     one.add_argument("arm", type=arm)
-    one.add_argument("--seed", type=int, default=0)
+    one.add_argument("--seed", type=int, help="0 if not given; a saved state has its own")
     one.add_argument("--save", type=Path, help="write the state at the end, to go on later")
     one.add_argument("--resume", type=Path, help="go on from a saved state up to --ticks")
     one.add_argument("--no-score", action="store_true", help="skip the runs that set the scale")
@@ -106,11 +106,13 @@ def _list() -> None:
 def _run(args: argparse.Namespace) -> None:
     if args.resume:
         going = Run.resume(args.resume, args.arm)
-        if going.seed != args.seed:
+        if args.seed not in (None, going.seed):
             raise SystemExit(f"{args.resume} holds seed {going.seed}")
         args.warmup = going.record.warmup
+        if args.ticks <= args.warmup:
+            raise SystemExit(f"{args.resume} has a warm-up of {args.warmup} ticks")
     else:
-        going = Run(args.arm, args.seed, warmup=args.warmup)
+        going = Run(args.arm, args.seed or 0, warmup=args.warmup)
     if going.valley.tick > args.ticks:
         raise SystemExit(f"{args.resume} is already at tick {going.valley.tick}")
     going.advance(args.ticks - going.valley.tick)
@@ -118,7 +120,7 @@ def _run(args: argparse.Namespace) -> None:
         going.save(args.save)
     result = going.result()
     if not args.no_score:
-        ends = scale_ends(args.seed, args.ticks, args.warmup)
+        ends = scale_ends(going.seed, args.ticks, args.warmup)
         result = {"score": score(result["food"], ends), **result}
     print(json.dumps(result, indent=2))
 
@@ -163,7 +165,8 @@ def _gates(args: argparse.Namespace) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = _parser()
     args = parser.parse_args(argv)
-    if args.command != "list" and not 0 <= args.warmup < args.ticks:
+    fresh = args.command != "list" and not getattr(args, "resume", None)
+    if fresh and not 0 <= args.warmup < args.ticks:
         parser.error("--warmup must be shorter than --ticks")
     if args.command == "list":
         _list()

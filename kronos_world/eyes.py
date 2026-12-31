@@ -41,8 +41,8 @@ class HiddenError(AttributeError):
 class Eyes:
     """The view of one person, ``me``, or of nobody in particular (``me`` is None).
 
-    It holds read-only views of the visible arrays and no way back to the valley, so a
-    mind can neither read a hidden fact by accident nor change the world by looking.
+    It hands out copies of the visible arrays, so what a mind keeps stays as it was seen
+    and cannot change the world, and it holds no way back to the valley.
     """
 
     __slots__ = ("me", "_seen")
@@ -53,7 +53,8 @@ class Eyes:
 
     def __getattr__(self, name: str):
         if not name.startswith("_") and name in self._seen:
-            return self._seen[name]
+            value = self._seen[name]
+            return value.copy() if isinstance(value, np.ndarray) else value
         raise HiddenError(f"hidden from people: {name}")
 
     @property

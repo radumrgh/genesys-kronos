@@ -66,12 +66,12 @@ def test_the_mind_of_a_person_has_no_path_to_other_minds_or_the_valley():
 
 def test_looking_cannot_change_the_world(valley):
     eyes = Eyes(visible_part(valley), 3)
+    before = {name: getattr(valley, name).copy() for name in VISIBLE}
     for name in VISIBLE:
-        with pytest.raises(ValueError):
-            getattr(eyes, name)[0] = 1
-    before = valley.alive.copy()
+        getattr(eyes, name)[0] = 1
     eyes.neighbours_with_a_pot()
-    np.testing.assert_array_equal(valley.alive, before)
+    for name in VISIBLE:
+        np.testing.assert_array_equal(getattr(valley, name), before[name])
 
 
 def test_the_view_follows_the_valley(valley):

@@ -258,6 +258,8 @@ class Valley:
     def _write(self, who: np.ndarray, note: Mapping[int, Inscription] | None) -> None:
         for person in who:
             look, pit, recipe, food = note[person]
+            if len(recipe) != MAX_STEPS or not np.isin(recipe, range(NOTHING, CODES)).all():
+                raise ValueError(f"a tablet holds {MAX_STEPS} steps of a recipe, not {recipe}")
             self.busy[person] = self.config.write_ticks - 1
             empty = np.flatnonzero(~self.tablet_stands)
             if len(empty):

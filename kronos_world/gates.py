@@ -43,13 +43,17 @@ def run_many(
     """Every arm on every seed. With ``store``, finished runs are kept there and reused.
 
     A stored run is only reused if the settings of the arm and the code of the world and
-    of the mind are unchanged.
+    of the mind are unchanged. Modules that the mind imports are not looked at.
     """
-    chosen = {arm.name: arm for arm in map(find_arm, arms)}
+    chosen: dict[str, Arm] = {}
+    for arm in map(find_arm, arms):
+        if any(not _same(arm, other.get(arm.name, arm)) for other in (chosen, ARMS)):
+            raise ValueError(f"there are two arms called {arm.name!r}")
+        chosen.setdefault(arm.name, arm)
     found: dict[str, dict[int, Result]] = {name: {} for name in chosen}
     codes = {name: _version(arm) for name, arm in chosen.items()}
     if store is not None and store.exists():
-        for line in store.read_text(encoding="utf-8").splitlines():
+        for line in _whole_lines(store):
             old = json.loads(line)
             wanted = (codes.get(old["arm"]), ticks, warmup)
             if (old["code"], old["ticks"], old["warmup"]) == wanted and old["seed"] in seeds:
@@ -70,8 +74,22 @@ def run_many(
     return found
 
 
+def _same(one: Arm, other: Arm) -> bool:
+    keys = (checkpoint.settings_key(arm.settings) for arm in (one, other))
+    return one is other or (one.mind is other.mind and next(keys) == next(keys))
+
+
+def _whole_lines(store: Path) -> list[str]:
+    """The lines of a store, after removing one that a killed job left unfinished."""
+    text = store.read_text(encoding="utf-8")
+    whole = text[: text.rfind("\n") + 1]
+    if whole != text:
+        store.write_text(whole, encoding="utf-8")
+    return whole.splitlines()
+
+
 def _version(arm: Arm) -> str:
-    settings = repr(sorted(arm.settings.items()))
+    settings = checkpoint.settings_key(arm.settings)
     return f"{checkpoint.code_version(arm.mind)} {arm.mind.__qualname__} {settings}"
 
 
