@@ -506,6 +506,63 @@ def invent(world: str, seeds: Sequence[int]) -> None:
         print(json.dumps(row), flush=True)
 
 
+class _OwnLuck(learners.Scale):
+    """The luck of a pot estimated from the lesson, and food without floor or ceiling. The author hands
+    his learners 0.2, which is the true value, and bounds just outside the true range."""
+
+    luck = 0.2
+
+    def __init__(self, heap, name):
+        super().__init__(heap, name)
+        self.noise = self.noise * self.luck / 0.2
+
+    def food(self, out):
+        seen = out * self.width + self.centre
+        return seen.exp() if self.log else seen**2
+
+
+def _uninstructed(seed: int) -> Lesson:
+    """The village's pots if nobody were born with the prototype's instinct, which was tuned on 40 valleys
+    and so holds something of what all valleys share."""
+    proto = prototype()
+    agents, usual = proto.agents, proto.agents._I
+    agents._I = usual[0], np.full_like(usual[1], -1), np.full_like(usual[2], controls.PLAIN)
+    agents._C.clear()
+    try:
+        pots, looks = proto.principles.pots("watch", valley_of(seed), proto.config, valley.VILLAGE_UNTIL)
+    finally:
+        agents._I = usual
+        agents._C.clear()
+    pits, eaten, food = zip(*pots[:15_000], strict=True)
+    return Lesson(np.array(pits), np.array(eaten), np.array(food), {p: looks[p] for p in set(pits)})
+
+
+def handed(seeds: Sequence[int]) -> None:
+    """What the contender owes to numbers it was handed, and to the instinct of those who cooked."""
+    (settings, guard), book = arms.chosen("neighbours"), arms.chosen("recipes")[0]
+
+    def contender(heap, seed):
+        mind = learners.Neighbours(heap, seed, settings)
+        return valley.forecast(arms.guarded(mind, heap, guard), seed)
+
+    for seed in seeds:
+        given = lesson(seed, arms.LESSON)
+        heap, bare = valley.heap(given), valley.heap(_uninstructed(seed))
+        where = np.unique(np.column_stack([given.pit, given.recipe]), axis=0, return_inverse=True)[1].ravel()
+        spread = np.log(given.food) - heap.log_food[where]
+        _OwnLuck.luck = float((spread @ spread / (len(where) - len(heap.count))) ** 0.5)
+        row = {"seed": seed, "luck": _OwnLuck.luck, "neighbours": contender(heap, seed),
+               "recipes": valley.forecast(controls.recipe_book(heap, book), seed),
+               "neighbours, no instinct": contender(bare, seed),
+               "recipes, no instinct": valley.forecast(controls.recipe_book(bare, book), seed)}
+        usual, learners.Scale = learners.Scale, _OwnLuck
+        try:
+            row["neighbours, own luck"] = contender(heap, seed)
+        finally:
+            learners.Scale = usual
+        print(json.dumps({k: round(v, 4) for k, v in row.items()}), flush=True)
+
+
 def rescue() -> None:
     """The better learner on the author's tuning seeds, with two amounts of freedom."""
     settings = arms.chosen("neighbours")[0]
@@ -580,6 +637,8 @@ if __name__ == "__main__":
         tune_all(rest[0], rest[1:])
     elif what == "invent":
         invent(rest[0], list(eval(rest[1])))
+    elif what == "handed":
+        handed(list(eval(rest[0])))
     elif what == "rescue":
         rescue()
     elif what == "score":

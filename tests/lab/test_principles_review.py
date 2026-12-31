@@ -1,5 +1,7 @@
 """Tests of the independent review of the principles experiment."""
 
+import json
+
 import numpy as np
 import pytest
 
@@ -132,3 +134,21 @@ def test_inventing_without_the_big_table_gives_what_the_planner_gives():
         got, expected = ours[caution](look), theirs[caution, 9](look)
         np.testing.assert_array_equal(got[0], expected[0])
         assert got[1] == pytest.approx(expected[1], rel=1e-3)
+
+
+def test_the_record_holds_what_the_review_says():
+    record = json.loads(review.RECORD.read_text("utf-8"))
+    fresh = {arm: {metric: {s: v for s, v in values.items() if int(s) in review.FRESH_SEEDS}
+                   for metric, values in series.items()} for arm, series in record.items()}
+    against = {rival: review.gain(fresh, "score", "neighbours", rival, 0.05)
+               for rival in ("recipes", "stored")}
+    assert all(verdict.seeds == len(review.FRESH_SEEDS) for verdict in against.values())
+    assert against["recipes"].status == "undecided"
+    assert against["stored"].status == "refuted"  # it comes within 0.05
+    assert against["stored"].ci_low < 0
+
+
+def test_the_stronger_book_was_searched_as_hard_as_the_contender():
+    settings = json.loads(review.SETTINGS.read_text("utf-8"))
+    trials = settings[f"stored@{arms.LESSON}"]["trials"]
+    assert [t["seeds"] for t in trials] == [8] * 24 + [32] * 24
