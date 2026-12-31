@@ -23,7 +23,7 @@ So understanding alone, with no memory of any pit, is worth as much as the best 
 **Is it ready?** Ready for research on knowledge. Not ready for research on survival. Six of the eight requirements pass clearly on 24 fresh valleys, and two pass with a reservation:
 
 - *Written records* are possible, cost work and wear away, but they add nothing where people can simply watch each other.
-- *Not solved by a simple method* holds, but only just: the strongest one, which is given a free and perfect shared memory, reaches 0.74 against a limit of 0.80.
+- *Not solved by a simple method* holds, but only just: the strongest one, which is given a free and perfect shared memory, reaches 0.74 against a limit of 0.80, and 0.80 on twelve further valleys (section 16).
 
 One fault is not covered by any requirement, and we found it late: **food is too plentiful once people share.** In a watching village about two thirds of the food feeds nobody. The old village had the same fault. We tried to repair it twice and failed: the change that makes food matter to a village kills the people who learn alone. Until that is solved, this world can measure what people know, not whether knowing keeps them alive.
 
@@ -172,7 +172,7 @@ A tablet has the format of one recipe. It cannot state a principle except as an 
 | G1 | Fixed rule at most 0.4 | 0.061 [0.020, 0.103] | pass, firm |
 | G2 | Learning adds 0.15 | +0.268 [0.225, 0.311] | pass, firm |
 | G3 | Others add 0.15 | +0.254 [0.196, 0.313]; watchers ate 11% fewer pots | pass, firm |
-| G4 | Simple social learners at most 0.8 | strongest, a free perfect memory with a net ensemble: 0.742 [0.687, 0.797] | pass, by a hair at the interval's edge |
+| G4 | Simple social learners at most 0.8 | strongest, a free perfect memory with a net ensemble: 0.742 [0.687, 0.797] | pass, by a hair; on 12 further seeds 0.796 [0.755, 0.837], see section 16 |
 | G5 | A life is too short | see below | pass, firm |
 | G6 | Records possible, not free or perfect | alone +0.218 [0.158, 0.278]; with watching -0.016 [-0.034, 0.002] | pass, but redundant |
 | G7 | 30 CPU seconds per 1,000 ticks | world 0.3; watcher 0.7; table 3.4; heaviest rival 10.0 (worst 11.5) | pass, firm |
@@ -334,5 +334,12 @@ gave the recorded food to the last digit for random, oracle and watching.
 | Watching | 0.584 [0.525, 0.643] | 0.629 [0.581, 0.677] |
 | G2, learning adds | +0.268 [0.225, 0.311] | +0.280 [0.182, 0.377] |
 | G3, others add | +0.254 [0.196, 0.313] | +0.227 [0.152, 0.302] |
+| Shared neural net | 0.722 [0.655, 0.788] | 0.770 [0.727, 0.814] |
+| **G4, larger net ensemble** | 0.742 [0.687, 0.797] | **0.796 [0.755, 0.837]** |
+| Told the principles, no memory | 0.722 [0.651, 0.794] | 0.749 [0.682, 0.816] |
+| Practical ceiling, `told_pooled` | 0.935 [0.920, 0.950] | 0.944 [0.924, 0.963] |
 
-G4 and the practical ceiling are being repeated on the same seeds; until then they rest on seeds 6000-6023 alone.
+**G4 is on the line.** On the new seeds the strongest rival passes on the mean by 0.004 and its interval crosses 0.8.
+Over all 36 seeds it scores 0.760 [0.721, 0.799]. The room up to the practical ceiling is real and smaller than
+first measured: 0.148 [0.110, 0.185] on the new seeds, 0.178 [0.147, 0.209] over all 36. So judge a new
+architecture by its paired gain over the strongest rival, not by whether that rival stays under 0.8.
