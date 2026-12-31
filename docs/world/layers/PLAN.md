@@ -89,3 +89,10 @@ gives the prototype's scores: watcher 0.579 against 0.584 (difference -0.004 [-0
 with the Python mind in `check_fast.py`. The compiled mind thinks about every pit before every pot, so change 3 above no longer applies.
 What this allows, fixed before the full run: **all arms on all 24 seeds 14000-14023, two runs per seed averaged.** Arms, settings and the rule stay as they were.
 If a verdict hangs on an interval that crosses 0.03, the arms concerned may be extended to seeds 14024-14047; this will be said in the table.
+
+## Group G, added after seed 14000 had been seen
+
+The perfect trial chooser as planned was not perfect: it cooks the best of 20 variations even when that is worse than what the person already does. In
+the full stack C it therefore costs food. Group G repeats the two stacks with trials that are cooked only when truly better (`R2`, `C2`), one layer removed
+at a time, adds the arm "nobody watches at all" to both, and fills the table principles x pit sense (`X_...`). Same seeds, two runs each. The planned arms are reported as they are.
+**The removal numbers used for the rule are those of R2 and C2**, because R and C are not the best stacks.
