@@ -19,15 +19,20 @@ The control gets the same number of tuning trials as each learner.
 
 **Seeds.** The smallest of 24, 36 and 48 with a forecast chance of at least 0.8 that every claim
 is decided the way the forecast mean points. If none reaches that, 48.
+
+    python -m kronos_lab.experiments.principles.power CONTENDER      # writes power.json
 """
 
 from __future__ import annotations
 
+import json
 import math
-from collections.abc import Mapping
+import sys
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import norm, t as student_t
 
 SCORE_AT_LEAST = 0.30
 SHARE_OF_ROOM = 0.25
@@ -39,5 +44,48 @@ SEED_CHOICES = (24, 36, 48)
 
 def gain_over_recipes(record: Mapping) -> float:
     """The threshold of the third claim, from the scores of two arms on the power seeds."""
-    room = np.mean(record["truth"]) - np.mean(record["recipes"])
+    room = float(np.mean(record["truth"]) - np.mean(record["recipes"]))
     return max(LEAST_GAIN, math.ceil(round(100 * SHARE_OF_ROOM * room, 6)) / 100)
+
+
+def chance_decided(gains: Sequence[float], needed: float, seeds: int) -> dict[str, float]:
+    """What an interval over so many seeds would look like if the spread stays as measured."""
+    gains = np.asarray(gains)
+    error = gains.std(ddof=1) / seeds**0.5
+    half = student_t.ppf(0.975, seeds - 1) * error
+    room = abs(gains.mean() - needed)
+    return {"needed": needed, "gain": round(float(gains.mean()), 4),
+            "half_width": round(float(half), 4),
+            "chance_decided": round(float(norm.cdf((room - half) / error)), 3)}
+
+
+def forecast(record: Mapping, seeds: int) -> list[dict[str, float]]:
+    score = {arm: np.array(values) for arm, values in record.items() if isinstance(values, list)}
+    contender = score["contender"]
+    return [chance_decided(contender, SCORE_AT_LEAST, seeds),
+            chance_decided(contender - score["contender@life"], 0.0, seeds),
+            chance_decided(contender - score["recipes"], gain_over_recipes(record), seeds)]
+
+
+def full_seeds(record: Mapping) -> int:
+    for seeds in SEED_CHOICES:
+        if min(claim["chance_decided"] for claim in forecast(record, seeds)) >= 0.8:
+            return seeds
+    return SEED_CHOICES[-1]
+
+
+def main(contender: str) -> None:
+    from kronos_lab.experiments.principles import arms
+
+    record: dict = {"contender_is": contender, "seeds": [int(s) for s in SEEDS]}
+    for name, arm in (("truth", "truth"), ("recipes", "recipes"), ("contender", contender),
+                      ("contender@life", f"{contender}@life")):
+        record[name] = [round(arms.run(arm, seed, "full")["score"], 5) for seed in SEEDS]
+        print(name, round(float(np.mean(record[name])), 4), record[name], flush=True)
+    record["forecast"] = {str(seeds): forecast(record, seeds) for seeds in SEED_CHOICES}
+    RECORD.write_text(json.dumps(record, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps(record["forecast"], indent=1), "full seeds:", full_seeds(record))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])
