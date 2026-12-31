@@ -1,0 +1,30 @@
+{
+  "key": "principles",
+  "full_seeds": 48,
+  "claims": [
+    {
+      "name": "15,000 village pots are enough to score 0.30",
+      "metric": "score",
+      "contender": "neighbours",
+      "opponent": null,
+      "min_gain": 0.3,
+      "higher_is_better": true
+    },
+    {
+      "name": "a village teaches more than one lonely life",
+      "metric": "score",
+      "contender": "neighbours",
+      "opponent": "neighbours@life",
+      "min_gain": 0.0,
+      "higher_is_better": true
+    },
+    {
+      "name": "more than a book of the best average recipes",
+      "metric": "score",
+      "contender": "neighbours",
+      "opponent": "recipes",
+      "min_gain": 0.05,
+      "higher_is_better": true
+    }
+  ]
+}
