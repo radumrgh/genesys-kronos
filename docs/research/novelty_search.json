@@ -1,0 +1,502 @@
+{
+ "search": [
+  {
+   "works": [
+    {
+     "title": "Discovering and transmitting abstract knowledge over generations (Prystawski, Frank, Goodman; CogSci 2026)",
+     "year": "2026",
+     "link": "https://escholarship.org/uc/item/753715pj",
+     "read_or_summary": "SEARCH SUMMARY ONLY. eScholarship, PsyArXiv and the Stanford pages were blocked. The summaries quoted the abstract and a talk abstract.",
+     "what_it_shows": "In a crafting game, items combine by abstract hidden rules. Human individuals played 40 rounds; chains of four people played 10 rounds each and passed on written messages. Individuals improved significantly, chains did not. The messages varied a lot in how helpful they were, and the authors suggest that learning selectively from the good ones may be essential. They say existing experiments mostly study the passing on of specific, concrete facts, not generalizable abstract knowledge. An accompanying talk was titled 'Discovering and (occasionally) transmitting abstract knowledge in a crafting game'.",
+     "how_close": "The closest work found: the same question in almost the same kind of world. Differences: humans with language, chains of only four, no village, and no sign in the summaries that recipes expire. No simple learners and no comparison of passing on principles against passing on recipes were visible to me. It must be read in full before any claim of novelty."
+    },
+    {
+     "title": "Semantic knowledge guides innovation and drives cultural evolution (Yaman, Tian, Lindström; PNAS 2026, arXiv 2510.12837)",
+     "year": "2025 preprint, 2026 PNAS",
+     "link": "https://arxiv.org/abs/2510.12837",
+     "read_or_summary": "READ IN PART: abstract, introduction, most of the model description, first results and discussion of arXiv v1. The methods, supplement and PNAS version were not read.",
+     "what_it_shows": "In an agent model with no language model, each agent learns a small embedding of items from successful combinations, and children inherit the parent's embedding with noise. Generalizable knowledge and success-biased copying are synergistic: together they give about twice the repertoire of copying alone. In the experiment (N=1,243), people without familiar meanings did no better than random bots, even with social learning.",
+     "how_close": "Very close, and the strongest claim of prior art: a society of simple learners that inherits generalizable knowledge. Differences: its rules are visible one combination at a time, its world is fixed, and its knowledge is item similarity, not a hidden process seen only through a final result. The authors say such knowledge 'is unlikely to become outdated', but I saw no test of that; expiring recipes would test it."
+    },
+    {
+     "title": "Computational principles underlying the evolution of cultural learning mechanisms (Roberts-Gaal, Cushman; CogSci 2023)",
+     "year": "2023",
+     "link": "https://escholarship.org/uc/item/78c4w10j",
+     "read_or_summary": "SEARCH SUMMARY ONLY (eScholarship blocked).",
+     "what_it_shows": "Evolutionary simulations set model-free social learning (copy the action) against model-based social learning (acquire the causal model). Environmental volatility decides which wins. Model-based learners can succeed even when volatility is high, because a causal model partly protects them from change. The two types can coexist.",
+     "how_close": "The closest theoretical answer to 'when do principles beat recipes under expiry?'. As far as the summaries show, it asks which strategy evolves, not whether a society can discover the principles from poor data. Read it before claiming that expiry favours principles as a new result."
+    },
+    {
+     "title": "Causal understanding is not necessary for the improvement of culturally evolving technology (Derex, Bonnefon, Boyd, Mesoudi; Nature Human Behaviour)",
+     "year": "2019",
+     "link": "https://www.nature.com/articles/s41562-019-0567-9",
+     "read_or_summary": "SEARCH SUMMARY ONLY (Nature and PMC blocked; abstract seen in the summaries).",
+     "what_it_shows": "Chains of students improved a wheel with movable weights over generations while their understanding did not improve. People formed simple theories about one salient dimension. Passing the theories on did not speed up progress, and it narrowed later learners' exploration.",
+     "how_close": "The classic statement that a society holds recipes and not principles. It also warns that inherited wrong theories can hurt. Difference: one fixed task, so understanding had little chance to pay off on new cases."
+    },
+    {
+     "title": "Technical reasoning is important for cumulative technological culture (Osiurak, Lasserre, Arbanti, Brogniart, Bluet, Navarro, Reynaud; Nature Human Behaviour)",
+     "year": "2021",
+     "link": "https://ideas.repec.org/a/nat/nathum/v5y2021i12d10.1038_s41562-021-01159-9.html",
+     "read_or_summary": "SEARCH SUMMARY ONLY (part of the abstract, and later papers that describe it).",
+     "what_it_shows": "The direct reply to Derex 2019: improvement of a physical system over generations is accompanied by increased understanding of it.",
+     "how_close": "The other side of the debate. Together with Derex 2019 it shows that the human evidence conflicts and depends on how understanding is measured. That supports measuring understanding by behaviour on never-seen cases."
+    },
+    {
+     "title": "Human socio-technical evolution through the lens of an abstracted-wheel experiment: a critical look at a micro-society laboratory study (Högberg and colleagues; PLoS ONE)",
+     "year": "2024",
+     "link": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0310503",
+     "read_or_summary": "SEARCH SUMMARY ONLY (PLoS and PMC blocked).",
+     "what_it_shows": "A partial replication of the wheel study with two added conditions, verbalised reasons and selective learning. Participants increased their reasoning ability, and their ability to convey useful theories, by building. The authors argue that such experiments measure behaviour only and say little about cognition.",
+     "how_close": "Shows that the dispute was still live in 2024, and that the wheel task is a weak instrument for deciding it."
+    },
+    {
+     "title": "Cumulative Culture (Derex; Open Encyclopedia of Cognitive Science)",
+     "year": "2026",
+     "link": "https://oecs.mit.edu/pub/6bvu7f8m/release/1",
+     "read_or_summary": "SEARCH SUMMARY ONLY (site blocked). The key sentence appeared in two separate searches.",
+     "what_it_shows": "A review by the lead author of the 2019 study. It says: 'The extent to which cumulative culture depends on, or is merely enhanced by, causal reasoning thus remains an open question.'",
+     "how_close": "The best citation that the general question is open. It speaks of human culture, not of machine learners."
+    },
+    {
+     "title": "Artificial Generational Intelligence: Cultural Accumulation in Reinforcement Learning (Cook, Lu, Hughes, Leibo, Foerster; NeurIPS 2024)",
+     "year": "2024",
+     "link": "https://arxiv.org/abs/2406.00392",
+     "read_or_summary": "READ THROUGH A TOOL SUMMARY of the arXiv HTML; I did not check the numbers myself.",
+     "what_it_shows": "Reinforcement learners that watch the previous generation, and then act alone, beat single-lifetime learners with the same total experience. Too much or too little reliance on the older generation hurts. Tasks: a digit sequence, a goal order in a grid, and a travelling salesman problem.",
+     "how_close": "The main machine-learning precedent for generations of simple learners. What builds up is the solution to one task instance, shown by behaviour. In the summary I found no test of whether general principles are passed on, or of what happens when solutions expire."
+    },
+    {
+     "title": "Lossy communication constrains iterated learning (Prystawski, Arumugam, Goodman)",
+     "year": "2025",
+     "link": "https://arxiv.org/abs/2511.18220",
+     "read_or_summary": "READ THROUGH A TOOL SUMMARY of about nine tenths of the arXiv HTML.",
+     "what_it_shows": "Chains of Bayesian learners pass their posterior through a channel of limited capacity. Low capacity can end worse than the first learner's flat prior, middle capacity plateaus, and high capacity accumulates. Choosing whom to learn from partly makes up for a poor channel. It builds on Beppu and Griffiths (2009), where a perfectly passed posterior makes a chain equal to one learner who saw all the data.",
+     "how_close": "The theory behind an object written one death at a time; it explains why that object can match a central statistician. According to the summary, hierarchical knowledge is not discussed: what is passed on is a belief about one fixed quantity, not a prior over many tasks."
+    },
+    {
+     "title": "Overcoming Individual Limitations Through Distributed Computation: Rational Information Accumulation in Multigenerational Populations (Hardy, Krafft, Thompson, Griffiths)",
+     "year": "2022",
+     "link": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9542743",
+     "read_or_summary": "SEARCH SUMMARY ONLY (PMC and the Princeton page blocked).",
+     "what_it_shows": "A simple rule, sampling from what others chose and then adding one's own evidence, lets a population perform distributed Bayesian inference that no single member could. Two large behavioural experiments compare people with the Bayesian ideal.",
+     "how_close": "Prior art for 'a village has enough data where one life has not'. The summary shows accumulation of information about specific choices, not of the hidden rules behind them."
+    },
+    {
+     "title": "Language and Experience: A Computational Model of Social Learning in Complex Tasks (Colas, Mills, Prystawski, Tessler, Goodman, Andreas, Tenenbaum; ICLR 2026)",
+     "year": "2025 preprint, 2026 ICLR",
+     "link": "https://arxiv.org/abs/2509.00074",
+     "read_or_summary": "READ IN PART: abstract, opening, generational experiment and discussion.",
+     "what_it_shows": "Agents infer the rules of a video game as a small program and leave advice for the next agent, over ten generations with two lives each. Performance rises in all games not already mastered by the first generation. Two games show relapses, which the authors call the 'brittleness of single-teacher transmission', and they suggest several teachers or choosing the teacher.",
+     "how_close": "A working case where explicit rules, not only solutions, pass between machine generations. But the form of the rules is given in advance, a language model carries the messages, and each chain stays in one game. It matches the 'told the form' condition in Craft, not discovery of the form."
+    },
+    {
+     "title": "Emergent social transmission of model-based representations without inference (Keßler, Bautista-Salinero, Tennie, Wu)",
+     "year": "2026",
+     "link": "https://arxiv.org/abs/2604.05777",
+     "read_or_summary": "READ THROUGH A TOOL SUMMARY of the arXiv HTML.",
+     "what_it_shows": "In a grid foraging simulation, learners who only have their actions or values nudged by an expert still end up with a more expert-like model of the world, provided they are model-based learners. Model-free copiers collapse when the expert leaves or the start changes.",
+     "how_close": "Suggests that plain watching can carry understanding if the watcher builds a model. One expert, one learner, no generations. The authors say they did not change 'the underlying environmental structure itself', so transfer of principles is untested."
+    }
+   ],
+   "already_answered": [
+    "That a society can improve its recipes without understanding them: shown for people (Derex and colleagues 2019), though Osiurak and colleagues 2021 found understanding rising along with improvement. A new demonstration of blind improvement alone would not be new.",
+    "That generations of simple learners beat one lifetime with the same total experience: shown for reinforcement learning (Cook and colleagues, NeurIPS 2024).",
+    "That beliefs passed on one life at a time can equal one learner who saw everything: posterior passing (Beppu and Griffiths 2009, known to me only through later papers and search summaries). A lossy channel can ruin it (Prystawski and colleagues 2025). The 'one death at a time' result belongs in this family.",
+    "That learned general knowledge, inherited by children, adds to copying in a society of simple agents: shown in a fixed world of item combinations where each result is seen at once (Yaman and colleagues, PNAS 2026). So 'principles help a society' is no longer new in general form.",
+    "That copying a causal model can beat copying actions when the world changes: shown in evolutionary simulations according to search summaries (Roberts-Gaal and Cushman 2023).",
+    "That who shares with whom changes collective discovery: well covered. In crafting tasks, a changing network beats full sharing on deceptive tasks (SAPIENS, Nisioti and colleagues 2022, https://arxiv.org/abs/2206.05060, abstract and discussion read). Sharing rules that depend on what agents know beat the baselines by up to 37% (Colas and colleagues 2026, https://arxiv.org/abs/2608.24545, read in part). Network structure is a poor place to look for something new."
+   ],
+   "open_questions": [
+    "STATED OPEN BY AUTHORS: whether cumulative culture depends on causal reasoning or is merely enhanced by it (Derex 2026, quoted in search summaries).",
+    "STATED AS A GAP BY AUTHORS: experiments mostly study the passing on of concrete facts, not of generalizable abstract knowledge. When it was tried in a crafting game, individuals learned and chains did not (Prystawski, Frank and Goodman 2026, search summary). Why chains fail, and whether selecting among many teachers repairs it, looks open. A village of fifty with many deaths is a natural test.",
+    "STATED OPEN BY AUTHORS: which abstractions, beyond rules and win or loss conditions, support robust transfer between generations, and how shared representations could emerge instead of being agreed in advance (Colas and colleagues, ICLR 2026, read).",
+    "STATED OPEN BY AUTHORS: how people learn and update when existing general knowledge is missing or unhelpful, and other ways of inheriting it than direct copying (Yaman and colleagues, read). Their remark that general knowledge is unlikely to become outdated is asserted, not tested in the parts I read.",
+    "STATED UNTESTED BY AUTHORS: whether social transfer of a world model survives a change in the structure of the environment (Keßler and colleagues 2026, tool summary).",
+    "MY READING, NOT AN AUTHOR'S CLAIM: I found no work that combines all of these: a population of simple learners without language models, a hidden process of several steps seen only through its final result, recipes that expire while the process stays fixed, and a measured comparison of passing on principles against passing on recipes, scored on cases never seen before. This is absence in a limited search with several key sites blocked, not proof of novelty.",
+    "MY SUGGESTION FOR A SHARP QUESTION: how much must pass between generations, and in what form, before a society does as well on a brand-new pit as someone told the principles, when no single life has enough data to find them? The opening score already measures this. The necessary rivals are a pooled learner that sees all the data, inherited recipes, inherited embeddings in the style of Yaman and colleagues, and posterior passing.",
+    "WARNING FROM THE LITERATURE: inherited wrong or one-sided theories narrow exploration (Derex 2019; Colas and colleagues, ICLR 2026). Any test should include a false or partial principle, and should measure whether variety in cooking falls."
+   ],
+   "searched": [
+    "Project files read: docs/world/DESIGN.md to the start of section 16, docs/lab/README.md in full, and about the first 60% of docs/lab/testament.md. Nothing was changed there.",
+    "Access: arXiv opened. Blocked: escholarship.org, pmc.ncbi.nlm.nih.gov, nature.com, journals.plos.org, oecs.mit.edu, psyarxiv.org, cocosci.princeton.edu, frisem.github.io. Works found only there are marked as search summaries. The first ones to read in full are Prystawski, Frank and Goodman 2026 and Roberts-Gaal and Cushman 2023.",
+    "Causal understanding against blind copying: the wheel experiment, its replications and critiques, technical reasoning, Hadza bow makers. Harris, Boyd and Wood 2021 (https://www.pubmed.gov/33631097/, search summary) report that skilled bow makers understand some trade-offs but not others.",
+    "Transmission chains and iterated learning: passing on theories, posterior passing, distributed Bayesian inference, inductive biases, priors over priors. The search on hierarchical priors passed between generations found nothing direct.",
+    "Generations in reinforcement learning, cultural accumulation, inherited world models and changing environments.",
+    "Collective innovation in crafting tasks: Wordcraft, Little Alchemy, network structure, sharing protocols, hidden rules of combination. Related and seen only in summary: 'Discovering Hidden Laws in Innovation by Recombination' (Zhao and colleagues, CogSci 2025, https://escholarship.org/uc/item/7ph5j724), where people learn faster when the hidden rules are more compressible.",
+    "Teaching abstractions: 'Teaching Recombinable Motifs Through Simple Examples' (Ham, Zhao, Griffiths, Vélez 2025, https://huangham.github.io/publication/knitting, search summary), where simpler examples helped learners recover reusable parts.",
+    "Theory of recipes and principles: Derex 2022 separates improving the use of known natural phenomena from finding new ones (https://pmc.ncbi.nlm.nih.gov/articles/PMC8666902, search summary). In economic history, Mokyr separates knowledge of nature from techniques; the one search I ran found no agent-based model of that.",
+    "Not covered well: artefacts and written records as carriers, multi-agent meta-learning, and work published only at workshops."
+   ]
+  },
+  {
+   "works": [
+    {
+     "title": "Discovering and transmitting abstract knowledge over generations (Prystawski, Frank, Goodman; CogSci 2026)",
+     "year": "2026",
+     "link": "https://escholarship.org/uc/item/753715pj",
+     "read_or_summary": "SEARCH SUMMARY ONLY (eScholarship was blocked from here). Must be read in full before anything is claimed as new.",
+     "what_it_shows": "Human players of a crafting game in which items combine by hidden abstract rules. Individuals playing 40 rounds improved; chains of four people playing 10 rounds each and passing written messages did not. The helpfulness of messages varied widely, and the authors suggest that learning selectively from good messages may be essential. They say existing experiments mostly study the passing on of concrete facts, not abstract knowledge.",
+     "how_close": "The closest work in question and setting: crafting, hidden rules, short lives, abstract against concrete knowledge. Different in that it uses people and language, one successor at a time, and as far as the summaries show, no expiring recipes and no many-to-one pooling."
+    },
+    {
+     "title": "Agents Cannot Hand Over What They Have Not Yet Understood (Yibo Liu)",
+     "year": "2026",
+     "link": "https://arxiv.org/html/2611.18642",
+     "read_or_summary": "READ through the fetch tool, which answers questions about the page; not read line by line. Single-author preprint.",
+     "what_it_shows": "56 small worlds with hidden rules listed as 323 checkable facts, played by language-model agents. Eight agents with one life each, passing a 300-character note, lose 19% to 48% of learned progress against one agent with full memory. Changing the agent costs nothing measurable; the largest loss on the hardest worlds comes from writing notes from notes. Letting the writer see the full record recovers 44-83% of the loss. Replaying one instance's solution on another reached the goal in at most 5% of cases: notes help only if they state rules.",
+     "how_close": "Very close on 'principles or recipes' and on record against digest. It uses language models, which bring prior knowledge and language, and a chain, not a village. Its warning applies directly: a writer who has not yet understood cannot write the principle, so pooled raw records may beat beliefs."
+    },
+    {
+     "title": "Alchemy: A benchmark and analysis toolkit for meta-reinforcement learning agents (Wang, King and others)",
+     "year": "2021",
+     "link": "https://arxiv.org/abs/2102.02926",
+     "read_or_summary": "READ in part from the PDF text: score table, augmentation experiments, discussion.",
+     "what_it_shows": "Potions change stones by a hidden 'chemistry' redrawn each episode, while the abstract rules behind all chemistries stay fixed. Agents scored 140 and 156, a random heuristic 146, the ideal observer 284, even after 1e9 episodes in the symbolic version. Told the chemistry, the agent came near the ideal observer. In the symbolic version, adding a training task of predicting visible features (counts of stones and potions) also brought it near the ideal, with nothing privileged at test.",
+     "how_close": "Closest machine-learning world: fixed principles above, expiring specifics below, and a very large gap filled only by being told, as in Craft. Easier than Craft because the stone's look can change after each potion, so intermediate steps are visible. Single learner, no society."
+    },
+    {
+     "title": "When Are Compositional Problems Learnable from Verifiable Rewards? (Barzilai, Wolf, Basri; listed by search as 'When Is Compositional Reasoning Learnable from Verifiable Rewards?')",
+     "year": "2026",
+     "link": "https://arxiv.org/html/2602.07992",
+     "read_or_summary": "READ through the fetch tool, about the first half.",
+     "what_it_shows": "Theory of learning a chain of steps when only the final result is checked. Learning is efficient if each correct step alone raises the chance of final success by a constant margin. It is exponentially slow when steps matter only jointly (parity), and the learner can settle on a wrong chain that passes half the time. Which of these happens depends on the problem and on the starting model.",
+     "how_close": "The best theory found for 'only the cooked pot is seen'. It treats a policy trained by reward on one problem class, not recovery of a mechanism, and has no society. It suggests a cheap measurement: how much one correct treatment raises final food when the other steps are at the village's current habits."
+    },
+    {
+     "title": "What Has a Foundation Model Found? Using Inductive Bias to Probe for World Models (Vafa, Chang, Rambachan, Mullainathan; ICML 2025)",
+     "year": "2025",
+     "link": "https://arxiv.org/html/2507.06952v4",
+     "read_or_summary": "READ through the fetch tool, nearly all of the page.",
+     "what_it_shows": "A transformer trained on 10 million simulated solar systems predicts orbits well, yet when adapted to force prediction it behaves as if there were a different law for each sample. A simple nearest-neighbour model given the true state recovers Newton's law in all five test cases. Good prediction is therefore no evidence of holding the principle.",
+     "how_close": "The strongest statement of 'recipes, not principles' for a single large learner, with a test that could be copied: adapt the learner to a new question about the same mechanism and see what law it applies. It sees full trajectories, not only final results."
+    },
+    {
+     "title": "Discovering modular solutions that generalize compositionally (Schug, Kobayashi and others; ICLR 2024)",
+     "year": "2024",
+     "link": "https://arxiv.org/html/2312.15001v2",
+     "read_or_summary": "READ through the fetch tool, about the first 40% of the page.",
+     "what_it_shows": "When tasks mix a few hidden modules, a student who fits the training tasks perfectly recovers the modules up to a linear change, after a number of module combinations only linear in the number of modules. Conditions: every module appears, the combinations are connected, and the student is not much too large. Modular learners then generalise to new combinations; single-block learners did not in the teacher-student test. The authors give no guarantee that training finds the solution, and say it is open why modular networks often collapse into single-block ones.",
+     "how_close": "Gives conditions under which principles are identifiable across tasks. Its modules add up in one layer; Craft applies treatments one after another, with regimes, and shows only a scalar at the end. No theorem we found covers that step."
+    },
+    {
+     "title": "Interpretable Meta-Learning of Physical Systems, CAMEL (Blanke, Lelarge; ICLR 2024)",
+     "year": "2024",
+     "link": "https://arxiv.org/html/2312.00477v2",
+     "read_or_summary": "READ through the fetch tool.",
+     "what_it_shows": "If all systems share a mechanism and differ in a few numbers that enter linearly, a simple architecture recovers those numbers up to a linear change, given more tasks than parameters and the same measurement points in every task. Point charges: under 1% error from 10 training tasks. For nonlinear systems the guarantee is only local.",
+     "how_close": "Close to 'one valley, many pits'. It supports asking everybody to cook a few identical probe recipes at every pit, because the proof needs the same inputs across tasks. Pit conditions in Craft do not enter linearly, so the guarantee does not carry over."
+    },
+    {
+     "title": "Metalearning with Very Few Samples Per Task (Aliakbarpour, Bairaktari, Brown, Smith, Srebro, Ullman; COLT 2024)",
+     "year": "2024",
+     "link": "https://arxiv.org/abs/2312.13978",
+     "read_or_summary": "READ in part: abstract and introduction from the PDF text; proofs not read.",
+     "what_it_shows": "With a shared k-dimensional linear representation, k+2 samples per task are enough to learn what is shared, although they are too few to solve any one of the tasks; k+1 are not enough. Many tasks are then needed: d times (1/error)^O(k).",
+     "how_close": "A clean proof that many lives can hold what no single life can, for linear classifiers. So 'one life is too little, a village is enough' is not new as a principle. It pools all data centrally and says nothing about passing on beliefs or about hidden sequences of steps."
+    },
+    {
+     "title": "Lossy communication constrains iterated learning (Prystawski, Arumugam, Goodman)",
+     "year": "2025",
+     "link": "https://arxiv.org/html/2511.18220",
+     "read_or_summary": "READ through the fetch tool, most of the page.",
+     "what_it_shows": "Bayesian learners pass their posterior through a channel of limited capacity. Below a sharp threshold the chain does worse than its first generation; at middle rates it gains and then stalls; above it knowledge accumulates. A fraction of a bit can decide. Perfect transmission is not needed, but each generation must add information.",
+     "how_close": "The nearest theory for the small object written by the dying. The idea of 'posterior passing' goes back to Beppu and Griffiths (CogSci 2009, search summary only). The task is a simple three-way probability, not a mechanism. It predicts a threshold in the size of the message, which can be tested in Craft."
+    },
+    {
+     "title": "Causal understanding is not necessary for the improvement of culturally evolving technology (Derex, Bonnefon, Boyd, Mesoudi; Nature Human Behaviour)",
+     "year": "2019",
+     "link": "https://www.nature.com/articles/s41562-019-0567-9",
+     "read_or_summary": "SEARCH SUMMARY ONLY (open copies were blocked).",
+     "what_it_shows": "Chains of people improved a wheel to about 71% of the optimum in roughly four generations while their understanding of it did not improve. Letting them pass on written theories did not speed progress, and inherited wrong theories narrowed exploration.",
+     "how_close": "For people and one fixed artefact, the answer to our question was 'recipes only'. That design never made recipes expire, so understanding had little to earn. A later multi-site series (https://pmc.ncbi.nlm.nih.gov/articles/PMC11554191, summary only) appears to dispute the separation of social learning from causal reasoning."
+    },
+    {
+     "title": "Learning to solve complex tasks by growing knowledge culturally across generations (Tessler and others; NeurIPS 2021), and its machine successor Language and Experience (Colas and others, 2025)",
+     "year": "2021 and 2025",
+     "link": "https://arxiv.org/abs/2107.13377 and https://arxiv.org/html/2509.00074",
+     "read_or_summary": "First: READ in part (abstract and discussion from the PDF text). Second: READ through the fetch tool, about two thirds.",
+     "what_it_shows": "In video games people with two lives each, editing one inherited text, progressed about as well as individuals with unlimited lives, and messages grew more abstract. In the successor, artificial agents that hold rules as small programs and pass them on in words improved over ten generations.",
+     "how_close": "A partial 'yes': artificial chains can pass on rules when the learner is given a language in which rules are written and a language model to speak it. That is 'told the form'. Tessler and co-authors say it is possible that language is not necessary, and leave it untested."
+    },
+    {
+     "title": "Meta-Learning of Structured Task Distributions in Humans and Machines (Kumar, Dasgupta, Cohen, Daw, Griffiths; ICLR 2021)",
+     "year": "2021",
+     "link": "https://arxiv.org/abs/2010.02317",
+     "read_or_summary": "SEARCH SUMMARY ONLY (abstract level).",
+     "what_it_shows": "Humans did better on tasks made by a compositional rule; a recurrent meta-learning agent did better on 'null' tasks with matched statistics but no rule. Standard meta-learners preferred surface statistics to structure.",
+     "how_close": "Supplies the control missing in Craft: a valley with matched statistics but no lasting principle. A learner that gains equally in both holds no principles. Single learner, no society."
+    }
+   ],
+   "already_answered": [
+    "Can many short lives together hold what no single life can? Yes, proved for linear shared representations (Aliakbarpour and others, COLT 2024). Do not present this as new.",
+    "Does good prediction or a good score show that a learner holds the principle? No (Vafa and others 2025; Kumar and others 2021, summary only). A separate transfer test is needed. The opening score at an unseen pit is a sound start but is not enough alone.",
+    "Do strong generic learners pick up a fixed rule system from reward alone? In the closest machine world they did not: Alchemy agents stayed near a random heuristic (140 and 156 against 146; ideal 284), and being told the hidden structure repaired it. This was one learner type at a time, in 2021. One search for a later solution found none, which is weak evidence.",
+    "Is learning from final results only always hopeless? No. Theory says it depends on whether a correct step raises final success by itself: efficient if so, exponentially slow if steps count only together (Barzilai and others 2026).",
+    "Can shared mechanisms be recovered across tasks at all? Yes under conditions: enough different tasks, connected coverage, a learner of about the right form and size, and in one result the same probes in every task (Schug and others 2024; Blanke and Lelarge 2024). Both assume additive or linear structure and richer observations than one final number.",
+    "Can technology improve by copying without understanding? Yes, in human chains with one fixed artefact (Derex and others 2019, summary only).",
+    "Is a belief handed from the dying to the newborn a new mechanism? No. It is known as posterior passing (Beppu and Griffiths 2009, summary only), with recent theory on how small the message may be (Prystawski and others 2025). This adds to the project's own finding that Testament is online empirical Bayes. Learning a prior from task to task is also known in bandits: Meta-Thompson sampling (https://ar5iv.arxiv.org/html/2102.06129) and lifelong and federated kernel learning (https://proceedings.mlr.press/v216/schur23a/schur23a.pdf), both summary only.",
+    "Does learning the causal structure pay within one task? Not necessarily. In causal bandits there are cases where finding the structure and earning reward conflict in principle (Shahverdikondori, Etesami, Kiyavash 2025, https://arxiv.org/html/2510.16811v2, read through the fetch tool). It covers a single environment only; it says nothing about many tasks that share the structure.",
+    "Does a model trained only on reward, value and policy work for new behaviour? In MuZero it is accurate near its own habits and increasingly wrong away from them (He and others, https://arxiv.org/html/2306.00840v4, read through the fetch tool). Expect the same of a village net trained on the village's own diet."
+   ],
+   "open_questions": [
+    "THE CENTRAL ONE. Can a society of learners without language, and not told the form, come to hold a lasting mechanism when only final results are seen and recipes expire? We found no work that combines these conditions. That is a gap in our search, not proof of novelty: the 2026 CogSci crafting paper and its references must be read in full first.",
+    "What the authors themselves leave open: Prystawski and others suggest that choosing among good and bad messages may be essential (it is unclear from the summaries whether they tested it); Liu leaves open whether the loss at handover appears in real exploratory tasks and with much longer records; Tessler and others say language may not be necessary and do not test it; Schug and others do not know why modular learners often collapse into single-block ones.",
+    "Identifiability from one final number. We found no theorem for a hidden start, a sequence of nonlinear steps with regimes, and a single noisy scalar at the end. Our own observation, not from a paper: Craft's food depends only on the length of x, so x can be known at best up to rotation or reflection, and the two visible coordinates fix only part of that. Judge learners by predictions for new recipes and pits, never by matching G, H, B and B2.",
+    "Does expiry create understanding? The wheel study had one fixed artefact. Craft can vary how fast pits close and ask whether principles appear only when recipes die quickly. This looks like the most distinctive question the world can put, and it can be refuted: no rise in opening score as expiry gets faster.",
+    "Records or beliefs, for a mechanism. Liu finds that notes written from notes lose most and the full record recovers much of it; the project found that a small object equals a library read by blending, but in a linear world. Which holds when the writer has not understood the mechanism is open. Suggested arms: pooled raw pots, beliefs of the dying, beliefs plus a few well-chosen raw pots, at equal size.",
+    "How small may the message be? Theory predicts a sharp threshold below which inheritance hurts. A sweep of message size in Craft would test it on a mechanism, not on a simple probability.",
+    "Who should run informative experiments? In one task, finding the structure can cost reward. With a mechanism shared by all future pits the cost could be repaid by descendants; we found no result for that case. The project's own difference between varied and habitual cooking is undecided (0.079 [-0.033, 0.191]).",
+    "Controls to add before the first experiment, taken from the works above: (1) a null valley with matched statistics whose treatments act differently at every pit, so no principle exists; (2) a transfer probe on recipes far from the village's habits; (3) Alchemy's remedy, an extra training task of predicting something visible, here the look of the pit or a neighbour's result; (4) a measurement, before any training, of how much one correct treatment raises food while the other steps stay as they are. If that is near zero, failure of outcome-only learners is expected and says little about societies."
+   ],
+   "searched": [
+    "Local files read: docs/world/DESIGN.md, docs/lab/README.md, docs/lab/testament.md. Nothing changed there. Three PDFs and their text are in /tmp/claude-0/s/533883628902/scratchpad/lit-outcome",
+    "In-context learning: generalising to unseen tasks against memorising, task-diversity threshold (also fetched https://arxiv.org/html/2506.05574v2: a specialised solution gives way to a general one as training tasks become more diverse)",
+    "Meta-learning of physical systems with a shared mechanism; modular and compositional generalisation; shared representations with few samples per task",
+    "Latent dynamics from sparse terminal reward; system identification from terminal or endpoint measurements; switched and block-oriented systems (three searches; nothing found for one final scalar only)",
+    "Learning from final outcome with unseen intermediate steps; reward-only world models and MuZero",
+    "Causal discovery across environments, intervention choice, causal bandits; active experiment design for nonlinear systems (nothing closer than the causal-bandit paper)",
+    "Federated, lifelong and hierarchical Bayesian bandits; online empirical Bayes; unknown priors",
+    "Cultural evolution: wheel experiment and follow-ups, transmission of theories, posterior passing, Bayesian chains, generational reinforcement learning (Cook and others 2024, https://arxiv.org/html/2406.00392v2, fetched: what accumulates appears specific to one task instance; https://arxiv.org/html/2311.00651v3, fetched: two agents explore together but share no learned knowledge)",
+    "Pairs of people inferring a common rule across tasks (Scientific Reports 2022, https://www.ncbi.nlm.nih.gov/pmc/articles/PMC9110753/, summary only: pairs improved more than solo players, linked to better understanding of the rule)",
+    "Language-model agent societies discovering hidden rules",
+    "Access: arXiv opened. Blocked: PMLR, NeurIPS datasets proceedings, eScholarship, PMC, ar5iv, Exeter repository and two author pages. OpenReview and Semantic Scholar were not tried. The search tool returns written summaries, so every 'summary only' entry needs checking at the source",
+    "Not covered well: work after 2021 on Alchemy (one search), the 2026 CogSci paper's full text and references, and the human follow-ups to the wheel study"
+   ]
+  },
+  {
+   "works": [
+    {
+     "title": "Semantic knowledge guides innovation and drives cultural evolution (Yaman, Tian, Lindström)",
+     "year": "2025 arXiv; later PNAS",
+     "link": "https://arxiv.org/abs/2510.12837",
+     "read_or_summary": "READ directly, in large part: model, main results, discussion, supplementary figures S2-S11. The values from Figure S4 are my own reading off the plot; the text gives no numbers for it. Supplementary methods not read.",
+     "what_it_shows": "A society of simple learners, no language models. Each agent has a small word2vec-style net that learns which items combine. Agents die and are replaced; a child inherits the parent's net but not its items or recipes, on the stated assumption that inheritance 'primarily transmits generalizable knowledge'. The net plus copying gives about twice the repertoire of copying alone. The supplement compares inheriting the net with inheriting recipes: the two end close together. At 500 generations, by eye: 25 agents about 63 (net) vs 56 (recipes); 50 agents about equal; 100 agents about 77 vs 88, recipes ahead. With much copying (0.5), inheriting the net adds little.",
+     "how_close": "CLOSEST in machinery, and a direct precedent for our planned experiment 2 (beliefs or recipes left by the dead). Differences: its world is fixed, so recipes never expire; each attempt gives a clear success or failure; the 'principle' is item similarity, not a hidden process; there is no blended-library rival and no test on unseen conditions. The authors themselves leave causally opaque problems to future research."
+    },
+    {
+     "title": "Discovering and transmitting abstract knowledge over generations (Prystawski, Frank, Goodman)",
+     "year": "2026, CogSci",
+     "link": "https://github.com/benpry/transmitting-abstract-knowledge (paper.pdf); https://escholarship.org/uc/item/753715pj",
+     "read_or_summary": "READ directly: the paper text from the authors' public repository, except the reference list.",
+     "what_it_shows": "People play a crafting game with hidden abstract rules and random ingredients. Individuals with 40 rounds improve (0.60 per round [0.03, 1.16]). Chains of four people with 10 rounds each, passing written messages, do not improve reliably (0.33 [-0.23, 0.90]); scores drop at each handover. Most messages did contain abstractions. Good messages help a lot (best vs worst: +23.8 points), and a complete statement of the rules helps 20.4 points more than the best human messages.",
+     "how_close": "CLOSEST in question: almost our central question, asked of humans. It says experiments so far study concrete facts rather than generalizable knowledge. It names as future work choosing whom to learn from, or COMBINING several messages. That second idea resembles our result that a library read by blending works. Differences: humans, one teacher per learner, language, values visible at every step, rules that do not make recipes expire."
+    },
+    {
+     "title": "Lossy communication constrains iterated learning (Prystawski, Arumugam, Goodman)",
+     "year": "2025",
+     "link": "https://arxiv.org/abs/2511.18220",
+     "read_or_summary": "READ through an automated summary of about the first 100,000 of 112,000 characters of the full text; not line by line.",
+     "what_it_shows": "Bayesian learners with one observation each pass a compressed posterior to the next, who uses it as a prior. Very low capacity makes a chain worse than one learner, because it passes on misleadingly confident beliefs. Steady accumulation needs roughly 9-10 bits and up in their three-outcome task. It credits Beppu and Griffiths (2009) with showing that a chain passing posteriors can equal one learner who saw all the data.",
+     "how_close": "Very close to the testament: a small belief object, written one life at a time, used as a prior. It explains why overconfidence is dangerous. Differences: one fixed simple quantity, the learners know the form of the problem, no expiry, no separation of what is common from what is local. The authors call this a limited form of cumulative learning and leave complex, open-ended domains to future work."
+    },
+    {
+     "title": "Iterated learning and the cultural ratchet (Beppu, Griffiths)",
+     "year": "2009, CogSci",
+     "link": "https://escholarship.org/content/qt24w0t8c9/qt24w0t8c9.pdf (the link the search returned; site blocked, so I could not confirm it is this paper)",
+     "read_or_summary": "SEARCH SUMMARY ONLY, plus how the 2025 and 2026 papers describe it.",
+     "what_it_shows": "When learners pass on only examples of behaviour, the last learner in the chain does no better than one learning alone. When they pass on their beliefs (posteriors), knowledge accumulates as if one learner had seen everything.",
+     "how_close": "The theoretical root of our testament result: a belief object equal to pooled data is what theory predicts when the learners know the form. So that equality is not new. Our open part starts where the form is unknown and recipes expire."
+    },
+    {
+     "title": "Cultural reinforcement learning: a framework for modeling cumulative culture on a limited channel (Prystawski, Arumugam, Goodman)",
+     "year": "2023, CogSci",
+     "link": "https://escholarship.org/uc/item/40d966rd ; code https://github.com/benpry/cultural-rl",
+     "read_or_summary": "SEARCH SUMMARY of the abstract, plus the code repository's front page through an automated summary. Paper not read.",
+     "what_it_shows": "Bayesian reinforcement learners solve a crafting task and pass a rate-limited message to the next agent. The model reproduces benefits of abstraction and of choosing whom to learn from, and suggests that such choosing can hurt where early exploration is needed. The repository has a switch for whether abstraction is possible and measures the share of abstract statements.",
+     "how_close": "Very close: artificial learners, crafting, generations, abstract against concrete statements. From the repository, the statements appear to come from a language given in advance (rules by colour or by shape). If so, the form of the principles is handed over, which is exactly what our experiment 1 removes. Read this paper in full before claiming novelty."
+    },
+    {
+     "title": "Artificial Generational Intelligence: Cultural Accumulation in Reinforcement Learning (Cook, Lu, Hughes, Leibo, Foerster)",
+     "year": "2024, NeurIPS",
+     "link": "https://arxiv.org/abs/2406.00392",
+     "read_or_summary": "READ through an automated summary of the full text; not line by line.",
+     "what_it_shows": "Neural agents in successive generations watch the previous generation and also explore. They beat a single lifetime with the same total experience on three tasks. Only observed behaviour passes on. Too much reliance on the old generation reduces accumulation.",
+     "how_close": "The main machine-learning reference for generations of non-language learners. It shows accumulation, not principles: within one accumulation run the task stays fixed, so a recipe stays valid. Neither expiry nor passing beliefs is tested."
+    },
+    {
+     "title": "Genes in Intelligent Agents (Feng, Wang, Yang, Geng); 'learngenes'",
+     "year": "2023",
+     "link": "https://arxiv.org/abs/2306.10225",
+     "read_or_summary": "READ in part, directly: results on common knowledge and evolution, discussion, parts of the method.",
+     "what_it_shows": "Fifty agents per generation learn different terrain tasks. The last two layers of tournament winners' policy networks are passed to newborns, the rest is random. After about 90 generations a newborn starts better than a from-scratch agent after half its life. On obstacles not used in training, inheritors do better than pre-trained agents, which can do worse than learning from scratch. The authors explain it by a bottleneck that keeps what is common to tasks.",
+     "how_close": "Same idea as the testament (keep only what the dead had in common) with network pieces instead of a belief. In the parts read the rivals were learning from scratch and pre-training; I saw no pooled-data or library rival. Rewards are dense, unlike a pot seen only when eaten."
+    },
+    {
+     "title": "Causal understanding is not necessary for the improvement of culturally evolving technology (Derex, Bonnefon, Boyd, Mesoudi), and the reply: Technical reasoning is important for cumulative technological culture (Osiurak and colleagues)",
+     "year": "2019 and 2021, both Nature Human Behaviour",
+     "link": "https://www.nature.com/articles/s41562-019-0567-9 ; https://ideas.repec.org/a/nat/nathum/v5y2021i12d10.1038_s41562-021-01159-9.html",
+     "read_or_summary": "SEARCH SUMMARY ONLY for both (host sites of the free copies blocked).",
+     "what_it_shows": "2019: chains of people make a wheel faster over generations while their understanding does not grow, and passing on theories does not speed progress. 2021: in the other group's experiments, improvement goes together with growing understanding. The dispute is largely about how understanding is measured.",
+     "how_close": "The human version of 'principles or only recipes', with a contested answer. In a fixed problem, recipes can improve without understanding. It argues for measuring understanding by behaviour in new conditions, as our opening score does."
+    },
+    {
+     "title": "No Regrets for Learning the Prior in Bandits (Basu, Kveton and colleagues), with Meta-Thompson Sampling as forerunner",
+     "year": "2021",
+     "link": "https://arxiv.org/abs/2107.06196",
+     "read_or_summary": "READ through an automated summary of about the first 100,000 of 163,000 characters. Meta-Thompson Sampling: search summary only.",
+     "what_it_shows": "One learner meets many related tasks and keeps an uncertain belief about the prior they share, updated after each task. The extra cost of not knowing that prior is small when there are many tasks, and results come close to an oracle that knows it. The form of the prior and its spread are assumed known.",
+     "how_close": "The testament in formal dress: replace 'task' with 'life'. It confirms that this part is known, and points to theory we can cite. Unknown spread and non-Gaussian cases are left open."
+    },
+    {
+     "title": "Alchemy: A benchmark and analysis toolkit for meta-reinforcement learning agents (Wang and colleagues, DeepMind)",
+     "year": "2021, NeurIPS Datasets and Benchmarks",
+     "link": "https://arxiv.org/abs/2102.02926",
+     "read_or_summary": "READ through an automated summary of the full text; not line by line.",
+     "what_it_shows": "A potion world with a hidden causal structure. Strong neural agents score 140-156, a random heuristic 146, an ideal Bayesian observer 284. Giving agents the hidden structure or the observer's belief lifts them; so does an added task of predicting features.",
+     "how_close": "No society, but the nearest warning for experiment 1: general learners can fail to pick up a hidden 'chemistry' that a learner told the form exploits fully. The added prediction task is a cheap remedy worth trying."
+    },
+    {
+     "title": "An Efficient Open World Environment for Multi-Agent Social Learning (Ye, Tao, Jaques)",
+     "year": "2025",
+     "link": "https://arxiv.org/abs/2508.15679",
+     "read_or_summary": "READ through an automated summary of the full text; not line by line.",
+     "what_it_shows": "Negative result in a Craftax world with several agents. Learners with an expert present did no better than solo learners (14.4 and 15.4 against 15.4 achievements). Measured cultural transmission was about zero, with or without a social training aid.",
+     "how_close": "A recent case of a social add-on losing to, or only tying with, a simple solo learner in a crafting world without language models. Copying cannot be assumed to appear by itself."
+    },
+    {
+     "title": "More Rules, Longer Lists? Benchmarking Self-Evolving Agents on a Hidden-Rule Curriculum (Qiu, Xu, Shi, Chen, Cai, Luo)",
+     "year": "2026",
+     "link": "https://arxiv.org/abs/2610.40758",
+     "read_or_summary": "READ through an automated summary of the full text; not line by line.",
+     "what_it_shows": "Language-model agents that write their own memory face hidden rules with little feedback. With the main model, the best methods gain at most 5 points over a frozen agent (47.8%), and raw history gets 52.3%. The memories mostly hold lists of seen cases, not the rule. A hint about the form of the rules, or a stronger model, lifts results to about 67-78%.",
+     "how_close": "Our recipes-or-principles question for single language-model agents, with a parallel answer: lists by default, rules when the form is hinted. There is no society and nothing is passed between agents."
+    }
+   ],
+   "already_answered": [
+    "Can a small belief object written one life at a time equal all the pooled data? Yes, in theory, when learners know the form and the belief is passed on faithfully (Beppu and Griffiths 2009, seen in summary; the 2025 lossy-communication paper). The testament's equality with pooled data is therefore expected, not a discovery.",
+    "Can a prior shared by many tasks be learned task by task at small extra cost? Yes, under Gaussian assumptions with known spread (Basu and colleagues 2021).",
+    "Can generations of simple neural learners beat one long life with the same total experience? Yes, on three tasks that stay fixed within a run (Cook and colleagues 2024).",
+    "Can newborns inherit something general instead of recipes, in a society of simple learners with deaths? Yes, this has been built (Yaman and colleagues 2025; learngenes 2023). We cannot claim to be first at that.",
+    "Does inheriting general knowledge beat inheriting recipes? In a fixed world, not clearly: by my reading of one supplementary plot the two end close, general knowledge ahead with 25 agents and recipes ahead with 100. This is one toy world, and the authors draw no conclusion from it in the parts I read.",
+    "Do human chains reliably pass on abstract rules? Not in the one direct test found: chains of four with a single teacher each showed no reliable gain, while long-lived individuals did (Prystawski, Frank, Goodman 2026).",
+    "Do elaborate designs often lose to simple rivals elsewhere? Yes. Offline multi-agent reinforcement learning: simple baselines match or beat the best published results on 35 of 47 datasets (https://arxiv.org/abs/2406.09068, automated summary). Language-model teams: one agent matches or beats five team designs at equal thinking budget, except at the smallest budget or with badly damaged context (https://arxiv.org/abs/2604.02460, automated summary). Agent memory: one product did not beat plain retrieval once retrieval used a better embedding, though on only 88 cases (https://arxiv.org/abs/2606.29914, automated summary). Debate: five methods generally fail to beat simple prompting (https://arxiv.org/abs/2502.08788, search summary). So our eight losses fit a known pattern and are not by themselves new.",
+    "Does repeated copying from teacher to student keep improving? No: a few rounds can help, more rounds underfit (Mobahi, Farajtabar, Bartlett 2020, https://arxiv.org/abs/2002.05715, abstract only)."
+   ],
+   "open_questions": [
+    "Main gap: I found no work that puts these together: simple learners, deaths, recipes that expire while the principles stay, and only the final result visible. This is absence in one evening's search with several sites blocked, not proof that it is new.",
+    "Does expiry decide the contest? In the fixed world of Yaman and colleagues, inheriting recipes does about as well as inheriting general knowledge. A clean test would vary how fast recipes expire, from never to within a lifetime, and look for the point where inherited principles start to win. I found nobody who has drawn that curve. It is my suggestion for the sharpest new result within reach.",
+    "Can learners pick up principles from final results alone WITHOUT being told their form? Alchemy and the hidden-rule benchmark suggest that general learners often fail and that a hint of the form helps greatly. For a society this looks open. It is our experiment 1.",
+    "Does combining several teachers rescue the passing on of abstract knowledge? Prystawski, Frank and Goodman (2026) name choosing a teacher or combining several messages as future work. Our blended library already does this in a simpler world; repeating it in Craft would speak directly to their question.",
+    "How does general knowledge interact with cultural selection in complex, causally opaque problems? Yaman and colleagues call this an important direction for future research. A pot judged only when eaten is such a problem.",
+    "How should beliefs be passed on in complex, open-ended domains, and how much capacity do they need? Left open by the 2025 lossy-communication paper. In Craft one can measure how many numbers a belief about 78 hidden constants needs before it beats a recipe.",
+    "What survives a population collapse: principles or recipes? The debate on population size and lost skills concerns human prehistory and is unsettled (Henrich against Vaesen and colleagues, search summary only). I found no direct test with artificial learners that separates the two kinds of knowledge. It fits our experiment 3.",
+    "Before claiming novelty, read in full: Prystawski, Arumugam and Goodman 2023 (crafting, abstraction, generations), the supplementary methods of Yaman and colleagues (what exactly the recipe heirs received), and Bourahla, Atencia and Euzenat 2022, 'Knowledge transmission and improvement across generations do not need strong selection' (AAMAS). By its abstract, the last has generations of agents improving their knowledge without picking the best teachers; I could not open it (https://hal-cnrs.archives-ouvertes.fr/LIG/hal-03939919v1)."
+   ],
+   "searched": [
+    "Project files read, nothing changed: docs/world/DESIGN.md and docs/lab/README.md in full. Of docs/lab/testament.md I saw only the opening (verdict, idea, birth and death rules), because the output was cut.",
+    "About 35 general web searches; no query named the project, its owner or its repository.",
+    "Topics with useful finds: generational training and cultural accumulation in reinforcement learning; passing beliefs or priors instead of data; abstract against concrete knowledge across generations; crafting games; learned priors across tasks; inherited network pieces; hidden-structure benchmarks; negative results on debate, memory systems, social learning and multi-agent baselines.",
+    "Topics searched with little that is close: model merging (evolutionary merging of language models, search summary only, nothing on turnover of agents); dataset distillation (several 2025-2026 papers report that random subsets or selected real examples are hard to beat, search summary only, nothing on passing knowledge between generations); born-again networks (background only); population collapse (human prehistory debate, search summary only); societies of language-model agents, such as TerraLingua 2026 (https://arxiv.org/abs/2603.16910, automated summary of its first third), where agents die and leave artifacts but principles are not tested.",
+    "Also looked at but not listed as closest: Tessler and colleagues 2021, chains of people learning video games whose later messages hold more abstract strategy (https://arxiv.org/abs/2107.13377, automated summary); Kessler and colleagues 2026, copying an expert can pass on a world model without mind-reading, tested on one expert-learner pair only (https://arxiv.org/abs/2604.05777, automated summary); Nisioti and colleagues 2022, fully connected sharing can fail where changing small groups succeed (https://arxiv.org/abs/2206.05060, read in part); Thompson and colleagues 2022, complex algorithms survive when people can choose whom to learn from (search summary).",
+    "What 'READ' means here: 'directly' = I read the text itself. 'Through an automated summary' = the full page was fetched and a small model answered my questions about it, so details should be checked before they are cited.",
+    "Blocked sites: escholarship.org, repositories.cdlib.org, pmc.ncbi.nlm.nih.gov, osf.io, ore.exeter.ac.uk, ar5iv.labs.arxiv.org, Stanford department pages, frisem.github.io, benpry.netlify.app, www.ifaamas.org and its Liverpool mirror, moex.inria.fr, HAL, and the NeurIPS datasets proceedings. arXiv and GitHub worked."
+   ]
+  }
+ ],
+ "judged": {
+  "candidates": [
+   {
+    "claim": "PRICE OF COPYING. The copying that feeds a village today makes its shared experience poorer in principles. At an equal number of pots, the more of the village that copies, the less a fixed, strong learner can extract about how treatments work, measured by food at a pit nobody has seen. Second, bolder half: when recipes expire fast enough, a village with a small share of people who deliberately cook differently ends up with more food over its whole run than a village where everybody copies.",
+    "why_new": "Known work says that copying or herding makes a group settle on a worse SOLUTION. I found no measurement of what copying costs in transferable knowledge of the MECHANISM, nor of whether later generations repay that cost. This is absence in a limited search, not proof. An unplanned look at the recorded runs supports the first half (12 valleys, told-the-form fitter). At 1,500 pots, random cooking teaches more than the village's own diet by 0.158, interval about 0.01 to 0.31. At 15,000 pots the gain is 0.079, interval -0.033 to 0.191, so undecided. The first 1,500 village pots hold only about 100-270 distinct pit-and-recipe pairs, against about 1,010-1,110 for random cooking. Those 1,500 village pots were not detectably better than one lonely life of 100-150 pots (+0.05, +-0.145). I chose this comparison after seeing the data, so it is a hint and not a result.",
+    "closest_work": "Links marked 'summary' were seen only as search summaries. March 1991, exploration and exploitation in organizational learning: fifty simulated people, value of keeping beliefs diverse (summary, https://arken.nmbu.no/~sigury/AOS_234/320_Pensum/March_91_Exploration%20and%20exploitation.pdf). Banihashem, Collina, Slivkins, ICML 2026: self-interested bandit learners fail to explore together, one fixed problem (abstract through the fetch tool, https://arxiv.org/abs/2602.05835). Dimakopoulou and Van Roy 2018: diversity is needed when many agents share data (summary, https://arxiv.org/abs/1802.01282). Keskin and Zeevi 2018: a learner that always acts on its best guess can lock into a wrong belief (summary, https://scholars.duke.edu/publication/1363469). Xu and colleagues, ICLR 2024: sufficiently diverse tasks can make crude exploration enough, which argues AGAINST our claim (abstract through the fetch tool, https://arxiv.org/abs/2403.01636).",
+    "why_others_care": "Many systems now learn from data produced by populations that copy each other. If the damage is to general understanding and not to today's score, then the usual score hides it. A measured exchange rate, food now against understanding later, would be usable outside this world.",
+    "deciding_experiment": "Vary the share of people who copy: 0, 25, 50, 75, 100%. Record the pots. Give exactly n = 500, 1,500, 5,000 and 15,000 of them, from the same number of pits, to one fixed fitter that is told the form, so the answer does not wait for experiment 1. Score by opening food at unseen pits, 48 fresh valleys, paired. Controls: random cooking; village cooking with treatments changed at random until it has as many distinct pots as random cooking; the same number of DISTINCT pots from each source. The simple rival is an explanation: 'only the count of distinct pots matters'. If that count predicts everything, the law is that count and we must say so. Second half: villages with 0, 5, 10 and 20% odd cooks, compared on total food, against three rivals: the watching village, a village where everybody varies a little more at the same cost, and the shared net. Refuted if knowledge at equal pots does not fall as copying rises, or falls by less than 0.05. A recorded watching run took about 7 CPU seconds, so the villages are cheap. Time one fit before fixing the grid.",
+    "chance": "First half about 60-65%: there is a hint in the data, but it shrinks as pots grow. That something beyond the count of distinct pots is needed: about 30%. Second half, that odd cooks pay for themselves in total food: about 25-30%, because gains of this kind have usually been eaten by their cost here.",
+    "if_negative": "Useful. If copying costs no understanding, a village's ordinary diet is good enough, special explorers can be dropped from every later design, and it supports the view that changing pits supply enough variety by themselves. If only distinct pots count, we gain a one-number forecast of what any village can know."
+   },
+   {
+    "claim": "EXPIRY CURVE. As pits close faster, there is a measurable point where inheriting principles overtakes inheriting recipes. The part that is not obvious: at an equal number of pots, faster closing also raises what the village truly knows about the mechanism, up to a peak, and beyond it knowledge falls because no pit is cooked long enough to be understood.",
+    "why_new": "That recipes lose value when they expire is almost true by definition, so the crossing alone is weak. The new parts are the absolute rise and the peak, in a society that makes its own data and sees only final results. I found nobody who has drawn this curve for learners who must first discover the mechanism. The PNAS model has a fixed world, according to the earlier reading.",
+    "closest_work": "Roberts-Gaal and Cushman 2023: volatility decides whether copying a causal model beats copying actions; the full text is blocked and must be read first (summary, https://escholarship.org/uc/item/78c4w10j). Yaman, Tian, Lindstrom, PNAS 2026: inherited general knowledge or inherited recipes in a fixed world, about equal by an earlier reading of a supplementary plot (https://arxiv.org/abs/2510.12837). Raventos and colleagues 2023: a network goes from memorising tasks to a general method once training tasks are diverse enough (abstract through the fetch tool, https://arxiv.org/abs/2306.15063). Aliakbarpour and colleagues, COLT 2024: many tasks with few samples each can suffice for shared structure (https://arxiv.org/abs/2312.13978). Keskin and Zeevi 2018: drift at a critical rate may free a learner from lock-in (summary, https://scholars.duke.edu/publication/1363469). Together these make the rise plausible, and the first four must be cited as its parents.",
+    "why_others_care": "It would turn an old dispute, whether a culture needs understanding or only copies, into a curve with a turning point that others can test. For machine learning it says when a stream of short-lived tasks is better teaching material than a stable one.",
+    "deciding_experiment": "Vary the size of a pit over about six values, from one that closes several times in a life to one that never closes, with flood risk scaled to match. Compare at equal TOTAL pots, not equal time. Arms: inherited recipes; inherited principles found by the fitter; both. Rivals: watching, the shared neural net, and a recipe library read by blending and chosen by the look of the pit. The last is the most dangerous, because blended recipes can imitate a principle. Controls: a null valley where treatments act differently at every pit, so no principle exists; and pots taken evenly across pits, to separate 'more pits' from 'less copying'. Measure opening food at pits outside the village's habits. Freeze a predicted crossing before the run, from the fitter's learning curve on tuning valleys. Refuted if opening food at equal pots does not rise by 0.05 anywhere along the curve, or if the null valley shows the same rise. Run it first with the fitter told the form, then with the best learner of experiment 1.",
+    "chance": "A crossing against plain inherited recipes: about 65%, but modest news. A crossing against the best blended library: about 40%. The absolute rise at equal pots: about 40%. A clear peak: about 25%. If the learner must not be told the form, multiply by the chance that experiment 1 passes, which I put near one in two.",
+    "if_negative": "Strong. If a blended library stays level at every rate of expiry, then 'principles' are not needed even where the world was built to need them, and that is worth reporting. It would also tell the owner to stop looking for understanding in this world."
+   },
+   {
+    "claim": "A FLOOR UNDER LIFE LENGTH. At a fixed total number of pots, a village can trade more people for shorter lives only down to a floor. Below it, passing on beliefs stops gathering principles however many people are added, while passing on raw pots of the same size keeps working. Above it the two are equal, as in the Testament. The floor is higher when the learner is not told the form.",
+    "why_new": "It joins two known facts that point in opposite directions. With an exact belief, a chain can equal one learner who saw everything. With an approximate belief, errors made in every short life need not average out. I found no test of where one gives way to the other in a society that must recover a hidden process from final results. It gives the Testament a stated range of validity and predicts where it fails.",
+    "closest_work": "Zhang, Duchi, Wainwright 2012/2013: when many machines each fit a part and are averaged, one error term depends only on the data per machine; the idea of a floor follows from this known statistics (summary, https://arxiv.org/abs/1209.4129). Beppu and Griffiths 2009, posterior passing (known through later papers). Prystawski, Arumugam, Goodman 2025: chains fail below a message capacity (https://arxiv.org/abs/2511.18220). Liu 2026: language-model agents omit from notes what they have not worked out, and giving two lives to each writer recovered part of the loss (through the fetch tool, https://arxiv.org/html/2611.18642). Aliakbarpour and colleagues 2024: a sharp minimum number of samples per task (https://arxiv.org/abs/2312.13978).",
+    "why_others_care": "It answers a practical question for any system of short-lived or separate learners: hand on the model or hand on examples? A rule based on experience per learner would apply to federated and continual learning too, if it holds outside Craft.",
+    "deciding_experiment": "Mostly offline, on recorded pots. Fix 15,000 pots and split them into lives of 38, 75, 150, 300, 600 and 1,200. Arms with the same count of numbers passed on: beliefs added one death at a time; beliefs blended by averaging their PREDICTIONS (averaging the hidden numbers would be unfair, because the hidden state can be rotated without changing food); a random choice of raw pots; well-chosen raw pots. Reference: one learner with all pots. Do it twice: told the form, and not told. Then vary the number of lives at fixed length to test 'however many people'. Finish with a few live villages, because living learners also change what is cooked. The simple rival is a random handful of raw pots: if it matches beliefs everywhere, beliefs have no use here. Refuted if beliefs keep gaining from more people at the shortest lives as fast as raw pots do, or if beliefs and raw pots differ by less than 0.05 at every length.",
+    "chance": "About 45% for a clear floor with the form told, about 50% that being told the form changes who wins, about 30% for the full claim. Better odds than an architecture, because the statistics suggest it. The same fact makes it less surprising.",
+    "if_negative": "Good. If beliefs work at every length, the small object is sturdier than theory suggests and can be used without a library. If raw pots win at every length, the Testament belongs to its linear world and should not be carried over to Craft."
+   },
+   {
+    "claim": "TWO FATES. In the same valley, with the same people and the same number of pots, a village that starts with the principles keeps them for good, while one that starts without them never finds them. The gap does not close over many generations, because each village cooks what confirms what it already holds. There is a band of expiry rates in which both fates are stable.",
+    "why_new": "The usual question is whether a society gets better on average. This asks whether its state of knowledge depends on its history. Dependence on starting conditions is known for cultural traits and for single learners. I found no test for knowledge of a mechanism held against knowledge of recipes, in a society that produces its own evidence.",
+    "closest_work": "A 2019 model of interacting cultural traits, where the start decides the end and paradigm shifts show hysteresis (summary, https://arxiv.org/abs/1904.12972). Keskin and Zeevi 2018, lock-in as an attractor of the learner's own policy (summary, https://scholars.duke.edu/publication/1363469). Nguyen and Reddy, ICLR 2025: near the diversity threshold, training runs end either memorising or generalising, rarely in between (summary, https://arxiv.org/abs/2412.00104). In our own records: the Testament's doubt trap, where one village in four stayed stuck for 60 generations.",
+    "why_others_care": "If true, starting knowledge or one well-timed intervention matters more than a better learner, and averages over runs hide two different outcomes. It also bears on systems trained on their own output.",
+    "deciding_experiment": "Give the first generation the true principles, no principles, or false principles of equal confidence. Run long enough for about ten to twenty generations with one fixed learner that passes on beliefs. Compare opening food late in the run, in the same valleys. Then move the rate of expiry slowly up and slowly down, and look for different paths. The simple rival is 'it is only slow': double the run length, and add a pooled learner that sees all pots. If the gap shrinks steadily with time, the claim is dead. Also needed: a village started without principles but fed 5% random cooking. If that alone moves it to the other fate, the mechanism is confirmed. Do not judge by a two-humped histogram alone, because valleys already differ greatly from each other. Run it only after a learner exists that can hold principles.",
+    "chance": "About 20-25%. Convergence is the more likely result, because new pits keep bringing fresh evidence. I list it because the reward is the largest and the villages are cheap once candidates 1 and 2 have run.",
+    "if_negative": "Clear and quotable: starting knowledge washes out, so a society's understanding is set by its world and its habits and not by its history. The decay time of the gap would still be a useful number."
+   }
+  ],
+  "not_new": [
+   "'A village has enough data where one life has not.' Proved for linear shared structure (Aliakbarpour and others, COLT 2024) and familiar from distributed Bayesian inference. In Craft it is a condition of the world, not a discovery.",
+   "'Beliefs written one death at a time equal all the pooled data.' This is posterior passing (Beppu and Griffiths 2009) and online empirical Bayes; learning a prior from task to task is also known for bandits (https://arxiv.org/abs/2107.06196). Our own review already says so.",
+   "'Inheriting general knowledge helps a society of simple learners.' Shown by Yaman, Tian and Lindstrom (PNAS 2026) in a fixed world.",
+   "'Principles beat recipes when the world changes', stated in general. Roberts-Gaal and Cushman (2023) answer a version of it, seen only in summary. Only the shape of the curve, the rise in real knowledge and the comparison with a blended library could be ours.",
+   "'Generations beat one long life.' Cook and others, NeurIPS 2024.",
+   "'Societies improve without understanding.' Derex and others 2019 for people, disputed by Osiurak and others 2021.",
+   "'Diversity helps a group explore' or 'too much sharing hurts'. Old and well covered: March 1991, SAPIENS 2022, concurrent reinforcement learning 2018, bandit social learning 2026.",
+   "'More varied tasks turn memorising into generalising.' Known for in-context learning (Raventos and others 2023; Nguyen and Reddy 2025; Wurgaft and others 2025, https://arxiv.org/abs/2506.17859). Our curve would be the same family in a society that makes its own data.",
+   "'Being told the form helps a great deal' and 'general nets miss a hidden chemistry'. Alchemy (2021) shows both for single learners. Experiment 1 is a necessary gate and not a headline, whichever way it ends.",
+   "'A good score does not prove understanding.' Vafa and others 2025; Kumar and others 2021.",
+   "'Simple methods beat elaborate ones.' Reported in several fields. Our eight losses are honest evidence and fit a known pattern.",
+   "'A smaller message can ruin a chain, with a sharp threshold.' Prystawski, Arumugam and Goodman 2025. Repeating it in Craft would be a replication.",
+   "'Principles survive a plague better than recipes', or the reverse when pits close. In Craft this follows almost directly from how the world is built. Use it as a check, not as a finding.",
+   "A new name for the village, the object or the mind. More cognitive layers are not new in themselves either; they would need to beat the watcher, the shared net and the blending library first.",
+   "LIMITS OF THIS JUDGEMENT. I read DESIGN.md, the lab README and testament.md. For the literature I relied mainly on the list supplied, plus about a dozen general searches and a few abstracts through the fetch tool; I read no paper in full. Sites blocked for me: quillienlab.github.io and the Columbia author page. A 2026 agent model of social recombination by Whitaker and others is therefore unread. Before any claim of novelty, read in full: Roberts-Gaal and Cushman 2023, Prystawski, Arumugam and Goodman 2023, Prystawski, Frank and Goodman 2026, Keskin and Zeevi 2018, and March 1991. The chances given are my judgement, not calculations."
+  ],
+  "best_bet": "Candidate 1, the price of copying, first half first. It has the best odds and already has a hint in our own records. It needs no new kind of mind and does not wait for experiment 1, because a fitter that is told the form can serve as a measuring instrument for how much a village's pots contain. A clear result either way changes what we build next.\n\nThe order I would follow:\n1. Finish experiment 1 as the gate. It decides whether later claims may say 'a society came to hold principles' or only 'a society's experience contained them'.\n2. At the same time, run the offline part of candidate 1 on 48 fresh valleys with claims frozen beforehand. The present hint came from 12 valleys and was not planned.\n3. Use the same recorded pots for candidate 3, the floor under life length, which costs little more.\n4. Then run candidate 2, the expiry curve. It is the best single picture of the owner's question, but it needs the strongest control: a recipe library read by blending.\n5. Try candidate 4 only if a learner exists that can hold principles.\n\nIf candidates 1 and 2 both hold, they combine into one statement worth publishing: a society passes from recipes to principles when its world changes fast enough to undo the sameness that copying creates. I would put that joint result at about one in five. Do not announce it before the works listed as unread have been read in full.\n\nA fair expectation for the owner: a modest, solid new measurement is likely enough to be worth the work. A large discovery is possible but not probable. The strongest asset here is the discipline of frozen claims and strong simple rivals, and it favours laws over new architectures."
+ },
+ "refuted": {
+  "per_candidate": [
+   {
+    "claim": "PRICE OF COPYING, first half: at equal pots, the more the village copies, the less a fixed learner can extract about how treatments work.",
+    "status": "partly known",
+    "evidence": "The core has been shown elsewhere. What is left is the dose curve and the explanation.\n\n(1) Closest, and missing from the candidate's list: Jia and colleagues, Nature 2019. Chemists reuse popular reagents and conditions. Models trained on a SMALLER set of random reactions beat models trained on a larger human-chosen set (548 random experiments). This is 'copying makes shared data poorer for a learner', in real data. SUMMARY ONLY, site blocked: https://www.nature.com/articles/s41586-019-1540-5\n\n(2) Schweighofer and colleagues, 'A Dataset Perspective on Offline RL': fixed learners compared on data from different behaviours. The measure is the number of unique state-action pairs at equal data size, which is almost exactly the rival 'only distinct pots count'. Expert data scores low on it, and some learners need it high. ABSTRACT AND PARTS OF TEXT READ: https://arxiv.org/abs/2111.04714\n\n(3) Mediratta and colleagues, ICLR 2024: at a fixed 1M transitions, more varied data improves performance in new environments; more data without more variety does not. ABSTRACT AND PARTS READ: https://arxiv.org/abs/2312.05742\n\n(4) Yarats and colleagues 2022: exploratory data serve tasks unseen when the data were collected. SUMMARY: https://arxiv.org/abs/2201.13425\n\n(5) Evidence pointing the other way: Rendell and colleagues 2011, on how copying affects cultural knowledge. Summaries say heavy copying goes with MORE and longer-lasting knowledge in the population, with a collapse below a threshold. That is knowledge of options, not of mechanism, but it must be faced. SUMMARY, blocked: https://pmc.ncbi.nlm.nih.gov/articles/PMC3049108\n\n(6) Kessler and colleagues 2026: watching an expert helps learners with an internal model most. ABSTRACT READ: https://arxiv.org/abs/2604.05777\n\nNOT FOUND: a curve of knowledge of mechanism against the share of copiers, at equal data, where the society makes its own data.\n\nA FAULT IN THE INSTRUMENT, seen in principles.py: the fitter averages repeated pots and gives each distinct pot the variance 0.12^2/count + 0.05^2. However often a pot is repeated, it can never count for more than about 7 single pots. So 'distinct pots matter' is partly built into the measuring device."
+   },
+   {
+    "claim": "PRICE OF COPYING, second half: with fast expiry, a village with a few deliberate odd cooks gets more food over its whole run than one where everybody copies.",
+    "status": "partly known",
+    "evidence": "As a principle this is old; only the setting is new.\n\nLe, 'Who Pays for the Knowledge Models Copy?' (TMLR, 01/2027) joins model collapse to Rogers' paradox. It gives in closed form the share of people who must keep finding things out, in fixed and in changing worlds. ABSTRACT, INTRODUCTION AND PARTS READ: https://arxiv.org/abs/2611.06022. It concerns facts, not mechanism.\n\nWeisberg and Muldoon 2009: 'mavericks' stimulate followers. SUMMARY: https://www.cambridge.org/core/journals/philosophy-of-science/article/epistemic-landscapes-and-the-division-of-cognitive-labor/95D16D3CB181A990FDFAC6E92CCF5709. Alexander, Himmelreich and Thompson reply that much of the benefit came from implementation errors, a warning for any toy model. SUMMARY: https://philarchive.org/archive/ALEELO\n\nSgroi 2002, on 'guinea pigs' who act before the herd: seen only as a mention inside a search summary, no direct link.\n\n'Long-Term Value of Exploration': ordinary A/B tests often read neutral or negative while the benefit comes later through a shared stock, measured on a large live platform. ABSTRACT READ: https://arxiv.org/abs/2305.07764\n\nAgainst the claim: Rendell and colleagues 2010, where strategies that almost only copy win even under rapid change. SUMMARY: https://pmc.ncbi.nlm.nih.gov/articles/PMC2989663"
+   },
+   {
+    "claim": "EXPIRY CURVE: a crossing where inherited principles overtake inherited recipes; and at equal pots faster closing first raises, then lowers, true knowledge of the mechanism.",
+    "status": "partly known",
+    "evidence": "The crossing is known in kind. The peak is close to a theorem when pots are shared evenly over pits.\n\nCROSSING. Roberts-Gaal and Cushman, CogSci 2023: volatility decides whether copying actions or copying a causal model wins. SUMMARY, blocked: https://escholarship.org/uc/item/78c4w10j. A sequel missing from the candidate's list, Roberts-Gaal, Bolic and Cushman, reports a large online experiment with people: groups pass on procedures when the world is stable and goals when it changes. SUMMARY, blocked: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12280920/\n\nPEAK. Cioba and colleagues, AAAI 2022: at a fixed total budget there is one best number of samples per task, so performance rises and then falls. Proved for mixed linear regression; also seen in two image tasks, where the curves are noisy and flatten at large budgets. PARTS OF TEXT READ: https://arxiv.org/abs/2103.08463. Pots per pit at equal total pots is the same trade-off.\n\nRATE OF CHANGE. Kouvaris and colleagues 2017 varied how fast environments switch. Too slow: only the first is learned. Too fast: only the average. In between: memory of past targets. They found NO rate that alone gives full generalisation. PARTS READ: https://arxiv.org/abs/1508.06854. This is the closest parent of the peak and warns that what rises may be memory, not principle.\n\nKeskin and Zeevi 2018: drift at a critical rate may free a stuck learner. SUMMARY: https://scholars.duke.edu/publication/1363469\n\nNOT FOUND: the curve for a society that chooses its own pots. That matters only if the curve departs from the one predicted by 'number of pits times pots per pit'."
+   },
+   {
+    "claim": "A FLOOR UNDER LIFE LENGTH: below some life length, passing on beliefs stops gathering principles however many people are added, while raw pots keep working.",
+    "status": "partly known",
+    "evidence": "As worded, 'however many people are added' cannot be a general law. It describes one way of writing the belief.\n\nAGAINST THE WORDING. Sharifnassab, Salehkaleybar and Golestani, NeurIPS 2019: with a bounded number of samples per machine, a cleverly built one-shot message still drives the error to zero as machines are added. ABSTRACT READ: https://arxiv.org/abs/1911.00731. That setting has one shared problem and no private hidden pits, so it does not settle Craft, but it shows a floor can belong to the message and not to the data.\n\nFOR THE FLOOR IN SIMPLE METHODS. Zhang, Duchi and Wainwright: averaging has an error term that depends only on samples per machine, and matches a central learner when machines number at most the square root of all samples. ABSTRACT READ: https://arxiv.org/abs/1209.4129\n\nSHORT AND LONG LIVES. Kong and colleagues 2020 ask whether many small tasks can replace big ones: yes, if some medium-sized tasks above a threshold exist. ABSTRACT READ: https://arxiv.org/abs/2002.08936. A follow-up lowers the needed size to about log k. SUMMARY: https://arxiv.org/abs/2006.09702\n\nBELIEFS AGAINST RAW EXAMPLES. Farquhar and Gal: using each posterior as the next prior fails in realistic continual learning once it is approximate. ABSTRACT READ: https://arxiv.org/abs/1902.06494\n\nIN CULTURE. Mesoudi 2011: finite learning time can cap cumulative culture. SUMMARY: https://www.ncbi.nlm.nih.gov/pmc/articles/PMC3068160/\n\nNOT FOUND: a measured crossover between belief and raw data, at equal message size, in a non-linear hidden process with private hidden conditions. Useful as a boundary for the Testament, weak as a headline."
+   },
+   {
+    "claim": "TWO FATES: with the same people and pots, a village that starts with principles keeps them and one that starts without never finds them, with a band of expiry rates where both are stable.",
+    "status": "partly known",
+    "evidence": "That learners who choose their own evidence can stay wrong for good is well established. That this happens to a society's knowledge of a mechanism, with both states stable over a range of expiry, I did not find.\n\nKaji, Kandori and Yamamoto, November 2026: a Bayesian with a CORRECT model who chooses actions from its belief generally fails to learn, and tight priors near a wrong equilibrium stay there. ABSTRACT READ: https://arxiv.org/abs/2611.39026. This is now the main parent and was missing. It explains one fate without any society.\n\nRich and Gureckis 2018, learning traps: stable false beliefs despite long experience. SUMMARY: https://www.gureckislab.org/papers/ref/rich2018limits. Later work in this line finds that learning from others can help people ESCAPE such traps, which argues against the claim. SUMMARY: https://escholarship.org/content/qt455464gz/qt455464gz.pdf\n\nDerex and colleagues 2019: inherited inaccurate theories narrowed later exploration and harmed understanding, in people. SUMMARY: https://www.nature.com/articles/s41562-019-0567-9\n\nSterman and Wittenberg 1999: path dependence among scientific paradigms, by simulation. SUMMARY: https://ideas.repec.org/a/inm/ororsc/v10y1999i3p322-341.html\n\nRetraining on data shaped by one's own decisions can have several stable ends fixed by the start. SUMMARY: https://arxiv.org/abs/2107.00055\n\nClosed pits keep forcing new evidence on the village, so I expect convergence. Of the four this has the highest value if true and the lowest chance."
+   }
+  ],
+  "would_accept": "I would accept a paper on candidate 1, but not in its present form. 'Copying makes data poorer for a learner' is too close to Jia and colleagues (2019) and to the work on data coverage. I would accept this sharper version:\\n\\n'In a society that makes its own data, we measure how many units of food today copying buys, and how many units of transferable understanding it costs. That cost is, or is not, fully predicted by simple measures of coverage.'\\n\\nTwo outcomes could carry a paper:\\n1. A forecast from coverage, fixed beforehand, predicts what any village can know, across copying shares, expiry rates and worlds. A one-number law is worth more than a claim of mystery.\\n2. Coverage clearly fails to predict it. Two sets with the same distinct pots, pits and spread of treatments teach different amounts, and the reason is shown. This would be more surprising. I put it below the proposer's 30%, because the present fitter favours the simple count by construction.\\n\\nThe second half, odd cooks paying for themselves, belongs in the paper only as the consequence that makes the cost matter. Alone it would read as a new instance of Rogers' paradox and of mavericks among followers.\\n\\nCandidate 2 should be folded into the same paper as a second axis, expiry. The test is whether the curve departs from the known trade-off between number of tasks and samples per task. Alone, I would reject it as expected.\\n\\nCandidate 3: a good internal check or a workshop note.\\n\\nCandidate 4: if both fates were truly stable, I would accept it more gladly than candidate 1. I would not plan around it.\\n\\nIS ONE TOY WORLD ENOUGH? No, not for a main-conference paper with a general claim. Craft was tuned heavily on a few seeds, its fitter is told the form, and critics of the maverick model showed how such results can come from implementation. One world is enough for a workshop paper, or for a paper that claims something only about Craft. For the general claim I would want at least two more settings: a plain linear one where the answer can be calculated, and one not built by the authors, such as a public benchmark or real experiment records.",
+  "demands": [
+   "MORE VALLEYS, OR A LARGER THRESHOLD. From the recorded intervals (12 valleys) I estimate a paired spread of about 0.24 at 1,500 pots and 0.18 at 15,000. With 48 valleys the interval would be about +-0.07 and +-0.05, so a 0.05 threshold cannot be decided for modest effects. The new score, opening food, may vary less: measure its spread on tuning valleys first, then fix the number of valleys.",
+   "REPAIR THE MEASURING DEVICE. The fitter merges repeats and caps what they can teach (variance floor 0.05 squared). Vary that floor, and add at least two other learners: one that does not merge repeats and one that is not told the form. Otherwise the result may describe the fitter, not the pots.",
+   "SEPARATE 'THE POTS DO NOT CONTAIN IT' FROM 'THE FITTER DID NOT FIND IT'. Report how many random starts agree, and a direct measure of information in the pots about the 78 numbers (for example expected posterior uncertainty near the truth). Show it predicts the food result.",
+   "STRONGER SIMPLE RIVALS THAN A COUNT. Predict knowledge from distinct pots, number of pits, pots per pit, spread over treatments and strengths, order pairs covered, and share of good against bad results. Fit on some valleys, freeze, test on others.",
+   "CHANGE COPYING ALONE. Copying also changes food, deaths, population, time needed to reach n pots, and which pits are open. Give all arms the same pits and pots per pit in the offline test. Add a village that copies recipes from randomly chosen, not successful, people: this separates sameness from the pull towards good food.",
+   "GOOD POTS AGAINST VARIED POTS. Random recipes mostly fail, the village's mostly succeed. Include a set equally varied but as successful as the village's, and one equally narrow but unsuccessful. Test on good recipes as well as odd ones, because 'understanding' may be needed only near good food.",
+   "REPORT BOTH EQUAL POTS AND EQUAL TIME. A copying village may produce more pots per tick. If it does, its lower lesson per pot may be repaid. The exchange rate must include this.",
+   "THE EXCHANGE RATE ITSELF. For every share of copiers: food during the run, then food of a newborn generation that inherits the knowledge, at unseen pits. State the horizon at which the lost food is repaid, or say that it never is.",
+   "FOR THE ODD COOKS: compare with everyone varying a little more at the same cost, with odd cooks who choose the most informative pot, and with the shared net and watching village. Tune every arm with the same budget. Without equal tuning I would reject.",
+   "FOR THE EXPIRY CURVE: predict the peak beforehand from the tasks-against-samples trade-off, include the valley without principles, and include a recipe library read by blending. The claim must be the deviation from the prediction, not the existence of a peak.",
+   "A NULL WORLD, where treatments act differently at every pit, in every figure. No 'gain in principles' may appear there.",
+   "MORE THAN ONE WORLD: a linear world with a calculable answer, plus one the authors did not design. Within Craft, vary the sharpness of regimes, the number of treatments and the noise.",
+   "FROZEN CLAIMS ON FRESH VALLEYS, with the first look on 12 valleys reported as exploratory and those valleys left out.",
+   "READ IN FULL BEFORE CLAIMING NOVELTY: Jia and colleagues 2019; Rendell and colleagues 2011; Schweighofer and colleagues; Le (arXiv 2611.06022); Cioba and colleagues 2022; Kouvaris and colleagues 2017; Kaji, Kandori and Yamamoto 2026; both Roberts-Gaal papers. I could not open Nature, PubMed Central or eScholarship from here."
+  ],
+  "plain_summary": "None of the four candidates is wholly new, and none is wholly known. All four are 'partly known': each has close relatives, and several were missing from the proposer's list.\n\n**Best bet: candidate 1, the price of copying, but it must be sharpened.** Its basic idea was already shown with real chemistry data in 2019: chemists copy each other's popular choices, and a model learned more from a smaller set of random experiments than from a larger human-chosen one. Work on learning from recorded data also says that varied data teach better than merely more data. I did not find a measured exchange rate: how much food copying buys today, and how much understanding it costs later, in a society that makes its own experience. That would be a modest but real contribution.\n\n**The other three**\n- **Expiry curve:** partly expected. With a fixed number of pots there is already a known best balance between many pits and many pots per pit. Use it as a second part of candidate 1.\n- **Floor under life length:** the phrase 'however many people are added' is too strong. Theory shows that in some settings a better-written message removes such a floor. Good for knowing the limits of the Testament, not a headline.\n- **Two fates:** the most exciting if true and the least likely. That a learner choosing its own evidence can stay wrong for ever is known, including a new proof from November 2026. That it happens to a whole society's understanding, I did not find.\n\n**Two problems to fix before running anything**\n1. The tool that measures 'how much the pots teach' ignores most repetition by design. It therefore partly builds in the answer that only distinct pots count.\n2. By my estimate, 48 valleys give an uncertainty of about 0.05 to 0.07, too wide to judge a difference of 0.05. Either use more valleys or claim only larger effects.\n\n**Is one toy world enough?** For a workshop paper, yes. For a general claim at a good conference, no: it needs a simple world where the answer can be calculated and one the authors did not build.\n\n**How far to trust this.** I read abstracts, and parts of five papers, on arXiv. The rest I saw only as search summaries, because several sites are blocked here, and each is marked. I read no paper from start to end. 'Not found' means not found in about 30 searches, not that it does not exist."
+ }
+}
