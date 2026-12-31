@@ -13,7 +13,7 @@ python -m kronos_world compare imitator alone --seeds 100-107 --workers 2
 python -m kronos_world gates --seeds 100-107 --workers 2           # G1 to G8; --heavy adds minutes per seed
 ```
 
-`compare` always adds `watch`, the strongest rival that respects the physics. `--out runs.jsonl` keeps finished runs, so
+`compare` always adds `watch_few`, the strongest rival that respects the physics. `--out runs.jsonl` keeps finished runs, so
 that a long job can be stopped and repeated. A run is reused only if nothing it depends on has changed: this package, numpy
 and torch, the settings, and every file that the mind, its parents or the classes of its settings import, directly or not.
 Two things are not seen: files that a mind reads as data, and modules it imports by a computed name. Give data as a setting,

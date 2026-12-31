@@ -596,6 +596,8 @@ class NetEnsemble(SharedNet):
 
 
 WATCHING = {"watch_chance": 0.1, "watch_young": 0.5}
+# A third of the trials, set on valleys 100-123; see docs/world/trials.
+FEW_TRIALS = {"explore": 0.12 * 0.33, "explore_young": 0.5 * 0.33}
 
 RIVALS = by_name(
     Arm("rule", FixedRule, note="look of the pit -> recipe, no learning"),
@@ -620,7 +622,13 @@ RIVALS = by_name(
         },
         note="watches neighbours and uses tablets",
     ),
-    Arm("watch", Learner, WATCHING, note="watches neighbours; the legal rival to beat"),
+    Arm("watch", Learner, WATCHING, note="watches neighbours, as in the prototype"),
+    Arm(
+        "watch_few",
+        Learner,
+        {**WATCHING, **FEW_TRIALS},
+        note="watches and seldom tries something new; the legal rival to beat",
+    ),
     Arm("table", SharedTable, note="one shared table of averages", heavy=True),
     Arm("net", SharedNet, note="shared table and two small nets", heavy=True),
     Arm("net2", NetEnsemble, note="shared table and three larger nets", heavy=True),

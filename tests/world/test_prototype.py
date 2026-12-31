@@ -13,6 +13,8 @@ from kronos_world.run import ARMS, Run, run
 
 PROTOTYPE = Path(__file__).resolve().parents[2] / "docs" / "world" / "prototype"
 SEEDS = (6000, 6001, 6002)
+# The prototype has no watcher with fewer trials.
+PORTED = [name for name in ARMS if name != "watch_few"]
 SHORT = {"ticks": 600, "warmup": 200}  # by then the nets have learned and been used
 FIELDS = {
     "food": "food",
@@ -48,7 +50,7 @@ def prototype(tmp_path_factory):
     folder = tmp_path_factory.mktemp("prototype") / "copy"  # it writes next to itself
     shutil.copytree(PROTOTYPE, folder, ignore=shutil.ignore_patterns("*.jsonl", "__pycache__"))
     done = subprocess.run(
-        [sys.executable, "-c", SCRIPT, str(SHORT["ticks"]), str(SHORT["warmup"]), *ARMS],
+        [sys.executable, "-c", SCRIPT, str(SHORT["ticks"]), str(SHORT["warmup"]), *PORTED],
         cwd=folder,
         env={**os.environ, "PYTHONPATH": str(folder), "OMP_NUM_THREADS": "1"},
         capture_output=True,
@@ -64,7 +66,7 @@ def differences(ours, theirs):
     }
 
 
-@pytest.mark.parametrize("arm", ARMS)
+@pytest.mark.parametrize("arm", PORTED)
 def test_a_short_run_equals_the_prototype(arm, prototype):
     ours = run(arm, 6000, **SHORT)
     assert differences(ours, prototype[arm]) == {}
@@ -80,7 +82,7 @@ def recorded():
 
 @pytest.mark.slow
 @pytest.mark.parametrize("seed", SEEDS)
-@pytest.mark.parametrize("arm", ARMS)
+@pytest.mark.parametrize("arm", PORTED)
 def test_a_full_run_equals_the_recorded_one(arm, seed, recorded):
     ours = Run(arm, seed).advance(10_000).result()
     theirs = recorded[arm, seed]

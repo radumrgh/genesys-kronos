@@ -25,7 +25,7 @@ from kronos_world.gates import (
 from kronos_world.minds import Arm, Mind, PersonalMind
 from kronos_world.run import ARMS, TICKS, WARMUP, Run, as_json, interval, scale_ends, score
 
-STRONGEST_LEGAL = "watch"
+STRONGEST_LEGAL = "watch_few"
 STRONGEST_SHARED = "net2"
 
 

@@ -251,7 +251,7 @@ def test_the_commands_run(capsys, tmp_path):
     mine = "tests.world.minds_for_tests:Heir"
     cli.main(["compare", mine, "copy_rich", "--seeds", "3-4", *short])
     out = capsys.readouterr().out
-    assert "| Heir - watch |" in out and "net2, was not run" in out
+    assert "| Heir - watch_few |" in out and "net2, was not run" in out
     assert "sees the richest person's pot exactly" in out
 
 
