@@ -123,3 +123,36 @@ of them below 85%. I set the line at 90% without looking at them. **The line is 
 unless the fresh seeds say otherwise. By my own rule the design would now be dropped. I go on with it, because no design that
 leaves full roots as they are can pass that line, and I say so here rather than change the rule. On the fresh
 seeds the old world is run next to it for `alone`, so that both can be compared on the same valleys.
+
+*Design 3, first setting, fails G4.* The net ensemble reaches about 0.87 on tuning seeds 100, 101, 104 and 105, all above or near
+0.8; the run was stopped there. Reason: pits lose root *size*, so where roots are small a pit gives about three times
+as many pots before it closes, and each pot is a lesson. The big village learns more per pit than it did in the old world.
+
+*Second setting:* a pit loses one root per dig, however small (`whole_roots`), so `stock=4500` again means 4,500 pots, as in
+the prototype. A crowded village then uses up its pits faster, and a small one is hardly touched. 500 places instead of
+400, because the oracle filled 400 in one valley. All else as before.
+
+*Second setting passes on the tuning seeds, but with no room in G4:* 0.792 (6 seeds) against 0.8; G2 is 0.204. In the world
+as it stands these eight seeds give a low G2 (0.175, against 0.27 on 36 other seeds), so on fresh seeds G2 should have more
+room and G4 less. *Third setting:* `stock=3000`, so that know-how expires sooner; all else as in the second. Between the two, the
+one whose smaller margin over the lines of G2 and G4 is larger on the tuning seeds is frozen, provided G1-G3, F1 and F2b
+pass. No fourth setting unless both fail.
+
+*Third setting* (`stock=3000`): G2 0.217, G4 0.820. *Second setting*, all eight seeds: G2 0.204, G4 0.803. Both miss G4 on the
+mean by a hair, and a smaller stock does not lower it. By the rule above the second has the better smaller margin (-0.003
+against -0.020). No fourth setting is tried: nothing in the crowding law is left that should move G4.
+
+*A fault in the scale, found while tuning.* In valley 103 the net ensemble beats the oracle (1.05). First guess, that food per root
+should be planned instead of food per tick: wrong, such an oracle gets 1.009 [0.976, 1.041]. Second guess: the oracle does what
+is best for one person, so everybody crowds the best pits and the ground of the others lies idle. An oracle that digs
+where the ground is rested first (`steward`) makes 1.205 [1.005, 1.405] of the oracle's food. So 1 is not the top of this
+scale. The verdicts stay on the scale fixed at the start (oracle = 1). The scale with the steward as 1 is printed next to it and
+decides nothing.
+
+## FROZEN
+
+Design `crowded`: `N=500, feeds=6, recover=100, stock=4500, whole_roots`, all else as in the prototype's stage `base`. Hashes in
+`frozen.sha256`. Fresh seeds 12000-12023: random, oracle, steward, rule, alone, imitator, watch, hermits. Seeds 12000-12011:
+net, net2, and told_pooled if time allows. The old world on 12000-12023: random, oracle, rule, alone, watch, hermits, for comparison
+of F1-F3. G1-G4, G7 and F1-F4 as at the top; F3 and G4 are expected to be at or beyond their lines. No reruns, no added
+seeds.

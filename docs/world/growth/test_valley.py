@@ -61,6 +61,15 @@ def test_a_crowd_that_digs_at_once_cannot_take_more_than_grows(crowd, every):
     assert 0.9 * ticks <= taken <= ticks + full_ground
 
 
+@pytest.mark.parametrize("whole, lost", [(True, 1.0), (False, 0.25)])
+def test_what_a_pit_loses_per_dig(whole, lost):
+    valley = Valley(100, Land(N=200, feeds=6.0, whole_roots=whole))
+    valley.stock[:] = 1000.0
+    valley.ground[:] = 0.25
+    valley._dig(np.arange(1), np.zeros(200, int))
+    assert np.isclose(1000 - valley.stock[0], lost, atol=0.02) and valley.stock[1] == 1000
+
+
 @pytest.mark.parametrize("name", ["rule", "alone", "watch", "imitator", "table", "net", "oracle", "told_prior", "told_pooled"])
 def test_every_mind_leaves_a_pit_with_tiny_roots(name):
     valley = Valley(100, Land(N=200, feeds=6.0))

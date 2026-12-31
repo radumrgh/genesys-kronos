@@ -42,8 +42,8 @@ class Results:
     def get(self, arm, seeds, field):
         return np.array([self.runs[arm, s][field] for s in seeds], float)
 
-    def score(self, arm, seeds, field="food"):
-        low, high = self.get("random", seeds, field), self.get("oracle", seeds, field)
+    def score(self, arm, seeds, field="food", top="oracle"):
+        low, high = self.get("random", seeds, field), self.get(top, seeds, field)
         return (self.get(arm, seeds, field) - low) / (high - low)
 
     def gain(self, better, worse):
@@ -94,6 +94,12 @@ def report(path, design):
     for better, worse in (("watch", "imitator"), ("net2", "watch"), ("told_pooled", "net2"), ("told_prior", "net2")):
         if {better, worse} <= have:
             print(f"   {better} - {worse}: {show(r.gain(better, worse))}")
+    if "steward" in have:
+        print("   secondary scale, 1 = steward:")
+        for arm in ("rule", "alone", "imitator", "watch", "table", "net", "net2", "told_prior", "told_pooled", "oracle"):
+            s = r.seeds("random", "steward", arm)
+            if len(s) > 1:
+                print(f"      {arm:12s} {show(r.score(arm, s, top='steward'))}")
     if "watch" in have:
         s = r.seeds("watch")
         starved, aged_out = r.get("watch", s, "starved"), r.get("watch", s, "aged_out")

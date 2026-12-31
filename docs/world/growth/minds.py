@@ -59,6 +59,19 @@ class Oracle(agents.Oracle):
             os.replace(partial, self.f)
 
 
+class Steward(Oracle):
+    """Knows everything, like the oracle, but digs where the ground is rested before it joins a crowd.
+
+    The oracle does what is best for one person. That leaves the ground of poorer pits idle while the best are crowded."""
+
+    def decide(self, i):
+        best = [self.get(i, pit) for pit in self.w.pit_id]
+        promise = np.array([b[-1] * size for b, size in zip(best, self.w.size)])
+        rested = self.w.size > 0.9
+        pit = int(np.argmax(np.where(rested, promise, 0) if rested.any() else promise))
+        return self.make(pit, best[pit][:L].astype(int))
+
+
 class ToldPhysics(arms.ToldPhysics):
     def decide(self, i):
         world = self.w
@@ -83,6 +96,7 @@ def _fit(cls):
 
 
 MINDS = {name: (_fit(cls), kwargs) for name, (cls, kwargs) in arms.ARMS.items() if name not in _LEFT_OUT}
+MINDS["steward"] = (Steward, {})
 
 
 def make(name, valley, seed):

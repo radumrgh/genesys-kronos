@@ -18,6 +18,7 @@ class Land(world.Cfg):
     fixed_pits: bool = True
     founders: int = 50
     land: float = 0.0  # digs per tick at which a root is half its full size; 0 = off
+    whole_roots: bool = False  # a pit loses one root per dig, however small; otherwise it loses the root's size
     recover: float = 100.0  # ticks in which tired ground makes good most of its loss
     feeds: float = 0.0  # digs per tick the valley bears at full size, a sixth at each pit; 0 = off, excludes `land`
 
@@ -99,7 +100,7 @@ class Valley(world.Craft):
         else:
             size = self.ground.copy()
         self.root_size[diggers] = size[pits]
-        np.subtract.at(self.stock, pits, size[pits])
+        np.subtract.at(self.stock, pits, 1 if config.whole_roots else size[pits])
         if config.land:
             self.ground /= 1 + len(diggers) / (config.land * config.recover)
 

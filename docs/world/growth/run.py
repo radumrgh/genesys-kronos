@@ -14,6 +14,7 @@ from valley import Land, Valley
 DESIGNS = {
     "old": dict(),
     "room": dict(N=200),
+    "crowded": dict(N=500, feeds=6, whole_roots=True),  # the frozen design
 }
 TICKS, WARM_UP = 10_000, 4_000
 LIVES_FROM, LIVES_TO = 2_000, 8_600  # births in this span are complete lives by the end
