@@ -120,3 +120,15 @@ def test_a_fitted_likeness_finds_the_treatment_that_matters():
     mind = review.Fitted(seen, 0, {**settings, "loose": 1.0})
     by_treatment = mind.size[-14:-8]
     assert by_treatment.argmax() == 4
+
+
+def test_inventing_without_the_big_table_gives_what_the_planner_gives():
+    given = valley.lesson(0, "life")
+    settings, look = arms.chosen("neighbours")[0], valley.physics(0).pit(200)[1]
+    mind = review.MINDS["neighbours"](valley.heap(given), 0, settings)
+    ours = review.inventions(mind, (0.0, 0.5))
+    theirs = planner.planners(mind, valley.heap(given), [(0.0, 9), (0.5, 9)])
+    for caution in (0.0, 0.5):
+        got, expected = ours[caution](look), theirs[caution, 9](look)
+        np.testing.assert_array_equal(got[0], expected[0])
+        assert got[1] == pytest.approx(expected[1], rel=1e-3)

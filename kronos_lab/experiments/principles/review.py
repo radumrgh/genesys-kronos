@@ -457,6 +457,55 @@ def tune_all(world: str, kinds: Sequence[str]) -> None:
         SETTINGS.write_text(json.dumps(found, indent=1) + "\n", "utf-8")
 
 
+def inventions(mind: learners.Neighbours, cautions: Sequence[float], leaders: int = 200) -> dict:
+    """Plans that may cook any of the 271,453 recipes. ``planner`` would need too much memory for the lesson of
+    a varied village, so doubt is worked out only for the recipes with the highest promise."""
+    ticks, every = recipes.ticks(), np.arange(recipes.COUNT)
+    mean = np.concatenate([np.stack([alike[:, pit] @ mind.answer[pit] for pit in mind.pits], 1) for alike in (
+        mind._prior(mind._recipe_features(part), mind.seen).astype(np.float32)
+        for part in np.array_split(every, 40))])
+    known: dict = {}
+
+    def choose(look):
+        sight = mind._sight(look, 0.0)[0].astype(np.float32)
+        middle = mean @ sight[[pit[0] for pit in mind.pits]]
+        food = mind.scale.food(torch.tensor(middle)).numpy()
+        best = np.argpartition(-food / ticks, leaders)[:leaders]
+        cross = mind._prior(mind._recipe_features(best), mind.seen).astype(np.float32) * sight
+        doubt = np.sqrt(np.maximum(1 - ((cross @ mind.inverse) * cross).sum(1), 0) / 2)
+        both = mind.scale.food(torch.tensor(middle[best] + np.array([[1], [-1]], np.float32) * doubt))
+        out = {}
+        for caution in cautions:
+            safe = (both.mean(0) - caution * both.std(0)).numpy()
+            top = int((safe / ticks[best]).argmax())
+            out[caution] = recipes.table()[best[top]], float(safe[top])
+        return out
+
+    def plan_with(caution):
+        def plan(look):
+            key = tuple(np.asarray(look).tolist())
+            if key not in known:
+                known[key] = choose(look)
+            return known[key][caution]
+        return plan
+
+    return {caution: plan_with(caution) for caution in cautions}
+
+
+def invent(world: str, seeds: Sequence[int]) -> None:
+    """Does a more varied diet let the contender cook what nobody ate? Tuning seeds, quick forecast at new pits."""
+    cautions = (0.5, 1.0, 2.0)
+    for seed in seeds:
+        heap = valley.heap(lesson(seed, world))
+        mind = MINDS["neighbours"](heap, seed, chosen("neighbours", world)[0])
+        eaten = planner.planners(mind, heap, [(c, 0) for c in cautions])
+        free = inventions(mind, cautions)
+        row = {"world": world, "seed": seed}
+        row |= {f"eaten,{c}": round(forecast_elsewhere(eaten[c, 0], seed), 4) for c in cautions}
+        row |= {f"all,{c}": round(forecast_elsewhere(free[c], seed), 4) for c in cautions}
+        print(json.dumps(row), flush=True)
+
+
 def rescue() -> None:
     """The better learner on the author's tuning seeds, with two amounts of freedom."""
     settings = arms.chosen("neighbours")[0]
@@ -529,6 +578,8 @@ if __name__ == "__main__":
     what, *rest = sys.argv[1:]
     if what == "tune":
         tune_all(rest[0], rest[1:])
+    elif what == "invent":
+        invent(rest[0], list(eval(rest[1])))
     elif what == "rescue":
         rescue()
     elif what == "score":
