@@ -85,3 +85,41 @@ measured the same way, to show that the measure can fail.
 A design that fails G1, G2, G3, F1 or F3 on the tuning seeds at all its settings is dropped, and the next is tried.
 The first design that passes is frozen and measured once on fresh seeds from 12000: 24 seeds for the cheap arms, 12 for the shared
 nets and the reference told the principles.
+
+## Added after designs 1 and 2 ran on tuning seeds, before design 3 was written or run
+
+*Design 1* failed as expected (F1: 58% wasted, 4% of deaths from hunger, places full).
+
+*Design 2* (`land=4, recover=100`, 300 places so that places never bind) made food bind and made knowing pay in
+children, but it failed G2 (0.097) and F3: 71% of the lone village's newcomers were migrants. The reason is the
+law itself: with size = 1 / (1 + diggers / land) roots shrink from the first digger on, and 20 migrants already halve
+them. The lone learner needs nearly full roots to live. By the formula above a larger `land` moves all villages alike
+and does not change the score much; one more setting (`land=8, recover=30`, 600 places) is run to check that.
+
+*Design 3 is therefore changed in one point.* Each pit has its own ground as planned, but the ground recovers at a
+constant pace until it is full, not in proportion to what is missing. So a pit feeds a certain number of diggers with
+full roots, and only beyond that number do roots shrink, in proportion. A small village is not crowded at all; a
+large one is. The setting is `feeds`, digs per tick that the whole valley can bear at full size, a sixth at each pit.
+First value 6: about 50 people, the old village. `recover` is 100. Prediction: people are proportional to food per
+head at full roots, so alone about 0.2-0.25, watching 0.5-0.6, G4 as close to the line as before.
+
+The shared line for all minds: the promise of a pit is multiplied by the visible size of its roots. It enters the rule,
+the learners, the shared nets, the imitator, the oracle and the two that are told the principles. Nothing else changes.
+At most four settings of `feeds`, `recover` and, only if know-how lives too long or too short, `stock`.
+
+*A fault found while tuning.* The first runs of design 3 (`feeds=6`) were stopped and thrown away: a crowd digging in the
+same tick could take more root than the ground held, up to twice what grows. Repaired, with a test that a crowd
+cannot take more than grows. The numbers of `feeds` start over. Design 2 has the same fault, but there a tick's
+diggers take a few percent of the ground at most, so its recorded runs stand.
+
+*Design 2 is dropped.* Its second setting (`land=8, recover=30`) gave G2 = 0.074, so a larger land does not help, as the
+formula said.
+
+*Design 3, first setting* (`feeds=6, recover=100, stock=4500`, 400 places) passes G1, G2 (0.202), G3 (0.402), F1 (no food
+wasted; 21% of deaths from hunger), F2b (1.60) and F4 on the tuning seeds. It fails the second half of F3: 87% of the lone
+village's newcomers are children where 90% are asked. This is one valley of eight (102, where 1% are), too poor
+for a lone learner even with full roots. The recorded runs of the world as it stands show the same: 84% over 24 valleys, six
+of them below 85%. I set the line at 90% without looking at them. **The line is not moved**: F3 counts as failed
+unless the fresh seeds say otherwise. By my own rule the design would now be dropped. I go on with it, because no design that
+leaves full roots as they are can pass that line, and I say so here rather than change the rule. On the fresh
+seeds the old world is run next to it for `alone`, so that both can be compared on the same valleys.
