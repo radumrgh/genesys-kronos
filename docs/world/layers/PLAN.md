@@ -96,3 +96,10 @@ The perfect trial chooser as planned was not perfect: it cooks the best of 20 va
 the full stack C it therefore costs food. Group G repeats the two stacks with trials that are cooked only when truly better (`R2`, `C2`), one layer removed
 at a time, adds the arm "nobody watches at all" to both, and fills the table principles x pit sense (`X_...`). Same seeds, two runs each. The planned arms are reported as they are.
 **The removal numbers used for the rule are those of R2 and C2**, because R and C are not the best stacks.
+
+**Second change to group G, after a look at 7 seeds of the planned arms.** The recipe legacy as planned hands over every pot with full weight, and it lowers the
+ordinary stack by about 0.1. Thousands of pots from closed pits that look alike then outvote the principles. So that the layer is not judged by this fault, group G uses a legacy in
+which no inherited recipe counts for more than ten pots, and two arms pass on only recipes (capped) or only beliefs about pits. No verdict changed because of this look; G had not started.
+
+**Third addition to G, after one test run on seed 14000.** With perfect copying and trials that are cooked only when better, the whole village can settle on one local best; the same stack without watching did far
+better (0.97 against 0.69). `R3_...` therefore removes one layer at a time from the stack without watching as well.

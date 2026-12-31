@@ -32,13 +32,14 @@ def show(title, base, arms, sign=1):
         print(f'| {a} | {len(S)} | {np.mean([sc(a, s) for s in S]):.3f} | {ci(d)[0]} | {sum(x > 0 for x in d)}/{len(S)} |')
 
 
-show('A. One perfect layer added to the watcher', 'watch', 'recall transfer kernel who sight trial trial50 trial25 when trial_when legacy princ princ_search'.split())
+show('A. One perfect layer added to the watcher', 'watch', 'recall transfer kernel who sight trial trial50 trial25 when trial_when legacy legacy_cap princ princ_search'.split())
 show('B. Best stack of perfect layers without principles; one removed', 'R2_all', 'watch R2_transfer R2_sight R_trial R2_legacy R2_watching'.split(), -1)
+show('B, the same stack but nobody watches; one removed', 'R2_watching', 'R3_transfer R3_trial R3_legacy'.split(), -1)
 show('B without any perfect trials; one removed', 'R_trial', 'Q_transfer Q_sight Q_legacy'.split(), -1)
 show('B as first planned; one removed', 'R_all', 'R_transfer R_sight R_trial R_legacy'.split(), -1)
 show('C. Best stack of perfect layers around fitted principles; one removed', 'C2_all', 'R2_all C2_passing C2_pit C2_search C2_judge C2_transfer C2_sight C2_legacy C_trial C2_watching'.split(), -1)
 show('C as first planned; one removed', 'C_all', 'R_all C_passing C_pit C_search C_judge C_transfer C_sight C_legacy C_trial'.split(), -1)
-show('D. Ordinary stack; one layer made perfect', 'O', 'O_principles O_free O_pit O_search O_judge O_recall O_transfer O_sight O_legacy O_trial O_trial_when'.split())
+show('D. Ordinary stack; one layer made perfect', 'O', 'O_principles O_free O_pit O_search O_judge O_recall O_transfer O_sight O_legacy O_legacy_cap O_legacy_pits O_trial O_trial_when'.split())
 show('E. Ordinary stack; one layer replaced by its simple rival', 'O', 'watch E_passing E_pit E_search E_watching E_memory E_trials'.split(), -1)
 show('F1. Ordinary stack with true principles; one replaced', 'O_principles', 'watch O T_pit T_search T_watching T_memory'.split(), -1)
 show('F2. Quality of the principles, against the watcher', 'watch', 'O_principles F15 F30 F60 O E_passing'.split())

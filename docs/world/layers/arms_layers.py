@@ -36,10 +36,13 @@ F = dict(F15=but(ORD, head=.15), F30=but(ORD, head=.3), F60=but(ORD, head=.6), F
 
 # G: added after seed 14000 was seen. The perfect trial of A-D is the best of 20 variations but is cooked even when it is worse than what the person
 # already does. Here it is cooked only when it is truly better, so the stacks R2 and C2 are the best stacks of perfect layers.
-R2, C2 = but(R, when=True), but(FULL, when=True)
+# Inherited recipes count for at most ten pots each (legacy=2), because uncapped they outvote better knowledge.
+R2, C2 = but(R, when=True, legacy=2), but(FULL, when=True, legacy=2)
 G = dict(trial_when=dict(trial=1., when=True), R2_all=R2, R2_transfer=but(R2, transfer=False, recall=True), R2_sight=but(R2, sight=False), R2_legacy=but(R2, legacy=False), R2_watching=but(R2, **NOWATCH),
+         R3_transfer=but(R2, transfer=False, recall=True, **NOWATCH), R3_trial=but(R2, trial=0., when=False, **NOWATCH), R3_legacy=but(R2, legacy=False, **NOWATCH),
          C2_all=C2, C2_passing=but(C2, head='life'), C2_pit=but(C2, pit='own'), C2_search=but(C2, search='var'), C2_judge=but(C2, judge=False), C2_transfer=but(C2, transfer=False),
          C2_sight=but(C2, sight=False), C2_legacy=but(C2, legacy=False), C2_watching=but(C2, **NOWATCH), O_trial_when=but(ORD, trial=1., when=True, tr=1.),
+         legacy_cap=dict(legacy=2), O_legacy_cap=but(ORD, legacy=2), O_legacy_pits=but(ORD, legacy=3),
          X_true_pit=but(TRUE, pit='true'), X_life_pit=but(ORD, head='life', pit='true'), X_life_look=but(ORD, head='life', pit='look'))
 
 GROUPS = dict(A=A, B=B, C=C, D=D, E=E, F=F, G=G)

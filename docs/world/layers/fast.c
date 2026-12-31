@@ -259,16 +259,18 @@ static void learn(int i, int how, int j, int p, int c, double y) {
   add(&mem[i], p, c, y, wt ? wt : how ? .6 : 1);
   if (C.head && C.pit == 1) evidence(i, how, p, c, y);
 }
+/* legacy 1: recipes with all their weight and beliefs about pits; 2: recipes, none counting for more than ten pots; 3: beliefs about pits only */
+#define CAP(w) (C.legacy == 2 && (w) > 10 ? 10 : (w))
 static void newborn(int i) {
   clr(&mem[i]); for (int q = 0; q < S; q++) bel[i][q].has = 0;
   if (!C.legacy) return;
   Mem *a = &all; static double v[200000]; for (int k = 0; k < a->n; k++) v[k] = a->sy[k] / (a->sw[k] + 1);
-  for (int p = 0; p < npit; p++) {
-    if (slotof(p) >= 0) { for (int k = 0; k < a->n; k++) if (a->pit[k] == p) add(&mem[i], p, a->rc[a->c[k]], a->sy[k] / a->sw[k], a->sw[k]); continue; }
+  if (C.legacy < 3) for (int p = 0; p < npit; p++) {
+    if (slotof(p) >= 0) { for (int k = 0; k < a->n; k++) if (a->pit[k] == p) add(&mem[i], p, a->rc[a->c[k]], a->sy[k] / a->sw[k], CAP(a->sw[k])); continue; }
     int tk[10], n = 0; for (int k = 0; k < a->n; k++) if (a->pit[k] == p) { if (n == 10 && v[k] <= v[tk[9]]) continue; int s = n < 10 ? n++ : 9; while (s > 0 && v[tk[s - 1]] < v[k]) { tk[s] = tk[s - 1]; s--; } tk[s] = k; }
-    for (int s = 0; s < n; s++) add(&mem[i], p, a->rc[a->c[tk[s]]], a->sy[tk[s]] / a->sw[tk[s]], a->sw[tk[s]]);
+    for (int s = 0; s < n; s++) add(&mem[i], p, a->rc[a->c[tk[s]]], a->sy[tk[s]] / a->sw[tk[s]], CAP(a->sw[tk[s]]));
   }
-  if (C.head && C.pit == 1) for (int q = 0; q < S; q++) if (bel[N][q].has) { memcpy(bel[i][q].lw, bel[N][q].lw, sizeof bel[i][q].lw); bel[i][q].has = bel[i][q].dirty = 1; }
+  if (C.head && C.pit == 1 && C.legacy != 2) for (int q = 0; q < S; q++) if (bel[N][q].has) { memcpy(bel[i][q].lw, bel[N][q].lw, sizeof bel[i][q].lw); bel[i][q].has = bel[i][q].dirty = 1; }
 }
 int best(const Phys *p, const float *x0, int top, int draws, const float *zz, float *v, int *c, int k) { static VC o[400]; int n = full(p, x0, top, draws, zz, o); if (n > k) n = k; for (int i = 0; i < n; i++) v[i] = o[i].v, c[i] = o[i].c; return n; }
 void sim(const Conf *cf, uint64_t seed, const Phys *tp, const Phys *hp, int nb, const int *bk, const float *px, const float *pl, const double *ps, const double *pw, const int *pf, const int *pi, const double *piy, const int *poc, const double *pov, const float *zb, Out *o) {

@@ -1,13 +1,14 @@
 """The compiled world and mind (fast.c). Valley facts are drawn by the prototype itself, so a seed is the same valley in both.
 python fast.py check          compare with the recorded prototype runs (final.jsonl, seeds 6000-6023)
 python fast.py run SEEDS ARMS_OR_GROUPS OUT [REPEATS]"""
-import ctypes as ct, json, os, subprocess, sys, time
+import ctypes as ct, hashlib, json, os, subprocess, sys, time
 import numpy as np
 from run_layers import *
 
-LIB, NP = HERE + '/fast.so', 120
+NP = 120
 src = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fast.c')
-if not os.path.exists(LIB) or os.path.getmtime(LIB) < os.path.getmtime(src):
+LIB = f"{HERE}/fast_{hashlib.sha1(open(src, 'rb').read()).hexdigest()[:10]}.so"      # one library per source
+if not os.path.exists(LIB):
     subprocess.check_call(['gcc', '-O3', '-march=native', '-ffast-math', '-fno-finite-math-only', '-shared', '-fPIC', '-o', LIB, src, '-lm'])
 lib = ct.CDLL(LIB)
 INTS = 'T burn controller recall transfer kernel who sight when legacy head pit search judge'.split()
