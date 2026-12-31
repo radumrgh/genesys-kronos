@@ -1,0 +1,10 @@
+--- a/fast.c
++++ b/fast.c
+@@ -214,6 +214,7 @@
+ static int vary0(int i, int q, Rec r) { Rec z = mutate(r, &gm); for (int h = 0; h < 12; h++) { if (!known(i, pid[q], code(&z))) break; z = mutate(r, &gm); if (h >= 6) z = mutate(z, &gm); } return code(&z); }
+ static int vary(int i, int q, int c) {
+   Rec r = dec(c);
++  if (C.trial >= 2) { int b = 0; double bv = -1; for (int k = 0; k < 40; k++) { Rec w_ = mutate(r, &gt); if (U(&gt) < .4) w_ = mutate(w_, &gt); int z = code(&w_); double v = trate(q, z); if (v > bv) bv = v, b = z; } return b; }
+   if (C.trial > 0 && U(&gt) < C.trial) { int b = 0; double bv = -1; for (int k = 0; k < 20; k++) { int z = vary0(i, q, r); double v = trate(q, z); if (v > bv) bv = v, b = z; } return b; }
+   return vary0(i, q, r);
+ }
