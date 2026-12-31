@@ -1,0 +1,290 @@
+{
+ "craft, all pots of the run, copiers_25": {
+  "food bought": [
+   0.037,
+   0.0286,
+   0.0454
+  ],
+  "knowledge lost": [
+   -0.007,
+   -0.0298,
+   0.0157
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   6663,
+   "never"
+  ],
+  "chance of never": 0.718
+ },
+ "craft, all pots of the run, copiers_50": {
+  "food bought": [
+   0.086,
+   0.0723,
+   0.1006
+  ],
+  "knowledge lost": [
+   -0.0036,
+   -0.0434,
+   0.0327
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   7766,
+   "never"
+  ],
+  "chance of never": 0.555
+ },
+ "craft, all pots of the run, copiers_75": {
+  "food bought": [
+   0.1235,
+   0.1033,
+   0.1451
+  ],
+  "knowledge lost": [
+   -0.0025,
+   -0.0434,
+   0.036
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   10299,
+   "never"
+  ],
+  "chance of never": 0.529
+ },
+ "craft, all pots of the run, copiers_100": {
+  "food bought": [
+   0.1613,
+   0.1365,
+   0.1866
+  ],
+  "knowledge lost": [
+   0.054,
+   0.0069,
+   0.1062
+  ],
+  "repaid after ticks": 8964,
+  "95% interval": [
+   4572,
+   67565
+  ],
+  "chance of never": 0.012
+ },
+ "craft, equal pots and pits, copiers_25": {
+  "food bought": [
+   0.037,
+   0.0286,
+   0.0454
+  ],
+  "knowledge lost": [
+   0.0189,
+   -0.0106,
+   0.049
+  ],
+  "repaid after ticks": 5867,
+  "95% interval": [
+   2167,
+   "never"
+  ],
+  "chance of never": 0.105
+ },
+ "craft, equal pots and pits, copiers_50": {
+  "food bought": [
+   0.086,
+   0.0723,
+   0.1006
+  ],
+  "knowledge lost": [
+   -0.0016,
+   -0.032,
+   0.0289
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   8640,
+   "never"
+  ],
+  "chance of never": 0.55
+ },
+ "craft, equal pots and pits, copiers_75": {
+  "food bought": [
+   0.1235,
+   0.1033,
+   0.1451
+  ],
+  "knowledge lost": [
+   0.0113,
+   -0.0155,
+   0.0385
+  ],
+  "repaid after ticks": 32907,
+  "95% interval": [
+   9146,
+   "never"
+  ],
+  "chance of never": 0.2
+ },
+ "craft, equal pots and pits, copiers_100": {
+  "food bought": [
+   0.1591,
+   0.1466,
+   0.1718
+  ],
+  "knowledge lost": [
+   -0.0147,
+   -0.0273,
+   -0.0023
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   "never",
+   "never"
+  ],
+  "chance of never": 0.99
+ },
+ "garden, all pots of the run, copiers_25": {
+  "food bought": [
+   0.0062,
+   0.0051,
+   0.0072
+  ],
+  "knowledge lost": [
+   0.0024,
+   0.0003,
+   0.0045
+  ],
+  "repaid after ticks": 977,
+  "95% interval": [
+   501,
+   7622
+  ],
+  "chance of never": 0.012
+ },
+ "garden, all pots of the run, copiers_50": {
+  "food bought": [
+   0.0152,
+   0.0137,
+   0.0169
+  ],
+  "knowledge lost": [
+   -0.0,
+   -0.0024,
+   0.0023
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   2474,
+   "never"
+  ],
+  "chance of never": 0.511
+ },
+ "garden, all pots of the run, copiers_75": {
+  "food bought": [
+   0.0271,
+   0.0246,
+   0.0297
+  ],
+  "knowledge lost": [
+   0.001,
+   -0.0016,
+   0.0036
+  ],
+  "repaid after ticks": 10086,
+  "95% interval": [
+   2793,
+   "never"
+  ],
+  "chance of never": 0.225
+ },
+ "garden, all pots of the run, copiers_100": {
+  "food bought": [
+   0.0378,
+   0.0345,
+   0.0413
+  ],
+  "knowledge lost": [
+   0.003,
+   0.0002,
+   0.0058
+  ],
+  "repaid after ticks": 4663,
+  "95% interval": [
+   2409,
+   87757
+  ],
+  "chance of never": 0.019
+ },
+ "garden, equal pots and pits, copiers_25": {
+  "food bought": [
+   0.0062,
+   0.0051,
+   0.0072
+  ],
+  "knowledge lost": [
+   -0.0005,
+   -0.0034,
+   0.0023
+  ],
+  "repaid after ticks": "never",
+  "95% interval": [
+   955,
+   "never"
+  ],
+  "chance of never": 0.648
+ },
+ "garden, equal pots and pits, copiers_50": {
+  "food bought": [
+   0.0152,
+   0.0137,
+   0.0169
+  ],
+  "knowledge lost": [
+   0.0011,
+   -0.002,
+   0.0042
+  ],
+  "repaid after ticks": 5134,
+  "95% interval": [
+   1344,
+   "never"
+  ],
+  "chance of never": 0.237
+ },
+ "garden, equal pots and pits, copiers_75": {
+  "food bought": [
+   0.0271,
+   0.0246,
+   0.0297
+  ],
+  "knowledge lost": [
+   0.0018,
+   -0.0013,
+   0.0049
+  ],
+  "repaid after ticks": 5630,
+  "95% interval": [
+   2029,
+   "never"
+  ],
+  "chance of never": 0.128
+ },
+ "garden, equal pots and pits, copiers_100": {
+  "food bought": [
+   0.0378,
+   0.0345,
+   0.0413
+  ],
+  "knowledge lost": [
+   0.0039,
+   0.0009,
+   0.007
+  ],
+  "repaid after ticks": 3627,
+  "95% interval": [
+   2006,
+   16113
+  ],
+  "chance of never": 0.005
+ }
+}

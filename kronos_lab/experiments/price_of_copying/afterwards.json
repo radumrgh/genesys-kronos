@@ -1,0 +1,108 @@
+{
+ "craft": {
+  "best any forecast could do": 0.451,
+  "arm means": {
+   "copiers_0": -0.006,
+   "copiers_25": -0.025,
+   "copiers_50": -0.004,
+   "copiers_75": -0.017,
+   "copiers_100": 0.012,
+   "copy_anybody": -0.003,
+   "random": 0.025,
+   "narrow_random": -0.077,
+   "changed": 0.034,
+   "varied_good": 0.06
+  },
+  "forecasts": {
+   "coverage, rule from craft": {
+    "valleys": [
+     0.168,
+     0.058,
+     0.273
+    ],
+    "arm means": 0.869
+   },
+   "distinct, rule from craft": {
+    "valleys": [
+     0.108,
+     0.048,
+     0.169
+    ],
+    "arm means": 0.55
+   },
+   "information, rule from craft": {
+    "valleys": [
+     0.117,
+     -0.043,
+     0.241
+    ],
+    "arm means": 0.833
+   },
+   "coverage, rule from garden": {
+    "valleys": [
+     -0.362,
+     -0.55,
+     -0.192
+    ],
+    "arm means": 0.107
+   },
+   "distinct, rule from garden": {
+    "valleys": [
+     0.09,
+     0.005,
+     0.17
+    ],
+    "arm means": 0.459
+   }
+  }
+ },
+ "garden": {
+  "best any forecast could do": 0.884,
+  "arm means": {
+   "copiers_0": -0.024,
+   "copiers_25": -0.022,
+   "copiers_50": -0.02,
+   "copiers_75": -0.021,
+   "copiers_100": -0.024,
+   "copy_anybody": -0.027,
+   "random": 0.047,
+   "narrow_random": 0.003,
+   "changed": 0.035,
+   "varied_good": 0.052
+  },
+  "forecasts": {
+   "coverage, rule from craft": {
+    "valleys": [
+     -0.173,
+     -0.412,
+     0.024
+    ],
+    "arm means": -0.205
+   },
+   "distinct, rule from craft": {
+    "valleys": [
+     0.687,
+     0.634,
+     0.731
+    ],
+    "arm means": 0.863
+   },
+   "coverage, rule from garden": {
+    "valleys": [
+     0.753,
+     0.717,
+     0.784
+    ],
+    "arm means": 0.962
+   },
+   "distinct, rule from garden": {
+    "valleys": [
+     0.469,
+     0.352,
+     0.56
+    ],
+    "arm means": 0.592
+   }
+  }
+ }
+}

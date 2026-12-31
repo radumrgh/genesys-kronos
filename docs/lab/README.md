@@ -29,6 +29,13 @@ and again on the reviewer's fresh seeds. What that means is narrower than it sou
 - **Default for the village:** a library read by blending. The small object is for when memory is scarce
   or deaths are few, with a cap and a stored mean (the mean is untested).
 
+## Measured on Craft: the price of copying
+
+[The price of copying](price_of_copying.md) asked what copying costs the next generation. Killed: a village
+of copiers eats 0.16 more, and at equal pots its heirs know no less (-0.015, 0.05 needed). What costs
+knowledge is repeating, and people who never copy repeat just as much. Coverage predicts that cost on
+average, but its rule does not carry over to a second world. Not yet reviewed by a second party.
+
 ## What the kills have in common
 
 - The rival that won was nearly always simple: a count, an archive, a copy, a robust regression, a planner.
