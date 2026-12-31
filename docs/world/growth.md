@@ -180,3 +180,119 @@ Things that went against the plan:
 | `test_valley.py`, `check_imitator.py` | tests; the check of the imitator |
 | `final.jsonl`, `summary.txt`, `tuning.jsonl` | results on fresh and on tuning seeds |
 | `void_mass_leak.jsonl`, `steward_richest_recipe.jsonl` | runs that count for nothing, kept for the record |
+
+---
+
+## Independent review
+
+By someone who did not build it. Plan and controllers were committed before the first run (2fe98da), two predictions before seeds
+13012-13023 (e976d0a). Every number is recomputed by `growth/review_judge.py` from `final.jsonl` and `review.jsonl`.
+95% intervals; seeds 13000-13011 (12) unless stated.
+
+**Verdict: sound, if two rules about measuring are added. Adopt it as a second setting of the core, not in place of the first.**
+
+### In plain words
+
+The numbers above are right and hold on new seeds. Food matters now, and it is knowledge that brings people, not the other way round.
+But one valley in three is so poor that hardly anybody can live there, and in those the score means little: people
+who just eat raw roots can score as high as the oracle. Leave those valleys out and the rule that failed passes, the limit
+on simple methods holds firmly, and most of the extra noise goes. One warning: people who copy and never try anything
+themselves have three times as many children as their neighbours, yet a village made only of them does badly.
+
+### What was checked
+
+**The recorded numbers.** All headline figures come out the same from the raw rows with separate code. Eight runs, one for each of eight arms, repeat
+exactly. Rules, frozen hashes and the prototype are unchanged; 33 tests pass.
+
+**Fresh seeds, all valleys** (24 seeds, 13000-13023; `net2` and `told_pooled` 12):
+
+| | Author | Review |
+|---|---|---|
+| G1 | 0.068 [0.031, 0.105] | 0.081 [0.036, 0.125] |
+| G2 | +0.242 [0.173, 0.311] | +0.278 [0.184, 0.372] |
+| G3 | +0.343 [0.264, 0.422] | +0.243 [0.165, 0.321] |
+| G4, net ensemble | 0.793 [0.644, 0.942] | 0.701 [0.608, 0.794] |
+| `told_pooled` | 0.999 [0.934, 1.063] | 0.965 [0.936, 0.995] |
+| F1 hunger; waste | 22%; 0% | 25%; 0% |
+| F2b | 1.51 [1.42, 1.60] | 1.53 [1.44, 1.63] |
+| F3, children among newcomers | 0.815 [0.684, 0.946] **fail** | 0.797 [0.645, 0.949] **fail** |
+| F4, swing against half the gap | 30.0 / 41.5 | 24.4 / 45.1 |
+
+**A trivial controller does well in poor valleys.** `raw` digs where roots are biggest and eats them as they are. It scores 0.225
+[0.079, 0.370] on 24 seeds, nearly three times the fixed rule, and 1.07 and 1.10 in valleys 13006 and 13021. It has almost no children: migrants
+keep about 40 such people alive. The score fails there because the oracle, crowding one pit, makes hardly more than they do.
+G1 still passes on the mean. The old world has the same weakness, smaller in size: `raw` 0.198 [0.072, 0.324].
+
+**Poor valleys explain F3, most of the noise and the worry about G4.** The oracle's food differs 20-fold between valleys. In 16 of 48 it is below 1.5
+per tick, in the other 32 above 2.1, with nothing in between.
+
+| | 32 valleys where the oracle makes 2 or more | 16 poor valleys |
+|---|---|---|
+| F3, children among newcomers | 0.982 [0.962, 1.003] | 0.453 [0.253, 0.653] |
+| G1; G2; G3 | 0.071; +0.193 [0.159, 0.226]; +0.332 [0.283, 0.380] | |
+| G4, net ensemble (15) | 0.704 [0.654, 0.753], firm | |
+| `raw` (16) | 0.027 [0.013, 0.042] | up to 1.10 |
+| Room above the ensemble (15) | 0.251 [0.211, 0.290] | |
+| SD of watching - alone; alone - rule | 0.135; 0.094 (all valleys: 0.191; 0.195) | |
+
+The limit of 2 was chosen after seeing 36 of these valleys. It was then predicted for 13012-13023: in the 8 that count, F3
+is 1.000, `raw` 0.025, G2 +0.226 [0.099, 0.354], G3 +0.287 [0.184, 0.389], as predicted. So the honest status of F3 is: failed as
+written, passed under a rule about valleys that was confirmed on 8 new ones.
+
+**Better manners on the land.** `tidy_X` is X that digs at rested pits first and knows nothing more. It adds 0.012 to the rule,
+0.011 alone, 0.022 [-0.089, 0.134] (6 seeds) to the ensemble, and 0.066 [0.002, 0.130] to watching. The last is above
+the 0.05 I had set, so in all valleys together the score pays a little for manners. In valleys that count it is 0.003 [-0.027, 0.034] (8).
+
+**Can the score be gamed?** Breeding cannot be steered: whoever has 2 energy gets a child when a place is free. Hoarding stops at
+3 energy. Resting when fed (`idlers`, one place in eight) leaves 0.02 times the children of the others.
+
+**Numbers without knowledge.** With migrants for 200 places instead of 50, random reaches 0.163 [0.026, 0.300] with 84
+people and the rule 0.261 [0.100, 0.421] with 103, below half of watching (0.631), as required, but not by much. Migrants must stay at 50.
+
+**Knowledge without numbers.** Villages held at 100 people: watching still adds 0.294 [0.136, 0.452]. Learning alone adds only
+0.092 [0.020, 0.164], under the line of 0.15. So G3 is knowledge; about two thirds of G2 (0.265 with room to grow) appears only when knowledge can turn into people. That is what the
+design is for, but a gain in this score must not be read as a gain in what a person knows. Report food per pot next to it.
+
+**Trying things out does not pay the one who tries.** Copycats watch like everybody else but never vary a recipe. One in eight in a
+watching village, they have 3.10 [2.54, 3.77] times the children of the others (old world 1.22 [0.97, 1.54]). A village of nothing but
+copycats scores 0.283 [0.116, 0.451] against 0.631. So knowing pays and finding out does not. Any experiment in which
+habits are inherited will breed copycats and may ruin the village. That is a real question to study, and a trap if forgotten.
+The village of copycats was added after the first result, not planned.
+
+**The imitator was too weak.** Eighteen settings on seeds 100-103 did not help it on fresh seeds (0.151 [0.072, 0.231]). One recipe *per pit* instead of one in
+all (`slots`) does: 0.332 [0.256, 0.409], twice as much and level with a lone learner. It replaces the old one as the crude rival.
+
+**Constants moved by 30%** (`feeds`, `recover`, `stock`, places, founders; both ways; 6 seeds, 13000-13005). Nothing breaks. G1 0.062-0.092,
+G3 0.334-0.430, F2b 1.35-1.51, waste under 0.2%, F4 passes. G2 is 0.138-0.169; these six seeds give 0.150 unmoved, so it sits on
+its line there whatever the constants. The ensemble gives 0.663-0.751 with `feeds` and `stock` moved (4 seeds, wide intervals). 350 or 650
+places change nothing, so 500 is not a hidden limit.
+
+**One attempt to repair F3.** Bodies burn a quarter less, land and pits are a quarter smaller. On tuning seeds it passed everything
+(F3 0.904). On fresh seeds F3 is 0.787 [0.572, 1.001], against 0.765 for the frozen design on the same valleys. Dropped. The author is right
+that no rule about crowding cures a valley that cannot feed a lone learner; choosing valleys does.
+
+### What the core should take
+
+1. The frozen physics, as one named setting: 500 places, 50 founders, `feeds` 6, `recover` 100, `stock` 4,500, one root per dig,
+   ground shared by those who dig in the same tick, a new pit starts rested.
+2. Migrants only up to 50 people. Children as before.
+3. Root size visible to all, and every mind weighs a pit by it. What is learned from a pot is food per full root.
+4. **New: a valley counts only if its oracle makes at least 2 food per tick.** Fix the list of valleys before any other arm runs. It costs one oracle
+   run each and drops about a third.
+5. **New: report the ratio of sums** (food above random over all valleys, divided by the oracle's) next to the mean of ratios. It is
+   hardly moved by poor valleys: over all 48, rule 0.077, alone 0.278, watching 0.589, and 0.707 [0.669, 0.755] for the ensemble (24).
+6. Rivals to add: `raw`, `slots`. Report next to the score: people, share of children among newcomers, food per pot.
+7. The old setting stays the default for questions about knowledge. It costs about a third of the time and is still a little quieter.
+
+Do not take over F1 as evidence: with room to grow, nothing is ever wasted. Do not say that hunger is the main cause of death (18% in
+valleys that count). F2b and the short lives of those who cannot watch are the evidence that food matters.
+
+### Not done, and doubts
+
+- The ensemble was not retuned for this world, only given better manners, and that on 6 seeds. The shared net was not rerun.
+- 48 valleys, but only 8 test the rule about poor valleys as a prediction, and none of those 8 had the nets.
+- Cut for time: `tidy_net2` on 13006-13011, and the ensemble in the attempted repair. `recover`, places and founders were moved without the ensemble.
+- Tablets, G5, the opening score and runs of 20,000 ticks are still unmeasured here.
+- Times were taken on a shared machine: ensemble 17.2 CPU seconds per 1,000 ticks on the mean, 26.2 at worst.
+
+Files: `growth/review_attack.py` (plan and controllers), `growth/review_judge.py`, `growth/review.jsonl` (1,058 runs).
