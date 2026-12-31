@@ -239,7 +239,17 @@ A part was to be kept only if G1-G3 still held and it did what it was added for.
 | 0.015 | 0.127 | 0.305 | 37% |
 | 0.020 | 0.055 | 0.250 | 79% |
 
-With 50 fixed places, a land where a lone learner survives leaves a sharing village in surplus. In life surplus becomes more people. The likely cure is therefore room to grow and pits that get crowded, not a better constant. Nobody has built that.
+With 50 fixed places, a land where a lone learner survives leaves a sharing village in surplus. In life surplus becomes more people. The likely cure is therefore room to grow and pits that get crowded, not a better constant.
+
+**Built since, and adopted as a second setting.** [growth.md](growth.md) has 500 places and pits that get crowded. Better cooks then have about 1.5 times as many children, and nothing is wasted. It is for questions about survival, inheritance and children; the setting described here stays the default for questions about knowledge. Its review sets the conditions:
+
+- Count a valley only if its oracle makes at least 2.0 food per tick, and fix that list before any other arm runs. This leaves out about a third of the valleys. The line was chosen after 36 valleys were seen and then held on 8 new ones.
+- Report the ratio of sums, the number of people and the food per pot beside the score. A higher score there does not mean that each person knows more.
+- Run the rivals `raw` and `slots` too.
+- Expect copycats to spread when habits are inherited: a person who never tries anything new has about three times as many children.
+- One rule set beforehand (F3, the share of children among newcomers) failed when all valleys are counted.
+
+It lives in `docs/world/growth/` and is not yet part of `kronos_world`.
 
 Left out without a test: Society's limited maker capacity (it made a queueing puzzle: a shared table with no commander reached 0.85), Lean Season's antidotes (no learner with real speech used them), complaints that evade cures (closing pits already make knowledge expire), and a delay between eating and effect.
 
@@ -303,9 +313,11 @@ Before anyone says that memory, writing or language is *necessary*, retrain or r
 4. **May people be born with the form of the principles** if experiment 1 fails? That is an honest assumption only if it is stated and every rival gets it too.
 5. **Keep the old village** frozen for comparison, or retire it once experiment 1 has passed.
 
+*Since then:* 1 is settled, both settings exist. Experiment 1 ended undecided, so 4 is open and matters more than before.
+
 ## 14. What is not proven
 
-- That any mind can learn the principles without being told their form. Everything measured about principles used that hint.
+- That any mind can learn the principles without being told their form. [Tried once](../lab/principles.md): the learner did no better than a book that keeps recipes by pit (+0.013 [-0.011, 0.037] on 96 fresh valleys).
 - That a legal channel can carry them. Only free telepathy and plain being told were measured.
 - That G4 holds against a cleverer simple learner, or in much longer runs. The pass is narrow, and it is lost when food is 30% more forgiving.
 - That results carry over to another world. There is no second world ready.

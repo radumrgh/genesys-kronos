@@ -4,6 +4,11 @@
 > and on two small probes made for this document (section 11, tuning valleys only).
 > **It was then attacked by somebody else, with fresh valleys (section 13).** Layer 2 did not survive as designed. What was changed is marked by its reason; what stays doubtful is at the end.
 
+> **Decision after the experiment on principles: layers 3, 4 and 5 are not built.** Section 10 set the condition before the result. The learner that is told nothing
+> led the book of average recipes by 0.061 in the author's run, but by only 0.029 [0.003, 0.055] on 96 fresh valleys, where 0.05 was asked. It led a book that keeps recipes by pit by 0.013 [-0.011, 0.037].
+> With layer 2 already failed, **no new layer has earned a place in today's valley**. Open: whether people may be born with the *form* of the principles. Told the form, a careful
+> planner leads that second book by 0.049 [0.021, 0.077], without any pit sense.
+
 ## In plain words
 
 **How many layers?** One that exists and at most **three new ones at a time**. None of them is ready to be built. Below they have the numbers 2 to 5, but 2 and 3 are **one layer with two possible engines**: both learn from the pots of the dead what a
@@ -329,7 +334,7 @@ At 15 s a run of 10,000 ticks takes 150 s, so one comparison on 48 valleys costs
 
 **Which change first?** By the evidence so far:
 
-1. **Ground that people can exhaust together.** This is being built (`work/growth`). There the oracle, which does what is best for one person, is not the best a village can do. One that spares tired ground made 1.2 times as much
+1. **Ground that people can exhaust together.** This is built ([growth.md](growth.md)). There the oracle, which does what is best for one person, is not the best a village can do. One that spares tired ground made 1.2 times as much
    ([1.005, 1.405], tuning valleys). So there is room of about 0.2 for looking ahead, for expecting where others will dig, and for agreeing. None of these layers can earn anything in today's valley.
 2. **Principles that slowly change.** This gives work to four things that have none today: noticing change, forgetting, experiments, and doubt about what the dead left. It breaks the promise of DESIGN.md that principles last for ever, so it must be a switch, off by default.
 
