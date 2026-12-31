@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from functools import lru_cache
 
 import numpy as np
 
@@ -117,7 +118,7 @@ def varied_and_good(seed: int, village: Pots, varied: Mapping[int, int], rng) ->
     steps = (table >= 0).sum(1)
     for pit, target in varied.items():
         here = np.flatnonzero(village.pit == pit)
-        promise = cook(truth(physics), physics.pit(int(pit))[0].astype(float)[None], table)
+        promise = promises(seed, int(pit))
         wanted = cook(truth(physics), physics.pit(int(pit))[0].astype(float)[None],
                       village.recipe[here])
         order = np.argsort(promise + 1e-9 * rng.random(len(promise)))
@@ -140,6 +141,13 @@ def varied_and_good(seed: int, village: Pots, varied: Mapping[int, int], rng) ->
             twin = first[np.abs(wanted[first] - wanted[i]).argmin()]
             recipe[here[i]] = recipe[here[twin]]
     return boil(seed, village.pit, recipe, rng)
+
+
+@lru_cache(maxsize=16)
+def promises(seed: int, pit: int) -> np.ndarray:
+    """Log food of every recipe at one pit, without batch or luck."""
+    physics = physics_at(seed, 0, False)
+    return cook(truth(physics), physics.pit(pit)[0].astype(float)[None], every_recipe())
 
 
 _EVERY: list[np.ndarray] = []

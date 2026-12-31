@@ -105,7 +105,7 @@ def opening(numbers: np.ndarray, cloud: np.ndarray, test: Exam, seed: int = 0) -
         roots = guess + ROOT_SD * rng.standard_normal((len(cloud), HIDDEN))
         pools = {
             "free": np.unique(np.concatenate([leaders(numbers, guess),
-                                              leaders(numbers, roots[0])]), axis=0),
+                                              leaders(cloud[-1], roots[0])]), axis=0),
             "near": test.near[pit], "odd": test.odd[pit],
         }
         menu = np.concatenate(list(pools.values()))

@@ -23,7 +23,9 @@ from kronos_lab.experiments.price_of_copying.fitter import NUMBERS, PRIOR_MEAN, 
 from kronos_lab.experiments.price_of_copying.rule import MAIN_POTS
 
 LENGTH = 3000  # ticks: about two and a half lives, some 17,000 pots
-SMALL_POTS = 500
+# The search and the draw of 1,500 pots add noise, so arms that carry claims are drawn four times.
+REPEATS = {"copiers_0": 4, "copiers_100": 4, "varied_good": 4}
+FEW = 2
 UNSEEN_PITS = 24
 ROUNDING = 0.01  # error of the fitter's own arithmetic in log food; matters beyond 400 repeats
 KEPT = ("knowledge", "coverage", "doubt_near", "doubt_odd")
@@ -49,6 +51,37 @@ def craft_piece(seed: int) -> dict[str, dict]:
     runs["copy_anybody"] = craft.live(number, LENGTH, 1.0, whom="anybody")
     looks = {pit: look for run in runs.values() for pit, look in run.looks.items()}
     quota = sets.quotas([run.pots for run in runs.values()], MAIN_POTS)
+    test = score.exam(number, UNSEEN_PITS)
+    several = [make_sets(number, runs, quota, rng) for _ in range(max(REPEATS.values()))]
+    piece = {arm: average([study(number, main[arm], looks, test, search=i)
+                           for i, main in enumerate(several[: REPEATS.get(arm, FEW)])])
+             for arm in several[0]}
+    main = several[0]
+    for arm, run in runs.items():
+        piece[arm] |= {"food": run.food / run.best, "eaten": len(run.pots), "best": run.best,
+                       "watching": run.watching, "alive": run.alive}
+    physics = craft.physics_at(number, 0, False)
+    for arm in ("copiers_0", "copiers_100", "varied_good"):  # is it in the pots, or was it not found?
+        fitter = Fitter(add_up(main[arm], looks))
+        helped = fitter.fit_from(true_point(physics, fitter), number)
+        piece[arm]["in_the_pots"] = score.opening(helped.numbers, helped.cloud, test)["free"]
+        piece[arm]["net"] = ordinary.net_opening(main[arm], looks, test, number)
+    for arm in ("copiers_0", "copiers_100", "varied_good"):
+        rough = ordinary.descent(main[arm], looks, number)
+        piece[arm]["descent"] = score.opening(rough, np.repeat(rough[None], 32, 0), test)["free"]
+    for arm in SHARES:  # equal time: everything the village ate in the run
+        whole = study(number, runs[arm].pots, looks, test, floor=ROUNDING)
+        piece[arm] |= {f"whole_{k}": whole[k] for k in KEPT}
+    exact, start = truth(physics), np.random.default_rng([number, 72])
+    prior = PRIOR_MEAN + PRIOR_SD * start.standard_normal((32, NUMBERS))
+    piece["told"] = {"knowledge": score.opening(exact, np.repeat(exact[None], 32, 0), test)["free"]}
+    piece["no_pots"] = {"knowledge": score.opening(PRIOR_MEAN, prior, test)["free"]}
+    piece |= null_piece(number, prior)
+    return piece
+
+
+def make_sets(number: int, runs, quota, rng) -> dict:
+    """One set of pots of every arm, all with the same pits and pots per pit."""
     main = {arm: sets.matched(run.pots, quota, rng) for arm, run in runs.items()}
     village = main["copiers_100"]
     main["random"] = sets.at_random(number, village, rng)
@@ -56,34 +89,12 @@ def craft_piece(seed: int) -> dict[str, dict]:
     main["narrow_random"] = sets.narrow(number, village, rng)
     main["changed"] = sets.changed(number, village, varied, rng)
     main["varied_good"] = sets.varied_and_good(number, village, varied, rng)
+    return main
 
-    test = score.exam(number, UNSEEN_PITS)
-    piece = {arm: study(number, pots, looks, test) for arm, pots in main.items()}
-    for arm, run in runs.items():
-        piece[arm] |= {"food": run.food / run.best, "eaten": len(run.pots), "best": run.best,
-                       "watching": run.watching, "alive": run.alive}
-    physics = craft.physics_at(number, 0, False)
-    for arm in ("copiers_0", "copiers_100", "random"):  # is it in the pots, or was it not found?
-        fitter = Fitter(add_up(main[arm], looks))
-        helped = fitter.fit_from(true_point(physics, fitter), number)
-        piece[arm]["in_the_pots"] = score.opening(helped.numbers, helped.cloud, test)["free"]
-        piece[arm]["net"] = ordinary.net_opening(main[arm], looks, test, number)
-    for arm in ("copiers_0", "copiers_100", "random", "narrow_random", "varied_good"):
-        rough = ordinary.descent(main[arm], looks, number)
-        piece[arm]["descent"] = score.opening(rough, np.repeat(rough[None], 32, 0), test)["free"]
-    for arm in SHARES:  # equal time: everything the village ate in the run
-        whole = study(number, runs[arm].pots, looks, test, floor=ROUNDING)
-        piece[arm] |= {f"whole_{k}": whole[k] for k in KEPT}
-    few = sets.quotas([village], SMALL_POTS)
-    for arm in ("copiers_0", "copiers_100", "random"):
-        short = study(number, sets.matched(main[arm], few, rng), looks, test)
-        piece[arm] |= {f"small_{k}": short[k] for k in KEPT}
-    exact, start = truth(physics), np.random.default_rng([number, 72])
-    prior = PRIOR_MEAN + PRIOR_SD * start.standard_normal((32, NUMBERS))
-    piece["told"] = {"knowledge": score.opening(exact, np.repeat(exact[None], 32, 0), test)["free"]}
-    piece["no_pots"] = {"knowledge": score.opening(PRIOR_MEAN, prior, test)["free"]}
-    piece |= null_piece(number, prior)
-    return piece
+
+def average(studies: list[dict]) -> dict:
+    out = {k: np.mean([one[k] for one in studies], 0).tolist() for k in studies[0]}
+    return out | {"each": [one["knowledge"] for one in studies]}
 
 
 def null_piece(number: int, prior: np.ndarray) -> dict[str, dict]:
@@ -110,10 +121,10 @@ def true_point(physics, fitter: Fitter) -> np.ndarray:
     return np.concatenate([truth(physics), *roots]).astype(float)
 
 
-def study(number: int, pots, looks, test, floor: float = 0.0) -> dict:
+def study(number: int, pots, looks, test, floor: float = 0.0, search: int = 0) -> dict:
     """What instrument 1 gets out of a set of pots, and what the pots cover."""
     fitter = Fitter(add_up(pots, looks), floor)
-    fit = fitter.fit(number)
+    fit = fitter.fit(number + search)
     share = score.opening(fit.numbers, fit.cloud, test)
     exact = true_point(craft.physics_at(number, 0, False), fitter)
     open_ = score.openness(fitter.doubt_left(exact), test)
@@ -136,21 +147,20 @@ def garden_piece(seed: int) -> dict[str, dict]:
     runs = {arm: garden.live(valley, share) for arm, share in SHARES.items()}
     runs["copy_anybody"] = garden.live(valley, 1.0, whom="anybody")
     quota = sets.quotas(list(runs.values()), MAIN_POTS)
-    main = {arm: sets.matched(run, quota, rng) for arm, run in runs.items()}
-    village = main["copiers_100"]
-    varied = main["random"] = garden.at_random(valley, village, rng)
-    main["narrow_random"] = garden.narrow(valley, village, rng)
-    main["changed"] = garden.changed(valley, village, varied, rng)
-    main["varied_good"] = garden.varied_and_good(valley, village, varied, rng)
-    piece = {arm: garden_study(valley, pots) for arm, pots in main.items()}
+    several = []
+    for _ in range(max(REPEATS.values())):
+        main = {arm: sets.matched(run, quota, rng) for arm, run in runs.items()}
+        village = main["copiers_100"]
+        varied = main["random"] = garden.at_random(valley, village, rng)
+        main["narrow_random"] = garden.narrow(valley, village, rng)
+        main["changed"] = garden.changed(valley, village, varied, rng)
+        main["varied_good"] = garden.varied_and_good(valley, village, varied, rng)
+        several.append({arm: garden_study(valley, pots) for arm, pots in main.items()})
+    piece = {arm: average([one[arm] for one in several]) for arm in several[0]}
     for arm, run in runs.items():
         piece[arm]["food"] = run.share
     for arm in SHARES:
         piece[arm] |= {f"whole_{k}": v for k, v in garden_study(valley, runs[arm]).items()}
-    few = sets.quotas([village], SMALL_POTS)
-    for arm in ("copiers_0", "copiers_100", "random"):
-        short = garden_study(valley, sets.matched(main[arm], few, rng))
-        piece[arm] |= {f"small_{k}": v for k, v in short.items()}
     empty = garden.Valley(seed, garden.Garden(null=True))
     lives = {f"null_{arm}": garden.live(empty, SHARES[arm]) for arm in ("copiers_0", "copiers_100")}
     quota = sets.quotas(list(lives.values()), MAIN_POTS)
