@@ -1,0 +1,2652 @@
+{
+ "valleys": {
+  "craft": {
+   "valleys": 40,
+   "means": {
+    "loners": {
+     "distinct": 356.275,
+     "effective": 123.302,
+     "apart": 1.863,
+     "success": 0.239,
+     "pots": 1499.975,
+     "pits": 10.675,
+     "told_form": 0.614,
+     "above_truth": 1.328,
+     "from_truth": 0.638,
+     "not_told": 0.516,
+     "open_before": 0.907,
+     "open_after": 0.55,
+     "food": 0.341,
+     "alive": 0.964,
+     "eaten": 17781.425,
+     "deaths": 137.425,
+     "pits_of_run": 11.7
+    },
+    "watchers": {
+     "distinct": 336.4,
+     "effective": 86.393,
+     "apart": 1.96,
+     "success": 0.377,
+     "pots": 1499.975,
+     "pits": 10.675,
+     "told_form": 0.61,
+     "above_truth": -0.942,
+     "from_truth": 0.664,
+     "not_told": 0.543,
+     "open_before": 0.907,
+     "open_after": 0.574,
+     "food": 0.529,
+     "alive": 0.977,
+     "eaten": 16179.45,
+     "deaths": 128.05,
+     "pits_of_run": 11.625
+    },
+    "far_repeated": {
+     "distinct": 336.4,
+     "effective": 86.393,
+     "apart": 2.302,
+     "success": 0.37,
+     "pots": 1499.975,
+     "pits": 10.675,
+     "told_form": 0.638,
+     "above_truth": -2.152,
+     "from_truth": 0.673,
+     "not_told": 0.509,
+     "open_before": 0.907,
+     "open_after": 0.543
+    },
+    "near_once": {
+     "distinct": 1499.975,
+     "effective": 1499.975,
+     "apart": 3.648,
+     "success": 0.353,
+     "pots": 1499.975,
+     "pits": 10.675,
+     "told_form": 0.636,
+     "above_truth": 6.454,
+     "from_truth": 0.694,
+     "not_told": 0.458,
+     "open_before": 0.907,
+     "open_after": 0.459
+    },
+    "far_once": {
+     "distinct": 1499.975,
+     "effective": 1499.975,
+     "apart": 3.741,
+     "success": 0.353,
+     "pots": 1499.975,
+     "pits": 10.675,
+     "told_form": 0.643,
+     "above_truth": 4.819,
+     "from_truth": 0.701,
+     "not_told": 0.441,
+     "open_before": 0.907,
+     "open_after": 0.446
+    },
+    "random": {
+     "distinct": 1042.4,
+     "effective": 604.345,
+     "apart": 3.216,
+     "success": 0.073,
+     "pots": 1499.975,
+     "pits": 10.675,
+     "told_form": 0.592,
+     "above_truth": -2.655,
+     "from_truth": 0.655,
+     "not_told": 0.468,
+     "open_before": 0.907,
+     "open_after": 0.401
+    },
+    "loners_beside_rich": {
+     "distinct": 311.75,
+     "effective": 95.905,
+     "apart": 1.822,
+     "success": 0.223,
+     "pots": 1500.05,
+     "pits": 6.625,
+     "told_form": 0.592,
+     "above_truth": -3.246,
+     "from_truth": 0.63,
+     "not_told": 0.486,
+     "open_before": 0.907,
+     "open_after": 0.564
+    },
+    "rich": {
+     "distinct": 138.9,
+     "effective": 27.142,
+     "apart": 1.906,
+     "success": 0.36,
+     "pots": 1500.05,
+     "pits": 6.625,
+     "told_form": 0.536,
+     "above_truth": -3.199,
+     "from_truth": 0.585,
+     "not_told": 0.474,
+     "open_before": 0.907,
+     "open_after": 0.646,
+     "food": 0.459,
+     "alive": 0.916,
+     "eaten": 15210.175,
+     "deaths": 147.925,
+     "pits_of_run": 7.575
+    },
+    "loners_few": {
+     "distinct": 127.475,
+     "effective": 75.336,
+     "apart": 1.847,
+     "success": 0.238,
+     "pots": 300.0,
+     "pits": 9.75,
+     "told_form": 0.539,
+     "above_truth": -3.011,
+     "from_truth": 0.576,
+     "not_told": 0.461,
+     "open_before": 0.906,
+     "open_after": 0.641
+    },
+    "watchers_few": {
+     "distinct": 114.3,
+     "effective": 56.032,
+     "apart": 1.962,
+     "success": 0.375,
+     "pots": 300.0,
+     "pits": 9.75,
+     "told_form": 0.553,
+     "above_truth": -3.909,
+     "from_truth": 0.584,
+     "not_told": 0.499,
+     "open_before": 0.906,
+     "open_after": 0.663
+    },
+    "far_repeated_few": {
+     "distinct": 114.3,
+     "effective": 56.032,
+     "apart": 2.292,
+     "success": 0.367,
+     "pots": 300.0,
+     "pits": 9.75,
+     "told_form": 0.526,
+     "above_truth": -5.572,
+     "from_truth": 0.615,
+     "not_told": 0.46,
+     "open_before": 0.906,
+     "open_after": 0.641
+    },
+    "far_once_few": {
+     "distinct": 300.0,
+     "effective": 300.0,
+     "apart": 3.727,
+     "success": 0.351,
+     "pots": 300.0,
+     "pits": 9.75,
+     "told_form": 0.528,
+     "above_truth": -6.595,
+     "from_truth": 0.681,
+     "not_told": 0.399,
+     "open_before": 0.906,
+     "open_after": 0.59
+    },
+    "loners_whole": {
+     "distinct": 1622.025,
+     "effective": 209.961,
+     "apart": 1.89,
+     "success": 0.227,
+     "pots": 17781.425,
+     "pits": 11.7,
+     "told_form": 0.657,
+     "not_told": 0.531,
+     "open_before": 0.905,
+     "open_after": 0.373
+    },
+    "watchers_whole": {
+     "distinct": 1412.7,
+     "effective": 120.364,
+     "apart": 1.963,
+     "success": 0.387,
+     "pots": 16179.45,
+     "pits": 11.625,
+     "told_form": 0.652,
+     "not_told": 0.541,
+     "open_before": 0.907,
+     "open_after": 0.414
+    },
+    "rich_whole": {
+     "distinct": 557.725,
+     "effective": 36.394,
+     "apart": 2.007,
+     "success": 0.368,
+     "pots": 15210.175,
+     "pits": 7.575,
+     "told_form": 0.626,
+     "not_told": 0.481,
+     "open_before": 0.906,
+     "open_after": 0.519
+    },
+    "no_pots": {
+     "told_form": 0.193
+    },
+    "told_rules": {
+     "told_form": 0.777
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1879,
+     0.16,
+     0.2157,
+     40
+    ],
+    "imitation buys food: food": [
+     0.1181,
+     0.0652,
+     0.1709,
+     40
+    ],
+    "copying costs: told_form": [
+     0.0037,
+     -0.0313,
+     0.0386,
+     40
+    ],
+    "copying costs: from_truth": [
+     -0.0262,
+     -0.0576,
+     0.0052,
+     40
+    ],
+    "copying costs: not_told": [
+     -0.0262,
+     -0.0577,
+     0.0053,
+     40
+    ],
+    "copying costs: open_after": [
+     -0.0236,
+     -0.0292,
+     -0.0179,
+     40
+    ],
+    "imitation costs: told_form": [
+     0.0564,
+     0.01,
+     0.1027,
+     40
+    ],
+    "imitation costs: from_truth": [
+     0.0446,
+     0.0036,
+     0.0856,
+     40
+    ],
+    "imitation costs: not_told": [
+     0.0116,
+     -0.0165,
+     0.0397,
+     40
+    ],
+    "imitation costs: open_after": [
+     -0.0814,
+     -0.0903,
+     -0.0725,
+     40
+    ],
+    "sameness costs: told_form": [
+     0.0322,
+     -0.0041,
+     0.0686,
+     40
+    ],
+    "sameness costs: from_truth": [
+     0.037,
+     -0.0042,
+     0.0781,
+     40
+    ],
+    "sameness costs: not_told": [
+     -0.1018,
+     -0.1402,
+     -0.0634,
+     40
+    ],
+    "sameness costs: open_after": [
+     -0.1282,
+     -0.1359,
+     -0.1205,
+     40
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0046,
+     -0.0279,
+     0.0371,
+     40
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0282,
+     -0.009,
+     0.0655,
+     40
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0679,
+     -0.1039,
+     -0.0318,
+     40
+    ],
+    "repeating costs, far recipes: open_after": [
+     -0.0977,
+     -0.1066,
+     -0.0889,
+     40
+    ],
+    "repeating costs, near recipes: told_form": [
+     0.0253,
+     -0.0228,
+     0.0734,
+     40
+    ],
+    "repeating costs, near recipes: from_truth": [
+     0.0295,
+     -0.0098,
+     0.0688,
+     40
+    ],
+    "repeating costs, near recipes: not_told": [
+     -0.0842,
+     -0.1249,
+     -0.0435,
+     40
+    ],
+    "repeating costs, near recipes: open_after": [
+     -0.1153,
+     -0.124,
+     -0.1066,
+     40
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0276,
+     -0.0113,
+     0.0665,
+     40
+    ],
+    "closeness costs, repeated: from_truth": [
+     0.0087,
+     -0.016,
+     0.0334,
+     40
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0339,
+     -0.0608,
+     -0.007,
+     40
+    ],
+    "closeness costs, repeated: open_after": [
+     -0.0305,
+     -0.0363,
+     -0.0247,
+     40
+    ],
+    "closeness costs, once: told_form": [
+     0.0069,
+     -0.0327,
+     0.0466,
+     40
+    ],
+    "closeness costs, once: from_truth": [
+     0.0075,
+     -0.0243,
+     0.0393,
+     40
+    ],
+    "closeness costs, once: not_told": [
+     -0.0176,
+     -0.0428,
+     0.0077,
+     40
+    ],
+    "closeness costs, once: open_after": [
+     -0.0129,
+     -0.0164,
+     -0.0095,
+     40
+    ],
+    "random minus copiers: told_form": [
+     -0.0183,
+     -0.0602,
+     0.0236,
+     40
+    ],
+    "random minus copiers: from_truth": [
+     -0.0088,
+     -0.041,
+     0.0234,
+     40
+    ],
+    "random minus copiers: not_told": [
+     -0.0749,
+     -0.1132,
+     -0.0367,
+     40
+    ],
+    "random minus copiers: open_after": [
+     -0.1734,
+     -0.1797,
+     -0.1672,
+     40
+    ],
+    "300 pots: copying costs: told_form": [
+     -0.0141,
+     -0.0541,
+     0.026,
+     40
+    ],
+    "300 pots: copying costs: from_truth": [
+     -0.0077,
+     -0.0444,
+     0.029,
+     40
+    ],
+    "300 pots: copying costs: not_told": [
+     -0.0383,
+     -0.081,
+     0.0044,
+     40
+    ],
+    "300 pots: copying costs: open_after": [
+     -0.0225,
+     -0.0289,
+     -0.0162,
+     40
+    ],
+    "300 pots: sameness costs: told_form": [
+     -0.0255,
+     -0.0782,
+     0.0272,
+     40
+    ],
+    "300 pots: sameness costs: from_truth": [
+     0.0977,
+     0.0559,
+     0.1396,
+     40
+    ],
+    "300 pots: sameness costs: not_told": [
+     -0.1003,
+     -0.1403,
+     -0.0602,
+     40
+    ],
+    "300 pots: sameness costs: open_after": [
+     -0.0739,
+     -0.0798,
+     -0.0681,
+     40
+    ],
+    "300 pots: repeating costs: told_form": [
+     0.0015,
+     -0.0371,
+     0.0401,
+     40
+    ],
+    "300 pots: repeating costs: from_truth": [
+     0.0662,
+     0.0317,
+     0.1006,
+     40
+    ],
+    "300 pots: repeating costs: not_told": [
+     -0.0607,
+     -0.0993,
+     -0.022,
+     40
+    ],
+    "300 pots: repeating costs: open_after": [
+     -0.0518,
+     -0.0576,
+     -0.0461,
+     40
+    ],
+    "equal time: copying costs: told_form": [
+     0.005,
+     -0.0289,
+     0.0389,
+     40
+    ],
+    "equal time: copying costs: not_told": [
+     -0.0093,
+     -0.0397,
+     0.0212,
+     40
+    ],
+    "equal time: copying costs: open_after": [
+     -0.0411,
+     -0.0515,
+     -0.0308,
+     40
+    ],
+    "equal time: imitation costs: told_form": [
+     0.0307,
+     -0.0113,
+     0.0727,
+     40
+    ],
+    "equal time: imitation costs: not_told": [
+     0.0499,
+     0.0134,
+     0.0864,
+     40
+    ],
+    "equal time: imitation costs: open_after": [
+     -0.1453,
+     -0.1588,
+     -0.1318,
+     40
+    ],
+    "gain from pots, loners": [
+     0.4214,
+     0.3625,
+     0.4803,
+     40
+    ],
+    "gain from pots, watchers": [
+     0.4178,
+     0.3586,
+     0.4769,
+     40
+    ],
+    "gain from pots, far_once": [
+     0.45,
+     0.3977,
+     0.5023,
+     40
+    ],
+    "gain from pots, random": [
+     0.3995,
+     0.3419,
+     0.457,
+     40
+    ]
+   },
+   "one number": {
+    "told_form": {
+     "distinct": {
+      "valleys": 0.141,
+      "means": 0.83,
+      "slope": 0.0396
+     },
+     "effective": {
+      "valleys": 0.025,
+      "means": 0.385,
+      "slope": 0.014
+     },
+     "apart": {
+      "valleys": -0.005,
+      "means": 0.04,
+      "slope": 0.0004
+     },
+     "success": {
+      "valleys": -0.003,
+      "means": -0.005,
+      "slope": 0.0095
+     },
+     "open_after": {
+      "valleys": 0.123,
+      "means": -0.806,
+      "slope": -0.3769
+     }
+    },
+    "not_told": {
+     "distinct": {
+      "valleys": 0.003,
+      "means": 0.144,
+      "slope": 0.0076
+     },
+     "effective": {
+      "valleys": 0.013,
+      "means": -0.375,
+      "slope": -0.0098
+     },
+     "apart": {
+      "valleys": 0.052,
+      "means": -0.709,
+      "slope": -0.0274
+     },
+     "success": {
+      "valleys": 0.002,
+      "means": 0.029,
+      "slope": 0.0987
+     },
+     "open_after": {
+      "valleys": 0.009,
+      "means": -0.228,
+      "slope": -0.106
+     }
+    }
+   }
+  },
+  "eight": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 360.917,
+     "effective": 117.398,
+     "apart": 1.756,
+     "success": 0.208,
+     "pots": 1499.917,
+     "pits": 10.833,
+     "told_form": 0.572,
+     "above_truth": -3.669,
+     "from_truth": 0.6,
+     "not_told": 0.502,
+     "food": 0.349,
+     "alive": 0.931,
+     "eaten": 17844.917,
+     "deaths": 142.25,
+     "pits_of_run": 12.417
+    },
+    "watchers": {
+     "distinct": 332.25,
+     "effective": 90.633,
+     "apart": 1.754,
+     "success": 0.291,
+     "pots": 1499.917,
+     "pits": 10.833,
+     "told_form": 0.604,
+     "above_truth": 0.466,
+     "from_truth": 0.617,
+     "not_told": 0.569,
+     "food": 0.479,
+     "alive": 0.955,
+     "eaten": 16935.333,
+     "deaths": 130.417,
+     "pits_of_run": 11.5
+    },
+    "far_repeated": {
+     "distinct": 332.25,
+     "effective": 90.633,
+     "apart": 1.923,
+     "success": 0.288,
+     "pots": 1499.917,
+     "pits": 10.833,
+     "told_form": 0.62,
+     "above_truth": -0.962,
+     "from_truth": 0.627,
+     "not_told": 0.548
+    },
+    "far_once": {
+     "distinct": 1499.917,
+     "effective": 1499.917,
+     "apart": 3.982,
+     "success": 0.286,
+     "pots": 1499.917,
+     "pits": 10.833,
+     "told_form": 0.689,
+     "above_truth": -4.08,
+     "from_truth": 0.749,
+     "not_told": 0.481
+    },
+    "no_pots": {
+     "told_form": 0.214
+    },
+    "told_rules": {
+     "told_form": 0.8
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1304,
+     0.08,
+     0.1808,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0311,
+     -0.1139,
+     0.0517,
+     12
+    ],
+    "copying costs: from_truth": [
+     -0.0176,
+     -0.0841,
+     0.0489,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0672,
+     -0.164,
+     0.0296,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.0858,
+     -0.0235,
+     0.195,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.1321,
+     0.0254,
+     0.2387,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.0878,
+     -0.1592,
+     -0.0163,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0689,
+     -0.0218,
+     0.1596,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.1223,
+     0.0194,
+     0.2253,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0667,
+     -0.1281,
+     -0.0053,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0169,
+     -0.0538,
+     0.0875,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     0.0097,
+     -0.0881,
+     0.1075,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0211,
+     -0.0543,
+     0.0121,
+     12
+    ],
+    "gain from pots, loners": [
+     0.3588,
+     0.2803,
+     0.4373,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.3899,
+     0.2687,
+     0.5111,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4756,
+     0.4165,
+     0.5348,
+     12
+    ]
+   }
+  },
+  "five": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 291.167,
+     "effective": 97.148,
+     "apart": 1.422,
+     "success": 0.127,
+     "pots": 1500.167,
+     "pits": 10.5,
+     "told_form": 0.638,
+     "above_truth": -1.848,
+     "from_truth": 0.696,
+     "not_told": 0.601,
+     "food": 0.386,
+     "alive": 0.946,
+     "eaten": 19373.083,
+     "deaths": 125.583,
+     "pits_of_run": 12.0
+    },
+    "watchers": {
+     "distinct": 304.917,
+     "effective": 87.009,
+     "apart": 1.787,
+     "success": 0.23,
+     "pots": 1500.167,
+     "pits": 10.5,
+     "told_form": 0.723,
+     "above_truth": 1.202,
+     "from_truth": 0.752,
+     "not_told": 0.624,
+     "food": 0.503,
+     "alive": 0.94,
+     "eaten": 16938.417,
+     "deaths": 134.917,
+     "pits_of_run": 11.167
+    },
+    "far_repeated": {
+     "distinct": 304.917,
+     "effective": 87.009,
+     "apart": 1.973,
+     "success": 0.225,
+     "pots": 1500.167,
+     "pits": 10.5,
+     "told_form": 0.69,
+     "above_truth": -0.494,
+     "from_truth": 0.751,
+     "not_told": 0.621
+    },
+    "far_once": {
+     "distinct": 1500.167,
+     "effective": 1500.167,
+     "apart": 3.658,
+     "success": 0.214,
+     "pots": 1500.167,
+     "pits": 10.5,
+     "told_form": 0.733,
+     "above_truth": -0.056,
+     "from_truth": 0.77,
+     "not_told": 0.598
+    },
+    "no_pots": {
+     "told_form": 0.32
+    },
+    "told_rules": {
+     "told_form": 0.845
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1168,
+     0.037,
+     0.1966,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0848,
+     -0.1873,
+     0.0178,
+     12
+    ],
+    "copying costs: from_truth": [
+     -0.0559,
+     -0.1351,
+     0.0233,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0233,
+     -0.0728,
+     0.0261,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.0103,
+     -0.0675,
+     0.0881,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0183,
+     -0.0495,
+     0.0861,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.0261,
+     -0.0795,
+     0.0273,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0425,
+     -0.0229,
+     0.108,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0186,
+     -0.0323,
+     0.0694,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0232,
+     -0.083,
+     0.0366,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     -0.0323,
+     -0.1089,
+     0.0444,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     -0.0002,
+     -0.0423,
+     0.0418,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0029,
+     -0.0436,
+     0.0379,
+     12
+    ],
+    "gain from pots, loners": [
+     0.3173,
+     0.1508,
+     0.4839,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.4021,
+     0.2521,
+     0.5522,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4124,
+     0.2712,
+     0.5536,
+     12
+    ]
+   }
+  },
+  "long": {
+   "valleys": 160,
+   "means": {
+    "loners": {
+     "distinct": 329.637,
+     "effective": 102.426,
+     "apart": 1.713,
+     "success": 0.212,
+     "pots": 1499.938,
+     "pits": 11.069,
+     "told_form": 0.614,
+     "above_truth": -3.534,
+     "from_truth": 0.644,
+     "not_told": 0.54,
+     "food": 0.361,
+     "alive": 0.965,
+     "eaten": 18254.194,
+     "deaths": 136.475,
+     "pits_of_run": 12.262
+    },
+    "watchers": {
+     "distinct": 316.794,
+     "effective": 79.806,
+     "apart": 1.771,
+     "success": 0.313,
+     "pots": 1499.938,
+     "pits": 11.069,
+     "told_form": 0.613,
+     "above_truth": -1.677,
+     "from_truth": 0.657,
+     "not_told": 0.562,
+     "food": 0.519,
+     "alive": 0.977,
+     "eaten": 17071.494,
+     "deaths": 124.263,
+     "pits_of_run": 11.856
+    },
+    "far_once": {
+     "distinct": 1499.938,
+     "effective": 1499.938,
+     "apart": 3.736,
+     "success": 0.297,
+     "pots": 1499.938,
+     "pits": 11.069,
+     "told_form": 0.667,
+     "above_truth": -2.307,
+     "from_truth": 0.715,
+     "not_told": 0.479
+    },
+    "loners_beside_rich": {
+     "distinct": 287.363,
+     "effective": 81.935,
+     "apart": 1.718,
+     "success": 0.207,
+     "pots": 1499.875,
+     "pits": 6.806,
+     "told_form": 0.596,
+     "above_truth": -2.959,
+     "from_truth": 0.624,
+     "not_told": 0.53
+    },
+    "rich": {
+     "distinct": 138.775,
+     "effective": 28.323,
+     "apart": 1.978,
+     "success": 0.313,
+     "pots": 1499.875,
+     "pits": 6.806,
+     "told_form": 0.545,
+     "above_truth": -3.766,
+     "from_truth": 0.604,
+     "not_told": 0.513,
+     "food": 0.44,
+     "alive": 0.918,
+     "eaten": 15580.375,
+     "deaths": 144.55,
+     "pits_of_run": 7.513
+    },
+    "no_pots": {
+     "told_form": 0.217
+    },
+    "told_rules": {
+     "told_form": 0.77
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1581,
+     0.1428,
+     0.1735,
+     160
+    ],
+    "imitation buys food: food": [
+     0.0788,
+     0.0544,
+     0.1033,
+     160
+    ],
+    "copying costs: told_form": [
+     0.0011,
+     -0.0167,
+     0.0188,
+     160
+    ],
+    "copying costs: from_truth": [
+     -0.0131,
+     -0.0295,
+     0.0033,
+     160
+    ],
+    "copying costs: not_told": [
+     -0.0219,
+     -0.0343,
+     -0.0094,
+     160
+    ],
+    "imitation costs: told_form": [
+     0.0511,
+     0.03,
+     0.0722,
+     160
+    ],
+    "imitation costs: from_truth": [
+     0.0203,
+     0.0006,
+     0.04,
+     160
+    ],
+    "imitation costs: not_told": [
+     0.0163,
+     -0.0,
+     0.0327,
+     160
+    ],
+    "sameness costs: told_form": [
+     0.054,
+     0.0342,
+     0.0737,
+     160
+    ],
+    "sameness costs: from_truth": [
+     0.0583,
+     0.0405,
+     0.0761,
+     160
+    ],
+    "sameness costs: not_told": [
+     -0.0831,
+     -0.1014,
+     -0.0648,
+     160
+    ],
+    "gain from pots, loners": [
+     0.3967,
+     0.3703,
+     0.4231,
+     160
+    ],
+    "gain from pots, watchers": [
+     0.3957,
+     0.369,
+     0.4223,
+     160
+    ],
+    "gain from pots, far_once": [
+     0.4496,
+     0.4234,
+     0.4758,
+     160
+    ]
+   }
+  },
+  "loud": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 387.667,
+     "effective": 141.794,
+     "apart": 1.885,
+     "success": 0.201,
+     "pots": 1500.167,
+     "pits": 11.417,
+     "told_form": 0.564,
+     "above_truth": -2.286,
+     "from_truth": 0.611,
+     "not_told": 0.449,
+     "food": 0.308,
+     "alive": 0.922,
+     "eaten": 17030.583,
+     "deaths": 157.25,
+     "pits_of_run": 12.167
+    },
+    "watchers": {
+     "distinct": 386.417,
+     "effective": 126.703,
+     "apart": 2.078,
+     "success": 0.313,
+     "pots": 1500.167,
+     "pits": 11.417,
+     "told_form": 0.536,
+     "above_truth": -1.843,
+     "from_truth": 0.57,
+     "not_told": 0.505,
+     "food": 0.458,
+     "alive": 0.95,
+     "eaten": 15971.25,
+     "deaths": 137.417,
+     "pits_of_run": 12.333
+    },
+    "far_repeated": {
+     "distinct": 386.417,
+     "effective": 126.703,
+     "apart": 2.339,
+     "success": 0.309,
+     "pots": 1500.167,
+     "pits": 11.417,
+     "told_form": 0.579,
+     "above_truth": -4.36,
+     "from_truth": 0.644,
+     "not_told": 0.452
+    },
+    "far_once": {
+     "distinct": 1500.167,
+     "effective": 1500.167,
+     "apart": 3.764,
+     "success": 0.298,
+     "pots": 1500.167,
+     "pits": 11.417,
+     "told_form": 0.597,
+     "above_truth": 0.746,
+     "from_truth": 0.668,
+     "not_told": 0.374
+    },
+    "no_pots": {
+     "told_form": 0.193
+    },
+    "told_rules": {
+     "told_form": 0.755
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1502,
+     0.0927,
+     0.2077,
+     12
+    ],
+    "copying costs: told_form": [
+     0.028,
+     -0.0703,
+     0.1262,
+     12
+    ],
+    "copying costs: from_truth": [
+     0.0411,
+     -0.0466,
+     0.1288,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0556,
+     -0.1297,
+     0.0186,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.0609,
+     -0.0314,
+     0.1533,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0975,
+     0.0056,
+     0.1894,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.1307,
+     -0.2021,
+     -0.0593,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0175,
+     -0.0441,
+     0.0791,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0241,
+     -0.0386,
+     0.0867,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0785,
+     -0.1581,
+     0.0011,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0435,
+     -0.0569,
+     0.1439,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     0.0734,
+     -0.0208,
+     0.1677,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0522,
+     -0.1097,
+     0.0053,
+     12
+    ],
+    "gain from pots, loners": [
+     0.3708,
+     0.2886,
+     0.4529,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.3428,
+     0.2209,
+     0.4647,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4037,
+     0.3,
+     0.5075,
+     12
+    ]
+   }
+  },
+  "null": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 411.75,
+     "effective": 145.679,
+     "apart": 2.019,
+     "success": 0.209,
+     "pots": 1500.0,
+     "pits": 11.417,
+     "told_form": 0.152,
+     "not_told": 0.171,
+     "food": 0.268,
+     "alive": 0.998,
+     "eaten": 18191.333,
+     "deaths": 130.25,
+     "pits_of_run": 12.75
+    },
+    "watchers": {
+     "distinct": 397.667,
+     "effective": 115.39,
+     "apart": 2.302,
+     "success": 0.305,
+     "pots": 1500.0,
+     "pits": 11.417,
+     "told_form": 0.155,
+     "not_told": 0.177,
+     "food": 0.393,
+     "alive": 0.996,
+     "eaten": 16627.333,
+     "deaths": 121.583,
+     "pits_of_run": 12.083
+    },
+    "far_repeated": {
+     "distinct": 397.667,
+     "effective": 115.39,
+     "apart": 2.625,
+     "success": 0.3,
+     "pots": 1500.0,
+     "pits": 11.417,
+     "told_form": 0.16,
+     "not_told": 0.15
+    },
+    "far_once": {
+     "distinct": 1500.0,
+     "effective": 1500.0,
+     "apart": 3.913,
+     "success": 0.299,
+     "pots": 1500.0,
+     "pits": 11.417,
+     "told_form": 0.149,
+     "not_told": 0.124
+    },
+    "random": {
+     "distinct": 1053.333,
+     "effective": 621.918,
+     "apart": 3.225,
+     "success": 0.073,
+     "pots": 1500.0,
+     "pits": 11.417,
+     "told_form": 0.171,
+     "not_told": 0.202
+    },
+    "no_pots": {
+     "told_form": 0.21
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1248,
+     0.0971,
+     0.1524,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0032,
+     -0.0277,
+     0.0213,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0057,
+     -0.0325,
+     0.0212,
+     12
+    ],
+    "sameness costs: told_form": [
+     -0.0058,
+     -0.027,
+     0.0154,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.0527,
+     -0.0738,
+     -0.0316,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     -0.011,
+     -0.0316,
+     0.0096,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0258,
+     -0.0426,
+     -0.0089,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0052,
+     -0.0227,
+     0.033,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0269,
+     -0.045,
+     -0.0088,
+     12
+    ],
+    "random minus copiers: told_form": [
+     0.0163,
+     -0.0205,
+     0.0531,
+     12
+    ],
+    "random minus copiers: not_told": [
+     0.025,
+     -0.0023,
+     0.0523,
+     12
+    ],
+    "gain from pots, loners": [
+     -0.0584,
+     -0.0804,
+     -0.0363,
+     12
+    ],
+    "gain from pots, watchers": [
+     -0.0551,
+     -0.08,
+     -0.0303,
+     12
+    ],
+    "gain from pots, far_once": [
+     -0.061,
+     -0.0849,
+     -0.037,
+     12
+    ],
+    "gain from pots, random": [
+     -0.0389,
+     -0.0679,
+     -0.0098,
+     12
+    ]
+   }
+  },
+  "quick": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 455.417,
+     "effective": 212.641,
+     "apart": 1.786,
+     "success": 0.197,
+     "pots": 1500.5,
+     "pits": 22.333,
+     "told_form": 0.626,
+     "above_truth": 0.235,
+     "from_truth": 0.593,
+     "not_told": 0.529,
+     "food": 0.31,
+     "alive": 0.926,
+     "eaten": 17297.583,
+     "deaths": 141.167,
+     "pits_of_run": 23.917
+    },
+    "watchers": {
+     "distinct": 436.167,
+     "effective": 177.941,
+     "apart": 1.92,
+     "success": 0.3,
+     "pots": 1500.5,
+     "pits": 22.333,
+     "told_form": 0.657,
+     "above_truth": -0.534,
+     "from_truth": 0.656,
+     "not_told": 0.575,
+     "food": 0.452,
+     "alive": 0.957,
+     "eaten": 16130.75,
+     "deaths": 134.167,
+     "pits_of_run": 23.083
+    },
+    "far_repeated": {
+     "distinct": 436.167,
+     "effective": 177.941,
+     "apart": 2.236,
+     "success": 0.295,
+     "pots": 1500.5,
+     "pits": 22.333,
+     "told_form": 0.631,
+     "above_truth": -1.171,
+     "from_truth": 0.601,
+     "not_told": 0.497
+    },
+    "far_once": {
+     "distinct": 1500.5,
+     "effective": 1500.5,
+     "apart": 3.678,
+     "success": 0.288,
+     "pots": 1500.5,
+     "pits": 22.333,
+     "told_form": 0.665,
+     "above_truth": -10.979,
+     "from_truth": 0.711,
+     "not_told": 0.44
+    },
+    "no_pots": {
+     "told_form": 0.254
+    },
+    "told_rules": {
+     "told_form": 0.755
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1421,
+     0.0865,
+     0.1978,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0313,
+     -0.0896,
+     0.0271,
+     12
+    ],
+    "copying costs: from_truth": [
+     -0.0627,
+     -0.159,
+     0.0337,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0459,
+     -0.1192,
+     0.0274,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.0077,
+     -0.0564,
+     0.0719,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0544,
+     0.0023,
+     0.1065,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.1347,
+     -0.2169,
+     -0.0524,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0345,
+     -0.0409,
+     0.1099,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.1098,
+     0.0135,
+     0.206,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0573,
+     -0.1212,
+     0.0066,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     -0.0268,
+     -0.0766,
+     0.023,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     -0.0554,
+     -0.1387,
+     0.0279,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0774,
+     -0.1371,
+     -0.0177,
+     12
+    ],
+    "gain from pots, loners": [
+     0.3722,
+     0.2571,
+     0.4874,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.4035,
+     0.2922,
+     0.5149,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4112,
+     0.3174,
+     0.505,
+     12
+    ]
+   }
+  },
+  "quiet": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 347.333,
+     "effective": 114.411,
+     "apart": 1.829,
+     "success": 0.222,
+     "pots": 1499.917,
+     "pits": 10.917,
+     "told_form": 0.618,
+     "above_truth": -1.612,
+     "from_truth": 0.669,
+     "not_told": 0.507,
+     "food": 0.346,
+     "alive": 0.949,
+     "eaten": 17569.25,
+     "deaths": 142.25,
+     "pits_of_run": 12.083
+    },
+    "watchers": {
+     "distinct": 337.417,
+     "effective": 81.217,
+     "apart": 1.867,
+     "success": 0.341,
+     "pots": 1499.917,
+     "pits": 10.917,
+     "told_form": 0.596,
+     "above_truth": -3.642,
+     "from_truth": 0.657,
+     "not_told": 0.551,
+     "food": 0.529,
+     "alive": 0.967,
+     "eaten": 16236.917,
+     "deaths": 133.667,
+     "pits_of_run": 12.0
+    },
+    "far_repeated": {
+     "distinct": 337.417,
+     "effective": 81.217,
+     "apart": 2.209,
+     "success": 0.334,
+     "pots": 1499.917,
+     "pits": 10.917,
+     "told_form": 0.625,
+     "above_truth": -1.199,
+     "from_truth": 0.675,
+     "not_told": 0.512
+    },
+    "far_once": {
+     "distinct": 1499.917,
+     "effective": 1499.917,
+     "apart": 3.768,
+     "success": 0.317,
+     "pots": 1499.917,
+     "pits": 10.917,
+     "told_form": 0.604,
+     "above_truth": 72.074,
+     "from_truth": 0.707,
+     "not_told": 0.422
+    },
+    "no_pots": {
+     "told_form": 0.175
+    },
+    "told_rules": {
+     "told_form": 0.755
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1835,
+     0.1286,
+     0.2383,
+     12
+    ],
+    "copying costs: told_form": [
+     0.0224,
+     -0.0481,
+     0.0928,
+     12
+    ],
+    "copying costs: from_truth": [
+     0.0123,
+     -0.0195,
+     0.0441,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0439,
+     -0.0871,
+     -0.0006,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.008,
+     -0.0921,
+     0.1081,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0506,
+     -0.0028,
+     0.104,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.1289,
+     -0.2093,
+     -0.0486,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     -0.0207,
+     -0.0903,
+     0.0488,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0321,
+     -0.0184,
+     0.0827,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0895,
+     -0.1759,
+     -0.003,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0287,
+     -0.0346,
+     0.0921,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     0.0185,
+     -0.0179,
+     0.0548,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0394,
+     -0.087,
+     0.0082,
+     12
+    ],
+    "gain from pots, loners": [
+     0.4431,
+     0.3264,
+     0.5597,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.4207,
+     0.3001,
+     0.5413,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4287,
+     0.3102,
+     0.5471,
+     12
+    ]
+   }
+  },
+  "sharp": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 327.417,
+     "effective": 105.703,
+     "apart": 1.558,
+     "success": 0.211,
+     "pots": 1499.833,
+     "pits": 11.167,
+     "told_form": 0.53,
+     "above_truth": 11.944,
+     "from_truth": 0.566,
+     "not_told": 0.451,
+     "food": 0.345,
+     "alive": 0.955,
+     "eaten": 18387.75,
+     "deaths": 138.083,
+     "pits_of_run": 12.0
+    },
+    "watchers": {
+     "distinct": 339.5,
+     "effective": 90.649,
+     "apart": 1.949,
+     "success": 0.311,
+     "pots": 1499.833,
+     "pits": 11.167,
+     "told_form": 0.572,
+     "above_truth": 3.379,
+     "from_truth": 0.663,
+     "not_told": 0.479,
+     "food": 0.49,
+     "alive": 0.967,
+     "eaten": 16539.333,
+     "deaths": 130.667,
+     "pits_of_run": 12.167
+    },
+    "far_repeated": {
+     "distinct": 339.5,
+     "effective": 90.649,
+     "apart": 2.203,
+     "success": 0.304,
+     "pots": 1499.833,
+     "pits": 11.167,
+     "told_form": 0.533,
+     "above_truth": 3.939,
+     "from_truth": 0.648,
+     "not_told": 0.486
+    },
+    "far_once": {
+     "distinct": 1499.833,
+     "effective": 1499.833,
+     "apart": 3.814,
+     "success": 0.288,
+     "pots": 1499.833,
+     "pits": 11.167,
+     "told_form": 0.532,
+     "above_truth": 64.773,
+     "from_truth": 0.72,
+     "not_told": 0.366
+    },
+    "no_pots": {
+     "told_form": 0.203
+    },
+    "told_rules": {
+     "told_form": 0.752
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1446,
+     0.098,
+     0.1912,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0412,
+     -0.1378,
+     0.0553,
+     12
+    ],
+    "copying costs: from_truth": [
+     -0.0971,
+     -0.1944,
+     0.0002,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0283,
+     -0.0925,
+     0.0359,
+     12
+    ],
+    "sameness costs: told_form": [
+     -0.0396,
+     -0.1555,
+     0.0763,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0567,
+     0.0141,
+     0.0993,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.1132,
+     -0.1755,
+     -0.0509,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     -0.0009,
+     -0.1186,
+     0.1169,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0717,
+     0.0224,
+     0.1211,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.1202,
+     -0.1744,
+     -0.0661,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     -0.0387,
+     -0.119,
+     0.0415,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     -0.015,
+     -0.0631,
+     0.033,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     0.007,
+     -0.0538,
+     0.0679,
+     12
+    ],
+    "gain from pots, loners": [
+     0.3272,
+     0.2195,
+     0.4349,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.3685,
+     0.2594,
+     0.4775,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.3289,
+     0.1721,
+     0.4857,
+     12
+    ]
+   }
+  },
+  "slow": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 281.583,
+     "effective": 78.526,
+     "apart": 1.868,
+     "success": 0.24,
+     "pots": 1499.75,
+     "pits": 6.667,
+     "told_form": 0.56,
+     "above_truth": -1.524,
+     "from_truth": 0.653,
+     "not_told": 0.512,
+     "food": 0.354,
+     "alive": 0.956,
+     "eaten": 17395.0,
+     "deaths": 139.25,
+     "pits_of_run": 8.75
+    },
+    "watchers": {
+     "distinct": 259.25,
+     "effective": 45.725,
+     "apart": 1.74,
+     "success": 0.385,
+     "pots": 1499.75,
+     "pits": 6.667,
+     "told_form": 0.595,
+     "above_truth": -5.662,
+     "from_truth": 0.653,
+     "not_told": 0.508,
+     "food": 0.589,
+     "alive": 0.976,
+     "eaten": 16226.25,
+     "deaths": 123.75,
+     "pits_of_run": 7.167
+    },
+    "far_repeated": {
+     "distinct": 259.25,
+     "effective": 45.725,
+     "apart": 2.132,
+     "success": 0.381,
+     "pots": 1499.75,
+     "pits": 6.667,
+     "told_form": 0.607,
+     "above_truth": 2.177,
+     "from_truth": 0.657,
+     "not_told": 0.49
+    },
+    "far_once": {
+     "distinct": 1499.75,
+     "effective": 1499.75,
+     "apart": 3.775,
+     "success": 0.336,
+     "pots": 1499.75,
+     "pits": 6.667,
+     "told_form": 0.682,
+     "above_truth": -3.719,
+     "from_truth": 0.685,
+     "not_told": 0.403
+    },
+    "no_pots": {
+     "told_form": 0.267
+    },
+    "told_rules": {
+     "told_form": 0.755
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.2354,
+     0.1729,
+     0.298,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0352,
+     -0.1098,
+     0.0393,
+     12
+    ],
+    "copying costs: from_truth": [
+     0.0002,
+     -0.0646,
+     0.065,
+     12
+    ],
+    "copying costs: not_told": [
+     0.0043,
+     -0.0558,
+     0.0644,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.0869,
+     -0.0216,
+     0.1953,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0322,
+     -0.0129,
+     0.0773,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.1046,
+     -0.2171,
+     0.0078,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0746,
+     0.0123,
+     0.137,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0283,
+     -0.0163,
+     0.0728,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0869,
+     -0.1977,
+     0.0239,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0122,
+     -0.0937,
+     0.1182,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     0.004,
+     -0.0655,
+     0.0734,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0177,
+     -0.0432,
+     0.0077,
+     12
+    ],
+    "gain from pots, loners": [
+     0.2931,
+     0.1706,
+     0.4155,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.3283,
+     0.2068,
+     0.4498,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4152,
+     0.2925,
+     0.5379,
+     12
+    ]
+   }
+  },
+  "soft": {
+   "valleys": 12,
+   "means": {
+    "loners": {
+     "distinct": 366.167,
+     "effective": 125.729,
+     "apart": 2.019,
+     "success": 0.234,
+     "pots": 1500.417,
+     "pits": 10.667,
+     "told_form": 0.65,
+     "above_truth": -1.243,
+     "from_truth": 0.663,
+     "not_told": 0.578,
+     "food": 0.346,
+     "alive": 0.887,
+     "eaten": 15821.333,
+     "deaths": 165.0,
+     "pits_of_run": 12.083
+    },
+    "watchers": {
+     "distinct": 355.333,
+     "effective": 98.211,
+     "apart": 2.08,
+     "success": 0.313,
+     "pots": 1500.417,
+     "pits": 10.667,
+     "told_form": 0.675,
+     "above_truth": -1.187,
+     "from_truth": 0.688,
+     "not_told": 0.669,
+     "food": 0.494,
+     "alive": 0.922,
+     "eaten": 15201.583,
+     "deaths": 148.0,
+     "pits_of_run": 11.667
+    },
+    "far_repeated": {
+     "distinct": 355.333,
+     "effective": 98.211,
+     "apart": 2.383,
+     "success": 0.31,
+     "pots": 1500.417,
+     "pits": 10.667,
+     "told_form": 0.684,
+     "above_truth": -0.941,
+     "from_truth": 0.738,
+     "not_told": 0.634
+    },
+    "far_once": {
+     "distinct": 1500.417,
+     "effective": 1500.417,
+     "apart": 3.684,
+     "success": 0.303,
+     "pots": 1500.417,
+     "pits": 10.667,
+     "told_form": 0.735,
+     "above_truth": -2.308,
+     "from_truth": 0.765,
+     "not_told": 0.599
+    },
+    "no_pots": {
+     "told_form": 0.283
+    },
+    "told_rules": {
+     "told_form": 0.816
+    }
+   },
+   "contrasts": {
+    "copying buys food: food": [
+     0.1483,
+     0.0988,
+     0.1978,
+     12
+    ],
+    "copying costs: told_form": [
+     -0.0252,
+     -0.053,
+     0.0025,
+     12
+    ],
+    "copying costs: from_truth": [
+     -0.0244,
+     -0.0587,
+     0.0098,
+     12
+    ],
+    "copying costs: not_told": [
+     -0.0912,
+     -0.1999,
+     0.0174,
+     12
+    ],
+    "sameness costs: told_form": [
+     0.0597,
+     -0.0519,
+     0.1713,
+     12
+    ],
+    "sameness costs: from_truth": [
+     0.0775,
+     -0.0085,
+     0.1634,
+     12
+    ],
+    "sameness costs: not_told": [
+     -0.0703,
+     -0.1401,
+     -0.0005,
+     12
+    ],
+    "repeating costs, far recipes: told_form": [
+     0.0509,
+     -0.0165,
+     0.1183,
+     12
+    ],
+    "repeating costs, far recipes: from_truth": [
+     0.0273,
+     -0.0035,
+     0.058,
+     12
+    ],
+    "repeating costs, far recipes: not_told": [
+     -0.0352,
+     -0.098,
+     0.0275,
+     12
+    ],
+    "closeness costs, repeated: told_form": [
+     0.0088,
+     -0.0603,
+     0.0779,
+     12
+    ],
+    "closeness costs, repeated: from_truth": [
+     0.0502,
+     -0.0141,
+     0.1145,
+     12
+    ],
+    "closeness costs, repeated: not_told": [
+     -0.0351,
+     -0.0866,
+     0.0165,
+     12
+    ],
+    "gain from pots, loners": [
+     0.3669,
+     0.2989,
+     0.435,
+     12
+    ],
+    "gain from pots, watchers": [
+     0.3922,
+     0.3185,
+     0.4658,
+     12
+    ],
+    "gain from pots, far_once": [
+     0.4519,
+     0.3628,
+     0.541,
+     12
+    ]
+   }
+  }
+ },
+ "changed worlds together": {
+  "copying costs: told_form": [
+   -0.0248,
+   -0.0506,
+   0.001,
+   12
+  ],
+  "copying costs: from_truth": [
+   -0.0255,
+   -0.0597,
+   0.0087,
+   12
+  ],
+  "copying costs: not_told": [
+   -0.0439,
+   -0.072,
+   -0.0158,
+   12
+  ],
+  "sameness costs: told_form": [
+   0.035,
+   -0.0064,
+   0.0763,
+   12
+  ],
+  "sameness costs: from_truth": [
+   0.0649,
+   0.0308,
+   0.099,
+   12
+  ],
+  "sameness costs: not_told": [
+   -0.0995,
+   -0.1382,
+   -0.0608,
+   12
+  ],
+  "repeating costs, far recipes: told_form": [
+   0.0334,
+   0.0054,
+   0.0615,
+   12
+  ],
+  "repeating costs, far recipes: from_truth": [
+   0.0543,
+   0.0279,
+   0.0806,
+   12
+  ],
+  "repeating costs, far recipes: not_told": [
+   -0.0697,
+   -0.1127,
+   -0.0267,
+   12
+  ]
+ },
+ "distinct pots on new pairs": {
+  "imitation costs": {
+   "found": [
+    0.0522,
+    0.0331,
+    0.0713,
+    200
+   ],
+   "forecast": [
+    0.0385,
+    0.037,
+    0.04,
+    200
+   ],
+   "left": [
+    0.0136,
+    -0.0053,
+    0.0326,
+    200
+   ]
+  },
+  "sameness costs": {
+   "found": [
+    0.0496,
+    0.0323,
+    0.0669,
+    200
+   ],
+   "forecast": [
+    0.0823,
+    0.0809,
+    0.0838,
+    200
+   ],
+   "left": [
+    -0.0327,
+    -0.0502,
+    -0.0153,
+    200
+   ]
+  }
+ },
+ "rivals of the forecast": {
+  "cost of sameness": [
+   0.0678,
+   0.0542,
+   0.0814,
+   216
+  ],
+  "left by the frozen rule": [
+   0.0119,
+   -0.0025,
+   0.0263,
+   216
+  ],
+  "left by the tuning mean alone": [
+   0.0018,
+   -0.0118,
+   0.0154,
+   216
+  ],
+  "left by seven counts, all arms": [
+   0.0081,
+   -0.0055,
+   0.0217,
+   216
+  ],
+  "left by distinct pots, all arms": [
+   0.0085,
+   -0.0051,
+   0.0221,
+   216
+  ],
+  "left by seven counts, fitted without varied_good": [
+   0.0077,
+   -0.0059,
+   0.0213,
+   216
+  ],
+  "left by distinct pots, fitted without varied_good": [
+   0.0208,
+   0.0072,
+   0.0344,
+   216
+  ],
+  "left by seven counts, fitted without varied_good and changed": [
+   0.0095,
+   -0.0041,
+   0.0231,
+   216
+  ],
+  "left by distinct pots, fitted without varied_good and changed": [
+   0.046,
+   0.0324,
+   0.0596,
+   216
+  ],
+  "left by seven counts, fitted without varied_good and copiers_100": [
+   0.0103,
+   -0.0033,
+   0.0239,
+   216
+  ],
+  "left by distinct pots, fitted without varied_good and copiers_100": [
+   0.0175,
+   0.0039,
+   0.0311,
+   216
+  ],
+  "spread of the frozen forecast between valleys": 0.03428238655375955,
+  "correlation of frozen forecast and gain": -0.004272067580229662
+ },
+ "author's code, fresh valleys": {
+  "food": [
+   0.1896,
+   0.1568,
+   0.2224,
+   39
+  ],
+  "copying costs": [
+   -0.0224,
+   -0.0572,
+   0.0124,
+   39
+  ],
+  "sameness costs": [
+   0.0607,
+   0.0328,
+   0.0885,
+   39
+  ],
+  "left by the forecast": [
+   0.0117,
+   -0.0179,
+   0.0414,
+   39
+  ],
+  "nats, no copiers minus all": [
+   0.0561,
+   0.016,
+   0.0961,
+   39
+  ]
+ },
+ "garden": {
+  "means": {
+   "loners": {
+    "by_design": 0.7525,
+    "open": 0.063,
+    "tasted": 0.7535,
+    "distinct": 344.5417,
+    "success": 5.5383
+   },
+   "watchers": {
+    "by_design": 0.7453,
+    "open": 0.0645,
+    "tasted": 0.7599,
+    "distinct": 322.2708,
+    "success": 5.9336
+   },
+   "random": {
+    "by_design": 0.8305,
+    "open": 0.0456,
+    "tasted": 0.8297,
+    "distinct": 1458.25,
+    "success": 0.0005
+   },
+   "far_repeated": {
+    "by_design": 0.778,
+    "open": 0.0576,
+    "tasted": 0.8019,
+    "distinct": 322.2708,
+    "success": 5.8495
+   },
+   "near_once": {
+    "by_design": 0.8158,
+    "open": 0.0491,
+    "tasted": 0.8166,
+    "distinct": 1499.7917,
+    "success": 5.3652
+   },
+   "far_once": {
+    "by_design": 0.821,
+    "open": 0.0479,
+    "tasted": 0.8362,
+    "distinct": 1499.7917,
+    "success": 5.4392
+   }
+  },
+  "contrasts": {
+   "copying costs: by_design": [
+    0.0071,
+    0.006,
+    0.0082,
+    48
+   ],
+   "copying costs: tasted": [
+    -0.0064,
+    -0.0163,
+    0.0034,
+    48
+   ],
+   "copying costs: open": [
+    -0.0015,
+    -0.0017,
+    -0.0012,
+    48
+   ],
+   "sameness costs: by_design": [
+    0.0757,
+    0.0734,
+    0.0779,
+    48
+   ],
+   "sameness costs: tasted": [
+    0.0762,
+    0.0656,
+    0.0869,
+    48
+   ],
+   "sameness costs: open": [
+    -0.0166,
+    -0.0174,
+    -0.0158,
+    48
+   ],
+   "repeating costs, far recipes: by_design": [
+    0.043,
+    0.0415,
+    0.0445,
+    48
+   ],
+   "repeating costs, far recipes: tasted": [
+    0.0343,
+    0.0239,
+    0.0447,
+    48
+   ],
+   "repeating costs, far recipes: open": [
+    -0.0097,
+    -0.0102,
+    -0.0092,
+    48
+   ],
+   "repeating costs, near recipes: by_design": [
+    0.0705,
+    0.0686,
+    0.0724,
+    48
+   ],
+   "repeating costs, near recipes: tasted": [
+    0.0567,
+    0.045,
+    0.0684,
+    48
+   ],
+   "repeating costs, near recipes: open": [
+    -0.0154,
+    -0.0161,
+    -0.0147,
+    48
+   ],
+   "closeness costs, repeated: by_design": [
+    0.0327,
+    0.0312,
+    0.0341,
+    48
+   ],
+   "closeness costs, repeated: tasted": [
+    0.0419,
+    0.0324,
+    0.0514,
+    48
+   ],
+   "closeness costs, repeated: open": [
+    -0.0068,
+    -0.0073,
+    -0.0064,
+    48
+   ],
+   "closeness costs, once: by_design": [
+    0.0052,
+    0.0046,
+    0.0057,
+    48
+   ],
+   "closeness costs, once: tasted": [
+    0.0196,
+    0.009,
+    0.0301,
+    48
+   ],
+   "closeness costs, once: open": [
+    -0.0012,
+    -0.0014,
+    -0.0011,
+    48
+   ]
+  }
+ }
+}

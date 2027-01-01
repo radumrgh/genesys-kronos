@@ -1,0 +1,186 @@
+{
+ "checks": [
+  {
+   "name": "garden: copying buys food",
+   "status": "refuted",
+   "gain": 0.037797402663995214,
+   "ci_low": 0.03439867019110104,
+   "ci_high": 0.04119613513688939,
+   "min_gain": 0.05,
+   "seeds": 216
+  },
+  {
+   "name": "garden: copying costs knowledge at equal pots, pits and pots per pit",
+   "status": "refuted",
+   "gain": 0.0039078532532538695,
+   "ci_low": 0.0008326420851265046,
+   "ci_high": 0.006983064421381234,
+   "min_gain": 0.05,
+   "seeds": 216
+  },
+  {
+   "name": "garden: sameness costs knowledge at equal success",
+   "status": "supported",
+   "gain": 0.07618438280780813,
+   "ci_low": 0.07268181458453768,
+   "ci_high": 0.07968695103107859,
+   "min_gain": 0.05,
+   "seeds": 216
+  },
+  {
+   "name": "garden: coverage predicts that cost: it is not larger than forecast",
+   "status": "supported",
+   "gain": -0.019512253608374906,
+   "ci_low": -0.023031756373453303,
+   "ci_high": -0.01599275084329651,
+   "min_gain": -0.032,
+   "seeds": 216
+  },
+  {
+   "name": "garden: coverage predicts that cost: it is not smaller than forecast",
+   "status": "supported",
+   "gain": 0.019512253608374906,
+   "ci_low": 0.01599275084329651,
+   "ci_high": 0.023031756373453303,
+   "min_gain": -0.032,
+   "seeds": 216
+  },
+  {
+   "name": "no gain without principles: null_copiers_0",
+   "status": "supported",
+   "gain": 0.062266581840921244,
+   "ci_low": 0.044459721477972204,
+   "ci_high": 0.08007344220387028,
+   "min_gain": -0.05,
+   "seeds": 48
+  },
+  {
+   "name": "no gain without principles: null_copiers_100",
+   "status": "supported",
+   "gain": 0.05996194299118572,
+   "ci_low": 0.04077916373599099,
+   "ci_high": 0.07914472224638044,
+   "min_gain": -0.05,
+   "seeds": 48
+  },
+  {
+   "name": "no gain without principles: null_random",
+   "status": "supported",
+   "gain": 0.0595559440723407,
+   "ci_low": 0.04057314722158162,
+   "ci_high": 0.07853874092309979,
+   "min_gain": -0.05,
+   "seeds": 48
+  },
+  {
+   "name": "no gain without principles: garden_null_copiers_0",
+   "status": "supported",
+   "gain": 0.15364885310070195,
+   "ci_low": 0.14917228374710587,
+   "ci_high": 0.15812542245429803,
+   "min_gain": -0.05,
+   "seeds": 216
+  },
+  {
+   "name": "no gain without principles: garden_null_copiers_100",
+   "status": "supported",
+   "gain": 0.160110206565432,
+   "ci_low": 0.15532223811262977,
+   "ci_high": 0.16489817501823426,
+   "min_gain": -0.05,
+   "seeds": 216
+  },
+  {
+   "name": "no gain without principles: garden_null_random",
+   "status": "supported",
+   "gain": 0.18436179552122087,
+   "ci_low": 0.17961542909287317,
+   "ci_high": 0.18910816194956856,
+   "min_gain": -0.05,
+   "seeds": 216
+  },
+  {
+   "name": "equal time: copying costs knowledge",
+   "status": "undecided",
+   "gain": 0.053970039585332696,
+   "ci_low": 0.0027697004376689843,
+   "ci_high": 0.10517037873299641,
+   "min_gain": 0.05,
+   "seeds": 48
+  },
+  {
+   "name": "garden, equal time: copying costs knowledge",
+   "status": "refuted",
+   "gain": 0.003039724014810374,
+   "ci_low": 0.00014327974022573797,
+   "ci_high": 0.00593616828939501,
+   "min_gain": 0.05,
+   "seeds": 216
+  },
+  {
+   "name": "copying anybody costs less than copying the best fed",
+   "status": "refuted",
+   "gain": -0.014597276706643294,
+   "ci_low": -0.04384352566719556,
+   "ci_high": 0.014648972253908968,
+   "min_gain": 0.05,
+   "seeds": 48
+  },
+  {
+   "name": "the pull to good food pays knowledge back",
+   "status": "undecided",
+   "gain": 0.08871066975106888,
+   "ci_low": 0.047913399126173824,
+   "ci_high": 0.12950794037596394,
+   "min_gain": 0.05,
+   "seeds": 48
+  },
+  {
+   "name": "instrument 2: copying costs knowledge",
+   "status": "refuted",
+   "gain": -0.011742208362945188,
+   "ci_low": -0.06382742089918574,
+   "ci_high": 0.04034300417329535,
+   "min_gain": 0.05,
+   "seeds": 48
+  },
+  {
+   "name": "instrument 2: sameness costs knowledge",
+   "status": "undecided",
+   "gain": 0.013317603902762168,
+   "ci_low": -0.042918867236762956,
+   "ci_high": 0.06955407504228729,
+   "min_gain": 0.05,
+   "seeds": 48
+  },
+  {
+   "name": "search helped by the truth: copying costs knowledge",
+   "status": "refuted",
+   "gain": -0.047204556699591074,
+   "ci_low": -0.08994272491555444,
+   "ci_high": -0.004466388483627716,
+   "min_gain": 0.05,
+   "seeds": 48
+  },
+  {
+   "name": "search helped by the truth: sameness costs knowledge",
+   "status": "undecided",
+   "gain": 0.019178408501818928,
+   "ci_low": -0.015516319271819734,
+   "ci_high": 0.05387313627545759,
+   "min_gain": 0.05,
+   "seeds": 48
+  }
+ ],
+ "explained": {
+  "craft": {
+   "coverage": 0.127,
+   "distinct": 0.123,
+   "information": 0.134
+  },
+  "garden": {
+   "coverage": 0.898,
+   "distinct": 0.478
+  }
+ }
+}

@@ -40,6 +40,14 @@ The review keeps the verdict and closes the question in substance: a book that a
 recipe did well scores 0.535 on fresh valleys, against 0.548 for the learner. What was learned is mostly
 good recipes; nothing shows that a learner holds principles.
 
+## Measured on Craft: the price of copying
+
+[The price of copying](price_of_copying.md) asked what copying costs the next generation. Killed: a village
+of copiers eats 0.16 more, and at equal pots its heirs know no less (-0.015, 0.05 needed), because people
+who never copy repeat themselves just as much. A second party upheld the verdict and narrowed it: a look at
+a neighbour now and then costs nothing, but only repeating the richest costs 0.051 [0.030, 0.072]. Whether
+repeats help or harm depends on the reader, and the claim that coverage predicts the cost was too easy.
+
 ## What the kills have in common
 
 - The rival that won was nearly always simple: a count, an archive, a copy, a robust regression, a planner.

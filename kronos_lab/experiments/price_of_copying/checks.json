@@ -1,0 +1,154 @@
+[
+ {
+  "name": "garden: copying buys food",
+  "metric": "food",
+  "contender": "garden_copiers_100",
+  "opponent": "garden_copiers_0",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "garden: copying costs knowledge at equal pots, pits and pots per pit",
+  "metric": "knowledge",
+  "contender": "garden_copiers_0",
+  "opponent": "garden_copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "garden: sameness costs knowledge at equal success",
+  "metric": "knowledge",
+  "contender": "garden_varied_good",
+  "opponent": "garden_copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "garden: coverage predicts that cost: it is not larger than forecast",
+  "metric": "beyond_coverage",
+  "contender": "garden_copiers_100",
+  "opponent": "garden_varied_good",
+  "min_gain": -0.032,
+  "higher_is_better": true
+ },
+ {
+  "name": "garden: coverage predicts that cost: it is not smaller than forecast",
+  "metric": "beyond_coverage",
+  "contender": "garden_varied_good",
+  "opponent": "garden_copiers_100",
+  "min_gain": -0.032,
+  "higher_is_better": true
+ },
+ {
+  "name": "no gain without principles: null_copiers_0",
+  "metric": "gain",
+  "contender": "null_copiers_0",
+  "opponent": null,
+  "min_gain": 0.05,
+  "higher_is_better": false
+ },
+ {
+  "name": "no gain without principles: null_copiers_100",
+  "metric": "gain",
+  "contender": "null_copiers_100",
+  "opponent": null,
+  "min_gain": 0.05,
+  "higher_is_better": false
+ },
+ {
+  "name": "no gain without principles: null_random",
+  "metric": "gain",
+  "contender": "null_random",
+  "opponent": null,
+  "min_gain": 0.05,
+  "higher_is_better": false
+ },
+ {
+  "name": "no gain without principles: garden_null_copiers_0",
+  "metric": "gain",
+  "contender": "garden_null_copiers_0",
+  "opponent": null,
+  "min_gain": 0.05,
+  "higher_is_better": false
+ },
+ {
+  "name": "no gain without principles: garden_null_copiers_100",
+  "metric": "gain",
+  "contender": "garden_null_copiers_100",
+  "opponent": null,
+  "min_gain": 0.05,
+  "higher_is_better": false
+ },
+ {
+  "name": "no gain without principles: garden_null_random",
+  "metric": "gain",
+  "contender": "garden_null_random",
+  "opponent": null,
+  "min_gain": 0.05,
+  "higher_is_better": false
+ },
+ {
+  "name": "equal time: copying costs knowledge",
+  "metric": "whole_knowledge",
+  "contender": "copiers_0",
+  "opponent": "copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "garden, equal time: copying costs knowledge",
+  "metric": "whole_knowledge",
+  "contender": "garden_copiers_0",
+  "opponent": "garden_copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "copying anybody costs less than copying the best fed",
+  "metric": "knowledge",
+  "contender": "copy_anybody",
+  "opponent": "copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "the pull to good food pays knowledge back",
+  "metric": "knowledge",
+  "contender": "copiers_100",
+  "opponent": "narrow_random",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "instrument 2: copying costs knowledge",
+  "metric": "descent",
+  "contender": "copiers_0",
+  "opponent": "copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "instrument 2: sameness costs knowledge",
+  "metric": "descent",
+  "contender": "varied_good",
+  "opponent": "copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "search helped by the truth: copying costs knowledge",
+  "metric": "in_the_pots",
+  "contender": "copiers_0",
+  "opponent": "copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ },
+ {
+  "name": "search helped by the truth: sameness costs knowledge",
+  "metric": "in_the_pots",
+  "contender": "varied_good",
+  "opponent": "copiers_100",
+  "min_gain": 0.05,
+  "higher_is_better": true
+ }
+]
