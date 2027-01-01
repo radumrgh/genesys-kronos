@@ -37,11 +37,11 @@ def test_the_table_is_what_the_files_say():
 def test_every_count_in_the_text_is_what_the_files_say():
     text = report.words(PROSE)
     assert [s for s in report.sentences() if s not in text] == []
-    assert [hand.text for hand in report.WORLD if hand.text not in text] == []
+    assert [hand.text for hand in report.QUOTED if hand.text not in text] == []
 
 
 def test_no_measured_number_in_the_text_escapes_the_script():
-    known = report.words(" ".join(report.sentences() + [hand.text for hand in report.WORLD]))
+    known = report.words(" ".join(report.sentences() + [hand.text for hand in report.QUOTED]))
     prose = re.sub(r"\[arXiv [^)]*\)|```.*?```", "", PROSE, flags=re.DOTALL)
     assert set(numbers(prose)) <= set(numbers(known))
     shares = set(re.findall(r"\b\d+ of \d+\b", report.words(prose)))

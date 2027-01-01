@@ -71,7 +71,6 @@ HAND_REPEATED = {
 # The review says in plain words that a reason or a reading of the page was wrong.
 REASON_CORRECTED = {
     "farkas": "So the loss lies in how the mind acts before a trial is over",
-    "known_lie": "One of the two reasons given for it is weaker than it looks",
     "price_of_copying": "The verdict stands, four readings do not",
     "principles": "Two readings to correct",
     "shared_fate": "The short lives are not the explanation",
@@ -82,6 +81,7 @@ REASON_CORRECTED = {
 # The review adds to a reason or limits it, but does not call it wrong.
 REASON_NARROWED = {
     "case_law": "They are not the whole story",
+    "known_lie": "One of the two reasons given for it is weaker than it looks",
     "mortmain": "**the headline disappears.**",
     "mythos": "In this world dreaming is not just unproven, it is beaten by a one-line book",
 }
@@ -101,7 +101,9 @@ VERDICT_UPHELD = {
 CLAIM_TOO_EASY_OR_TOO_HARD = {
     "farkas": "K5 against `robust` could not be passed",
     "price_of_copying": "**The claim was too easy.**",
+    "principles": "The rule cannot tell principles from stored recipes",
     "testament": "**The recovery claim could not fail.**",
+    "zestrea": "the inventor's threshold of 0.5 tested almost nothing",
 }
 CLOSE_PAPER_MISSED = {
     "mythos": "missing from the inventor's list",
@@ -120,6 +122,11 @@ OUTCOME_EXPECTED = {
     "testament": "We expected the idea to survive",
     "zestrea": "We expect the idea to be killed by that claim",
 }
+CHANGED_BEFORE_FREEZE = {
+    "mythos": "**The world was changed once, before freezing, and the reason matters.**",
+    "price_of_copying": "**This is not the question we began with**",
+    "principles": "On the power seeds it was level with the recipe book",
+}
 READINGS = {
     "verdict upheld": VERDICT_UPHELD,
     "reason corrected": REASON_CORRECTED,
@@ -127,25 +134,71 @@ READINGS = {
     "claim that could not fail, was too easy, or could not pass": CLAIM_TOO_EASY_OR_TOO_HARD,
     "closer paper missed": CLOSE_PAPER_MISSED,
     "outcome expected before the run": OUTCOME_EXPECTED,
+    "changed before the freeze, after tuning runs": CHANGED_BEFORE_FREEZE,
 }
 
-# Numbers of the table that stand only in the text of a review.
+# Numbers of the table that stand only in the text of a page, in the order of the row.
 HAND_NUMBERS = {
-    "farkas": Hand(
-        "farkas", "`farkas` has 0.037 more regret (0.016 to 0.058)", "0.037 [0.016, 0.058]"
+    "farkas": (
+        Hand("farkas", "`farkas` has 0.037 more regret (0.016 to 0.058)", "0.037 [0.016, 0.058]"),
+        Hand("farkas", "0.027 better than `farkas` (0.013 to 0.042)", "0.027 [0.013, 0.042]"),
     ),
-    "mortmain": Hand("mortmain", "0.001 (-0.005 to 0.006)", "0.001 [-0.005, 0.006]"),
-    "mythos": Hand("mythos", "**-.019 (-.023, -.016)**", "-0.019 [-0.023, -0.016]"),
-    "thick_present": Hand(
-        "thick_present",
-        "`full` beats it by only 0.016 [0.004, 0.027]",
-        "0.016 [0.004, 0.027]",
+    "known_lie": (
+        Hand(
+            "known_lie",
+            "Nine tenths of the effect is the obedience of the bodies that do not learn.",
+            "Nine tenths",
+        ),
     ),
-    "zestrea": Hand("zestrea", "**+0.015 [0.014, 0.016]**", "0.015 [0.014, 0.016]"),
+    "mortmain": (Hand("mortmain", "0.001 (-0.005 to 0.006)", "0.001 [-0.005, 0.006]"),),
+    "mythos": (
+        Hand("mythos", "**-.019 (-.023, -.016)**", "-0.019 [-0.023, -0.016]"),
+        Hand("mythos", "| ordinary | .629 | .070 (.050, .090) |", "0.070 [0.050, 0.090]"),
+    ),
+    "testament": (
+        Hand(
+            "testament",
+            "its size, 104 numbers instead of about 3600",
+            "104 numbers instead of about 3600",
+        ),
+    ),
+    "thick_present": (
+        Hand(
+            "thick_present", "`full` beats it by only 0.016 [0.004, 0.027]", "0.016 [0.004, 0.027]"
+        ),
+        Hand("thick_present", "contact is worth 0.214 [0.176, 0.252]", "0.214 [0.176, 0.252]"),
+    ),
+    "zestrea": (Hand("zestrea", "**+0.015 [0.014, 0.016]**", "0.015 [0.014, 0.016]"),),
 }
 
-# Sentences about the worlds. Nothing is counted here, the pages are only quoted.
-WORLD = [
+# Other sentences of the report. Nothing is counted here, the pages are only quoted.
+QUOTED = [
+    Hand(
+        "mortmain",
+        "5% ahead of the plain controller | **refuted** | 0.028 | 0.022 to 0.033 | 0.051 |",
+        "a lead of 0.051 is 5% more well-being",
+    ),
+    Hand(
+        "world/MIND.md",
+        "**0.031 [0.004, 0.058] on 24 fresh ones**. Against the watcher with a third of the "
+        "trials, at the same rate, **0.007 [-0.020, 0.035]**",
+        "0.007 [-0.020, 0.035] on 24 fresh valleys",
+    ),
+    Hand(
+        "world/MIND.md",
+        "layers 3, 4 and 5 are not built.",
+        "Three further layers were not built.",
+    ),
+    Hand(
+        "principles",
+        "That was out of sight, so no claim was frozen",
+        "A learner prepared on other valleys was dropped after tuning",
+    ),
+    Hand(
+        "price_of_copying",
+        "One of the 40 (2018) **crashed**",
+        "the author's code crashed in 1 of the reviewer's 40 valleys",
+    ),
     Hand(
         "world/growth.md",
         "| Everybody learns alone | 48 | 107 |",
@@ -198,8 +251,9 @@ def frozen(key: str) -> list[Verdict]:
     return [judge_on(claim, load(key, "result.json")["arms"]) for claim in claims(key)]
 
 
-def verdict(key: str) -> str:
-    statuses = {v.status for v in frozen(key)}
+def verdict(key: str, fresh: bool = False) -> str:
+    """The verdict of the full run, or what the fresh seeds alone would say."""
+    statuses = set(repeated(key)[0]) if fresh else {v.status for v in frozen(key)}
     if "refuted" in statuses:
         return "killed"
     return "undecided" if "undecided" in statuses else "survived"
@@ -295,7 +349,7 @@ class Row:
     rival: str
     claim: int  # place in claims.json of the claim against the simple rival
     unit: str
-    review: str  # {} is the number of the review
+    review: str  # every {} is a number, see review_numbers
     places: int = 3
 
 
@@ -304,7 +358,7 @@ ROWS = [
         "mortmain",
         "Mortmain",
         "Deaths teach a village which habits kill. Houses bet wealth on each warning.",
-        "Count deaths, blame the worst suspect, avoid it",
+        "Count deaths, blame each on the most suspect habit, avoid it",
         7,
         "log welfare",
         "A second plain method draws level (lead {}). Where the deadly habits kill only half "
@@ -313,12 +367,13 @@ ROWS = [
     Row(
         "case_law",
         "Case Law",
-        "Words live on as a few example cases. The village keeps the cases it disputes.",
+        "The meaning of a word is kept as a few worked examples. The village adds the examples "
+        "people disagree about.",
         "A written archive",
         5,
         "share of harvest",
-        "One broken control repaired. Wrong rulings explain only a part: with true rulings, "
-        "disputed cases beat random ones by {}.",
+        "One broken control repaired. Wrong examples explain only a part: with only right ones, "
+        "disputed examples beat random ones by {}.",
     ),
     Row(
         "farkas",
@@ -327,8 +382,9 @@ ROWS = [
         "Robust regression",
         7,
         "regret, 0 to 1",
-        "A better plain method leaves the idea {} behind. The loss comes from acting on a lie "
-        "before the trial ends.",
+        "A better plain method leaves the idea {} behind. With another rule for acting the "
+        "loss disappears ({} better). Probably the idea trusts a liar too much until the trial "
+        "is over. The needed gain was out of reach: the rival's whole regret was {}.",
     ),
     Row(
         "shared_fate",
@@ -338,26 +394,31 @@ ROWS = [
         0,
         "share of energy",
         "The small lead is real: {} over all 36 seeds. Too short tuning was not the reason "
-        "for the failure.",
+        "for the failure. The fresh seeds alone would read undecided.",
     ),
     Row(
         "known_lie",
         "The Known Lie",
-        "A shared drum of known noise shows a village its own echo.",
+        "People draw their random behaviour from a pattern they all know (the drum). So they can "
+        "tell real news from their own opinions coming back.",
         "Make no noise",
         10,
         "nats per tick",
-        "Silence wins because noise costs energy, not because it teaches. Charge the silent "
-        "village the same cost, and the drum leads by {}.",
+        "The solid reason for the kill is another claim: in a world not built for the idea, even "
+        "perfect knowledge of the echo is worth only {}, needed 0.030. Silence wins because noise "
+        "costs energy, not because it teaches: at equal cost the drum leads by {}. {} of the "
+        "drum's gain needs the obedience of people who do not learn.",
     ),
     Row(
         "thick_present",
         "Thick Present",
-        "Plans meet in an imagined future and so avoid each other.",
+        "People imagine the near future together, so that their plans avoid each other.",
         "Two scripted teams that share all they know",
         9,
         "share of openings",
-        "Contact was not needed: dividing the sites once and for all is only {} worse.",
+        "In this world the plans need not see each other: dividing the sites once and for all is "
+        "only {} worse. Where activity moves from region to region, seeing each other is worth "
+        "{}. A scripted planner is better in both cases.",
     ),
     Row(
         "zestrea",
@@ -366,17 +427,21 @@ ROWS = [
         "A library of what elders believed",
         2,
         "food",
-        "The stated reason was wrong. Another small object without single facts beats the "
-        "library by {}.",
+        "The stated reason was wrong. Another small object without single facts, built afterwards "
+        "and written by a whole generation at once, beats the library by {}.",
     ),
     Row(
         "mythos",
         "Mythos",
-        "Hide rare facts in stories that a faulty memory repairs by itself.",
+        "Hide rare facts in ordinary stories, which a faulty memory repairs by itself. The "
+        "stories come from letting that memory run freely (dreams).",
         "Random strings as code words",
         0,
         "share of facts kept",
-        "A book of ordinary stories, made without dreams, is better. The idea against it: {}.",
+        "Stories that people really saw do as well as dreamed ones in both worlds tried. A book "
+        "of ordinary stories made without dreams is slightly better in the author's world (the "
+        "idea against it: {}). In a world with few kinds of things it is worse (the idea against "
+        "it: {}).",
     ),
     Row(
         "testament",
@@ -386,7 +451,9 @@ ROWS = [
         0,
         "food",
         "The way of reading wins, not the object. A library whose readers blend several "
-        "elders does as well (ahead by {}).",
+        "elders does about as well: ahead by {} as tuned, behind by {} when both start with even "
+        "trust. What is left is size: {}. The object loses to the plain library by {} where "
+        "gardens are partly alike. One loud liar in 32 deaths ruins it, unless beliefs are capped.",
         places=4,
     ),
     Row(
@@ -405,7 +472,9 @@ ROWS = [
         "No rival mind. The plain answer is: it costs nothing",
         1,
         "share of best food",
-        "Four readings corrected. People who only repeat the richest do cost knowledge: {}.",
+        "Four readings corrected. People who only repeat the richest leave poorer lessons for a "
+        "reader who is told the form of the rules: {}. Whether that reaches 0.050 is open. For a "
+        "reader who is not told, no cost is clear: {}.",
     ),
 ]
 
@@ -414,34 +483,45 @@ def show(found: Verdict, places: int = 3) -> str:
     return f"{found.gain:.{places}f} [{found.ci_low:.{places}f}, {found.ci_high:.{places}f}]"
 
 
-def review_number(key: str) -> str:
-    """The number in the last column. Five of them are kept by hand."""
-    if key in HAND_NUMBERS:
-        return HAND_NUMBERS[key].text
+def review_numbers(key: str) -> list[str]:
+    """The numbers in the last column, in the order of the row."""
+    by_hand = [hand.text for hand in HAND_NUMBERS.get(key, ())]
+    if key == "farkas":
+        claim = claims(key)[7]
+        regret = mean(load(key, "result.json")["arms"][claim.opponent][claim.metric])
+        return [*by_hand, f"{regret:.3f}"]
     if key == "case_law":
         arms = _case_law_review()
         true_rulings = (arms["truthful_case_law"], arms["truthful_random_case"])
-        return show(paired(*(arm["harvest"] for arm in true_rulings)))
+        return [show(paired(*(arm["harvest"] for arm in true_rulings)))]
     if key == "shared_fate":
         runs = [load(key, "result.json")["arms"], load(key, "review.json")["reproduction"]["arms"]]
         both = [[x for arms in runs for x in arms[a]["net_target"]] for a in ("full", "copy")]
-        return show(paired(*both))
+        return [show(paired(*both))]
     if key == "known_lie":
         gain, low, high = load(key, "review.json")["policies"]["gains"]["choir - billed"]
-        return f"{gain:.3f} [{low:.3f}, {high:.3f}]"
+        return [show(frozen(key)[1]), f"{gain:.3f} [{low:.3f}, {high:.3f}]", *by_hand]
     if key == "testament":
-        food = load(key, "review.json")["expiry"]["food"]
-        per_seed = [[mean(run) for run in food[arm]] for arm in ("blending", "testament")]
-        return show(paired(*per_seed), 4)
+        review = load(key, "review.json")
+        food, alike = (
+            {arm: [mean(run) for run in runs] for arm, runs in review[world]["food"].items()}
+            for world in ("expiry", "common")
+        )
+        return [
+            show(paired(food["blending"], food["testament"]), 4),
+            show(paired(food["testament"], food["blending at even odds"]), 4),
+            *by_hand,
+            f"{mean(alike['library']) - mean(alike['testament']):.3f}",
+        ]
     if key == "principles":
         mine, book = _scores("neighbours"), _scores("stored")
         seeds = sorted(mine.keys() & book.keys())
-        return show(paired([mine[s] for s in seeds], [book[s] for s in seeds]))
+        return [show(paired([mine[s] for s in seeds], [book[s] for s in seeds]))]
     if key == "price_of_copying":
-        valleys = load(key, "review.json")["valleys"]["long"]
-        gain, low, high, _ = valleys["contrasts"]["imitation costs: told_form"]
-        return f"{gain:.3f} [{low:.3f}, {high:.3f}]"
-    raise KeyError(key)
+        found = load(key, "review.json")["valleys"]["long"]["contrasts"]
+        costs = [found[f"imitation costs: {reader}"][:3] for reader in ("told_form", "not_told")]
+        return [f"{gain:.3f} [{low:.3f}, {high:.3f}]" for gain, low, high in costs]
+    return by_hand
 
 
 def same_status(key: str) -> int:
@@ -463,7 +543,7 @@ def table() -> str:
             f"| [{row.title}](lab/{row.key}.md) | {row.idea} | {row.rival} "
             f"| {show(main, row.places)}, needed {main.min_gain:.3f} ({row.unit}) "
             f"| {verdict(row.key)} | {same_status(row.key)} of {len(claims(row.key))}{star} "
-            f"| {row.review.format(review_number(row.key))}{marked} |"
+            f"| {row.review.format(*review_numbers(row.key))}{marked} |"
         )
     # For the price of copying the claim is a cost: loners' knowledge minus copiers'.
     return "\n".join(lines).replace("(share of best food)", "(knowledge lost by copying)")
@@ -484,6 +564,7 @@ def counts() -> dict[str, int]:
     changed = [pair for pair in pairs if pair[0] != pair[1]]
     against_rival = [frozen(r.key)[r.claim] for r in ROWS if r.key != "price_of_copying"]
     behind = sum(v.ci_high < 0 for v in against_rival)
+    ahead = sum(v.ci_low > 0 for v in against_rival)
     reached = sum(v.status == "supported" for v in against_rival)
     same = len(pairs) - len(changed)
     return {
@@ -492,12 +573,14 @@ def counts() -> dict[str, int]:
         "undecided experiments": verdicts["undecided"],
         "survived": verdicts["survived"],
         "verdicts upheld": len(VERDICT_UPHELD),
+        "same verdict on fresh seeds": sum(verdict(k) == verdict(k, fresh=True) for k in keys),
         "claims": len(pairs),
         "supported": statuses["supported"],
         "undecided claims": statuses["undecided"],
         "refuted": statuses["refuted"],
         "same": same,
         "changed": len(changed),
+        "undecided both times": sum(pair == ("undecided", "undecided") for pair in pairs),
         "became open": sum(again == "undecided" for _, again in changed),
         "became decided": sum(first == "undecided" for first, _ in changed),
         "reversed": sum("undecided" not in pair for pair in changed),
@@ -505,7 +588,8 @@ def counts() -> dict[str, int]:
         + (case_law_with_repaired_control() == frozen("case_law")[4].status),
         "with a rival": len(against_rival),
         "rival ahead": behind,
-        "lead not shown": len(against_rival) - behind - reached,
+        "idea ahead": ahead,
+        "nobody ahead": len(against_rival) - behind - ahead,
         "lead shown": reached,
         "reason corrected": len(REASON_CORRECTED),
         "reason narrowed": len(REASON_NARROWED),
@@ -518,18 +602,27 @@ def counts() -> dict[str, int]:
 def sentences() -> list[str]:
     """Every sentence of the report that holds a count. The test looks for each of them."""
     n = counts()
+    decided = n["supported"] + n["refuted"]
+    badly_set = sorted(row.title for row in ROWS if row.key in CLAIM_TOO_EASY_OR_TOO_HARD)
     return [
         f"Of {n['experiments']} frozen experiments, {n['killed']} were killed, "
         f"{n['undecided experiments']} stayed undecided and {n['survived']} survived.",
         f"The reviewers upheld all {n['verdicts upheld']} verdicts.",
+        f"On fresh seeds alone {n['same verdict on fresh seeds']} of {n['experiments']} verdicts "
+        "come out the same.",
         f"Of the {n['claims']} frozen claims, {n['supported']} were supported, "
         f"{n['undecided claims']} stayed undecided and {n['refuted']} were refuted.",
         f"The simple rival was clearly ahead in {n['rival ahead']} of {n['with a rival']}.",
-        f"In {n['lead not shown']} more the idea did not show the lead that had been asked for.",
-        f"Only {n['lead shown']} of {n['with a rival']} showed it.",
+        f"The idea was clearly ahead in {n['idea ahead']}, and {n['nobody ahead']} stayed open.",
+        f"But only {n['lead shown']} of {n['with a rival']} showed the lead that had been "
+        "asked for.",
         f"On fresh seeds {n['same']} of {n['claims']} claims got the same status.",
         f"Of the {n['changed']} that changed, {n['became open']} became undecided and "
         f"{n['became decided']} became decided.",
+        f"Of the {decided} claims that were decided in the full run, "
+        f"{n['same'] - n['undecided both times']} came out the same.",
+        f"The other {n['undecided both times']} repeats were undecided both times, "
+        "which says little.",
         f"Turned from supported to refuted or back: {n['reversed']}.",
         f"In Principles the lead over the book fell from {frozen('principles')[2].gain:.3f} "
         f"to {principles_again().gain:.3f} and the status stayed the same.",
@@ -537,8 +630,8 @@ def sentences() -> list[str]:
         f"In {n['reason corrected']} of {n['experiments']} experiments the review says that a "
         "stated reason or reading was wrong.",
         f"In the other {n['reason narrowed']} it narrowed one.",
-        f"In {n['claims badly set']} experiments a claim was set so that it was too easy, "
-        "could not fail, or could not be passed.",
+        f"In at least {n['claims badly set']} experiments a claim was too easy, could not fail, "
+        f"or could not be passed: {', '.join(badly_set[:-1])} and {badly_set[-1]}.",
         f"In at least {n['papers missed']} the reviewer found a close paper that the authors "
         "had missed.",
         f"In {n['outcome expected']} of {n['experiments']} experiments the page says that the "
@@ -581,10 +674,10 @@ def words(text: str) -> str:
 
 def hand_kept() -> list[tuple[str, Hand]]:
     found = [("claims on fresh seeds", hand) for _, hand in HAND_REPEATED.values()]
-    found += [("number in the table", hand) for hand in HAND_NUMBERS.values()]
+    found += [("number in the table", hand) for hands in HAND_NUMBERS.values() for hand in hands]
     for name, quotes in READINGS.items():
         found += [(name, Hand(key, quote)) for key, quote in quotes.items()]
-    return found + [("sentence on the worlds", hand) for hand in WORLD]
+    return found + [("sentence in the text", hand) for hand in QUOTED]
 
 
 def between(text: str, name: str) -> str:
