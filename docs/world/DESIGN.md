@@ -157,7 +157,7 @@ It counts pits opened after tick 2,000 that gave at least 1,200 pots. This is wh
 
 *Corrected on 2026-12-31.* The last column is what this section said before. Its script (`opening.py`) also counted pits dug before tick 2,000 if they had given 1,200 pots by then, mostly the first pits, opened by people who knew nothing. The correction came before any experiment used the score.
 
-A perfect memory of every recipe opens a new pit worse than watching does, by 0.082 [0.039, 0.126]. This is the clearest sign of principles in a village, and it needs no look inside anyone's head.
+A perfect memory of every recipe opens a new pit worse than watching does, by 0.082 [0.039, 0.126]. **This is not a sign of principles**, as an earlier version of this page said. The shared table was set to try variations in nearly half of these pots, the watchers in a quarter. On eight tuning valleys, watchers with the table's habit opened new pits worse too (-0.065 [-0.123, -0.008]), and with equal habits the two did not differ measurably (+0.009 [-0.038, 0.057]). That is a hint, not a frozen test. Compare opening scores only between arms that experiment equally often, or report the trial pots apart.
 
 *A weakness.* Nearly half of the new pits (410 of 911 in these 60 runs) do not give 1,200 pots before the run ends or they close. Counting every new pit that gave 100 pots lowers watching by 0.028 [0.001, 0.055] and the shared table by 0.022 [0.001, 0.043]; the others hardly move. So report `opening_any`, the third column, next to the score. A claim that holds for only one of the two is not safe.
 
@@ -295,7 +295,7 @@ Thresholds are proposals. Freeze them in `claims.json` before the full run.
 
 **2. Do a village's elders pass on principles better than recipes?** The Testament survived in its own world. It hands on what the dead's beliefs have in common. This is its test in a world not built for it.
 - *Arms:* the dying leave a belief about treatments; the dying leave their best recipes, in the same count of numbers; the same with shuffled authors; the rivals.
-- *Kill:* killed if beliefs do not beat recipes by 0.05 in score, or do not beat watching by 0.05, or if the opening score (`opening`, section 6) does not rise by 0.10 over watching. The library's readers must be allowed to blend elders: that is the control that came closest last time.
+- *Kill:* killed if beliefs do not beat recipes by 0.05 in score, or do not beat watching by 0.05, or if the opening score (`opening`, section 6) does not rise by 0.10 over watching, *with the same share of trial pots in both* (section 6). The library's readers must be allowed to blend elders: that is the control that came closest last time.
 
 **3. What survives a disaster?** At tick 5,000 a plague leaves 5 of 50 people, or all six pits close at once, or both.
 - *Arms:* watching; watching and tablets; tablets only; the winner of experiment 2 if there is one.

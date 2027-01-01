@@ -15,6 +15,8 @@ nothing at equal pots (0.002 [-0.014, 0.017], 200 fresh valleys). No common law 
 review adds a close parent that was missing here: Bastani, Bayati and Khosravi, arXiv 1704.09011, who show that purely
 greedy data suffice for learning when situations vary enough.
 
+The three leads left after that are in [leads.md](leads.md). None holds anything new.
+
 ## The candidates
 
 ### Price of copying

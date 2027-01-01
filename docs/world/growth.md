@@ -256,7 +256,13 @@ design is for, but a gain in this score must not be read as a gain in what a per
 **Trying things out does not pay the one who tries.** Copycats watch like everybody else but never vary a recipe. One in eight in a
 watching village, they have 3.10 [2.54, 3.77] times the children of the others (old world 1.22 [0.97, 1.54]). A village of nothing but
 copycats scores 0.283 [0.116, 0.451] against 0.631. So knowing pays and finding out does not. Any experiment in which
-habits are inherited will breed copycats and may ruin the village. That is a real question to study, and a trap if forgotten.
+habits are inherited will breed copycats. That is a trap if forgotten.
+
+*Tried later, on six tuning valleys:* with an inherited habit the explorers did fall to about 1% of the people. Food was not clearly lower
+(0.81 [0.47, 1.40] of the normal village), and the valley that collapsed did so in three of four runs. The bad score above is mostly that of
+a village that never got started. Pits close here, but good recipes do not go stale, because new pits are drawn like the old ones. So this
+world cannot test knowledge that goes out of date, and one run per valley is too few for a story about a single valley.
+
 The village of copycats was added after the first result, not planned.
 
 **The imitator was too weak.** Eighteen settings on seeds 100-103 did not help it on fresh seeds (0.151 [0.072, 0.231]). One recipe *per pit* instead of one in

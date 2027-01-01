@@ -206,11 +206,11 @@ by 0.081 [0.005, 0.157], and were level with the same watcher when it reads all 
 
 **Kill tests**, 48 fresh valleys, **for layers 3 and 4 together**:
 1. At least 0.05 in score over that rival, lower end of the interval above 0.
-2. Opening score (first 100 pots at new pits) at least 0.10 over **the rival of test 1**, which has the same shelf. Over watching alone would not do: old recipes from a shelf help at new pits too. Otherwise it may be useful, but it is not principles.
+2. Opening score (first 100 pots at new pits, at an equal share of trial pots: see DESIGN.md section 6) at least 0.10 over **the rival of test 1**, which has the same shelf. Over watching alone would not do: old recipes from a shelf help at new pits too. Otherwise it may be useful, but it is not principles.
 3. *Reported, not a test:* the shelf of another valley. A head from a wrong valley scores 0.067 where the watcher has 0.558 (perfect principles of another valley in the ordinary stack, valleys 100-107), so this comparison passes whatever the layer does.
    It shows that the numbers come from the shelf, and nothing more. The arm needs the other shelf as a setting, because the hooks of the core only show this valley's.
 4. The same count of numbers spent on the dead's best recipes must do worse by 0.05.
-5. Over 20,000 ticks (12 valleys) the opening score of the last third must not fall more than 0.03 below that of the middle third. People with good principles cook few different things, so their pots may teach less.
+5. Over 20,000 ticks (12 valleys), at an equal share of trial pots, the opening score of the last third must not fall more than 0.03 below that of the middle third. People with good principles cook few different things, so their pots may teach less.
    In the probe two such rounds did not lower the score on average (+0.011 [-0.115, 0.137]), but one valley of eight fell by 0.3.
 
 ## 6. Layer 4: pit sense, and layer 5: self-doubt
