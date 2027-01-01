@@ -258,3 +258,187 @@ python -m kronos_lab.experiments.price_of_copying.checks judge
 python -m kronos_lab.experiments.price_of_copying.exchange
 python -m kronos_lab.experiments.price_of_copying.afterwards
 ```
+
+## Independent review
+
+By a reviewer who did not build it. Code `review.py`, tests
+`tests/lab/test_price_of_copying_review.py`, every valley in `review_runs.jsonl`, tables in
+`review.json`. Claims, result and the author's code are unchanged.
+
+**The verdict "killed" stands. Its meaning is narrower than the page says.**
+
+1. Looking at neighbours costs no knowledge. This holds with every instrument, and on average over
+   eight changed worlds.
+2. **It is not true of copying in general.** People who simply cook what the richest person cooked
+   last do cost their heirs knowledge: 0.051 [0.030, 0.072].
+3. The cost of sameness is real for a reader told the form and has the **opposite sign** for an
+   exact reader that is not.
+4. The coverage claim is no test of coverage. A forecast that holds no coverage at all passes too.
+
+### Order of work
+
+In git, the rule (0193820) comes before tuning, the claims (b19d887, 13:50) before the first
+held-out piece (13:55). Tuning files and scripts use lab seeds 0-15, 100-115 and 200, the full run
+1000-1215. The code that made the pieces is the committed code. No overlap was found.
+
+### The author's own code on fresh valleys
+
+Lab seeds 2000-2039. One of the 40 (2018) **crashed**: a matrix in `fitter.cloud` was not positive
+definite. The other 39:
+
+| | author, 216 valleys | fresh, 39 valleys |
+|---|---|---|
+| copying buys food | 0.159 [0.146, 0.172] | 0.190 [0.157, 0.222] |
+| copying costs knowledge | -0.015 [-0.027, -0.002] | -0.022 [-0.057, 0.012] |
+| sameness costs knowledge | 0.068 [0.054, 0.081] | 0.061 [0.033, 0.089] |
+| left by the forecast | 0.012 [-0.002, 0.026] | 0.012 [-0.018, 0.041] |
+
+### Pots or fitter? Two instruments of our own
+
+*Told the form:* 600 random valleys are moved towards the pots together, then the best walk
+downhill. On average it ends lower than a search started at the truth, or up to 6 units above it; the
+author's ends 3 to 18 above. *Not told:* a Gaussian process over recipes and looks. Its
+answer is a formula, so it has no search that could fail. Villages and control sets are written
+anew. Below, `varied` means that **every** pot is another recipe, equally good.
+
+| Fresh valleys, equal pots | told the form | not told |
+|---|---|---|
+| copying costs, 200 valleys | 0.002 [-0.014, 0.017] | -0.023 [-0.034, -0.011] |
+| sameness costs, 200 valleys | 0.050 [0.032, 0.067] | **-0.087 [-0.103, -0.070]** |
+| copying costs at equal time, 40 valleys | 0.005 [-0.029, 0.039] | -0.009 [-0.040, 0.021] |
+| copying costs with 300 pots, 40 valleys | -0.014 [-0.054, 0.026] | -0.038 [-0.081, 0.004] |
+
+- **The open loss at equal time (0.054) is not seen again.** Here it is refuted against 0.05. The
+  horizon of 8,964 ticks should not be quoted.
+- We expected a better search to remove most of the cost of sameness. **We were wrong**: it stays,
+  a little smaller. Whether it reaches 0.05 is undecided with our instrument.
+- A search started at the truth is no clean measure of "what is in the pots": it is handed the right
+  account of several possible ones. With 300 pots it sees a cost of sameness of 0.098
+  [0.056, 0.140] where the honest search sees -0.026 [-0.078, 0.027].
+
+### "All copy" is a weak dose
+
+The prototype's copiers look at a neighbour in about a tenth of their decisions and go on trying
+things as before. So copying hardly changes what is cooked, and "copying costs nothing" follows
+almost from the set-up. The prototype has another copier, `CopyRich`: it repeats what the richest
+person cooked last, and varies it one time in ten. In 1,500 pots it leaves 139 distinct ones,
+where loners leave 287.
+
+Forty valleys gave a first hint (0.056 [0.010, 0.103]). The question was written down after the
+first 20 of them and put to 160 valleys of its own:
+
+| `CopyRich` against loners, 160 valleys | |
+|---|---|
+| buys food | 0.079 [0.054, 0.103] |
+| costs knowledge, told the form | **0.051 [0.030, 0.072]** |
+| the same, search started at the truth | 0.020 [0.001, 0.040] |
+| costs knowledge, not told | 0.016 [-0.000, 0.033] |
+
+A cost above zero, **undecided against 0.05**. It is not caused by villages that shrink: where at
+least 90% of the places were filled it is 0.043 [0.020, 0.066]. At equal time it is 0.031
+[-0.011, 0.073] (40 valleys), so no horizon can be given. `CopyRich` also has no memory of its own
+while it copies, so this compares two habits and not one switch.
+
+### Is it repetition?
+
+The page says "what costs knowledge is repetition". `varied_good` also cooks recipes far from the
+village's. We split the two at equal success (40 valleys, told the form):
+
+| Craft | repeated as in the village | every pot different |
+|---|---|---|
+| close to the village's recipes | 0.610 (the village) | 0.636 |
+| far from them | 0.638 | 0.643 |
+
+Each step is small and undecided; repeating costs 0.005 [-0.028, 0.037] among far recipes and 0.025
+[-0.023, 0.073] among close ones. So in Craft this is **not shown**. In the garden both count:
+spreading the repeated recipes, with not one repeat fewer, gives back 0.033 of 0.076.
+
+### Does coverage predict it?
+
+- **The claim was too easy.** The forecast was fitted on tuning valleys that contain the very pair
+  it is tested on. The plain tuning mean, which knows no coverage, leaves 0.002 [-0.012, 0.015] and
+  passes better than coverage (0.012).
+- From valley to valley the frozen forecast and the real cost do not go together at all
+  (correlation -0.00). Much of that is measuring noise.
+- In its favour: fitted without `varied_good` and `changed`, seven counts still pass (0.010
+  [-0.004, 0.023]). Distinct pots alone then fail (0.046 [0.032, 0.060]).
+- On a pair nobody had fitted, `CopyRich` against loners, the frozen rule "distinct pots" says 0.039
+  and 0.052 is found; left 0.014 [-0.005, 0.033]. For our `varied` it says 0.082 and 0.050 is
+  found, but there it is stretched beyond the numbers it was fitted on.
+- **A better count?** We tried one that knows what treatments do in general and no result: how much
+  the pots would settle about good recipes at new pits. In the garden it is exact and orders all
+  sets. In Craft it is no better than distinct pots (0.12 against 0.14 of the differences inside
+  valleys). For the reader not told the form, no count explains more than 0.06.
+
+### Other worlds
+
+12 valleys each, so single worlds decide little. Sameness is `varied` minus the village.
+
+| World | copying buys food | copying costs, told | sameness costs, told | sameness costs, not told |
+|---|---|---|---|---|
+| soft regimes (1 for 4) | 0.148 | -0.025 | 0.060 | -0.070 |
+| sharp regimes (12) | 0.145 | -0.041 | -0.040 | -0.113 |
+| little luck (0.08 for 0.2) | 0.184 | 0.022 | 0.008 | -0.129 |
+| much luck (0.5) | 0.150 | 0.028 | 0.061 | -0.131 |
+| 5 treatments (for 6) | 0.117 | -0.085 | 0.010 | -0.026 |
+| 8 treatments | 0.130 | -0.031 | 0.086 | -0.088 |
+| pits close 4 times faster | 0.142 | -0.031 | 0.008 | -0.135 |
+| pits close 4 times slower | 0.235 | -0.035 | 0.087 | -0.105 |
+| **all eight, by valley seed** | | **-0.025 [-0.051, 0.001]** | 0.035 [-0.006, 0.076] | -0.100 [-0.138, -0.061] |
+
+Food is bought everywhere. Copying costs 0.05 nowhere on average. Under sharp regimes and with
+little luck our search misses the truth badly on `varied` (65 and 72 units), so those two cells for
+sameness mean little.
+
+**Null valley:** pots of no set help a reader told the form (-0.04 to -0.06). Nothing appears.
+
+### The linear garden, calculated
+
+On 48 fresh valleys the pits and recipes of the author's villages went into our own arithmetic, with
+rules and noise drawn at random and no pot cooked. Copying costs 0.007 [0.006, 0.008] and sameness
+0.076 [0.073, 0.078]. The author calculated 0.007 and 0.074. **They agree.** One small caution: the
+recipes were chosen by people, or by us, who had seen or knew the valley. The formula ignores that,
+and the cooked pots show it: 0.802 against 0.778 for far repeated recipes.
+
+### What is new after the earlier work
+
+Ten new searches with general words. Nature, the public copy of Jia and colleagues, and ar5iv are
+blocked here; **Jia and colleagues was again seen only in summary.**
+
+- Jia and colleagues 2019 (summary): popular reagents follow a law known from social influence,
+  and a smaller random set teaches a model more. That is our sameness result, in real data.
+- Bastani, Bayati and Khosravi, https://arxiv.org/abs/1704.09011 (introduction and assumptions read).
+  **Missing from our list and close.** If situations vary enough, pure greed yields data
+  good enough to learn from. This is the known form of "a village's ordinary diet is good enough
+  because pits change". Raghavan and colleagues, https://arxiv.org/abs/1806.00543 (abstract), say
+  the same about the cost that some users lay on others.
+- Schweighofer and colleagues, https://arxiv.org/abs/2111.04714 (method and results read): unique pairs at
+  equal size, normalised; some learners need them and some do not. So "it depends on the reader"
+  is known as well. They test no forecast on unseen cases and no unseen worlds.
+- Jin and colleagues, https://arxiv.org/abs/2012.15085 (abstract): how good a learner can be,
+  bounded by the data themselves rather than by a count.
+- Charton and Kempe, https://arxiv.org/html/2410.07041v1 (parts, through the fetch tool): at equal training,
+  repeating a small set can *help* a network. It warns against "repeats teach nothing".
+- Banihashem and colleagues, https://arxiv.org/abs/2602.05835 (abstract): societies of selfish learners explore too little.
+
+**Left as possibly new, and small:** a measured split between two habits of copying in a society
+that makes its own data. Looking at others while still trying things buys food and costs nothing.
+Repeating the richest buys less food and costs knowledge. We found no such
+measurement, in one evening. It is a result about one built world, not about machine learning.
+
+### The strongest honest sentence
+
+> In this built world, people who sometimes look at a well-fed neighbour but go on trying things eat
+> 0.16 more of the best possible food and leave pots that teach a reader told the form as much as
+> those of people who never look (difference 0.002 [-0.014, 0.017], 200 valleys); people who only
+> repeat the richest leave pots that teach it less (0.051 [0.030, 0.072], 160 valleys).
+
+### Limits of this review
+
+- Our list of comparisons was incomplete in the first commit, through a failed edit, and completed
+  minutes after the run had begun, before any output was opened.
+- The villages and the best-recipe search are the prototype's. A fault there is a fault here.
+- The changed worlds share 12 valley seeds and were not powered. The random set and the four
+  corners have 40 valleys.
+- The author's sizes differ slightly from ours: `varied` has 1,500 distinct pots, `varied_good` 1,034.
+- No world that the project did not build was tried.

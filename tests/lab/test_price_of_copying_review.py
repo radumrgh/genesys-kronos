@@ -1,5 +1,6 @@
 """The reviewer's own tools for the price of copying, checked where the answer is known."""
 
+import json
 import sys
 
 import numpy as np
@@ -99,3 +100,24 @@ def test_equal_shares_are_equal():
     share = review.equal_shares([a, b], 45)
     assert share == {0: 25, 1: 20}
     assert (np.bincount(review.draw(a, share, np.random.default_rng(0)).pit) == [25, 20]).all()
+
+
+def test_one_number_finds_the_count_that_rules_and_ignores_hard_valleys():
+    rng, arms = np.random.default_rng(3), []
+    for _ in range(12):
+        hard, valley = rng.normal(), {}
+        for arm in range(6):
+            seen = {key: float(rng.uniform(1, 2)) for key in review.ONE_NUMBER}
+            valley[str(arm)] = seen | {"told_form": hard - 0.4 * seen["open_after"]}
+        arms.append(valley)
+    found = review.one_number(arms, "told_form")
+    assert found["open_after"]["valleys"] > 0.99 and found["open_after"]["slope"] == pytest.approx(-0.4)
+    assert found["success"]["valleys"] < 0.5
+
+
+def test_the_kept_table_is_what_the_kept_valleys_give():
+    folder = review.Path(review.__file__).parent
+    runs = [json.loads(line) for line in (folder / "review_runs.jsonl").read_text("utf-8").splitlines()]
+    kept = json.loads((folder / "review.json").read_text("utf-8"))
+    assert review.table(runs) == kept["valleys"]
+    assert len({(run["world"], run["seed"]) for run in runs}) == len(runs)

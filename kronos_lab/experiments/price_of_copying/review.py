@@ -2,9 +2,7 @@
 
     python -m kronos_lab.experiments.price_of_copying.review run FOLDER WORLD FIRST LAST
     python -m kronos_lab.experiments.price_of_copying.review gather FOLDER
-    python -m kronos_lab.experiments.price_of_copying.review table > review.json
-    python -m kronos_lab.experiments.price_of_copying.review garden
-    python -m kronos_lab.experiments.price_of_copying.review rivals
+    python -m kronos_lab.experiments.price_of_copying.review report FOLDER_OF_THE_AUTHORS_PIECES
 
 The frozen prototype is copied to a temporary folder and loaded from there, so that its number
 of treatments can be changed. Villages, controls, instruments and the exam are written anew.
@@ -819,6 +817,30 @@ CONTRASTS = (
 MEASURES = ("told_form", "from_truth", "not_told", "open_after")
 
 
+ONE_NUMBER = ("distinct", "effective", "apart", "success", "open_after")
+
+
+def one_number(arms: list[dict], reader: str) -> dict:
+    """How well one count, by one straight line, orders the sets of a valley (looked at afterwards).
+
+    ``valleys``: share of the differences inside a valley explained, on valleys left out.
+    ``means``: correlation of the count with knowledge over the averages of the sets.
+    """
+    names, out = [a for a in arms[0] if "open_after" in arms[0][a]], {}
+    y = np.array([[valley[a][reader] for a in names] for valley in arms])
+    y = y - y.mean(1, keepdims=True)
+    for count in ONE_NUMBER:
+        x = np.array([[valley[a][count] for a in names] for valley in arms], float)
+        x = np.log(x) if count in ("distinct", "effective") else x
+        x = x - x.mean(1, keepdims=True)
+        up, down = (x * y).sum(1), (x * x).sum(1)
+        said = x * ((up.sum() - up) / (down.sum() - down))[:, None]
+        out[count] = {"valleys": round(1 - float(((y - said) ** 2).sum() / (y**2).sum()), 3),
+                      "means": round(float(np.corrcoef(x.mean(0), y.mean(0))[0, 1]), 3),
+                      "slope": round(float(up.sum() / down.sum()), 4)}
+    return out
+
+
 def table(runs: list[dict]) -> dict:
     out: dict = {}
     for name in sorted({run["world"] for run in runs}):
@@ -836,24 +858,87 @@ def table(runs: list[dict]) -> dict:
                     found[f"gain from pots, {arm}"] = interval(
                         [a[arm]["told_form"] - a["no_pots"]["told_form"] for a in arms])
         out[name] = {"valleys": len(arms), "means": means, "contrasts": found}
+        if name == "craft":
+            out[name]["one number"] = {key: one_number(arms, key) for key in ("told_form", "not_told")}
     return out
 
 
+CHANGED = ("soft", "sharp", "quiet", "loud", "five", "eight", "quick", "slow")
+
+
+def pooled(runs: list[dict]) -> dict:
+    """The changed worlds together. They share valley seeds, so each seed counts once."""
+    out = {}
+    for label, more, less in (("copying costs", "loners", "watchers"), ("sameness costs", "far_once", "watchers"),
+                              ("repeating costs, far recipes", "far_once", "far_repeated")):
+        for key in ("told_form", "from_truth", "not_told"):
+            by_seed: dict[int, list[float]] = {}
+            for run in runs:
+                if run["world"] in CHANGED:
+                    by_seed.setdefault(run["seed"], []).append(run["arms"][more][key] - run["arms"][less][key])
+            out[f"{label}: {key}"] = interval([np.mean(v) for v in by_seed.values()])
+    return out
+
+
+def count_on_new_pairs(runs: list[dict]) -> dict:
+    """The author's frozen rule "distinct pots", asked about pairs of sets it was not fitted on."""
+    frozen = json.loads((Path(__file__).parent / "forecast.json").read_text("utf-8"))
+    weight = frozen["rules"]["craft"]["distinct"]["weights"][0]
+    arms, out = [run["arms"] for run in runs if run["world"] in ("craft", "long")], {}
+    for label, more, less in (("imitation costs", "loners_beside_rich", "rich"),
+                              ("sameness costs", "far_once", "watchers")):
+        gain = np.array([a[more]["told_form"] - a[less]["told_form"] for a in arms])
+        said = weight * np.array([np.log(a[more]["distinct"] / a[less]["distinct"]) for a in arms])
+        out[label] = {"found": interval(gain), "forecast": interval(said), "left": interval(gain - said)}
+    return out
+
+
+def author_again(folder: Path) -> dict:
+    """The author's own code on fresh valleys (pieces made by ``pieces.py``)."""
+    from kronos_lab.experiments.price_of_copying.arms import frozen
+    from kronos_lab.experiments.price_of_copying.forecast import explains, predict
+
+    valleys = [json.loads(p.read_text("utf-8"))["arms"] for p in sorted(folder.glob("craft-*.json"))]
+    rule = frozen()["rules"]["craft"]["coverage"]
+
+    def gain(more: str, less: str, key: str) -> list[float]:
+        return interval([v[more][key] - v[less][key] for v in valleys])
+
+    rest = [v["varied_good"]["knowledge"] - v["copiers_100"]["knowledge"]
+            - predict(rule, explains("coverage", v["varied_good"]))
+            + predict(rule, explains("coverage", v["copiers_100"])) for v in valleys]
+    return {"food": gain("copiers_100", "copiers_0", "food"),
+            "copying costs": gain("copiers_0", "copiers_100", "knowledge"),
+            "sameness costs": gain("varied_good", "copiers_100", "knowledge"),
+            "left by the forecast": interval(rest),
+            "nats, no copiers minus all": gain("copiers_0", "copiers_100", "doubt_near")}
+
+
+def garden_table(found: dict) -> dict:
+    pairs = (("copying costs", "loners", "watchers"), ("sameness costs", "far_once", "watchers"),
+             ("repeating costs, far recipes", "far_once", "far_repeated"),
+             ("repeating costs, near recipes", "near_once", "watchers"),
+             ("closeness costs, repeated", "far_repeated", "watchers"),
+             ("closeness costs, once", "far_once", "near_once"))
+    return {"means": {a: {k: round(float(np.mean(v)), 4) for k, v in m.items()} for a, m in found.items()},
+            "contrasts": {f"{label}: {key}": interval(np.subtract(found[a][key], found[b][key]))
+                          for label, a, b in pairs for key in ("by_design", "tasted", "open")}}
+
+
 if __name__ == "__main__":
+    here = Path(__file__).parent
     if sys.argv[1] == "run":
         run(Path(sys.argv[2]), sys.argv[3], int(sys.argv[4]), int(sys.argv[5]))
     elif sys.argv[1] == "gather":  # one file with every valley, kept in git
-        found = [json.loads(p.read_text("utf-8")) for p in sorted(Path(sys.argv[2]).glob("*.json"))]
-        with (Path(__file__).parent / "review_runs.jsonl").open("w", encoding="utf-8") as handle:
-            for one in found:
+        with (here / "review_runs.jsonl").open("w", encoding="utf-8") as handle:
+            for path in sorted(Path(sys.argv[2]).glob("*.json")):
+                one = json.loads(path.read_text("utf-8"))
                 one["arms"] = {a: {k: round(v, 5) for k, v in r.items()} for a, r in one["arms"].items()}
                 handle.write(json.dumps(one) + "\n")
-    else:
-        if sys.argv[1] == "garden":
-            report = garden_review()
-        elif sys.argv[1] == "rivals":
-            report = rivals()
-        else:
-            lines = (Path(__file__).parent / "review_runs.jsonl").read_text("utf-8").splitlines()
-            report = table([json.loads(line) for line in lines])
-        print(json.dumps(report, indent=1))
+    else:  # report FOLDER: the folder holds the author's pieces on fresh valleys
+        runs = [json.loads(line) for line in (here / "review_runs.jsonl").read_text("utf-8").splitlines()]
+        report = {"valleys": table(runs), "changed worlds together": pooled(runs),
+                  "distinct pots on new pairs": count_on_new_pairs(runs), "rivals of the forecast": rivals(),
+                  "author's code, fresh valleys": author_again(Path(sys.argv[2])),
+                  "garden": garden_table(garden_review())}
+        (here / "review.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

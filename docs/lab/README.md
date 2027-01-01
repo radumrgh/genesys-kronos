@@ -34,7 +34,9 @@ and again on the reviewer's fresh seeds. What that means is narrower than it sou
 [The price of copying](price_of_copying.md) asked what copying costs the next generation. Killed: a village
 of copiers eats 0.16 more, and at equal pots its heirs know no less (-0.015, 0.05 needed). What costs
 knowledge is repeating, and people who never copy repeat just as much. Coverage predicts that cost on
-average, but its rule does not carry over to a second world. Not yet reviewed by a second party.
+average, but its rule does not carry over to a second world. A second party upheld the verdict and
+narrowed it: looking at neighbours costs nothing, but only repeating the richest costs 0.051 [0.030, 0.072];
+for a reader not told the form, repeats help; and the coverage claim was too easy.
 
 ## What the kills have in common
 
