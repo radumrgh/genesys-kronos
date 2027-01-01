@@ -10,6 +10,8 @@ a testbed whose claims are measured. The simulation runs and is reproducible.
 It has not shown that its cognitive modules make villagers behave better than
 simple rules do.
 
+The search for new machine learning in this project is closed and found nothing new: see the [closing report](docs/REPORT.md).
+
 ## About the earlier "proto-AGI" scores
 
 Earlier versions of this repository reported scores such as "12.0", "10/10" and
@@ -133,12 +135,14 @@ python -m village_sim.simulation.ablation culture --workers 2       # does the c
 Each condition runs on the same seeds, so every seed gives a paired difference.
 `wellbeing` averages energy, satiety, restedness and health over every founder
 and tick, with the dead as 0. `kronos_lab/` holds separate experiments, each with
-a test that can refute its idea; `python -m kronos_lab list` names them.
+claims fixed before its full run; most of the ideas were refuted.
+`python -m kronos_lab list` names them.
 
 ## The valley of Craft
 
 `kronos_world/` is a second, harder world, built to ask one question: can a society
-of learners come to hold principles, or only recipes? Fifty people cook a root that
+of learners come to hold principles, or only recipes? No learner tried so far was
+shown to hold principles. Fifty people cook a root that
 is worthless raw, and nobody can see why a pot turned out well. It measures what
 people know, not whether knowing keeps them alive: food is too plentiful for that.
 
